@@ -9,7 +9,14 @@ import pytest
 from controller.service import WorkflowService
 from engine.desktop import DesktopApproval, approve_desktop_workflow
 from engine.errors import WorkflowValidationError
-from engine.workflow import StepKind, StepStatus, Workflow, WorkflowStep
+from engine.workflow import (
+    StepKind,
+    StepResult,
+    StepStatus,
+    Workflow,
+    WorkflowStatus,
+    WorkflowStep,
+)
 from storage.database import connect
 from storage.history import ExecutionHistory
 from tests.test_desktop_engine import FakeDesktopActions
@@ -41,6 +48,150 @@ def typed_workflow() -> Workflow:
         target=json.dumps(TYPE_TARGET),
     )
     return Workflow("desktop-flow", "Desktop flow", (step,))
+
+
+class FakeSmartReplayProvider:
+    def __init__(self) -> None:
+        self.handled: list[str] = []
+        self.runs: list[str] = []
+
+    def handles(self, step: WorkflowStep) -> bool:
+        self.handled.append(step.step_id)
+        return step.descriptor is not None
+
+    def run_step(self, step: WorkflowStep, cancel_check) -> StepResult:
+        self.runs.append(step.step_id)
+        return StepResult(step.step_id, StepStatus.SUCCEEDED, "Smart replay resolved the step.")
+
+
+def test_smart_replay_setting_defaults_off_and_persists(tmp_path) -> None:
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is False
+    assert service.set_smart_replay_enabled(True) is True
+    assert service.smart_replay_enabled is True
+    assert (tmp_path / "smart-replay.json").is_file()
+
+    reloaded = make_service(tmp_path, FakeDesktopActions())
+    reloaded.set_app_data_dir(tmp_path)
+    assert reloaded.smart_replay_enabled is True
+
+    assert reloaded.set_smart_replay_enabled(False) is False
+    assert reloaded.smart_replay_enabled is False
+
+
+def test_smart_replay_environment_override_remains_supported(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is True
+
+
+def test_explicit_smart_replay_setting_wins_over_environment_override(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+    assert service.set_smart_replay_enabled(False) is False
+
+    reloaded = make_service(tmp_path, FakeDesktopActions())
+    reloaded.set_app_data_dir(tmp_path)
+
+    assert reloaded.smart_replay_enabled is False
+
+
+def test_smart_replay_write_failure_keeps_previous_state(tmp_path, monkeypatch) -> None:
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    monkeypatch.setattr(
+        "pathlib.Path.replace",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("simulated settings write failure")),
+    )
+
+    with pytest.raises(OSError, match="settings write failure"):
+        service.set_smart_replay_enabled(True)
+
+    assert service.smart_replay_enabled is False
+
+
+def test_smart_replay_malformed_settings_fail_closed(tmp_path) -> None:
+    (tmp_path / "smart-replay.json").write_text("[]\n", encoding="utf-8")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is False
+
+
+def test_malformed_smart_replay_settings_ignore_environment_override(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    (tmp_path / "smart-replay.json").write_text("[]\n", encoding="utf-8")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is False
+
+
+def test_desktop_run_routes_descriptor_steps_to_enabled_smart_replay(tmp_path) -> None:
+    from engine.resolve import Clue, ClueKind, Surface
+    from engine.workflow import StepDescriptor
+
+    descriptor = StepDescriptor(
+        surface=Surface.DESKTOP,
+        clues=(Clue(ClueKind.NAME, "Save", "element.name"),),
+    )
+    step = WorkflowStep(
+        "type",
+        "Type",
+        StepKind.TYPE_TEXT,
+        "Text entered.",
+        target=json.dumps(TYPE_TARGET),
+        descriptor=descriptor,
+    )
+    workflow = Workflow("desktop-flow", "Desktop flow", (step,))
+    approval = approve_desktop_workflow(workflow)
+    provider = FakeSmartReplayProvider()
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+    service.set_smart_replay_enabled(True)
+    service._smart_replay_provider = provider
+
+    run = service.run_desktop_approved(approval)
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert provider.handled == ["type"]
+    assert provider.runs == ["type"]
+
+
+def test_desktop_run_does_not_route_when_smart_replay_is_disabled(tmp_path) -> None:
+    from engine.resolve import Clue, ClueKind, Surface
+    from engine.workflow import StepDescriptor
+
+    descriptor = StepDescriptor(
+        surface=Surface.DESKTOP,
+        clues=(Clue(ClueKind.NAME, "Save", "element.name"),),
+    )
+    step = WorkflowStep(
+        "type",
+        "Type",
+        StepKind.TYPE_TEXT,
+        "Text entered.",
+        target=json.dumps(TYPE_TARGET),
+        descriptor=descriptor,
+    )
+    approval = approve_desktop_workflow(Workflow("desktop-flow", "Desktop flow", (step,)))
+    provider = FakeSmartReplayProvider()
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+    service._smart_replay_provider = provider
+
+    service.run_desktop_approved(approval)
+
+    assert provider.handled == []
+    assert provider.runs == []
 
 
 def test_mutating_desktop_workflow_cannot_run_as_an_ordinary_replay(tmp_path) -> None:

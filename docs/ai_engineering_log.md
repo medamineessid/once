@@ -10,6 +10,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review: 
 
+## 2026-11-27 — Smart replay controller and Settings correction (commit: pending)
+- Task: make persisted smart-replay settings authoritative over the environment
+  fallback, make writes failure-safe, and preserve safe descriptors in
+  app-recorded click/type workflow steps.
+- AI contribution: added atomic settings persistence and UI error feedback,
+  recorded coordinates/descriptors in raw drafts, and attached existing UI
+  descriptors to deterministic click/type workflow steps.
+- Defect found: the first implementation let the environment override an
+  explicit disable, changed in-memory state before write success, omitted
+  coordinates from raw draft actions, and the Settings handler leaked write
+  failures into the Qt event loop. All were corrected and pinned by focused tests.
+- Verification: `py -3.12 -m ruff format .` -> 312 files unchanged;
+  `py -3.12 -m ruff check .` -> All checks passed;
+  focused tests -> `65 passed`;
+  `py -3.12 -m pytest -q` -> `1024 passed, 2 skipped`;
+  coverage -> `1024 passed, 2 skipped`, `89%` total for engine/storage/controller;
+  screenshot captures viewed at 100% and 150%; no clipping or overlap seen;
+  geometry/token tests -> `32 passed`; standalone contrast audit had one
+  unrelated existing Navy-on-HERO_BLUE_CONTRAST failure (3.27:1).
+- Outcome: PASSED
+- Human review:
+
 ## 2026-11-06 — Lane B follow-up 2: a close step that cannot lie   (commit: pending)
 - Task: close waits for a visible unowned window of the launched pid before asking anything to close, ignores hidden/owned windows, reports success only when that pid exited or has no visible window left, fails when nothing appears or the window ignores the request, and Chrome becomes launch-only.
 - AI contribution: rewritten close loop plus `_visible_windows`, an injected Win32 surface (`is_visible`, `has_owner`, `process_alive`), `LAUNCH_ONLY_APPLICATIONS`, and 21 adapter tests covering late/missing/hidden/owned/sticky windows and an already-exited process.
@@ -1815,5 +1837,17 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `985 passed, 4 skipped in 172.69s`. `ruff check .` -> `All checks passed!`;
   `ruff format --check .` -> `299 files already formatted`. `docs/PLAN.md` is
   95 lines (limit 120).
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-27 — Step 28: gaps and risks register (commit: uncommitted)
+- Task: create a practical repository gap/risk register with fix steps,
+  mitigations, removal criteria and immediate priorities.
+- AI contribution: `docs/gaps-and-risks.md` and its index entry in
+  `docs/README.md`.
+- Defect found: none found in the new content; no source or UI behavior changed.
+- Verification: `py -3.12 -m pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py` -> `9 passed in 0.26s`; final diff contains
+  only the documentation changes.
 - Outcome: PASSED
 - Human review:

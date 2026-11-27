@@ -1,0 +1,59 @@
+# Gaps and risks
+
+Status: current
+Last verified: 2026-11-27
+Owner: owner
+
+This register separates known implementation gaps from operational risks. It
+uses the repository's evidence levels: tests only, real desktop, and not
+verified. A gap is a missing or incomplete capability. A risk is a likely
+failure or safety problem that must have a mitigation.
+
+## Gaps
+
+| Gap | Evidence | How to fix | Done when |
+| --- | --- | --- | --- |
+| Smart replay is implemented but lacks real-desktop proof | Tests only; the controller routes descriptor steps and Settings persists the default-off switch | Keep the default off, preserve descriptor safety and write-failure behavior, and verify a saved automation and changed-screen replay on a real PC. | One real saved automation and one changed-screen replay use the resolver, ask or stop correctly, and persist evidence. |
+| The real-desktop acceptance checklist is not executed | Not verified | Run the person-owned checklist on a clean Windows 11 PC and complete `docs/evidence/TEMPLATE.md` for each scenario. | Every checklist row has a dated, machine-specific result and any app-window captures. |
+| Chrome/tab replay is not built | Not verified | Add one explicit Chrome integration flow using DevTools tab APIs, bind target identity to the expected page, and test changing tab and result order. | The Chrome scenario passes tests and a real-PC checklist without ambiguous or wrong-tab actions. |
+| UI defects V2 and V4 remain open | Tests only | Put the approval panel in a scrollable/modal surface with permanently visible actions; do not mark a row running until its worker starts. | 960 px and 1600 px layout tests pass and a person sees both actions and correct pending text. |
+| UI defects V6, V7, V9 and V10 remain open | Not verified | Apply the design tokens to the hero, header bands, unreadable-file banner, and review step cards. Replace generic file text with the actual file/reason and reserve chip/title widths. | App-window captures pass geometry, clipping, overlap, contrast and token checks. |
+| My-automations and run-history refresh has follow-up gaps | Tests only | Audit the save/run/delete refresh paths, use one refresh/reconcile function after each worker result, and ensure unreadable validation text includes an exact reason. | Every mutation updates the visible list, detail, and Activity state with no stale row or raw id. |
+| Packaging is stale | Not verified | Rebuild with the pinned environment, run `Once.exe --smoke-test`, and test from a clean Windows account and temporary data directory. | A fresh build opens, saves, runs, and closes without repository or developer-machine paths. |
+| Remaining modal `QMessageBox` call sites have not all been migrated | Tests only | Replace each remaining call with the tokenised dialog/banner component and add focused tests for default action and keyboard focus. | No modal call remains outside startup-failure handling unless an explicit acceptance test permits it. |
+| Repository status documents can drift from live HEAD | Verified in this inspection | Update [docs/STATE.md](./STATE.md), [docs/PLAN.md](./PLAN.md), [docs/MVP_CHECKLIST.md](./MVP_CHECKLIST.md), and evidence counts only after a recorded verification command. | The live branch/hash and current test evidence match the source of truth. |
+| No license file is present | Verified | Ask the owner which license policy is intended, add a conventional `LICENSE`, and update package and notice metadata consistently. | A standard license text and its SPDX identifier, if applicable, are present. |
+
+## Risks and mitigations
+
+| Risk | Impact | Mitigation now | Remove risk by |
+| --- | --- | --- | --- |
+| Wrong desktop target or stale UI element | Mutating or typing in the wrong application or control | Resolve by unique target, recheck the active window and bounds, refuse ambiguous matches, and require explicit approval. | Complete real-desktop smart-replay verification across changed position, changed list order, moved window, and focus loss. |
+| Keyboard or pointer action is misreported | User believes a step ran when it did not | Keep step evidence, separate observed-only steps, verify postconditions where supported, and stop on a failed target. | Require target and postcondition evidence for every mutating step before reporting success. |
+| Kill switch fails outside the foreground desktop | A live run cannot be cancelled | Keep the visible Stop control, run cancellation on the Qt service path, and document low-level-hook limitations. | Repeat a physical kill-switch test on supported Windows builds and use only evidence that includes cancellation status and no leftover windows. |
+| Start menu, taskbar or custom-drawn controls are unstable | Replay finds a wrong or nonexistent element | Fail closed, avoid coordinate-only desktop steps, and classify shell/custom surfaces as unreliable. | Add only stable, verified descriptors; document unsupported surfaces and expose no promising fallback. |
+| Recording captures sensitive text or UI state | Password or personal information leaves the local machine | Keep password fields out of descriptors, redact event metadata, make cloud providers opt-in, and store recordings under the Once data folder. | Add deletion/review tests, secret scans, and a privacy review for every exported evidence bundle. |
+| Network or cloud integration changes the local-first guarantee | Data leaves the machine without consent | Keep AI/cloud integrations disabled by default and use explicit provider activation and consent; no replay-time model decision. | Complete a consent audit and verify that default configuration makes no network call. |
+| Coding-agent proposal is stale or ambiguous | A proposal, diff or approval is applied to the wrong revision | Require branch, tip, diff and review identity checks; merge only by fast-forward; never push or merge without human approval. | Finish pre-approval worktree verification and test changed-base/repository races as hard failures. |
+| Verifier command is too broad or output is unsafe | Arbitrary code or secrets are executed or transmitted | Keep exact argv templates, a timeout, one controlled input placeholder, bounded output tails, and redacted evidence. | Add allowlist fuzz tests and a production configuration review for every checker. |
+| SQLite or workflow write is interrupted | History or workflow becomes corrupted or a partial draft replaces valid data | Keep SQLite transactions, use unique temporary siblings for workflow/recording writes, and refuse traversal/symlink escape. | Run interruption/failure-injection tests and document backup/recovery behavior. |
+| Evidence and status text expose internal identifiers | UI becomes confusing or leaks implementation detail | Use friendly names and plain status text; keep raw IDs in details or diagnostics. | Add snapshot and token tests that reject workflow IDs, step IDs, enum names, and stack traces in normal UI text. |
+| UI is unreadable or clipped at supported sizes | Actions are missed or overlap controls | Keep one button system, central tokens, geometry tests, app-window screenshots, and 960/1600 px layout checks. | A person reviews real app-window captures at 100% and 150% before release; CI blocks clipping and overlap regressions. |
+| Packaging carries incompatible native dependencies | App fails on another Windows machine | Pin exact runtime and development versions and avoid undeclared imports. | Test a clean virtual environment and the packaged executable on Windows 10 and 11, with no development Python on PATH. |
+| Stale status documents mislead users or reviewers | A shipped build is overstated | Apply the repository docs-versus-code rule: tests and source win over historical claims. | Add a state-generation or CI guard that compares advertised status with named verification evidence. |
+| No license blocks reuse decisions | Users cannot know whether or how they may use the software | Label the repository as all-rights-reserved until a decision is made. | Owner approves and adds a license before any public distribution or third-party reuse. |
+| Dependencies or environment versions drift | Development and packaged behavior become inconsistent | Pin all manifests and use the pinned Python 3.12 toolchain. | Add clean-environment installation and lockfile/import verification to CI. |
+
+## Immediate priority
+
+1. Execute the person-run smart-replay and desktop checklist and record evidence honestly.
+2. Close V2 and V4 before broadening replay surfaces.
+3. Replace stale status claims and remove remaining raw/internal UI text.
+4. Rebuild and verify the packaged executable on a clean Windows machine.
+
+## Operating rule
+
+Do not add a new claim to [docs/STATE.md](./STATE.md) until it has a named
+automated test or an approved real-desktop evidence file. Do not describe a
+failed or missing integration as available, and do not close a gap through a
+mock-only test.
