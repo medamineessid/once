@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -96,7 +95,7 @@ def attempt(label: str, call) -> None:
         call()
     except WorkflowValidationError as error:
         print(f"REFUSED  {label}: {error}")
-    except Exception as error:  # noqa: BLE001 - probe reports the real type
+    except Exception as error:
         print(f"OTHER    {label}: {type(error).__name__}: {error}")
     else:
         print(f"ACCEPTED {label}: NO REFUSAL")

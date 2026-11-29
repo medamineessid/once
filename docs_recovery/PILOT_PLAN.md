@@ -164,19 +164,21 @@ class MouseButton(StrEnum):
     RIGHT = "RIGHT"
     MIDDLE = "MIDDLE"
 
+
 class ScrollDirection(StrEnum):
     UP = "UP"
     DOWN = "DOWN"
     LEFT = "LEFT"
     RIGHT = "RIGHT"
 
+
 # RecordedEvent additions, all defaulted:
 button: MouseButton | None = None
-click_count: int = 1                  # 1 or 2
+click_count: int = 1  # 1 or 2
 scroll_direction: ScrollDirection | None = None
-scroll_notches: int = 0               # 1..10
-modifiers: tuple[str, ...] = ()       # ("ctrl",), ("ctrl", "shift")
-key_name: str | None = None           # "delete", "f5", "arrowleft", ...
+scroll_notches: int = 0  # 1..10
+modifiers: tuple[str, ...] = ()  # ("ctrl",), ("ctrl", "shift")
+key_name: str | None = None  # "delete", "f5", "arrowleft", ...
 ```
 
 - `RecordedEventKind` gains `SCROLL`. `MOUSE_CLICK` covers left, right, and double-click through
