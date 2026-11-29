@@ -1,0 +1,88 @@
+{
+  "data_folder": "C:\\Users\\DELL\\AppData\\Local\\Temp\\once-core-flow-b6hfc500\\Once",
+  "app": "C:\\Windows\\System32\\charmap.exe",
+  "recording_id": "charmap-28536008",
+  "own_window_handle": 1247324,
+  "runs": [
+    {
+      "attempt": 1,
+      "status": "SUCCEEDED",
+      "steps": [
+        {
+          "step_id": "observation-1",
+          "status": "SUCCEEDED",
+          "message": "The application was launched.",
+          "evidence": [
+            "executable=C:\\Windows\\System32\\charmap.exe",
+            "process_id=60196",
+            "argument_count=0",
+            "display_name=charmap",
+            "sha256=eddac90a5fcab7cad88ec12576eed5bb5ae772f7be9d847be9db03e49d566594",
+            "close_supported=true"
+          ]
+        },
+        {
+          "step_id": "observation-2",
+          "status": "SUCCEEDED",
+          "message": "The text was entered and confirmed by reading the control.",
+          "evidence": [
+            "chars=9",
+            "readback_confirmed=true",
+            "input_method=value_pattern"
+          ]
+        },
+        {
+          "step_id": "observation-3",
+          "status": "SUCCEEDED",
+          "message": "The application windows were closed.",
+          "evidence": [
+            "process_id=60196",
+            "windows_closed=1",
+            "exited=true"
+          ]
+        }
+      ],
+      "our_window_remains": false
+    },
+    {
+      "attempt": 2,
+      "status": "SUCCEEDED",
+      "steps": [
+        {
+          "step_id": "observation-1",
+          "status": "SUCCEEDED",
+          "message": "The application was launched.",
+          "evidence": [
+            "executable=C:\\Windows\\System32\\charmap.exe",
+            "process_id=49164",
+            "argument_count=0",
+            "display_name=charmap",
+            "sha256=eddac90a5fcab7cad88ec12576eed5bb5ae772f7be9d847be9db03e49d566594",
+            "close_supported=true"
+          ]
+        },
+        {
+          "step_id": "observation-2",
+          "status": "SUCCEEDED",
+          "message": "The text was entered and confirmed by reading the control.",
+          "evidence": [
+            "chars=9",
+            "readback_confirmed=true",
+            "input_method=value_pattern"
+          ]
+        },
+        {
+          "step_id": "observation-3",
+          "status": "SUCCEEDED",
+          "message": "The application windows were closed.",
+          "evidence": [
+            "process_id=49164",
+            "windows_closed=1",
+            "exited=true"
+          ]
+        }
+      ],
+      "our_window_remains": false
+    }
+  ]
+}
