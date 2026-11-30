@@ -1,6 +1,7 @@
 # Working guidelines — Once pilot
 
-Status: proposed, 2026-11-29. Applies to User 1, User 2, and User 3 for the two-week pilot.
+Status: proposed, 2026-11-29. Applies to User 1 (`@medamineessid`), User 2 (`@AzerNaouai`), and
+User 3 (`@Hedi-Choukeni`) for the two-week pilot. Mapping agreed 2026-11-30.
 These rules exist because the repository already contains a gap between what the docs claim and
 what the code proves. The pilot closes that gap by making evidence a deliverable.
 

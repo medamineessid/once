@@ -1,7 +1,8 @@
 # User 3 tasks — recorder, review, repair, history
 
-Status: proposed, 2026-11-29. Read `PILOT_PLAN.md` §5 (interface contract) and `GUIDELINES.md`
-before starting. Baseline commit: `adb385c438307a725b7072cbbbf95a32e7b21847`.
+Status: proposed, 2026-11-29. Owner: **User 3 / `@Hedi-Choukeni`** (mapping agreed 2026-11-30).
+Read `PILOT_PLAN.md` §5 (interface contract) and `GUIDELINES.md` before starting.
+Baseline commit: `adb385c438307a725b7072cbbbf95a32e7b21847`.
 
 ## Role
 

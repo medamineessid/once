@@ -34,14 +34,15 @@ load; a one-day slip triggers the cut list in §9, not a longer pilot.
 
 ## 2. Roles and load
 
-| Person | Owns | Does not own | Load |
-| --- | --- | --- | --- |
-| **User 1** | Purpose, requirements, acceptance, real-desktop verification, safety review, docs, demand interviews, build verification, go/no-go | Engine, recorder, or UI implementation | **8.5 days** |
-| **User 2** | Engine, resolver, replay actions, policy, approval, override storage, retry engine, consent backend | Recorder capture, Qt pages, screenshots | **10 days** |
-| **User 3** | Recorder events, draft descriptions, review/repair/history UI, pick hotkey, consent dialog, screenshots | Engine policy, storage migrations, acceptance scripts | **10 days** |
+| Person | GitHub | Owns | Does not own | Load |
+| --- | --- | --- | --- | --- |
+| **User 1** | `@medamineessid` | Purpose, requirements, acceptance, real-desktop verification, safety review, docs, demand interviews, build verification, go/no-go | Engine, recorder, or UI implementation | **8.5 days** |
+| **User 2** | `@AzerNaouai` | Engine, resolver, replay actions, policy, approval, override storage, retry engine, consent backend | Recorder capture, Qt pages, screenshots | **10 days** |
+| **User 3** | `@Hedi-Choukeni` | Recorder events, draft descriptions, review/repair/history UI, pick hotkey, consent dialog, screenshots | Engine policy, storage migrations, acceptance scripts | **10 days** |
 
-User 1 has slightly less implementation load because the owner also reviews every PR and runs the
-independent acceptance. The difference is 1.5 days, not a different commitment.
+The role-to-person mapping was agreed by the owner on 2026-11-30. User 1 has slightly less
+implementation load because the owner also reviews every PR and runs the independent acceptance.
+The difference is 1.5 days, not a different commitment.
 
 ### Who reviews what
 
