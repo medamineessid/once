@@ -1880,3 +1880,39 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     capture of these pages exists), and the full suite (Windows-only modules).
 - Outcome: PASSED with one doc defect found
 - Human review:
+
+## 2026-11-30 — Pilot U3-3/U3-4: mouse, keyboard, and focus capture
+- Task: capture the F1 input facts the schema v2 fields describe — real mouse
+  button identity, double-click coalescing, scroll direction/notches, expanded
+  named keys, modifier combos, focus changes, and password-field skipping —
+  without capturing Windows-key combinations or Once's own windows.
+- AI contribution: `integrations/recorder.py` now maps pynput buttons to
+  `MouseButton`, buffers a press for a bounded double-click window, converts raw
+  wheel deltas to a direction plus 1-10 notches, tracks ctrl/alt/shift release
+  state, records F1-F12/arrows/delete/home/end/page keys and modifier combos,
+  refuses Win-key combinations, and adds a 250 ms foreground-window poll that
+  emits `WINDOW_FOCUS` only on a real change. `tests/test_recorder.py` gains 19
+  capture tests (button identity, coalescing, caps, combos, named keys, text
+  ordering, password skip, focus, sequence order); the existing recorder test
+  was updated to the new click signature.
+- Defect found: my first keyboard tests built a recorder with no element
+  provider, which made `_on_press` take the legacy "no focused-inspector"
+  branch and emit a nameless `KEY_PRESS` for every key. Fixed the test helper to
+  inject a `FakePointProvider` with `inspect_focused`, not the production code.
+- Verification:
+  - `pytest -q tests/test_recorder.py` -> `25 passed in 0.72s`
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py` -> `40 passed, 1 skipped in 1.44s`
+  - Wider run with `tests/test_recorder_logging.py`, `test_storage_safety.py`,
+    `test_architecture.py`, `test_check_pr_guards.py` -> `1 failed, 64 passed,
+    1 skipped`. The one failure
+    (`test_point_inspection_failure_is_logged_and_recording_continues`) is
+    pre-existing on Linux: `inspect_point` early-returns when `os.name != "nt"`;
+    reproduced in a clean worktree at `adb385c` -> `1 failed in 0.03s`.
+  - `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+    `312 files already formatted`.
+  - No UI changed, and there is no Qt scenario window for raw input capture, so
+    the scenario-screenshot rule is not applicable. No app-window screenshot
+    was captured for this change.
+- Outcome: PASSED
+- Human review:

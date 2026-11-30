@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from integrations.recorder import PynputRecorder, WindowEventMonitor
-from recorder.models import RecordedEvent, RecordedEventKind, UIElementInfo
+from recorder.models import MouseButton, RecordedEvent, RecordedEventKind, UIElementInfo
 
 
 class EventCollector:
@@ -75,13 +76,14 @@ def test_typed_text_is_flushed_after_idle_without_stopping() -> None:
 
 def test_recorder_records_mouse_press_only() -> None:
     collector = EventCollector()
-    recorder = PynputRecorder(collector)
+    recorder = PynputRecorder(collector, double_click_seconds=0.0)
 
-    recorder._on_click(10, 20, object(), False)
-    recorder._on_click(10, 20, object(), True)
+    recorder._on_click(10, 20, SimpleNamespace(name="left"), False)
+    recorder._on_click(10, 20, SimpleNamespace(name="left"), True)
 
     assert [event.kind for event in collector.events] == [RecordedEventKind.MOUSE_CLICK]
     assert collector.events[0].x == 10
+    assert collector.events[0].button is MouseButton.LEFT
 
 
 def test_window_monitor_emits_open_and_close_observations() -> None:
