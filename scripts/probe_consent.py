@@ -49,9 +49,15 @@ def request() -> AnalysisRequest:
     return AnalysisRequest(RawDraft("consent-probe", ()))
 
 
-def refusing_poster(url: str, headers: dict[str, str], body: bytes) -> bytes:
+class RefusingPoster:
     """Fail loudly if anything tries to send recording data without consent."""
-    raise AssertionError(f"Network call without consent: {url}")
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def __call__(self, url: str, headers: dict[str, str], body: bytes) -> bytes:
+        self.calls.append(url)
+        raise AssertionError(f"Network call without consent: {url}")
 
 
 class CountingPoster:
@@ -107,14 +113,15 @@ def main() -> int:
         print("CONSENT GATE MISSING")
         return 1
 
-    poster = CountingPoster()
-    local_draft = call_analysis({"allow_cloud": False, "poster": poster})
-    print(f"no consent: {len(poster.calls)} network calls")
+    refusing = RefusingPoster()
+    try:
+        local_draft = call_analysis({"allow_cloud": False, "poster": refusing})
+    except AssertionError:
+        print("CONSENT PROBE FAILED: data left the machine without consent")
+        return 1
+    print(f"no consent: {len(refusing.calls)} network calls")
     if not getattr(local_draft, "workflow", None):
         print("CONSENT PROBE FAILED: no local draft returned")
-        return 1
-    if poster.calls:
-        print("CONSENT PROBE FAILED: data left the machine without consent")
         return 1
 
     poster = CountingPoster()
