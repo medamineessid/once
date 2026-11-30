@@ -1817,3 +1817,31 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   95 lines (limit 120).
 - Outcome: PASSED
 - Human review:
+
+## 2026-11-30 — Pilot U3-2: recording schema v2
+- Task: give the recorder enough fields to describe the F1 actions (mouse button,
+  double-click, scroll, modifiers, named keys) without breaking existing v1
+  recordings, and refuse a file written by a newer Once build.
+- AI contribution: `MouseButton` and `ScrollDirection` enums, `SCROLL` event kind,
+  six defaulted `RecordedEvent` fields, `RECORDING_SCHEMA_VERSION = 2`,
+  `Recording.schema_version`, schema-aware save/load in `recorder/storage.py` with
+  typed readers for the new fields, a `SCROLL` guard in `recorder/drafts.py` so a
+  scroll is never described as a window-focus event, and `tests/test_recorder_storage.py`
+  with the four required tests plus a v1-to-v2 upgrade test.
+- Defect found: the old loader read v1 files with `item["..."]` for every known
+  field and had no version key at all, so a future schema could only fail after
+  partial parsing. The rewrite reads and rejects the version before touching any
+  event, and now also refuses a top-level JSON value that is not an object
+  (`AttributeError` was not in the caught tuple before).
+- Verification: `ruff check recorder/ tests/test_recorder_storage.py` ->
+  `All checks passed!`; `ruff format` -> `4 files left unchanged`;
+  `pytest -q tests/test_recorder_storage.py` -> `5 passed in 2.27s`;
+  `pytest -q` over the recorder/provider/flow/architecture/guard suites ->
+  `48 passed, 19 failed, 1 skipped`. The 19 failures are pre-existing on this
+  Linux host: the same command in a clean worktree at `adb385c` gives the same
+  `19 failed, 4 passed` (`Path("C:/Windows/...")` is not absolute on POSIX).
+  The PySide6-dependent baseline (`test_approvals.py`, `test_legacy_delete.py`,
+  the four D1 baseline files, screenshots) was NOT run: this checkout has no
+  `.venv` and no `gh`; PySide6 is still installing in a temporary Linux venv.
+- Outcome: PASSED (code and schema tests) / UNRESOLVED (Qt baseline pending)
+- Human review:

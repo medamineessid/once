@@ -63,6 +63,8 @@ def _describe(event: RecordedEvent) -> str:
             ctrl = event.element.control_type or "UI element"
             return f"Click {ctrl} '{label}' in {event.window_title}."
         return f"Click at ({event.x}, {event.y})."
+    if event.kind is RecordedEventKind.SCROLL:
+        return "Scroll observed."
     if event.kind is RecordedEventKind.KEY_PRESS:
         if event.key and event.window_title:
             return f"Shortcut '{event.key}' pressed in {event.window_title}."
