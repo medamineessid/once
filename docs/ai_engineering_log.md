@@ -1878,3 +1878,32 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   still exited 1 with ``CONSENT GATE MISSING``. CI/SonarCloud rerun pending.
 - Outcome: PASSED
 - Human review:
+
+## 2026-11-30 — Step U1-7 prep: isolated --data-dir for acceptance runs   (commit: 12c67f4)
+- Task: finish the one User 1 code exception allowed by the pilot plan so a
+  real acceptance run can use its own data folder without touching LOCALAPPDATA.
+- AI contribution: `app.py` gains `DATA_DIR_FLAG`, one `_explicit_data_dir` and
+  one `_app_data_dir(args)` resolver, and `build_window(args, app_data_dir)`.
+  An explicit `--data-dir` now wins over the capture throwaway folder and the
+  real LOCALAPPDATA path; the same resolved folder is used in startup error
+  messages. A missing value is refused with a plain stderr message. Added four
+  entry-point tests in `tests/test_app_entry.py`.
+- Defect found: my first test draft left an `isolation` assertion from the
+  previous test inside the new test, and the unfixed app opened a modal
+  QMessageBox over the corrupt LOCALAPPDATA database, so pytest hung with no
+  output at 180s. The test now records dialogs instead of blocking, and the
+  implementation prevents that path entirely.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q tests/test_app_entry.py`
+  -> `9 passed in 12.21s`. Full suite `./.venv/Scripts/python.exe -m pytest -q`
+  -> `1019 passed, 4 skipped in 521.44s` (two real-desktop and two symlink
+  skips, reported by pytest). `ruff check . --exclude tmp` -> `All checks
+  passed!`; `ruff format --check . --exclude tmp` -> `336 files already
+  formatted`. `scripts/check_log_append_only.py origin/main ... --mode prefix`
+  -> `PASS`. Offscreen CLI check: `QT_QPA_PLATFORM=offscreen python app.py
+  --screenshot ... --data-dir C:\tmp\opencode\once-data-dir-check` printed
+  `Saved screenshot to ...`; Windows Python created `once.db`, `logs/once.log`,
+  `recordings/` and `workflows/` in that folder. The screenshot was captured
+  only as an app-window PNG under ignored `shots/tmp/` and was removed;
+  **this model cannot view image input, so visual inspection was NOT performed**.
+- Outcome: PASSED
+- Human review:
