@@ -91,6 +91,66 @@ def test_smoke_test_against_a_missing_database_directory_writes_no_recording(
     assert (isolation / "Once" / "logs" / "once.log").is_file()
 
 
+def test_data_dir_flag_isolates_the_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """--data-dir sends all app data to the chosen folder, not LOCALAPPDATA."""
+    real_root = tmp_path / "real-appdata"
+    real_once = real_root / "Once"
+    real_once.mkdir(parents=True)
+    real_db = real_once / "once.db"
+    real_db.write_bytes(b"untouched user history")
+    original_bytes = real_db.read_bytes()
+    original_mtime_ns = real_db.stat().st_mtime_ns
+
+    chosen = tmp_path / "chosen-data"
+    monkeypatch.setenv("LOCALAPPDATA", str(real_root))
+    monkeypatch.setattr(sys, "argv", ["Once", "--smoke-test", "--data-dir", str(chosen)])
+    # A modal error dialog would block the test suite forever. Record any
+    # startup message and fail fast instead of hanging.
+    from PySide6.QtWidgets import QMessageBox
+
+    messages: list[str] = []
+    monkeypatch.setattr(QMessageBox, "critical", lambda *a, **k: messages.append(str(a)))
+
+    exit_code = main(["--smoke-test", "--data-dir", str(chosen)])
+
+    assert not messages, f"unexpected startup error: {messages}"
+    assert exit_code == 0
+    assert (chosen / "once.db").is_file()
+    assert (chosen / "logs" / "once.log").is_file()
+    assert real_db.read_bytes() == original_bytes
+    assert real_db.stat().st_mtime_ns == original_mtime_ns
+
+
+def test_app_data_dir_prefers_explicit_flag_over_capture_and_localappdata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The resolver has one answer: --data-dir wins over everything else."""
+    from app import _app_data_dir
+
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "real-appdata"))
+    chosen = tmp_path / "chosen-data"
+
+    assert _app_data_dir([]) == tmp_path / "real-appdata" / "Once"
+    capture_dir = _app_data_dir(["--screenshot", "shot.png"])
+    assert capture_dir != tmp_path / "real-appdata" / "Once"
+    assert capture_dir != chosen
+    assert _app_data_dir(["--screenshot", "shot.png", "--data-dir", str(chosen)]) == chosen
+    assert _app_data_dir(["--diagnose", "--data-dir", str(chosen)]) == chosen
+
+
+def test_data_dir_without_a_value_is_refused_plainly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A missing folder is a clear refusal, never a fallback to user data."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+
+    assert main(["--smoke-test", "--data-dir"]) == 1
+    assert "--data-dir" in capsys.readouterr().err
+    assert not (tmp_path / "Once").exists()
+
+
 def test_smoke_test_with_shell_flag_exits_zero(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
