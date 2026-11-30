@@ -1943,3 +1943,34 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   I did not invent a second classifier or a fake step kind.
 - Outcome: PASSED (descriptions) / BLOCKED (step mapping)
 - Human review:
+
+## 2026-11-30 — Pilot U3-7: read-only pick hotkey
+- Task: let a person point at the intended control and press Ctrl+Alt+P to
+  capture its identity without clicking, typing, scrolling, or changing focus;
+  refuse password fields, identity-less controls, and Once's own window; keep
+  the hotkey registered only while the repair panel is open.
+- AI contribution: new `integrations/pick_mode.py` (panel-scoped pynput listener
+  matched key by key like the kill switch, `PickedElement`/`PickRefusal`
+  outcomes, read-only `inspect_point` call), new `controller/pick.py`
+  (`PickService` converts a pick with the existing
+  `descriptor_from_element` helper), and `tests/test_pick_mode.py` with the five
+  named tests plus two grammar tests.
+- Defect found: my first `_press` cleared the held-key set after every key, so
+  the Ctrl+Alt+P combination could never accumulate. The hotkey test caught it
+  (`assert len(picked) == 1` failed with `0`). Fixed by clearing only after the
+  combination fires. Ruff also flagged S105 on `PASSWORD_REFUSAL`; renamed the
+  constant to `PROTECTED_FIELD_REFUSAL` rather than suppressing the rule.
+- Verification:
+  - `pytest -q tests/test_pick_mode.py` -> `7 passed in 2.97s`
+  - `pytest -q tests/test_pick_mode.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_integrations_recorder.py` ->
+    `56 passed, 1 skipped in 7.39s`
+  - `pytest -q tests/test_architecture.py tests/test_pick_mode.py
+    tests/test_recorder.py` -> `48 passed in 6.78s`
+  - `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+    `315 files already formatted`.
+  - Manual real-desktop pick over a File Explorer file: NOT VERIFIED (no
+    interactive Windows desktop in this session).
+  - No UI widget changed, so no screenshot was captured.
+- Outcome: PASSED (automated) / NOT VERIFIED (manual desktop pick)
+- Human review:
