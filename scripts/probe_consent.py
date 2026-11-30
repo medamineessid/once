@@ -93,13 +93,22 @@ def verdict(no_consent_calls: int, consent_calls: int) -> tuple[str, int]:
     return "CONSENT PROBE FAILED", 1
 
 
+def call_analysis(options: dict[str, Any]) -> Any:
+    """Call with runtime options; the gate is checked before any call is made.
+
+    Building the options at runtime keeps this probe analysable both before and
+    after ``analyze_recording`` gains its ``allow_cloud`` parameter.
+    """
+    return analyze_recording(request(), **options)
+
+
 def main() -> int:
     if not consent_gate_present(analyze_recording):
         print("CONSENT GATE MISSING")
         return 1
 
     poster = CountingPoster()
-    local_draft = analyze_recording(request(), allow_cloud=False, poster=poster)
+    local_draft = call_analysis({"allow_cloud": False, "poster": poster})
     print(f"no consent: {len(poster.calls)} network calls")
     if not getattr(local_draft, "workflow", None):
         print("CONSENT PROBE FAILED: no local draft returned")
@@ -109,11 +118,12 @@ def main() -> int:
         return 1
 
     poster = CountingPoster()
-    analyze_recording(
-        request(),
-        allow_cloud=True,
-        credentials=FakeCredentials(),
-        poster=poster,
+    call_analysis(
+        {
+            "allow_cloud": True,
+            "credentials": FakeCredentials(),
+            "poster": poster,
+        }
     )
     print(f"with consent: {len(poster.calls)} network call")
     message, code = verdict(0, len(poster.calls))
