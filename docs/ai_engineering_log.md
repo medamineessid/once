@@ -1916,3 +1916,30 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     was captured for this change.
 - Outcome: PASSED
 - Human review:
+
+## 2026-11-30 — Pilot U3-5 (part 1): plain draft descriptions
+- Task: put the six captured F1 fields onto `RawDraftAction` and turn every
+  recorded action into a plain, reviewable sentence without enum names.
+- AI contribution: `RawDraftAction` gains `button`, `click_count`,
+  `scroll_direction`, `scroll_notches`, `modifiers`, `key_name` (all defaulted);
+  `build_raw_draft` copies them; `_describe` now names double-clicks, right and
+  middle clicks, scroll direction/count/target, Ctrl+End-style combos, F-keys and
+  arrows, and focus switches. Nine named tests in `tests/test_recorder.py`.
+- Defect found: the first scroll sentence used the literal `notch(es)`, which is
+  not a human sentence. Replaced with correct singular/plural wording. The first
+  right-click sentence used the raw control-type casing (`ListItem`); it is now
+  case-folded (`listitem`).
+- Verification:
+  - `pytest -q tests/test_recorder.py` -> `34 passed in 2.93s`
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py` -> `49 passed, 1 skipped in 4.53s`
+  - `pytest -q tests/test_recording_provider.py` -> `7 failed, 3 passed`;
+    the exact same seven test ids fail in a clean worktree at `adb385c`
+    (diff of the `FAILED` lines is empty). No regression from this change.
+  - `ruff check` -> `All checks passed!`; `ruff format` -> `2 files reformatted`.
+- Blocker: the `ai/provider.py` half of U3-5 needs User 2's five new `StepKind`
+  members, `engine/safety.py::classify_safety`, and `descriptor_from_event`.
+  None exist on `main` or `origin/pilot/integration` at this time. Per the task
+  I did not invent a second classifier or a fake step kind.
+- Outcome: PASSED (descriptions) / BLOCKED (step mapping)
+- Human review:
