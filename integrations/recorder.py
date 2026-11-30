@@ -305,6 +305,7 @@ class PynputRecorder:
                 sink,
                 sequence_source=self._next_sequence,
                 seen_executables=self._seen_executables,
+                foreground=_win32_foreground_window,
             )
         self._window_monitor = window_monitor
 
@@ -773,7 +774,10 @@ class WindowEventMonitor:
         self._sink = sink
         self._sequence_source = sequence_source or self._local_sequence
         self._window_lister = window_lister or _win32_windows
-        self._foreground = foreground if foreground is not None else _win32_foreground_window
+        # Focus capture is opt-in. The recorder enables it explicitly; tests and
+        # other monitors that only care about open/close must not receive real
+        # foreground observations from an injected window lister.
+        self._foreground = foreground
         self._interval = interval_seconds
         self._sleep = sleep
         self._seen_executables = seen_executables if seen_executables is not None else set()
@@ -849,6 +853,8 @@ class WindowEventMonitor:
             self._sleep(self._interval)
 
     def _safe_foreground(self) -> tuple[str, str, bool] | None:
+        if self._foreground is None:
+            return None
         try:
             observed = self._foreground()
         except _inspection_errors():

@@ -1974,3 +1974,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - No UI widget changed, so no screenshot was captured.
 - Outcome: PASSED (automated) / NOT VERIFIED (manual desktop pick)
 - Human review:
+
+## 2026-11-30 — Fix: focus capture leaked into open/close monitor tests on Windows
+- Task: remove the regression reported by PR #43 Windows CI, where three
+  existing `WindowEventMonitor` tests failed because focus events were added to
+  their event stream.
+- AI contribution: `WindowEventMonitor` no longer installs the real Windows
+  foreground probe by default. Focus capture is opt-in through an injected
+  `foreground` callable; `PynputRecorder` passes
+  `_win32_foreground_window` explicitly for real recording. Added
+  `test_monitor_without_injected_foreground_emits_no_focus_events`.
+- Defect found: on Linux `_win32_foreground_window` returns `None`, so the U3-4
+  tests and the local suite passed; on Windows CI the default probe emitted
+  `WINDOW_FOCUS` events that shifted the open/close tests' kinds, first event,
+  and sequence numbers. Exact CI output: `3 failed, 1054 passed, 2 skipped`
+  with `tests/test_integrations_recorder.py:118`, `:176`, and `:212`.
+- Verification:
+  - `pytest -q tests/test_integrations_recorder.py tests/test_recorder.py
+    tests/test_pick_mode.py` -> `52 passed, 1 skipped in 6.44s` on Linux.
+  - `ruff check .` -> `All checks passed!`
+  - Windows CI re-run: NOT VERIFIED in this session; the fix is deterministic
+    (no injected foreground means `_safe_foreground()` returns `None`) and the
+    new regression test covers it, but only the owner's Windows runner can
+    confirm the three failures are gone.
+- Outcome: PASSED locally / Windows CI re-run pending
+- Human review:

@@ -383,3 +383,31 @@ def test_window_monitor_tracks_hwnd_and_title_change_produces_no_close_open_flap
     assert len(title_changes) >= 2
     assert title_changes[0].window_title == "626346453/70264"
     assert title_changes[1].window_title == "Windows PowerShell"
+
+
+def test_monitor_without_injected_foreground_emits_no_focus_events() -> None:
+    """Open/close monitors must not pick up the real Windows foreground."""
+    collector = EventCollector()
+    pending = [(), (("Code.exe", "Editor"),)]
+    last: tuple[tuple[str, str], ...] = ()
+
+    def snapshots() -> tuple[tuple[str, str], ...]:
+        nonlocal last
+        if pending:
+            last = pending.pop(0)
+        return last
+
+    monitor = WindowEventMonitor(
+        collector,
+        window_lister=snapshots,
+        interval_seconds=0.0,
+        sleep=lambda _seconds: None,
+    )
+    monitor.start()
+    for _ in range(10_000):
+        if any(event.kind is RecordedEventKind.WINDOW_OPEN for event in collector.events):
+            break
+    monitor.stop()
+
+    assert [event.kind for event in collector.events] == [RecordedEventKind.WINDOW_OPEN]
+    assert monitor._foreground is None
