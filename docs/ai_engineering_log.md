@@ -2000,7 +2000,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED locally / Windows CI re-run pending
 - Human review:
 
-## 2026-11-30 — Step U3-10: per-recording cloud consent dialog and shell wiring   (commit: 79ffbc5)
+## 2026-11-30 — Step U3-10: per-recording cloud consent dialog and shell wiring   (commit: 77c4d08)
 - Task: add a fail-closed consent step before optional cloud analysis. With no
   configured key the shell stays local and shows a one-line note; with a key it
   asks once per recording, defaulting to local, and never persists the choice.
