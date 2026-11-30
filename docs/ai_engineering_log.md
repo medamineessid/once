@@ -1999,3 +1999,46 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     confirm the three failures are gone.
 - Outcome: PASSED locally / Windows CI re-run pending
 - Human review:
+
+## 2026-11-30 — Step U3-10: per-recording cloud consent dialog and shell wiring   (commit: 79ffbc5)
+- Task: add a fail-closed consent step before optional cloud analysis. With no
+  configured key the shell stays local and shows a one-line note; with a key it
+  asks once per recording, defaulting to local, and never persists the choice.
+- AI contribution: new `controller/cloud_consent.py` (`configured_cloud_provider`,
+  `analyze_with_consent`), new `ui/dialogs/{__init__,cloud_consent}.py`
+  (`CloudConsentDialog`), `WorkflowService.analyze_recording(request,
+  allow_cloud=False)`, shell wiring through the controller boundary, two string
+  constants, and `tests/test_consent_ui.py` (9 tests).
+- Defect found: `tests/test_shell.py::test_recording_review_approval_opens_editable_draft`
+  fails on Linux with `WorkflowValidationError: Step observation-1 executable
+  must be an absolute path.` I checked a clean worktree at HEAD (`06c0f36`) and
+  the same test fails there, so it is a pre-existing Linux-only fixture issue
+  (a `C:/work/app.exe` fixture path is not absolute under POSIX `Path`). It was
+  not changed or skipped in this step; the rest of `test_shell.py` passes
+  (31 passed, 1 deselected).
+- Verification:
+  - `ruff format .` -> `319 files left unchanged`; `ruff check .` ->
+    `All checks passed!`
+  - `pytest -q tests/test_consent_ui.py` -> `7 passed in 1.14s` before the two
+    geometry cases were added, then `9 passed in 5.34s`; final run with
+    `tests/test_contrast.py tests/test_tokens_scan.py tests/test_p2_components.py
+    tests/test_p2_shell.py tests/test_layout_geometry.py` ->
+    `84 passed in 24.42s`.
+  - `pytest -q tests/test_shell.py --deselect ...editable_draft` ->
+    `31 passed, 1 deselected in 9.50s`.
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py tests/test_pick_mode.py
+    tests/test_architecture.py` -> `64 passed, 1 skipped in 2.16s`.
+  - `python app.py --screenshot ... --page home` at 100% and
+    `QT_SCALE_FACTOR=1.5`, plus `python app.py --diagnose` (fonts Anton/Inter at
+    expected sizes, sidebar icon 24x24). Dialog and local-note captures saved
+    under ignored `shots/tmp/consent/` at both scales. Pixel diff against a
+    clean-HEAD home capture: `changed pixels 0/1049600 = 0.0000%`.
+  - Visual inspection of the PNGs: NOT VERIFIED — this model has no image input
+    and the read tool returned "this model does not support image input".
+    Automated geometry checks at 960 px and 1600 px, contrast pairs, and token
+    scan all passed; a human must still look at the images.
+  - Manual real-desktop flow with a configured cloud key: NOT VERIFIED (no
+    interactive Windows desktop or provider key in this session).
+- Outcome: PASSED (automated) / NOT VERIFIED (visual inspection, real cloud flow)
+- Human review:
