@@ -1817,3 +1817,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   95 lines (limit 120).
 - Outcome: PASSED
 - Human review:
+
+## 2026-11-30 — Step U1-2: owner safety probes and failing baseline   (commit: 8e13c0e)
+- Task: Start User 1's pilot work. Freeze the D1 kickoff records and add two
+  independent probes so G1 can be observed rather than assumed.
+- AI contribution: `scripts/probe_policy_bypass.py`, `scripts/probe_consent.py`,
+  four pure verdict tests in `tests/test_probe_scripts.py`, and the D1 records
+  `docs_recovery/DAILY_LOG.md`, `EVIDENCE.md`, `DECISIONS_PILOT.md`, plus
+  `docs_recovery/evidence/safety-probe-baseline.log`. Created branches
+  `pilot/integration` and `pilot/u1-acceptance` from `6bd5e04`.
+- Defect found: confirmed against the current code. `WorkflowService.run_workflow`
+  attempts a mutating `TYPE_TEXT` step (the probe reports `BYPASS STILL OPEN`),
+  and `ai.analyze_recording` has no `allow_cloud` parameter (`CONSENT GATE
+  MISSING`). Both are assigned to User 2 for G1 and are not fixed here.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_probe_scripts.py` -> `4 passed in 0.63s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1016 passed, 4 skipped in
+  338.38s` (two real-desktop and two symlink skips, reported by pytest).
+  `./.venv/Scripts/python.exe scripts/probe_policy_bypass.py` exited 1 with
+  `BYPASS STILL OPEN`; `./.venv/Scripts/python.exe scripts/probe_consent.py`
+  exited 1 with `CONSENT GATE MISSING`. `ruff check . --exclude tmp` ->
+  `All checks passed!`; `ruff format --check . --exclude tmp` ->
+  `336 files already formatted`. `tmp/` is untracked scratch excluded locally
+  because CI checks out tracked files only.
+- Outcome: PASSED
+- Human review:
