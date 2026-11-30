@@ -1862,3 +1862,19 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   the pushed commit are pending at the time of writing.
 - Outcome: PASSED
 - Human review:
+
+## 2026-11-30 — Step U1-2 follow-up: consent probe reliability gate   (commit: df97312)
+- Task: clear the second SonarCloud blocker on PR #42.
+- AI contribution: replaced the counting poster and post-call ``if poster.calls``
+  branch with a ``RefusingPoster`` that raises on any call; the no-consent
+  check now proves refusal by catching that exception.
+- Defect found: my second probe version still contained a condition SonarCloud
+  proved always false (``python:S2583``, MEDIUM reliability impact). Static
+  analysis could not connect the runtime-built options to poster mutation.
+- Verification: ``ruff check . --exclude tmp`` -> ``All checks passed!``;
+  ``ruff format --check . --exclude tmp`` -> ``336 files already formatted``;
+  ``./.venv/Scripts/python.exe -m pytest -q tests/test_probe_scripts.py`` ->
+  ``4 passed in 0.21s``; ``./.venv/Scripts/python.exe scripts/probe_consent.py``
+  still exited 1 with ``CONSENT GATE MISSING``. CI/SonarCloud rerun pending.
+- Outcome: PASSED
+- Human review:
