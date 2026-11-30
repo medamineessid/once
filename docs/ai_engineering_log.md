@@ -1845,3 +1845,38 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `.venv` and no `gh`; PySide6 is still installing in a temporary Linux venv.
 - Outcome: PASSED (code and schema tests) / UNRESOLVED (Qt baseline pending)
 - Human review:
+
+## 2026-11-30 — Pilot U3-1: baseline tests and "before" screenshots
+- Task: run the four baseline test files and capture the review page at 100%
+  and 150% so the pilot has a "before" picture.
+- AI contribution: a temporary Linux/PySide6-Essentials venv (the checkout has
+  no `.venv`), the baseline run, four app-window captures under `shots/tmp/`,
+  and `shots/tmp/` added to `.gitignore`.
+- Defect found: the baseline command in `USER3_TASKS.md` is **not runnable** on
+  this build. `app.py --page review` exits with `Unknown page 'review'. Choose
+  one of: home, automations, activity, settings, details`. The review page is
+  reached as `details` today. The doc needs that fix before D1; I did not edit
+  the doc because it lives in the unmerged PR #40.
+- Verification:
+  - `pytest -q tests/test_b3_review_wiring.py tests/test_approvals.py
+    tests/test_editor_page.py tests/test_activity_page.py` -> `4 failed,
+    31 passed in 22.97s`. The same four tests fail identically in a clean
+    worktree at `adb385c` (`4 failed, 31 passed in 7.50s`), so they are
+    pre-existing offscreen `isVisible()` failures on Linux, not pilot work.
+  - `python app.py --screenshot shots/tmp/before-details.png --page details`
+    and the same at `QT_SCALE_FACTOR=1.5`, plus `--page activity`; all saved.
+  - Images viewed at 100% and 150%. Observed: the review page shows two empty
+    messages ("No proposal loaded." and "No step details to review.") above a
+    large empty bordered panel with no empty-state text inside it; the Anton
+    page title has very tight word spacing at 100% but is clean at 150%; the
+    sidebar highlight on "My automations" is by design (`set_checked` maps
+    REVIEW to that button), not a defect.
+  - `app.py --diagnose --page details`: `pageTitle family='Anton' px=72`,
+    `body family='Inter' px=15`, `sidebarIcon px=24x24 gap=14px`,
+    `emptyStateIcon px=48x48` — fonts and icon sizes are correct.
+  - `pytest -q tests/test_contrast.py tests/test_tokens_scan.py` -> `32 passed`.
+  - NOT checked: 960 px and 1600 px widths (no width flag exists and the window
+    is fixed at 1280), pixel diff against a previous capture (no earlier
+    capture of these pages exists), and the full suite (Windows-only modules).
+- Outcome: PASSED with one doc defect found
+- Human review:
