@@ -2089,3 +2089,20 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (automated, including the owner's probe) / NOT VERIFIED
   (visual inspection, Windows CI for the new commits)
 - Human review:
+
+## 2026-12-01 — Step U3-12 (partial): visible-text token check   (commit: 7600dc3)
+- Task: add the checklist's `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text`
+  for the new consent text.
+- AI contribution: one test that checks the local-note strings and every visible
+  label/button in `CloudConsentDialog` for enum names, step IDs, JSON braces and
+  internal identifiers.
+- Defect found: my first attempt called `findChildren` with a tuple containing
+  `QPushButton`; Qt reported `FIXME qt_isinstance(...): Subscripted generics
+  cannot be used with class and instance checks` and the test failed with
+  `TypeError`. Fixed by querying `QLabel` and `QPushButton` separately. No
+  production code was changed.
+- Verification: `ruff check .` -> `All checks passed!`;
+  `pytest -q tests/test_ui_text.py tests/test_tokens_scan.py
+  tests/test_consent_ui.py tests/test_consent.py` -> `16 passed in 7.40s`.
+- Outcome: PASSED
+- Human review:
