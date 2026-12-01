@@ -39,6 +39,12 @@ class FakeRecorder:
         return None
 
 
+@pytest.fixture(autouse=True)
+def force_local_analysis(monkeypatch):
+    """Never let a configured key open a modal consent dialog during shell tests."""
+    monkeypatch.setattr("ui.shell.configured_cloud_provider", lambda: None)
+
+
 @pytest.fixture
 def app(qtbot):
     application = QApplication.instance()

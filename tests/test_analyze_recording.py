@@ -98,6 +98,7 @@ def test_valid_provider_answer_becomes_a_validated_draft() -> None:
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="gemini",
         credentials=FakeCredentials({"GEMINI_API_KEY": "k-gemini"}),
         poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
@@ -117,6 +118,7 @@ def test_request_carries_the_pinned_model_and_only_the_event_list() -> None:
     draft = observation_draft()
     analyze_recording(
         AnalysisRequest(draft),
+        allow_cloud=True,
         provider="gemini",
         credentials=FakeCredentials({"GEMINI_API_KEY": "k-gemini"}),
         poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
@@ -137,6 +139,7 @@ def test_missing_key_falls_back_to_the_local_mapping() -> None:
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="gemini",
         credentials=FakeCredentials({"GEMINI_API_KEY": None}),
         poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
@@ -172,6 +175,7 @@ def test_disallowed_and_unknown_step_kinds_fall_back() -> None:
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="gemini",
         credentials=FakeCredentials({"GEMINI_API_KEY": "k"}),
         poster=recording_poster(gemini_api_envelope(bad_answer), calls),
@@ -196,6 +200,7 @@ def test_http_and_malformed_failures_fall_back_to_the_local_mapping() -> None:
         calls: list = []
         proposal = analyze_recording(
             AnalysisRequest(observation_draft()),
+            allow_cloud=True,
             provider="gemini",
             credentials=FakeCredentials({"GEMINI_API_KEY": "k"}),
             poster=recording_poster(answer, calls),
@@ -211,6 +216,7 @@ def test_unknown_provider_name_falls_back_without_any_request() -> None:
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="openai",
         credentials=FakeCredentials({"OPENAI_API_KEY": "k"}),
         poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
@@ -227,6 +233,7 @@ def test_anthropic_provider_uses_its_endpoint_and_version_header() -> None:
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="anthropic",
         credentials=FakeCredentials({"ANTHROPIC_API_KEY": "k-anthropic"}),
         poster=recording_poster(anthropic_api_envelope(VALID_ANSWER), calls),
@@ -249,6 +256,7 @@ def test_fenced_json_answers_are_accepted() -> None:
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="gemini",
         credentials=FakeCredentials({"GEMINI_API_KEY": "k"}),
         poster=recording_poster(gemini_api_envelope(fenced), calls),
@@ -263,6 +271,7 @@ def test_missing_key_with_default_credentials_source_falls_back(monkeypatch) -> 
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="gemini",
         poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
     )
@@ -319,6 +328,7 @@ def test_redundant_close_button_click_pruned_when_close_application_present() ->
     calls: list = []
     proposal = analyze_recording(
         AnalysisRequest(observation_draft()),
+        allow_cloud=True,
         provider="gemini",
         credentials={"GEMINI_API_KEY": "fake-key"},
         poster=recording_poster(gemini_api_envelope(answer), calls),

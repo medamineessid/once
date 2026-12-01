@@ -9,10 +9,17 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from recorder.models import RecordedEvent, RecordedEventKind, UIElementInfo
+from recorder.models import (
+    MouseButton,
+    RecordedEvent,
+    RecordedEventKind,
+    ScrollDirection,
+    UIElementInfo,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,13 +50,83 @@ class _DefaultMonitor:
 
 _OWN_MONITOR = _DefaultMonitor()
 
-_CTRL_KEY_NAMES = frozenset({"Key.ctrl", "Key.ctrl_l", "Key.ctrl_r"})
-_SPECIAL_SHORTCUTS: dict[str, str] = {
-    "Key.enter": "enter",
-    "Key.esc": "escape",
-    "Key.tab": "tab",
+_MODIFIER_KEYS: dict[str, str] = {
+    "Key.ctrl": "ctrl",
+    "Key.ctrl_l": "ctrl",
+    "Key.ctrl_r": "ctrl",
+    "Key.alt": "alt",
+    "Key.alt_l": "alt",
+    "Key.alt_r": "alt",
+    "Key.alt_gr": "alt",
+    "Key.shift": "shift",
+    "Key.shift_l": "shift",
+    "Key.shift_r": "shift",
 }
-_CTRL_LETTERS = frozenset({"s", "a", "c", "v", "x", "z", "y"})
+_MODIFIER_ORDER = ("ctrl", "alt", "shift")
+_WINDOWS_KEYS = frozenset({"Key.cmd", "Key.cmd_l", "Key.cmd_r", "Key.win", "Key.lwin", "Key.rwin"})
+_NAMED_KEYS: dict[str, str] = {
+    **{
+        "Key.enter": "enter",
+        "Key.esc": "escape",
+        "Key.tab": "tab",
+        "Key.delete": "delete",
+        "Key.insert": "insert",
+        "Key.home": "home",
+        "Key.end": "end",
+        "Key.page_up": "pageup",
+        "Key.pageup": "pageup",
+        "Key.page_down": "pagedown",
+        "Key.pagedown": "pagedown",
+        "Key.up": "arrowup",
+        "Key.down": "arrowdown",
+        "Key.left": "arrowleft",
+        "Key.right": "arrowright",
+    },
+    **{f"Key.f{index}": f"f{index}" for index in range(1, 13)},
+}
+
+_DOUBLE_CLICK_DISTANCE = 4
+_SCROLL_UNIT = 120
+_SCROLL_NOTCH_LIMIT = 10
+_BUTTON_NAMES: dict[str, MouseButton] = {
+    "left": MouseButton.LEFT,
+    "right": MouseButton.RIGHT,
+    "middle": MouseButton.MIDDLE,
+}
+
+
+def _mouse_button(button: object) -> MouseButton | None:
+    """Map a pynput button to the recorded identity, or None when unsupported."""
+    name = getattr(button, "name", None)
+    if not isinstance(name, str):
+        name = str(button).rsplit(".", maxsplit=1)[-1]
+    return _BUTTON_NAMES.get(name.casefold())
+
+
+def _scroll_amount(dx: int, dy: int) -> tuple[ScrollDirection, int]:
+    """Convert raw wheel deltas to one direction and 1-10 notches."""
+    if dy != 0 and abs(dy) >= abs(dx):
+        direction = ScrollDirection.UP if dy > 0 else ScrollDirection.DOWN
+        delta = dy
+    else:
+        direction = ScrollDirection.RIGHT if dx > 0 else ScrollDirection.LEFT
+        delta = dx
+    notches = max(1, round(abs(delta) / _SCROLL_UNIT))
+    return direction, min(notches, _SCROLL_NOTCH_LIMIT)
+
+
+@dataclass(frozen=True)
+class _PendingClick:
+    """A press waiting to learn whether a second press makes it a double-click."""
+
+    x: int
+    y: int
+    button: MouseButton
+    at: float
+    element: UIElementInfo | None
+    window_title: str | None
+    process_name: str | None
+    executable_path: str | None
 
 
 class EventSink(Protocol):
@@ -198,6 +275,8 @@ class PynputRecorder:
         keyboard_enabled: bool = False,
         window_monitor: WindowEventMonitor | _DefaultMonitor | None = _OWN_MONITOR,
         text_flush_seconds: float = 0.7,
+        double_click_seconds: float = 0.5,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._sink = sink
         self._element_provider = element_provider
@@ -205,7 +284,13 @@ class PynputRecorder:
         self._sequence = 0
         self._sequence_lock = threading.Lock()
         self._seen_executables: set[str] = set()
-        self._ctrl_down = False
+        self._modifiers_down: set[str] = set()
+        self._windows_key_down = False
+        self._clock = clock
+        self._double_click_seconds = max(0.0, double_click_seconds)
+        self._click_lock = threading.Lock()
+        self._pending_click: _PendingClick | None = None
+        self._click_timer: threading.Timer | None = None
         self._text_buffer: list[str] = []
         self._text_lock = threading.Lock()
         self._text_flush_seconds = max(0.01, text_flush_seconds)
@@ -220,6 +305,7 @@ class PynputRecorder:
                 sink,
                 sequence_source=self._next_sequence,
                 seen_executables=self._seen_executables,
+                foreground=_win32_foreground_window,
             )
         self._window_monitor = window_monitor
 
@@ -237,13 +323,18 @@ class PynputRecorder:
 
         self._seen_executables.clear()
         self._cancel_text_flush()
+        self._discard_pending_click()
         with self._text_lock:
             self._text_buffer.clear()
             self._text_context = None
-        self._ctrl_down = False
+        self._modifiers_down.clear()
+        self._windows_key_down = False
         if self._window_monitor is not None:
             self._window_monitor.start()
-        self._mouse_listener = mouse.Listener(on_click=self._on_click)
+        self._mouse_listener = mouse.Listener(
+            on_click=self._on_click,
+            on_scroll=self._on_scroll,
+        )
         self._mouse_listener.start()
         if self._keyboard_enabled:
             self._keyboard_listener = keyboard.Listener(
@@ -253,54 +344,213 @@ class PynputRecorder:
             self._keyboard_listener.start()
 
     def stop(self) -> None:
-        """Stop listeners and wait for their callback threads."""
+        """Stop listeners, then emit what they captured before returning."""
         self._cancel_text_flush()
-        self._flush_text_buffer()
         if self._window_monitor is not None:
             self._window_monitor.stop()
         for listener in (self._mouse_listener, self._keyboard_listener):
             if listener is not None:
                 listener.stop()
                 listener.join(timeout=2)
+        # Flushing after the join captures a click that arrived as Stop was
+        # pressed; nothing can arrive afterwards to be silently discarded.
+        self._flush_pending_click()
+        self._flush_text_buffer()
         self._mouse_listener = None
         self._keyboard_listener = None
 
-    def _on_click(self, x: int, y: int, _button: object, pressed: bool, *_args: object) -> None:
+    def _on_click(self, x: int, y: int, button: object, pressed: bool, *_args: object) -> None:
+        """Record a press; a nearby second press in the window becomes one double-click."""
         if not pressed:
             return
-        self._flush_text_buffer()
-        inspector = getattr(self._element_provider, "inspect_point", None)
-        if callable(inspector):
-            element, win_title, proc_name, exe_path, is_self = inspector(x, y)
-            if is_self:
-                return
-            self._ensure_window_opened(win_title, proc_name, exe_path)
-            self._append(
-                RecordedEventKind.MOUSE_CLICK,
-                x=x,
-                y=y,
-                element=element,
-                window_title=win_title,
-                process_name=proc_name,
-                executable_path=exe_path,
-            )
+        mouse_button = _mouse_button(button)
+        if mouse_button is None:
+            logger.debug("Ignoring unsupported mouse button %r", button)
             return
+        self._flush_text_buffer()
+        element, win_title, proc_name, exe_path, is_self = self._inspect_point(x, y)
+        if is_self:
+            return
+        if element is not None and element.is_password:
+            # The previous click was on a normal control: keep it. Only this
+            # password click is discarded, together with any typed text.
+            self._flush_pending_click()
+            with self._text_lock:
+                self._text_buffer.clear()
+                self._text_context = None
+            return
+        now = self._clock()
+        to_emit: list[tuple[_PendingClick, int]] = []
+        with self._click_lock:
+            pending = self._pending_click
+            if pending is not None and self._is_double_click(
+                pending, x, y, mouse_button, now, win_title, proc_name, exe_path
+            ):
+                self._cancel_click_flush_locked()
+                self._pending_click = None
+                to_emit.append((pending, 2))
+            else:
+                if pending is not None:
+                    self._cancel_click_flush_locked()
+                    self._pending_click = None
+                    to_emit.append((pending, 1))
+                self._pending_click = _PendingClick(
+                    x=x,
+                    y=y,
+                    button=mouse_button,
+                    at=now,
+                    element=element,
+                    window_title=win_title,
+                    process_name=proc_name,
+                    executable_path=exe_path,
+                )
+                immediate = self._schedule_click_flush_locked()
+                if immediate is not None:
+                    to_emit.append((immediate, 1))
+        # Sink calls take the recording service lock. Never make them while
+        # holding the click lock, or Stop can deadlock the two locks together.
+        for pending_click, click_count in to_emit:
+            self._emit_click(pending_click, click_count=click_count)
+
+    def _on_scroll(self, x: int, y: int, dx: int, dy: int, *_args: object) -> None:
+        """Record one wheel movement as a direction and 1-10 notches."""
+        if not dx and not dy:
+            return
+        self._flush_text_buffer()
+        self._flush_pending_click()
+        direction, notches = _scroll_amount(dx, dy)
+        element, win_title, proc_name, exe_path, is_self = self._inspect_point(x, y)
+        if is_self:
+            return
+        if element is not None and element.is_password:
+            return
+        # Wheel input can be delivered to a window that is not focused, so a
+        # scroll is never evidence that the application was launched here.
         self._append(
-            RecordedEventKind.MOUSE_CLICK,
+            RecordedEventKind.SCROLL,
             x=x,
             y=y,
-            element=self._current_element(),
+            element=element,
+            window_title=win_title,
+            process_name=proc_name,
+            executable_path=exe_path,
+            scroll_direction=direction,
+            scroll_notches=notches,
         )
 
+    def _inspect_point(
+        self, x: int, y: int
+    ) -> tuple[UIElementInfo | None, str | None, str | None, str | None, bool]:
+        """Describe the element under a point, or the focused one without UIA."""
+        inspector = getattr(self._element_provider, "inspect_point", None)
+        if callable(inspector):
+            return inspector(x, y)
+        return self._current_element(), None, None, None, False
+
+    def _is_double_click(
+        self,
+        pending: _PendingClick,
+        x: int,
+        y: int,
+        button: MouseButton,
+        now: float,
+        window_title: str | None,
+        process_name: str | None,
+        executable_path: str | None,
+    ) -> bool:
+        """Decide whether a press is the second half of a double-click."""
+        if pending.button is not button:
+            return False
+        if abs(pending.x - x) > _DOUBLE_CLICK_DISTANCE:
+            return False
+        if abs(pending.y - y) > _DOUBLE_CLICK_DISTANCE:
+            return False
+        identity = (pending.window_title, pending.process_name, pending.executable_path) != (
+            window_title,
+            process_name,
+            executable_path,
+        )
+        if identity:
+            return False
+        return now - pending.at <= self._double_click_seconds
+
+    def _emit_click(self, pending: _PendingClick, *, click_count: int) -> None:
+        """Emit one click event; callers must not hold the click lock."""
+        self._ensure_window_opened(
+            pending.window_title, pending.process_name, pending.executable_path
+        )
+        self._append(
+            RecordedEventKind.MOUSE_CLICK,
+            x=pending.x,
+            y=pending.y,
+            element=pending.element,
+            window_title=pending.window_title,
+            process_name=pending.process_name,
+            executable_path=pending.executable_path,
+            button=pending.button,
+            click_count=click_count,
+        )
+
+    def _schedule_click_flush_locked(self) -> _PendingClick | None:
+        """Schedule a lone press's emission; caller holds the click lock.
+
+        Returns a pending click that the caller must emit after releasing the
+        lock, or None when the timer will flush it later.
+        """
+        self._cancel_click_flush_locked()
+        if self._double_click_seconds <= 0:
+            pending, self._pending_click = self._pending_click, None
+            return pending
+        timer = threading.Timer(self._double_click_seconds, self._flush_pending_click)
+        timer.daemon = True
+        self._click_timer = timer
+        timer.start()
+        return None
+
+    def _cancel_click_flush_locked(self) -> None:
+        timer, self._click_timer = self._click_timer, None
+        if timer is not None:
+            timer.cancel()
+
+    def _flush_pending_click(self) -> None:
+        """Emit a buffered press as a single click, if one is waiting."""
+        with self._click_lock:
+            pending, self._pending_click = self._pending_click, None
+            self._cancel_click_flush_locked()
+        if pending is not None:
+            self._emit_click(pending, click_count=1)
+
+    def _discard_pending_click(self) -> None:
+        """Forget a buffered press without recording it."""
+        with self._click_lock:
+            self._cancel_click_flush_locked()
+            self._pending_click = None
+
     def _on_release(self, key: object, *_args: object) -> None:
-        if str(key) in _CTRL_KEY_NAMES:
-            self._ctrl_down = False
+        key_str = str(key)
+        modifier = _MODIFIER_KEYS.get(key_str)
+        if modifier is not None:
+            self._modifiers_down.discard(modifier)
+            return
+        if key_str in _WINDOWS_KEYS:
+            self._windows_key_down = False
 
     def _on_press(self, key: object, *_args: object) -> None:
         key_str = str(key)
-        if key_str in _CTRL_KEY_NAMES:
-            self._ctrl_down = True
+        modifier = _MODIFIER_KEYS.get(key_str)
+        if modifier is not None:
+            self._modifiers_down.add(modifier)
             return
+        if key_str in _WINDOWS_KEYS:
+            self._windows_key_down = True
+            self._flush_text_buffer()
+            logger.warning("Windows key was pressed; Once does not record or replay it.")
+            return
+        if self._windows_key_down:
+            self._flush_text_buffer()
+            logger.warning("Windows-key combination was ignored; Once cannot replay it.")
+            return
+
         focused_inspector = getattr(self._element_provider, "inspect_focused", None)
         if callable(focused_inspector):
             element, win_title, proc_name, exe_path, is_self = focused_inspector()
@@ -309,30 +559,39 @@ class PynputRecorder:
         else:
             element = self._current_element()
             win_title, proc_name, exe_path = None, None, None
+        # A click captured just before this key must stay before the key in the
+        # event log, including when the default double-click window is active.
+        self._flush_pending_click()
         if element is not None and element.is_password:
-            self._text_buffer.clear()
-            self._text_context = None
+            with self._text_lock:
+                self._text_buffer.clear()
+                self._text_context = None
             return
         if not callable(focused_inspector):
-            self._append(
-                RecordedEventKind.KEY_PRESS,
-                key=None,
-                element=element,
-            )
+            self._append(RecordedEventKind.KEY_PRESS, key=None, element=element)
             return
-        shortcut = self._extract_shortcut(key, key_str)
-        if shortcut is not None:
+
+        named = _NAMED_KEYS.get(key_str)
+        combo_key = self._combo_key(key, key_str)
+        modifiers = tuple(name for name in _MODIFIER_ORDER if name in self._modifiers_down)
+        is_combo = bool(modifiers) and modifiers != ("shift",) and combo_key is not None
+        if is_combo or named is not None:
             self._flush_text_buffer()
             self._ensure_window_opened(win_title, proc_name, exe_path)
             self._append(
                 RecordedEventKind.KEY_PRESS,
-                key=shortcut,
+                key=combo_key if is_combo else None,
+                key_name=None if is_combo else named,
+                # Shift alone changes letter case, but it is a real modifier on
+                # a named key (Shift+Tab, Shift+F5) and must not be discarded.
+                modifiers=modifiers,
                 element=element,
                 window_title=win_title,
                 process_name=proc_name,
                 executable_path=exe_path,
             )
             return
+
         char = self._extract_printable_char(key, key_str)
         if char is not None:
             with self._text_lock:
@@ -341,26 +600,33 @@ class PynputRecorder:
                 self._text_buffer.append(char)
             self._schedule_text_flush()
 
-    def _extract_shortcut(self, key: object, key_str: str) -> str | None:
-        if key_str in _SPECIAL_SHORTCUTS:
-            return _SPECIAL_SHORTCUTS[key_str]
+    def _combo_key(self, key: object, key_str: str) -> str | None:
+        """Return the letter, digit, or named key a modifier combination acts on."""
+        named = _NAMED_KEYS.get(key_str)
+        if named is not None:
+            return named
         char = getattr(key, "char", None)
-        if self._ctrl_down and isinstance(char, str) and len(char) == 1:
-            # Ctrl+letter in pynput can arrive as control code \x01..\x1a or letter
-            code = ord(char)
-            letter = chr(code + 96) if 1 <= code <= 26 else char.lower()
-            if letter in _CTRL_LETTERS:
-                return f"ctrl+{letter}"
+        if not isinstance(char, str) or len(char) != 1:
+            return None
+        code = ord(char)
+        if 1 <= code <= 26:
+            # Ctrl+letter in pynput can arrive as control code \x01..\x1a.
+            char = chr(code + 96)
+        elif code < 32:
+            return None
+        if char.isascii() and (char.isalpha() or char.isdigit()):
+            return char.casefold()
         return None
 
     def _extract_printable_char(self, key: object, key_str: str) -> str | None:
-        if self._ctrl_down:
+        if "ctrl" in self._modifiers_down or "alt" in self._modifiers_down:
             return None
         if key_str == "Key.space":
             return " "
         if key_str == "Key.backspace":
-            if self._text_buffer:
-                self._text_buffer.pop()
+            with self._text_lock:
+                if self._text_buffer:
+                    self._text_buffer.pop()
             return None
         char = getattr(key, "char", None)
         if isinstance(char, str) and len(char) == 1 and ord(char) >= 32:
@@ -455,6 +721,12 @@ class PynputRecorder:
         window_title: str | None = None,
         process_name: str | None = None,
         executable_path: str | None = None,
+        button: MouseButton | None = None,
+        click_count: int = 1,
+        scroll_direction: ScrollDirection | None = None,
+        scroll_notches: int = 0,
+        modifiers: tuple[str, ...] = (),
+        key_name: str | None = None,
     ) -> None:
         self._sink.append(
             RecordedEvent(
@@ -469,6 +741,12 @@ class PynputRecorder:
                 y=y,
                 key=key,
                 text=text,
+                button=button,
+                click_count=click_count,
+                scroll_direction=scroll_direction,
+                scroll_notches=scroll_notches,
+                modifiers=modifiers,
+                key_name=key_name,
             )
         )
 
@@ -485,8 +763,33 @@ class MSSScreenshotProvider:
             capture.shot(mon=monitor, output=str(path))
 
 
+ForegroundWindow = Callable[[], tuple[str, str, bool] | None]
+
+
+def _win32_foreground_window() -> tuple[str, str, bool] | None:
+    """Return (process name, title, is_once) for the foreground window."""
+    if os.name != "nt":
+        return None
+    import ctypes
+
+    user32 = ctypes.windll.user32
+    hwnd = user32.GetForegroundWindow()
+    if not hwnd:
+        return None
+    process_id = ctypes.c_ulong(0)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
+    length = user32.GetWindowTextLengthW(hwnd)
+    buffer = ctypes.create_unicode_buffer(length + 1)
+    user32.GetWindowTextW(hwnd, buffer, len(buffer))
+    title = buffer.value.strip()
+    if not title:
+        return None
+    path = _win32_process_image_path(ctypes.windll.kernel32, process_id.value) or ""
+    return Path(path).name or "", title, process_id.value == os.getpid()
+
+
 class WindowEventMonitor:
-    """Emit WINDOW_OPEN/WINDOW_CLOSE observations by diffing visible windows.
+    """Emit WINDOW_OPEN/WINDOW_CLOSE/WINDOW_FOCUS observations.
 
     The first snapshot is a silent baseline, so only windows that open or close
     while the recording is active produce events. Identity is the pair
@@ -503,13 +806,19 @@ class WindowEventMonitor:
         interval_seconds: float = 0.25,
         sleep: Callable[[float], None] = time.sleep,
         seen_executables: set[str] | None = None,
+        foreground: ForegroundWindow | None = None,
     ) -> None:
         self._sink = sink
         self._sequence_source = sequence_source or self._local_sequence
         self._window_lister = window_lister or _win32_windows
+        # Focus capture is opt-in. The recorder enables it explicitly; tests and
+        # other monitors that only care about open/close must not receive real
+        # foreground observations from an injected window lister.
+        self._foreground = foreground
         self._interval = interval_seconds
         self._sleep = sleep
         self._seen_executables = seen_executables if seen_executables is not None else set()
+        self._last_focus: tuple[str, str] | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._known: dict[tuple[Any, ...], tuple[Any, ...]] = {}
@@ -533,6 +842,10 @@ class WindowEventMonitor:
         self._stop.clear()
         self._counter = 0
         self._known = {self._window_key(w): w for w in self._safe_current()}
+        observed = self._safe_foreground()
+        self._last_focus = (
+            (observed[0], observed[1]) if observed is not None and not observed[2] else None
+        )
         self._thread = threading.Thread(target=self._loop, daemon=True, name="once-window-monitor")
         self._thread.start()
 
@@ -573,7 +886,42 @@ class WindowEventMonitor:
                 if old_window[1] != new_window[1]:
                     self._emit(RecordedEventKind.WINDOW_TITLE_CHANGED, new_window)
             self._known = current_by_id
+            self._update_focus()
             self._sleep(self._interval)
+
+    def _safe_foreground(self) -> tuple[str, str, bool] | None:
+        if self._foreground is None:
+            return None
+        try:
+            observed = self._foreground()
+        except _inspection_errors():
+            return None
+        if not isinstance(observed, tuple) or len(observed) != 3:
+            return None
+        process_name, title, is_self = observed
+        if not isinstance(process_name, str) or not isinstance(title, str) or not title:
+            return None
+        return process_name, title, bool(is_self)
+
+    def _update_focus(self) -> None:
+        """Emit WINDOW_FOCUS only when the foreground window actually changes."""
+        observed = self._safe_foreground()
+        if observed is None or observed[2]:
+            self._last_focus = None
+            return
+        identity = (observed[0], observed[1])
+        if identity == self._last_focus:
+            return
+        self._last_focus = identity
+        self._sink.append(
+            RecordedEvent(
+                sequence=self._sequence_source(),
+                timestamp_ns=time.time_ns(),
+                kind=RecordedEventKind.WINDOW_FOCUS,
+                window_title=observed[1],
+                process_name=observed[0],
+            )
+        )
 
     def _emit(self, kind: RecordedEventKind, window: tuple[Any, ...]) -> None:
         process_name = window[0]

@@ -402,13 +402,39 @@ def _semantic_type_step(
     )
 
 
+def _recorded_shortcut_key(action: RawDraftAction) -> str | None:
+    """Return the allowlisted shortcut spelling from v1 or v2 event fields.
+
+    v1 stored ``key="ctrl+s"``. v2 stores ``key="s", modifiers=("ctrl",)`` or
+    ``key_name="enter"``. Both shapes must produce the same replayable step.
+    """
+    raw_key = getattr(action, "key", None)
+    raw_name = getattr(action, "key_name", None)
+    raw = raw_name if isinstance(raw_name, str) and raw_name.strip() else raw_key
+    base = raw.strip().casefold() if isinstance(raw, str) else ""
+    if not base:
+        return None
+    raw_modifiers = getattr(action, "modifiers", ()) or ()
+    modifiers = tuple(
+        name.casefold()
+        for name in raw_modifiers
+        if isinstance(name, str) and name.casefold() in {"ctrl", "alt", "shift"}
+    )
+    if modifiers:
+        ordered = tuple(name for name in ("ctrl", "alt", "shift") if name in modifiers)
+        candidate = "+".join((*ordered, base))
+    else:
+        candidate = base
+    return candidate if candidate in ALLOWED_SHORTCUTS else None
+
+
 def _semantic_shortcut_step(
     action: RawDraftAction, step_id: str, fallback_name: str
 ) -> WorkflowStep | None:
     """Convert an allowlisted shortcut in a known window into PRESS_SHORTCUT."""
     window_title = (getattr(action, "window_title", None) or "").strip()
-    key = (getattr(action, "key", None) or "").strip().lower()
-    if not window_title or key not in ALLOWED_SHORTCUTS:
+    key = _recorded_shortcut_key(action)
+    if not window_title or key is None:
         return None
     step_name = f"Press {key.upper()}"[:80] if key else fallback_name
     target = json.dumps(
