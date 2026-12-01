@@ -2249,3 +2249,62 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     Automated geometry, contrast and token checks passed.
 - Outcome: PASSED (automated) / NOT VERIFIED (visual inspection)
 - Human review:
+
+## 2026-12-01 — Step U1-4: fake-mode acceptance harness   (commit: 8a58db6)
+- Task: make the later real-desktop runs repeatable and evidence-producing
+  without performing any acceptance before its gate.
+- AI contribution: `scripts/accept_common.py` plus `accept_notepad.py`,
+  `accept_f1.py`, `accept_repair.py`, and `accept_second_app.py`; six tests in
+  `tests/test_accept_harness.py`. Each script uses a fresh scratch data folder,
+  prints one JSON report, and exits 0 only for PASS. Every report carries
+  `acceptance_claim: false`.
+- Defect found: my first drafts used relative `notepad.exe`, an element target
+  without `automation_id`/`class_name`, a shortcut target with an extra `path`
+  key, and a close target with a `window` key. The strict validators rejected
+  all four; the final scripts use absolute executables in fake mode and the
+  exact target shapes the engine accepts.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_accept_harness.py` -> `6 passed in 1.11s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1025 passed, 4 skipped in
+  273.10s` (two real-desktop and two symlink skips, reported by pytest).
+  `ruff check . --exclude tmp` -> `All checks passed!`; `ruff format --check .
+  --exclude tmp` -> `342 files already formatted`. Fake CLI verdicts:
+  `accept_notepad` PASS (4 steps), `accept_second_app` PASS (7 steps),
+  `accept_f1` NOT_READY (five missing step kinds), `accept_repair` NOT_READY
+  (missing pick mode and retry approval). No real desktop run was performed.
+  Earlier full-suite attempts failed only on unrelated environmental flakes
+  (`test_review_ui` 120s wait and a localhost `ConnectionAbortedError` in
+  `test_scenarios_lab`); each passed in isolation, and the final run was clean.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step U1-4 follow-up: Sonar unused-parameter fix   (commit: 0eaf489)
+- Task: clear the one SonarCloud code smell on PR #47.
+- AI contribution: renamed the fake adapter's `timeout_seconds` parameter to
+  `_timeout_seconds`; the engine still calls it positionally.
+- Defect found: the fake adapter must accept the engine's two-argument
+  `wait_window` call, so the parameter cannot be removed; SonarCloud's S1172
+  correctly flagged that it was unused.
+- Verification: `ruff check . --exclude tmp` -> `All checks passed!`;
+  `./.venv/Scripts/python.exe -m pytest -q tests/test_accept_harness.py` ->
+  `6 passed in 4.62s`. SonarCloud rerun on the pushed commit is pending.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step U1-4 follow-up: shared harness runner   (commit: pending)
+- Task: clear the SonarCloud duplication gate on PR #47 without weakening the
+  per-script verdicts.
+- AI contribution: moved the repeated parse/run/report body into
+  `run_harness` in `scripts/accept_common.py`; the four harness scripts now
+  supply only their name, gate, workflow factory, and optional readiness
+  check. Also made `--scratch-root` tolerate a missing value.
+- Defect found: SonarCloud did not flag the unused parameter after the rename;
+  its quality gate failed on 19.4% duplicated lines in the new code. The
+  duplication was the identical `main()` body in all four scripts.
+- Verification: `ruff check . --exclude tmp` -> `All checks passed!`;
+  `pytest -q tests/test_accept_harness.py` -> `6 passed in 1.16s`. Direct CLI
+  runs with `--fake` kept the same verdicts: notepad PASS (4 steps),
+  second_app PASS (7 steps), f1 NOT_READY, repair NOT_READY. The SonarCloud
+  result for the new commit is pending and is not claimed here.
+- Outcome: PASSED
+- Human review:
