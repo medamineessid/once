@@ -32,3 +32,10 @@ No P0 is ticked yet. "Not started" means no proof artefact has been linked.
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
 | G5 | Not called | — |  |
+
+## Harness readiness (not gate evidence)
+
+`scripts/accept_*.py` were run only with `--fake` on 2026-11-30. Those reports carry
+`acceptance_claim: false` and prove the harness wiring, not any product feature. No P0 row above
+is ticked from a fake run. See `DAILY_LOG.md` 2026-11-30 (U1-4) for the exact verdicts.
+

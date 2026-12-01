@@ -38,3 +38,21 @@ A written stop with evidence is a result. Continuing after a failed gate is the 
 
 Run D2 acceptance only after User 2's safety PRs merge and G1 is called. Do not record F1 evidence
 before G2, repair evidence before G3, or second-app evidence before G4.
+
+## 2026-11-30 — D2/U1-4: acceptance harness scripts (fake-mode proof only)
+
+- **What exists:** `scripts/accept_common.py` plus `accept_notepad.py`, `accept_f1.py`,
+  `accept_repair.py`, and `accept_second_app.py`. Each creates a fresh scratch data folder, runs
+  through a persisted `WorkflowService`, prints one JSON report, and exits 0 only for its own PASS
+  verdict. Every report includes `acceptance_claim: false`.
+- **What was actually run:** each script with `--fake` (inert desktop adapters, no desktop
+  mutation). Six tests in `tests/test_accept_harness.py` passed.
+- **Results:** `accept_notepad` PASS (4 steps SUCCEEDED, gate G2); `accept_second_app` PASS (7 steps
+  SUCCEEDED/VERIFIED, gate G4); `accept_f1` NOT_READY — missing `DOUBLE_CLICK_UI_ELEMENT`,
+  `RIGHT_CLICK_UI_ELEMENT`, `SCROLL_UI_ELEMENT`, `PRESS_KEYS`, `FOCUS_WINDOW`; `accept_repair`
+  NOT_READY — missing `FOCUS_WINDOW`, the `Ctrl+Alt+P` pick mode, and fresh approval for a retry.
+- **Meaning:** this proves the harness logic, not the product features. No real desktop run, no
+  Notepad/Calculator interaction, and no gate acceptance occurred. The NOT_READY verdicts are the
+  honest consequence of the gate rule: F1 and repair are not implemented in this checkout.
+- **`--data-dir`:** added to `app.py` (the one allowed User 1 code exception) so a later real run
+  can use an isolated data folder. It needs User 2's review.
