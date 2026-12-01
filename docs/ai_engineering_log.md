@@ -1907,3 +1907,31 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   **this model cannot view image input, so visual inspection was NOT performed**.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-01 — Step U1-4: fake-mode acceptance harness   (commit: 8a58db6)
+- Task: make the later real-desktop runs repeatable and evidence-producing
+  without performing any acceptance before its gate.
+- AI contribution: `scripts/accept_common.py` plus `accept_notepad.py`,
+  `accept_f1.py`, `accept_repair.py`, and `accept_second_app.py`; six tests in
+  `tests/test_accept_harness.py`. Each script uses a fresh scratch data folder,
+  prints one JSON report, and exits 0 only for PASS. Every report carries
+  `acceptance_claim: false`.
+- Defect found: my first drafts used relative `notepad.exe`, an element target
+  without `automation_id`/`class_name`, a shortcut target with an extra `path`
+  key, and a close target with a `window` key. The strict validators rejected
+  all four; the final scripts use absolute executables in fake mode and the
+  exact target shapes the engine accepts.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_accept_harness.py` -> `6 passed in 1.11s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1025 passed, 4 skipped in
+  273.10s` (two real-desktop and two symlink skips, reported by pytest).
+  `ruff check . --exclude tmp` -> `All checks passed!`; `ruff format --check .
+  --exclude tmp` -> `342 files already formatted`. Fake CLI verdicts:
+  `accept_notepad` PASS (4 steps), `accept_second_app` PASS (7 steps),
+  `accept_f1` NOT_READY (five missing step kinds), `accept_repair` NOT_READY
+  (missing pick mode and retry approval). No real desktop run was performed.
+  Earlier full-suite attempts failed only on unrelated environmental flakes
+  (`test_review_ui` 120s wait and a localhost `ConnectionAbortedError` in
+  `test_scenarios_lab`); each passed in isolation, and the final run was clean.
+- Outcome: PASSED
+- Human review:
