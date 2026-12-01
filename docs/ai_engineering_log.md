@@ -2308,3 +2308,30 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   result for the new commit is pending and is not claimed here.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-01 — Step G1: fallback run path refuses desktop mutations   (commit: 684b9c0)
+- Task: make `WorkflowService.run_workflow` refuse every desktop-mutating step
+  so `scripts/probe_policy_bypass.py` prints `REFUSED`, without changing the
+  approved path.
+- AI contribution: an up-front check against `MUTATING_DESKTOP_KINDS` in
+  `controller/service.py`; `tests/test_run_path_policy.py` (four cases,
+  including the contracted `test_run_workflow_refuses_type_text`) and the
+  contracted `tests/test_workers.py::test_worker_refuses_mutating_workflow_without_approval`;
+  probe evidence in `docs_recovery/evidence/g1-policy-probe.log`.
+- Defect found: confirmed the bypass. `run_workflow` sent the workflow straight
+  to `WorkflowRunner`, so `TYPE_TEXT` reached the adapter. Writing the worker
+  test first also showed the run did not fail at all; it hung for the 2s signal
+  timeout because the step was attempted with no desktop provider.
+- Verification: `pytest -q tests/test_run_path_policy.py tests/test_workers.py`
+  -> `8 passed in 2.30s`; `pytest -q tests/test_consent.py
+  tests/test_analyze_recording.py` -> `14 passed in 0.14s`; the three
+  adversarial cases -> `3 passed in 0.24s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1105 passed, 4 skipped in
+  172.57s` (two real-desktop and two symlink skips reported by pytest).
+  `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. `ruff check . --exclude tmp` ->
+  `All checks passed!`; `ruff format --check . --exclude tmp` -> `354 files
+  already formatted`. No real desktop run and no screenshot review was
+  performed.
+- Outcome: PASSED
+- Human review:

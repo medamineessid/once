@@ -10,7 +10,7 @@ No P0 is ticked yet. "Not started" means no proof artefact has been linked.
 | --- | --- | --- | --- | --- | --- |
 | P0-01 | L0 + L3 | Not started |  |  | Arbitrary action order recorded and replayed |
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
-| P0-03 | L0 + L2 | Not started |  |  | No mutation through the fallback path |
+| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green) | User 1 wrote the fix and ran the probes; independent review pending | No mutation through the fallback path |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
 | P0-05 | L0 + L2 | Not started |  |  | Moved control found by identity or stops |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
@@ -27,11 +27,19 @@ No P0 is ticked yet. "Not started" means no proof artefact has been linked.
 | Gate | Called | Result | Evidence |
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
-| G1 | Not called | Consent half green; policy bypass still open | `evidence/consent-probe-u3.log` |
+| G1 | Not called | Both probes pass; fix is owner-authored, so independent review is required before the call | `evidence/g1-policy-probe.log`, `evidence/consent-probe-u3.log` |
 | G2 | Not called | — |  |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
 | G5 | Not called | — |  |
+
+### G1 authorship note (2026-12-01)
+
+User 2 had no branch, PR, or comment on the pilot when this was written. To unblock G1, User 1
+added the fallback refusal in `controller/service.py` (application service, not engine, recorder,
+or UI) and the two contracted tests. Both probes now pass. Because the fix was not written by
+User 2, G1 stays **not called**: User 2 or the human owner must read the diff and independently
+run the probes before acceptance. The tests are not a substitute for that review.
 
 ### P0-09 contract note (2026-12-01)
 

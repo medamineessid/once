@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from PySide6.QtCore import QThread
 from pytestqt.qtbot import QtBot
 
@@ -61,5 +63,37 @@ def test_worker_emits_failure_for_invalid_workflow(qtbot: QtBot) -> None:
     with qtbot.waitSignal(worker.failed, timeout=2000) as signal:
         thread.start()
     assert "workflow step needs an ID" in signal.args[0]
+    thread.quit()
+    thread.wait()
+
+
+def test_worker_refuses_mutating_workflow_without_approval(qtbot: QtBot) -> None:
+    """P0-03: the UI worker cannot run a desktop mutation through the fallback."""
+    workflow = Workflow(
+        "worker-mutation",
+        "Mutation without approval",
+        (
+            WorkflowStep(
+                "type",
+                "Type into a window",
+                StepKind.TYPE_TEXT,
+                "Text entered.",
+                target=json.dumps(
+                    {
+                        "window": {"title": "Once worker test", "class_name": "WorkerWindow"},
+                        "element": {"class_name": "Edit", "control_type": "Edit"},
+                        "text": "must not be typed",
+                    }
+                ),
+            ),
+        ),
+    )
+    worker = WorkflowWorker(WorkflowService(), workflow)
+    thread = QThread()
+    worker.moveToThread(thread)
+    thread.started.connect(worker.run)
+    with qtbot.waitSignal(worker.failed, timeout=2000) as signal:
+        thread.start()
+    assert "approval" in signal.args[0]
     thread.quit()
     thread.wait()

@@ -1,0 +1,45 @@
+Date: 2026-12-01
+Branch: pilot/u1-g1-policy (from pilot/integration 0058261)
+Purpose: G1 policy half after adding a refusal to the fallback run path. This file records the
+observation; it does not call G1. The fix was authored by User 1 in controller/service.py, so an
+independent review by User 2 and the human owner is still required before G1 is accepted.
+
+Command 1:
+  ./.venv/Scripts/python.exe scripts/probe_policy_bypass.py
+Exit code: 0
+
+Output:
+  mutating TYPE_TEXT: refused before execution
+    refusal: WorkflowValidationError: This workflow changes your desktop, so it needs your approval before it can run. Open it, review the steps, and approve it first.
+  read-only REPORT: ran
+  REFUSED
+
+Command 2:
+  ./.venv/Scripts/python.exe scripts/probe_consent.py
+Exit code: 0
+
+Output:
+  no consent: 0 network calls
+  with consent: 1 network call
+  0 network calls / 1 network call
+
+Adversarial checks (all passed in this session):
+- CLICK_UI_ELEMENT through the fallback path -> refused before the provider is called
+  tests/test_run_path_policy.py::test_run_workflow_refuses_click_ui_element
+- REPORT followed by TYPE_TEXT -> the whole run is refused; even the report does not run
+  tests/test_run_path_policy.py::test_run_workflow_refuses_before_any_earlier_step_runs
+- the Qt worker without a DesktopApproval -> failed signal, no run
+  tests/test_workers.py::test_worker_refuses_mutating_workflow_without_approval
+- a button labelled "Delete" through the resolver -> ASK_USER (interactive) or STOP (unattended)
+  tests/test_resolve_policy.py::test_a_destructive_step_is_never_auto_picked
+- an unknown cloud provider -> local draft, no request
+  tests/test_analyze_recording.py::test_unknown_provider_name_falls_back_without_any_request
+- a configured key but no consent dialog choice -> local, no dialog
+  tests/test_consent_ui.py::test_no_key_uses_local_without_a_dialog
+
+Interpretation: the fallback path now refuses every kind in MUTATING_DESKTOP_KINDS before the
+runner is called, while REPORT and other read-only steps still run. The refusal is a
+WorkflowValidationError, which the UI worker already reports as a plain failure.
+
+Not covered here: a real-desktop run, P0-08's per-step safety classifier
+(tests/test_safety_class.py does not exist), and User 2's independent review.
