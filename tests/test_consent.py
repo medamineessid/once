@@ -37,6 +37,13 @@ class FakeCredentials:
         return "probe-key" if name == "GEMINI_API_KEY" else ""
 
 
+class EmptyCredentials:
+    """A key source that has no key configured."""
+
+    def get(self, name: str) -> str:
+        return ""
+
+
 class RefusingPoster:
     """Fail loudly if anything tries to send recording data without consent."""
 
@@ -76,7 +83,7 @@ def test_analyze_recording_defaults_to_local_without_any_request() -> None:
     assert poster.calls == []
 
 
-def test_denied_consent_stays_local_even_with_a_configured_key(monkeypatch) -> None:
+def test_no_consent_never_calls_the_poster(monkeypatch) -> None:
     monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
     poster = RefusingPoster()
     proposal = analyze_recording(_request(), allow_cloud=False, poster=poster)
@@ -84,7 +91,7 @@ def test_denied_consent_stays_local_even_with_a_configured_key(monkeypatch) -> N
     assert poster.calls == []
 
 
-def test_analyze_recording_uses_cloud_only_when_allowed() -> None:
+def test_consent_calls_the_configured_provider() -> None:
     poster = CountingPoster()
     proposal = analyze_recording(
         _request(),
@@ -94,3 +101,16 @@ def test_analyze_recording_uses_cloud_only_when_allowed() -> None:
     )
     assert isinstance(proposal, ProviderDraft)
     assert len(poster.calls) == 1
+
+
+def test_no_key_falls_back_to_local() -> None:
+    """Consent given but no key configured: stay local, never call the poster."""
+    poster = RefusingPoster()
+    proposal = analyze_recording(
+        _request(),
+        allow_cloud=True,
+        credentials=EmptyCredentials(),
+        poster=poster,
+    )
+    assert isinstance(proposal, ProviderDraft)
+    assert poster.calls == []

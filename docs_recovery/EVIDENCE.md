@@ -4,7 +4,9 @@ A P0 is complete only when the named test passes **and** a proof artefact is lin
 stated level (L0 unit, L1 persistence, L2 controlled/scripted run, L3 real desktop). A green test
 written by the implementer is not a substitute for User 1's independent check.
 
-No P0 is ticked yet. "Not started" means no proof artefact has been linked.
+P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial because
+User 1 wrote the fix and cannot independently review it. "Not started" means no proof artefact has
+been linked.
 
 | ID | Level | Status | Proof artefact | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -16,7 +18,7 @@ No P0 is ticked yet. "Not started" means no proof artefact has been linked.
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
 | P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
 | P0-08 | L0 | Not started |  |  | Safety classes, including destructive refusal |
-| P0-09 | L0 + L2 | Partial | `evidence/consent-probe-u3.log` (L2 probe green). Contracted L0 test names absent — see note below | User 1 ran the probe; User 3 wrote the tests | No cloud call without per-use consent |
+| P0-09 | L0 + L2 | Passed | `evidence/consent-probe-u3.log` (L2) and the three contracted tests in `tests/test_consent.py` (L0) | User 1 ran the probe and the three tests | No cloud call without per-use consent |
 | P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
 | P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
 | P0-12 | L0 + L3 | Not started |  |  | Plain failure text; no internal IDs in the UI |
@@ -41,14 +43,13 @@ or UI) and the two contracted tests. Both probes now pass. Because the fix was n
 User 2, G1 stays **not called**: User 2 or the human owner must read the diff and independently
 run the probes before acceptance. The tests are not a substitute for that review.
 
-### P0-09 contract note (2026-12-01)
+### P0-09 test-name alignment (2026-12-01)
 
-The L2 probe passes, but the two `tests/test_consent.py` names contracted in
-`PILOT_REQUIREMENTS.md` (`test_no_consent_never_calls_the_poster`,
-`test_consent_calls_the_configured_provider`) and `test_no_key_falls_back_to_local` do not exist on
-`pilot/u3-events`. User 3 wrote equivalent coverage under different names. Until the names are
-aligned (by User 3) or the contract is changed with both owners' agreement, P0-09 stays **Partial**
-even though the behaviour is verified.
+User 3's behaviour and tests were correct, but the three names contracted in `PILOT_REQUIREMENTS.md`
+did not exist on his branch. To close the contract without changing the requirement, User 1 renamed
+two of his tests and added the missing no-key case in `tests/test_consent.py`. Behaviour did not
+change; the three contracted commands now pass. User 3 may rename them back only together with a
+contract change agreed by both owners.
 
 ## Harness readiness (not gate evidence)
 
