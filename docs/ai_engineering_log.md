@@ -2106,3 +2106,58 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   tests/test_consent_ui.py tests/test_consent.py` -> `16 passed in 7.40s`.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-01 — Step U3 review fixes: recorder safety, capture fidelity, honest consent   (commit: fea331b)
+- Task: audit everything pushed at `bdef755` and fix the concrete defects found
+  in a full review of the U3 branch, then repush both pilot branches.
+- AI contribution: fixed the recorder/service lock cycle by emitting clicks
+  outside `_click_lock` and by joining listeners while `RecordingService` does
+  **not** hold its own lock; flushed a buffered click before key presses and
+  after listener shutdown so order is preserved and end-of-recording clicks are
+  not dropped; preserved Shift on named keys; required matching window identity
+  for double-click coalescing; stopped treating wheel input as application
+  launch; taught `ai/provider.py` to read v2 `modifiers`/`key_name` while still
+  accepting legacy `key="ctrl+s"`; migrated v1 shortcut strings on load and
+  validated `key_name`, modifier names, and count bounds; re-armed pick mode
+  only after modifier release and joined its listener on stop; made the cloud
+  consent text state that typed text and application paths are sent, and made
+  `RecordingService.stop()` return the same redacted recording it saves.
+- Defect found: the pushed branch could deadlock when Stop coincided with a
+  click, silently reordered a click followed by a key, lost Shift+Tab, merged
+  clicks across windows, produced false "Launch application" steps on scroll,
+  regressed `PRESS_SHORTCUT`, and displayed a consent promise contradicted by
+  the prompt. My first storage edit also required a dict type check because
+  the original loop assumed every stored event was an object.
+- Verification:
+  - `ruff format` reformatted 4 files; `ruff check .` -> `All checks passed!`;
+    `ruff format --check .` -> `322 files already formatted`.
+  - `pytest -q tests/test_pushed_review_fixes.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_pick_mode.py
+    tests/test_recording_service.py` -> `64 passed in 8.06s`; after adding the
+    password-click regression, `pytest -q tests/test_pushed_review_fixes.py` ->
+    `11 passed in 3.72s`.
+  - `pytest -q tests/test_pushed_review_fixes.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_pick_mode.py
+    tests/test_recording_service.py tests/test_recording_flow.py
+    tests/test_consent.py tests/test_consent_ui.py tests/test_ui_text.py
+    tests/test_tokens_scan.py tests/test_architecture.py` -> `88 passed,
+    2 failed`; both failures are in `tests/test_recording_flow.py` and are the
+    unchanged Linux `C:/...` path issue, confirmed identical on clean
+    `origin/main`.
+  - `pytest -q tests/test_shell.py --deselect
+    ...::test_recording_review_approval_opens_editable_draft` ->
+    `31 passed, 1 deselected in 21.97s`.
+  - `pytest -q tests/test_contrast.py tests/test_tokens_scan.py
+    tests/test_ui_text.py` -> `33 passed in 3.71s`;
+    `pytest -q tests/test_check_pr_guards.py` -> `14 passed`;
+    `check_log_append_only.py origin/main docs/ai_engineering_log.md` -> PASS.
+  - `app.py --diagnose` reported Inter/Anton with correct 24px sidebar icons.
+    Consent dialog and home page captured at 100% and 150% into ignored
+    `shots/tmp/`. The dialog grew from 520x430 to 520x444 because the honest
+    disclosure is longer; its 100% pixel diff could not be computed (old and
+    new sizes differ), the 150% diff was 23.3459%.
+  - Visual inspection of the new images: NOT VERIFIED (this model cannot view
+    images; the image reader reports "this model does not support image input").
+    Automated geometry, contrast and token checks passed.
+- Outcome: PASSED (automated) / NOT VERIFIED (visual inspection)
+- Human review:
