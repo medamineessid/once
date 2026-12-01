@@ -2290,3 +2290,21 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `6 passed in 4.62s`. SonarCloud rerun on the pushed commit is pending.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-01 — Step U1-4 follow-up: shared harness runner   (commit: pending)
+- Task: clear the SonarCloud duplication gate on PR #47 without weakening the
+  per-script verdicts.
+- AI contribution: moved the repeated parse/run/report body into
+  `run_harness` in `scripts/accept_common.py`; the four harness scripts now
+  supply only their name, gate, workflow factory, and optional readiness
+  check. Also made `--scratch-root` tolerate a missing value.
+- Defect found: SonarCloud did not flag the unused parameter after the rename;
+  its quality gate failed on 19.4% duplicated lines in the new code. The
+  duplication was the identical `main()` body in all four scripts.
+- Verification: `ruff check . --exclude tmp` -> `All checks passed!`;
+  `pytest -q tests/test_accept_harness.py` -> `6 passed in 1.16s`. Direct CLI
+  runs with `--fake` kept the same verdicts: notepad PASS (4 steps),
+  second_app PASS (7 steps), f1 NOT_READY, repair NOT_READY. The SonarCloud
+  result for the new commit is pending and is not claimed here.
+- Outcome: PASSED
+- Human review:

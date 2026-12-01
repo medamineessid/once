@@ -21,15 +21,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO / "scripts"))
 
-from accept_common import (  # noqa: E402
-    build_report,
-    build_service,
-    emit,
-    explicit_data_dir,
-    missing_kinds,
-    run_approved,
-    scratch_dir,
-)
+from accept_common import missing_kinds, run_harness  # noqa: E402
 
 from engine import desktop as desktop_gate  # noqa: E402
 from engine.workflow import StepKind, Workflow, WorkflowStep  # noqa: E402
@@ -50,8 +42,9 @@ def required_capabilities() -> list[str]:
     return absent
 
 
-def workflow(scratch: Path) -> Workflow:
+def workflow(scratch: Path, fake: bool) -> Workflow:
     """The flow used once G3 lands: focus, click, verify the scratch file."""
+    del fake  # the flow does not depend on the adapter mode
     target = scratch / SCRATCH_FILE
     return Workflow(
         "accept-repair",
@@ -83,52 +76,13 @@ def workflow(scratch: Path) -> Workflow:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
-    fake = "--fake" in args
-    mode = "fake" if fake else "real"
-    root = Path(args[args.index("--scratch-root") + 1]) if "--scratch-root" in args else None
-    data_dir = explicit_data_dir(args) or scratch_dir(SCRIPT_NAME, root)
-
-    absent = required_capabilities()
-    if absent:
-        return emit(
-            build_report(
-                SCRIPT_NAME,
-                mode,
-                data_dir,
-                GATE,
-                status="NOT_READY",
-                reason="Repair capabilities not implemented yet: " + ", ".join(absent),
-            )
-        )
-
-    try:
-        service = build_service(data_dir, fake)
-        result = run_approved(service, workflow(data_dir))
-        service.close()
-    except Exception as error:
-        return emit(
-            build_report(
-                SCRIPT_NAME,
-                mode,
-                data_dir,
-                GATE,
-                status="FAIL",
-                reason=f"{type(error).__name__}: {error}",
-            )
-        )
-
-    passed = result["status"] == "SUCCEEDED"
-    return emit(
-        build_report(
-            SCRIPT_NAME,
-            mode,
-            data_dir,
-            GATE,
-            status="PASS" if passed else "FAIL",
-            reason=None if passed else f"The run ended as {result['status']}.",
-            run=result,
-        )
+    return run_harness(
+        SCRIPT_NAME,
+        GATE,
+        list(sys.argv[1:] if argv is None else argv),
+        workflow,
+        absent=required_capabilities,
+        absent_reason="Repair capabilities not implemented yet: ",
     )
 
 

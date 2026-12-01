@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,16 @@ def scratch_dir(script: str, root: Path | None = None) -> Path:
     parent = root or DEFAULT_SCRATCH
     parent.mkdir(parents=True, exist_ok=True)
     return Path(tempfile.mkdtemp(prefix=f"{script}-", dir=parent))
+
+
+def _scratch_root(args: list[str]) -> Path | None:
+    """Return an explicit --scratch-root value, or None for absent/malformed input."""
+    if "--scratch-root" not in args:
+        return None
+    index = args.index("--scratch-root")
+    if index + 1 >= len(args):
+        return None
+    return Path(args[index + 1])
 
 
 class FakeDesktopActions:
@@ -158,3 +169,65 @@ def missing_kinds(names: tuple[str, ...]) -> list[str]:
     """Report contract kinds the current engine does not implement yet."""
     available = {kind.value for kind in StepKind}
     return [name for name in names if name not in available]
+
+
+def run_harness(
+    script: str,
+    gate: str,
+    args: list[str],
+    workflow: Callable[[Path, bool], Workflow],
+    *,
+    absent: Callable[[], list[str]] | None = None,
+    absent_reason: str = "Required capabilities not implemented yet: ",
+) -> int:
+    """Run one harness end to end and return its process exit code.
+
+    ``absent`` names contract features that do not exist yet; when it returns
+    anything, the harness reports ``NOT_READY`` instead of building a workflow
+    the validator would reject. Any failure becomes a report, never a traceback.
+    """
+    fake = "--fake" in args
+    mode = "fake" if fake else "real"
+    data_dir = explicit_data_dir(args) or scratch_dir(script, _scratch_root(args))
+
+    missing = absent() if absent is not None else []
+    if missing:
+        return emit(
+            build_report(
+                script,
+                mode,
+                data_dir,
+                gate,
+                status="NOT_READY",
+                reason=absent_reason + ", ".join(missing),
+            )
+        )
+
+    try:
+        service = build_service(data_dir, fake)
+        result = run_approved(service, workflow(data_dir, fake))
+        service.close()
+    except Exception as error:  # a failure must be a report, never a traceback
+        return emit(
+            build_report(
+                script,
+                mode,
+                data_dir,
+                gate,
+                status="FAIL",
+                reason=f"{type(error).__name__}: {error}",
+            )
+        )
+
+    passed = result["status"] == "SUCCEEDED"
+    return emit(
+        build_report(
+            script,
+            mode,
+            data_dir,
+            gate,
+            status="PASS" if passed else "FAIL",
+            reason=None if passed else f"The run ended as {result['status']}.",
+            run=result,
+        )
+    )
