@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from ai.analyze_recording import analyze_recording
 from ai.approval import ApprovedProposal
+from ai.models import AnalysisRequest, ProviderDraft
 from controller.approvals import (
     ApplicationApprovalStore,
     ApplicationIdentity,
@@ -213,6 +215,12 @@ class WorkflowService:
     def allowed_root(self) -> Path | None:
         """The authorized folder, or None when the user has not chosen one."""
         return self._allowed_root
+
+    def analyze_recording(
+        self, request: AnalysisRequest, *, allow_cloud: bool = False
+    ) -> ProviderDraft:
+        """Build a reviewable draft locally unless cloud use was allowed."""
+        return analyze_recording(request, allow_cloud=allow_cloud)
 
     @property
     def kill_switch(self) -> object | None:

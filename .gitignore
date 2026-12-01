@@ -53,6 +53,7 @@ once-app.spec
 
 # Local screenshot scratch dirs (design deliverables under shots/design-* and
 # the real-desktop proof JSON under shots/after/ stay tracked)
+shots/tmp/
 shots/ui-before/
 shots/ui-after/
 shots/ui-polish-before/
