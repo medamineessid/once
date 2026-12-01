@@ -1,0 +1,32 @@
+Date: 2026-12-01
+Branch: pilot/u3-owner-publish (owner-published merge of User 3's pilot/u3-events, head 1aa080a)
+Merge commit: 144f0d5
+Purpose: observe both halves of the G1 baseline after User 3's cloud-consent work. This is NOT G1
+acceptance; G1 is called by User 1 only when both probes pass on the integration branch.
+
+Command 1:
+  ./.venv/Scripts/python.exe scripts/probe_consent.py
+Exit code: 0
+
+Output:
+  no consent: 0 network calls
+  with consent: 1 network call
+  0 network calls / 1 network call
+
+Interpretation: without consent no key is read and no request is built; with consent exactly one
+request reaches the configured poster. The consent half of the G1 baseline is now green. The L0
+test names contracted in PILOT_REQUIREMENTS.md P0-09 do not exist on this branch (see DAILY_LOG.md
+2026-12-01), so P0-09 stays PARTIAL, not complete.
+
+Command 2:
+  ./.venv/Scripts/python.exe scripts/probe_policy_bypass.py
+Exit code: 1
+
+Output:
+  mutating TYPE_TEXT: ACCEPTED / attempted
+    step type: INCONCLUSIVE: No desktop interaction provider was configured, so this action could not run. Nothing was changed on the desktop. after 1 attempt(s).
+  read-only REPORT: ran
+  BYPASS STILL OPEN
+
+Interpretation: unchanged from the 2026-11-30 baseline. The fallback path still attempts the
+mutating TYPE_TEXT step. G1 remains blocked until User 2 makes this probe print REFUSED.

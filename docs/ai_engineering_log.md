@@ -1935,3 +1935,16 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `test_scenarios_lab`); each passed in isolation, and the final run was clean.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-01 — Step U1-4 follow-up: Sonar unused-parameter fix   (commit: 0eaf489)
+- Task: clear the one SonarCloud code smell on PR #47.
+- AI contribution: renamed the fake adapter's `timeout_seconds` parameter to
+  `_timeout_seconds`; the engine still calls it positionally.
+- Defect found: the fake adapter must accept the engine's two-argument
+  `wait_window` call, so the parameter cannot be removed; SonarCloud's S1172
+  correctly flagged that it was unused.
+- Verification: `ruff check . --exclude tmp` -> `All checks passed!`;
+  `./.venv/Scripts/python.exe -m pytest -q tests/test_accept_harness.py` ->
+  `6 passed in 4.62s`. SonarCloud rerun on the pushed commit is pending.
+- Outcome: PASSED
+- Human review:

@@ -56,3 +56,27 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   honest consequence of the gate rule: F1 and repair are not implemented in this checkout.
 - **`--data-dir`:** added to `app.py` (the one allowed User 1 code exception) so a later real run
   can use an isolated data folder. It needs User 2's review.
+
+## 2026-12-01 — Integration: User 3's recorder work published through an owner PR
+
+- **Why:** User 3 (`@Hedi-Choukeni`) pushed `pilot/u3-events` (head `1aa080a`) and opened PR #43
+  against `main`. Its `CI` job passed; only `pr-guards` failed, because `recorder/`, `controller/`,
+  `integrations/`, and `docs/ai_engineering_log.md` are owner-only paths and the body had no
+  `Task:` line. The guard reserves those paths for owner-authored PRs, so the same commits were
+  republished through an owner-authored PR (#46, `pilot/u3-owner-publish` -> `pilot/integration`).
+  The merge commit `144f0d5` has `1aa080a` as a parent; no User 3 code was changed.
+- **Conflict:** the only merge conflict was the append-only engineering log. Both sides appended
+  entries; both sets were kept and the result was checked as a byte-for-byte superset of
+  `origin/main` (1819 -> 2251 lines) before committing.
+- **Consent probe (L2):** `scripts/probe_consent.py` now exits 0 with
+  `0 network calls / 1 network call` on the merged branch. Without consent, `analyze_recording`
+  returns the local provider before reading any key; with consent, exactly one request reaches the
+  poster. Output is in `evidence/consent-probe-u3.log`.
+- **Policy probe (L2):** `scripts/probe_policy_bypass.py` still exits 1 with `BYPASS STILL OPEN`.
+  The fallback path attempts the mutating `TYPE_TEXT` step. **G1 is still not called.**
+- **P0-09 stays Partial:** the contracted test names
+  (`test_no_consent_never_calls_the_poster`, `test_consent_calls_the_configured_provider`,
+  `test_no_key_falls_back_to_local`) do not exist on the branch. Equivalent behaviour is covered
+  under other names. The mismatch is recorded in `EVIDENCE.md`; User 3 should align the names or
+  both owners should change the contract in `PILOT_REQUIREMENTS.md`.
+- **Not done:** no real-desktop run, no screenshot review, no gate acceptance.

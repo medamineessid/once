@@ -16,7 +16,7 @@ No P0 is ticked yet. "Not started" means no proof artefact has been linked.
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
 | P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
 | P0-08 | L0 | Not started |  |  | Safety classes, including destructive refusal |
-| P0-09 | L0 + L2 | Not started |  |  | No cloud call without per-use consent |
+| P0-09 | L0 + L2 | Partial | `evidence/consent-probe-u3.log` (L2 probe green). Contracted L0 test names absent — see note below | User 1 ran the probe; User 3 wrote the tests | No cloud call without per-use consent |
 | P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
 | P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
 | P0-12 | L0 + L3 | Not started |  |  | Plain failure text; no internal IDs in the UI |
@@ -27,11 +27,20 @@ No P0 is ticked yet. "Not started" means no proof artefact has been linked.
 | Gate | Called | Result | Evidence |
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
-| G1 | Not called | Failing baseline recorded, not accepted | `evidence/safety-probe-baseline.log` |
+| G1 | Not called | Consent half green; policy bypass still open | `evidence/consent-probe-u3.log` |
 | G2 | Not called | — |  |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
 | G5 | Not called | — |  |
+
+### P0-09 contract note (2026-12-01)
+
+The L2 probe passes, but the two `tests/test_consent.py` names contracted in
+`PILOT_REQUIREMENTS.md` (`test_no_consent_never_calls_the_poster`,
+`test_consent_calls_the_configured_provider`) and `test_no_key_falls_back_to_local` do not exist on
+`pilot/u3-events`. User 3 wrote equivalent coverage under different names. Until the names are
+aligned (by User 3) or the contract is changed with both owners' agreement, P0-09 stays **Partial**
+even though the behaviour is verified.
 
 ## Harness readiness (not gate evidence)
 
