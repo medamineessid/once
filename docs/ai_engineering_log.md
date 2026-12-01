@@ -2,6 +2,14 @@
 
 Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 
+## 2026-12-01 — Pilot User 2 interface and issue #50 review (commit: 2da11de)
+- Task: add the User 2 engine interfaces required by pilot issue #44 and independently review pilot issue #50's fallback desktop policy refusal.
+- AI contribution: added `DOUBLE_CLICK_UI_ELEMENT`, `RIGHT_CLICK_UI_ELEMENT`, `SCROLL_UI_ELEMENT`, `PRESS_KEYS`, and `FOCUS_WINDOW`; added `engine/safety.py::classify_safety(action: object) -> SafetyClass`; kept `descriptor_from_event(event: Any) -> StepDescriptor | None` at `integrations/uia_adapter.py`; added bounded scroll/notches and key-combination validation. Updated the immediate-priority status in `docs/gaps-and-risks.md`.
+- Defect found: the full suite had a stale exact-set test that enumerated only the original mutating step kinds. Updated it to include the five User 2 step kinds.
+- Verification: issue #50 probes on `pilot/integration`: `scripts/probe_policy_bypass.py` printed `REFUSED`; `scripts/probe_consent.py` printed `0 network calls / 1 network call`; explicit inline probes refused `CLICK_UI_ELEMENT` and `REPORT` followed by `TYPE_TEXT`; focused policy tests passed `8 passed`; issue #44 focused tests passed `82 passed`; `ruff check .` printed `All checks passed!`; final `pytest -q` printed `1040 passed, 2 skipped in 295.20s`.
+- Outcome: PASSED
+- Human review:
+
 ## 2026-11-07 — MVP integration: executable-path registry seam, PARTIALLY_PERFORMED run status, and live Windows verification   (commit: pending)
 - Task: reconcile the Lane A and Lane B desktop recording/review/registry merge (`5d7db6a`), wire the SQLite application-approval store into `PywinautoDesktopActions`, add `WorkflowStatus.PARTIALLY_PERFORMED` for mixed performed + observation runs, update stale `{"application": ...}` test targets to `{"executable": ...}`, and verify the live registry launch/close path on Windows.
 - AI contribution: bridged `DatabaseApplicationApprovalStore` (`controller/approvals.py`) and `SqliteApplicationRegistry` (`storage/app_registry.py`) and injected `approvals` into `PywinautoDesktopActions` in `WorkflowService` (`controller/service.py`); fixed `_recorded_executable` in `ai/provider.py` to read `executable_path`; added `WorkflowStatus.PARTIALLY_PERFORMED` (`engine/workflow.py`, `ui/components/formatting.py`, `ui/shell.py`, `docs/contracts/run-outcomes.md`); added `tests/test_desktop_registry_path.py` and `scripts/live_registry_probe.py`; updated `README.md`, `docs/demo_checklist.md`, and `docs/known_limits.md`.
