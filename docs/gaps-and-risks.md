@@ -46,10 +46,12 @@ failure or safety problem that must have a mitigation.
 
 ## Immediate priority
 
-1. Execute the person-run smart-replay and desktop checklist and record evidence honestly.
-2. Close V2 and V4 before broadening replay surfaces.
-3. Replace stale status claims and remove remaining raw/internal UI text.
-4. Rebuild and verify the packaged executable on a clean Windows machine.
+1. User 1 may record G1 after User 2's independent issue #50 review passes.
+2. Complete the issue #44 User 3 mapping only after its provider adapter consumes the User 2 step and safety interfaces.
+3. Execute the person-run smart-replay and desktop checklist and record evidence honestly.
+4. Close V2 and V4 before broadening replay surfaces.
+5. Replace stale status claims and remove remaining raw/internal UI text.
+6. Rebuild and verify the packaged executable on a clean Windows machine.
 
 ## Operating rule
 
