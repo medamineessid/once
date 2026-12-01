@@ -14,7 +14,6 @@ from pathlib import Path
 from ai.analyze_recording import analyze_recording
 from ai.approval import ApprovedProposal
 from ai.models import AnalysisRequest, ProviderDraft
-from ai.provider import deterministic_recording_provider
 from controller.approvals import (
     ApplicationApprovalStore,
     ApplicationIdentity,
@@ -221,9 +220,7 @@ class WorkflowService:
         self, request: AnalysisRequest, *, allow_cloud: bool = False
     ) -> ProviderDraft:
         """Build a reviewable draft locally unless cloud use was allowed."""
-        if allow_cloud:
-            return analyze_recording(request)
-        return deterministic_recording_provider().analyze(request)
+        return analyze_recording(request, allow_cloud=allow_cloud)
 
     @property
     def kill_switch(self) -> object | None:

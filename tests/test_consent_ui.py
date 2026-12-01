@@ -130,11 +130,15 @@ def test_choice_is_not_persisted() -> None:
     assert service.allow_cloud_calls == [True, True]
 
 
-def test_service_analyzes_locally_without_consent(monkeypatch, tmp_path) -> None:
-    def forbidden_cloud(request: AnalysisRequest) -> ProviderDraft:
-        raise AssertionError("Cloud analysis must not start without consent")
+def test_service_forwards_consent_to_the_ai_boundary(monkeypatch, tmp_path) -> None:
+    seen: list[bool] = []
 
-    monkeypatch.setattr("controller.service.analyze_recording", forbidden_cloud)
+    def fake_analyze(request: AnalysisRequest, *, allow_cloud: bool = False) -> ProviderDraft:
+        seen.append(allow_cloud)
+        return deterministic_recording_provider().analyze(request)
+
+    monkeypatch.setattr("controller.service.analyze_recording", fake_analyze)
     service = WorkflowService(workflow_directory=tmp_path / "workflows")
     proposal = service.analyze_recording(_request(), allow_cloud=False)
     assert isinstance(proposal, ProviderDraft)
+    assert seen == [False]
