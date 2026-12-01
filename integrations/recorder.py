@@ -344,16 +344,18 @@ class PynputRecorder:
             self._keyboard_listener.start()
 
     def stop(self) -> None:
-        """Stop listeners and wait for their callback threads."""
-        self._flush_pending_click()
+        """Stop listeners, then emit what they captured before returning."""
         self._cancel_text_flush()
-        self._flush_text_buffer()
         if self._window_monitor is not None:
             self._window_monitor.stop()
         for listener in (self._mouse_listener, self._keyboard_listener):
             if listener is not None:
                 listener.stop()
                 listener.join(timeout=2)
+        # Flushing after the join captures a click that arrived as Stop was
+        # pressed; nothing can arrive afterwards to be silently discarded.
+        self._flush_pending_click()
+        self._flush_text_buffer()
         self._mouse_listener = None
         self._keyboard_listener = None
 
@@ -370,34 +372,45 @@ class PynputRecorder:
         if is_self:
             return
         if element is not None and element.is_password:
-            self._discard_pending_click()
+            # The previous click was on a normal control: keep it. Only this
+            # password click is discarded, together with any typed text.
+            self._flush_pending_click()
             with self._text_lock:
                 self._text_buffer.clear()
                 self._text_context = None
             return
         now = self._clock()
+        to_emit: list[tuple[_PendingClick, int]] = []
         with self._click_lock:
             pending = self._pending_click
-            if pending is not None and self._is_double_click(pending, x, y, mouse_button, now):
+            if pending is not None and self._is_double_click(
+                pending, x, y, mouse_button, now, win_title, proc_name, exe_path
+            ):
                 self._cancel_click_flush_locked()
                 self._pending_click = None
-                self._emit_click(pending, click_count=2)
-                return
-            if pending is not None:
-                self._cancel_click_flush_locked()
-                self._pending_click = None
-                self._emit_click(pending, click_count=1)
-            self._pending_click = _PendingClick(
-                x=x,
-                y=y,
-                button=mouse_button,
-                at=now,
-                element=element,
-                window_title=win_title,
-                process_name=proc_name,
-                executable_path=exe_path,
-            )
-            self._schedule_click_flush_locked()
+                to_emit.append((pending, 2))
+            else:
+                if pending is not None:
+                    self._cancel_click_flush_locked()
+                    self._pending_click = None
+                    to_emit.append((pending, 1))
+                self._pending_click = _PendingClick(
+                    x=x,
+                    y=y,
+                    button=mouse_button,
+                    at=now,
+                    element=element,
+                    window_title=win_title,
+                    process_name=proc_name,
+                    executable_path=exe_path,
+                )
+                immediate = self._schedule_click_flush_locked()
+                if immediate is not None:
+                    to_emit.append((immediate, 1))
+        # Sink calls take the recording service lock. Never make them while
+        # holding the click lock, or Stop can deadlock the two locks together.
+        for pending_click, click_count in to_emit:
+            self._emit_click(pending_click, click_count=click_count)
 
     def _on_scroll(self, x: int, y: int, dx: int, dy: int, *_args: object) -> None:
         """Record one wheel movement as a direction and 1-10 notches."""
@@ -411,7 +424,8 @@ class PynputRecorder:
             return
         if element is not None and element.is_password:
             return
-        self._ensure_window_opened(win_title, proc_name, exe_path)
+        # Wheel input can be delivered to a window that is not focused, so a
+        # scroll is never evidence that the application was launched here.
         self._append(
             RecordedEventKind.SCROLL,
             x=x,
@@ -434,7 +448,15 @@ class PynputRecorder:
         return self._current_element(), None, None, None, False
 
     def _is_double_click(
-        self, pending: _PendingClick, x: int, y: int, button: MouseButton, now: float
+        self,
+        pending: _PendingClick,
+        x: int,
+        y: int,
+        button: MouseButton,
+        now: float,
+        window_title: str | None,
+        process_name: str | None,
+        executable_path: str | None,
     ) -> bool:
         """Decide whether a press is the second half of a double-click."""
         if pending.button is not button:
@@ -443,10 +465,17 @@ class PynputRecorder:
             return False
         if abs(pending.y - y) > _DOUBLE_CLICK_DISTANCE:
             return False
+        identity = (pending.window_title, pending.process_name, pending.executable_path) != (
+            window_title,
+            process_name,
+            executable_path,
+        )
+        if identity:
+            return False
         return now - pending.at <= self._double_click_seconds
 
     def _emit_click(self, pending: _PendingClick, *, click_count: int) -> None:
-        """Emit one click event; callers hold the click lock."""
+        """Emit one click event; callers must not hold the click lock."""
         self._ensure_window_opened(
             pending.window_title, pending.process_name, pending.executable_path
         )
@@ -462,18 +491,21 @@ class PynputRecorder:
             click_count=click_count,
         )
 
-    def _schedule_click_flush_locked(self) -> None:
-        """Emit a lone press after the double-click window; caller holds the lock."""
+    def _schedule_click_flush_locked(self) -> _PendingClick | None:
+        """Schedule a lone press's emission; caller holds the click lock.
+
+        Returns a pending click that the caller must emit after releasing the
+        lock, or None when the timer will flush it later.
+        """
         self._cancel_click_flush_locked()
         if self._double_click_seconds <= 0:
             pending, self._pending_click = self._pending_click, None
-            if pending is not None:
-                self._emit_click(pending, click_count=1)
-            return
+            return pending
         timer = threading.Timer(self._double_click_seconds, self._flush_pending_click)
         timer.daemon = True
         self._click_timer = timer
         timer.start()
+        return None
 
     def _cancel_click_flush_locked(self) -> None:
         timer, self._click_timer = self._click_timer, None
@@ -527,6 +559,9 @@ class PynputRecorder:
         else:
             element = self._current_element()
             win_title, proc_name, exe_path = None, None, None
+        # A click captured just before this key must stay before the key in the
+        # event log, including when the default double-click window is active.
+        self._flush_pending_click()
         if element is not None and element.is_password:
             with self._text_lock:
                 self._text_buffer.clear()
@@ -547,7 +582,9 @@ class PynputRecorder:
                 RecordedEventKind.KEY_PRESS,
                 key=combo_key if is_combo else None,
                 key_name=None if is_combo else named,
-                modifiers=modifiers if is_combo else (),
+                # Shift alone changes letter case, but it is a real modifier on
+                # a named key (Shift+Tab, Shift+F5) and must not be discarded.
+                modifiers=modifiers,
                 element=element,
                 window_title=win_title,
                 process_name=proc_name,

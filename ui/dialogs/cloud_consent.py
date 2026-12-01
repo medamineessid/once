@@ -20,9 +20,14 @@ INTRO = "Cloud analysis is optional. Choose what happens to this recording."
 PROVIDER_TEXT = "Provider: {provider}"
 ENDPOINT_TEXT = "Endpoint: {endpoint}"
 SENT_HEADING = "What is sent"
-SENT_TEXT = "The redacted action list, process names, and window titles."
+SENT_TEXT = (
+    "The action list, including typed text, application paths, process names, and window titles."
+)
 NOT_SENT_HEADING = "What is not sent"
-NOT_SENT_TEXT = "Screenshots, typed text, clipboard, or credentials."
+NOT_SENT_TEXT = (
+    "Screenshots, clipboard contents, and password fields. Once cannot "
+    "detect every secret, so choose local analysis if you are unsure."
+)
 LOCAL_LABEL = "Keep it local"
 SEND_LABEL = "Send this recording for analysis."
 

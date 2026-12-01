@@ -79,8 +79,11 @@ def test_dialog_states_exactly_what_is_and_is_not_sent(qtbot) -> None:
     assert dialog.endpoint_text == f"Endpoint: {ENDPOINT}"
     assert dialog.sent_text == SENT_TEXT
     assert dialog.not_sent_text == NOT_SENT_TEXT
-    assert "redacted action list" in dialog.sent_text
-    assert "credentials" in dialog.not_sent_text
+    assert "typed text" in dialog.sent_text.casefold()
+    assert "application paths" in dialog.sent_text.casefold()
+    assert "password fields" in dialog.not_sent_text.casefold()
+    assert "screenshots" in dialog.not_sent_text.casefold()
+    assert "clipboard" in dialog.not_sent_text.casefold()
 
 
 @pytest.mark.parametrize("width", [960, 1600])

@@ -9,6 +9,7 @@ from threading import RLock
 
 from integrations.recorder import EventSink, PynputRecorder, UIAElementProvider
 from recorder.models import RecordedEvent, Recording
+from recorder.redaction import redact_events
 from recorder.storage import RecordingStore
 
 
@@ -37,6 +38,7 @@ class RecordingService(EventSink):
         self._recording_id: str | None = None
         self._started_at_ns: int | None = None
         self._recorder: PynputRecorder | None = None
+        self._stopping = False
 
     @property
     def recording(self) -> bool:
@@ -46,7 +48,7 @@ class RecordingService(EventSink):
     def start(self, recording_id: str) -> None:
         """Start a new local recording and reject concurrent sessions."""
         with self._lock:
-            if self._recorder is not None:
+            if self._recorder is not None or self._stopping:
                 raise RuntimeError("A recording is already active.")
             self._events = []
             self._recording_id = recording_id
@@ -59,19 +61,35 @@ class RecordingService(EventSink):
         with self._lock:
             if self._recorder is None or self._recording_id is None:
                 raise RuntimeError("No recording is active.")
+            if self._stopping:
+                raise RuntimeError("A recording is already stopping.")
             recorder = self._recorder
+            recording_id = self._recording_id
+            started_at_ns = self._started_at_ns
+            self._stopping = True
+
+        # Listener callbacks append under this service lock. Joining them while
+        # holding the same lock would deadlock a callback that is mid-append.
+        completed = False
+        try:
             recorder.stop()
-            recording = Recording(
-                self._recording_id,
-                self._started_at_ns or time.time_ns(),
-                tuple(self._events),
-            )
-            self._store.save(recording)
-            self._recorder = None
-            self._recording_id = None
-            self._started_at_ns = None
-            self._events = []
-            return recording
+            with self._lock:
+                safe = Recording(
+                    recording_id,
+                    started_at_ns or time.time_ns(),
+                    redact_events(tuple(self._events)),
+                )
+                self._store.save(safe)
+                self._recorder = None
+                self._recording_id = None
+                self._started_at_ns = None
+                self._events = []
+                completed = True
+            return safe
+        finally:
+            if not completed:
+                with self._lock:
+                    self._stopping = False
 
     def append(self, event: RecordedEvent) -> None:
         """Receive one adapter event while a session is active."""

@@ -126,6 +126,7 @@ class PickMode:
         self._listener_factory = listener_factory or _default_listener_factory
         self._on_pick = on_pick
         self._pressed: set[str] = set()
+        self._armed = True
         self._lock = threading.Lock()
         self._listener: Any = None
 
@@ -148,27 +149,42 @@ class PickMode:
         listener, self._listener = self._listener, None
         with self._lock:
             self._pressed.clear()
+            self._armed = True
         if listener is not None:
             listener.stop()
+            join = getattr(listener, "join", None)
+            if callable(join):
+                join(timeout=2)
 
     def _press(self, key: object) -> None:
+        if self._listener is None:
+            return
         token = canonical_key(key)
         if token is None:
             return
         with self._lock:
             self._pressed.add(token)
-            fired = is_pick_combo(self._pressed)
+            fired = self._armed and is_pick_combo(self._pressed)
             if fired:
-                self._pressed.clear()
+                # One action per deliberate press. A missed release must not
+                # leave a later plain P armed as a pick.
+                self._armed = False
+                self._pressed.discard(PICK_KEY)
         if fired and self._on_pick is not None:
             self._on_pick(self.pick())
 
     def _release(self, key: object) -> None:
+        if self._listener is None:
+            return
         token = canonical_key(key)
         if token is None:
             return
         with self._lock:
             self._pressed.discard(token)
+            if not any(name in self._pressed for name in ("ctrl", "alt")):
+                # Re-arm only after the two modifier keys have been released;
+                # a stuck modifier can never turn a later plain P into a pick.
+                self._armed = True
 
     def pick(self) -> PickOutcome:
         """Describe the pointed control read-only, or explain why it is refused."""

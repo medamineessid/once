@@ -22,12 +22,16 @@ class FakeListener:
     def __init__(self) -> None:
         self.started = 0
         self.stopped = 0
+        self.joined = 0
 
     def start(self) -> None:
         self.started += 1
 
     def stop(self) -> None:
         self.stopped += 1
+
+    def join(self, timeout: float = 2) -> None:
+        self.joined += 1
 
 
 class FakeProvider:
@@ -122,6 +126,7 @@ def test_hotkey_is_registered_only_while_the_panel_is_open() -> None:
     service.stop()
     assert not service.active
     assert listener.stopped == 1
+    assert listener.joined == 1
     assert listener.started == 1  # one registration for one open panel
 
 
@@ -129,6 +134,43 @@ def test_is_pick_combo_requires_all_three_keys() -> None:
     assert is_pick_combo({"ctrl", "alt", "p"})
     assert not is_pick_combo({"ctrl", "p"})
     assert not is_pick_combo({"alt", "p"})
+
+
+def test_pick_rearms_only_after_all_keys_are_released() -> None:
+    provider = FakeProvider(UIElementInfo(automation_id="Save"))
+    mode, _listener = make_mode(provider)
+    picked: list[object] = []
+    mode._on_pick = picked.append
+    mode.start()
+
+    mode._press(SimpleNamespace(name="ctrl"))
+    mode._press(SimpleNamespace(name="alt"))
+    mode._press(SimpleNamespace(vk=0x50))
+    mode._press(SimpleNamespace(vk=0x50))  # still held: must not fire again
+    assert len(picked) == 1
+
+    for name in ("ctrl", "alt"):
+        mode._release(SimpleNamespace(name=name))
+    mode._press(SimpleNamespace(name="ctrl"))
+    mode._press(SimpleNamespace(name="alt"))
+    mode._press(SimpleNamespace(vk=0x50))
+    assert len(picked) == 2
+    mode.stop()
+
+
+def test_no_pick_can_arrive_after_stop() -> None:
+    provider = FakeProvider(UIElementInfo(automation_id="Save"))
+    mode, _listener = make_mode(provider)
+    picked: list[object] = []
+    mode._on_pick = picked.append
+    mode.start()
+    mode.stop()
+
+    mode._press(SimpleNamespace(name="ctrl"))
+    mode._press(SimpleNamespace(name="alt"))
+    mode._press(SimpleNamespace(vk=0x50))
+
+    assert picked == []
 
 
 def test_conversion_refuses_a_descriptor_without_identity() -> None:

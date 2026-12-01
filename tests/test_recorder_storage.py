@@ -147,3 +147,52 @@ def test_saving_a_loaded_v1_recording_writes_v2(tmp_path: Path) -> None:
     assert payload["schema_version"] == 2
     assert payload["events"][0]["click_count"] == 1
     assert payload["events"][0]["modifiers"] == []
+
+
+def test_v1_shortcut_is_migrated_instead_of_becoming_an_odd_key(tmp_path: Path) -> None:
+    _write_v1_file(
+        tmp_path,
+        events=[_v1_event(kind="KEY_PRESS", key="ctrl+shift+s")],
+    )
+
+    loaded = RecordingStore(tmp_path).load("rec-1")
+
+    assert loaded.events[0].key == "s"
+    assert loaded.events[0].modifiers == ("ctrl", "shift")
+    assert loaded.events[0].key_name is None
+
+
+def test_key_name_must_be_text_or_missing(tmp_path: Path) -> None:
+    event = _v1_event(key_name=5)
+    (tmp_path / "rec-1.json").write_text(
+        json.dumps(
+            {"schema_version": 2, "recording_id": "rec-1", "started_at_ns": 1, "events": [event]}
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(WorkflowValidationError, match="Could not read recording"):
+        RecordingStore(tmp_path).load("rec-1")
+
+
+def test_modifier_names_are_validated(tmp_path: Path) -> None:
+    event = _v1_event(modifiers=["ctrl", "unknown"])
+    (tmp_path / "rec-1.json").write_text(
+        json.dumps(
+            {"schema_version": 2, "recording_id": "rec-1", "started_at_ns": 1, "events": [event]}
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(WorkflowValidationError, match="Could not read recording"):
+        RecordingStore(tmp_path).load("rec-1")
+
+
+def test_a_newer_schema_is_refused_before_garbage_events_are_parsed(tmp_path: Path) -> None:
+    (tmp_path / "rec-1.json").write_text(
+        json.dumps({"schema_version": 3, "recording_id": "rec-1", "events": ["not-an-event"]}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(WorkflowValidationError, match="newer version"):
+        RecordingStore(tmp_path).load("rec-1")
