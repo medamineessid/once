@@ -80,3 +80,25 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   under other names. The mismatch is recorded in `EVIDENCE.md`; User 3 should align the names or
   both owners should change the contract in `PILOT_REQUIREMENTS.md`.
 - **Not done:** no real-desktop run, no screenshot review, no gate acceptance.
+
+## 2026-12-01 — G1 policy: the fallback run path refuses desktop mutations
+
+- **Why:** G1 was blocked on `probe_policy_bypass.py` printing `BYPASS STILL OPEN`. User 2 had no
+  branch, pull request, or comment on the repository, and the pilot could not advance without this
+  refusal. User 1 wrote it in `controller/service.py` (the application service; not engine,
+  recorder, or UI code).
+- **Change:** `WorkflowService.run_workflow` now raises `WorkflowValidationError` before the runner
+  is called when any step kind is in `MUTATING_DESKTOP_KINDS`. The check is up front, so a read-only
+  step before a mutating step does not run either. The approved path
+  (`run_desktop_approved` with a `DesktopApproval`) is unchanged.
+- **Tests:** new `tests/test_run_path_policy.py` with the contracted
+  `test_run_workflow_refuses_type_text`, plus a click case, a mixed report-then-type case, and a
+  read-only control; new `tests/test_workers.py::test_worker_refuses_mutating_workflow_without_approval`,
+  also contracted by P0-03.
+- **Observed:** `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Adversarial checks passed (click on the fallback,
+  mixed workflow, Delete-labelled resolver target, unknown cloud provider, no key). Full suite
+  `1105 passed, 4 skipped in 172.57s`. Output is in `evidence/g1-policy-probe.log`.
+- **Authorship caveat:** this is an owner-authored policy fix, so it cannot be its own independent
+  review. **G1 is not called.** P0-03 is Partial until User 2 or the human owner reads the diff and
+  reruns both probes.

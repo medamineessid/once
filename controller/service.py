@@ -327,7 +327,19 @@ class WorkflowService:
         cancel_check: Callable[[], bool] | None = None,
         progress_callback: Callable[[StepResult], None] | None = None,
     ) -> WorkflowRun:
-        """Execute a workflow and persist its real outcome when history is configured."""
+        """Execute a workflow and persist its real outcome when history is configured.
+
+        This is the fallback path. It refuses any workflow that mutates the
+        desktop, because those steps may run only through
+        `run_desktop_approved` with a `DesktopApproval`. Refusing up front also
+        means an earlier read-only step is not performed for a run that cannot
+        finish.
+        """
+        if any(step.kind in MUTATING_DESKTOP_KINDS for step in workflow.steps):
+            raise WorkflowValidationError(
+                "This workflow changes your desktop, so it needs your approval before "
+                "it can run. Open it, review the steps, and approve it first."
+            )
         run = self._runner.run(
             workflow,
             allowed_root=allowed_root,
