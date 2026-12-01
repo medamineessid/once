@@ -102,3 +102,20 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - **Authorship caveat:** this is an owner-authored policy fix, so it cannot be its own independent
   review. **G1 is not called.** P0-03 is Partial until User 2 or the human owner reads the diff and
   reruns both probes.
+
+## 2026-12-01 — P0-09: the contracted consent test names now exist
+
+- **Why:** the consent behaviour and probe passed, but the three test names frozen in
+  `PILOT_REQUIREMENTS.md` §3 did not exist in `tests/test_consent.py`. P0-09 therefore stayed
+  Partial even though the behaviour was verified.
+- **Change:** User 3's two tests were renamed to the contracted names, and the missing no-key case
+  was added:
+  - `test_no_consent_never_calls_the_poster` (was `test_denied_consent_stays_local_even_with_a_configured_key`);
+  - `test_consent_calls_the_configured_provider` (was `test_analyze_recording_uses_cloud_only_when_allowed`);
+  - `test_no_key_falls_back_to_local` (new: consent given, no key, poster must not be called).
+  No product code changed. The other consent tests remain.
+- **Observed:** the three contracted tests pass (`3 passed`); `tests/test_consent.py` and
+  `tests/test_consent_ui.py` -> `14 passed`; `probe_consent.py` -> `0 network calls / 1 network call`,
+  exit 0.
+- **P0-09:** now has both levels, L0 (the named tests) and L2 (the probe), recorded in
+  `EVIDENCE.md`. The rename is mechanical; User 3 is asked to object if it misrepresents his intent.

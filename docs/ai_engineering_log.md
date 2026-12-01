@@ -2335,3 +2335,25 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   performed.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-01 — Step P0-09: contracted consent test names   (commit: 537d548)
+- Task: make the three consent commands named by `PILOT_REQUIREMENTS.md`
+  P0-09 exist and pass, without changing product behaviour.
+- AI contribution: renamed two tests in `tests/test_consent.py`
+  (`test_no_consent_never_calls_the_poster`,
+  `test_consent_calls_the_configured_provider`) and added
+  `test_no_key_falls_back_to_local`, which proves that consent plus a missing
+  key still uses the local draft and never calls the poster. Updated
+  `EVIDENCE.md` and `DAILY_LOG.md`.
+- Defect found: User 3 covered the behaviour correctly but under different
+  names, so the contracted commands could not be run and P0-09 could not leave
+  Partial. The missing-key case had no direct test in `test_consent.py`.
+- Verification: the three contracted tests -> `3 passed in 0.10s`;
+  `tests/test_consent.py tests/test_consent_ui.py` -> `14 passed in 0.34s`;
+  `probe_consent.py` -> `0 network calls / 1 network call`, exit 0. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1106 passed, 4 skipped in
+  147.38s`. `ruff check tests/test_consent.py` -> `All checks passed!`;
+  `ruff format --check tests/test_consent.py` -> `1 file already formatted`.
+  No real desktop run and no screenshot review was performed.
+- Outcome: PASSED
+- Human review:
