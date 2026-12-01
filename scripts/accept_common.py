@@ -63,7 +63,7 @@ class FakeDesktopActions:
     def close_application(self, target_json: str) -> StepResult:
         return self._record("CLOSE_APPLICATION", target_json, "application closed")
 
-    def wait_window(self, target_json: str, timeout_seconds: float) -> StepResult:
+    def wait_window(self, target_json: str, _timeout_seconds: float) -> StepResult:
         return self._record("WAIT_WINDOW", target_json, "window found")
 
     def click_element(self, target_json: str) -> StepResult:
