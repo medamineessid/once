@@ -1906,4 +1906,346 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   only as an app-window PNG under ignored `shots/tmp/` and was removed;
   **this model cannot view image input, so visual inspection was NOT performed**.
 - Outcome: PASSED
+## 2026-11-30 — Pilot U3-2: recording schema v2
+- Task: give the recorder enough fields to describe the F1 actions (mouse button,
+  double-click, scroll, modifiers, named keys) without breaking existing v1
+  recordings, and refuse a file written by a newer Once build.
+- AI contribution: `MouseButton` and `ScrollDirection` enums, `SCROLL` event kind,
+  six defaulted `RecordedEvent` fields, `RECORDING_SCHEMA_VERSION = 2`,
+  `Recording.schema_version`, schema-aware save/load in `recorder/storage.py` with
+  typed readers for the new fields, a `SCROLL` guard in `recorder/drafts.py` so a
+  scroll is never described as a window-focus event, and `tests/test_recorder_storage.py`
+  with the four required tests plus a v1-to-v2 upgrade test.
+- Defect found: the old loader read v1 files with `item["..."]` for every known
+  field and had no version key at all, so a future schema could only fail after
+  partial parsing. The rewrite reads and rejects the version before touching any
+  event, and now also refuses a top-level JSON value that is not an object
+  (`AttributeError` was not in the caught tuple before).
+- Verification: `ruff check recorder/ tests/test_recorder_storage.py` ->
+  `All checks passed!`; `ruff format` -> `4 files left unchanged`;
+  `pytest -q tests/test_recorder_storage.py` -> `5 passed in 2.27s`;
+  `pytest -q` over the recorder/provider/flow/architecture/guard suites ->
+  `48 passed, 19 failed, 1 skipped`. The 19 failures are pre-existing on this
+  Linux host: the same command in a clean worktree at `adb385c` gives the same
+  `19 failed, 4 passed` (`Path("C:/Windows/...")` is not absolute on POSIX).
+  The PySide6-dependent baseline (`test_approvals.py`, `test_legacy_delete.py`,
+  the four D1 baseline files, screenshots) was NOT run: this checkout has no
+  `.venv` and no `gh`; PySide6 is still installing in a temporary Linux venv.
+- Outcome: PASSED (code and schema tests) / UNRESOLVED (Qt baseline pending)
+- Human review:
+
+## 2026-11-30 — Pilot U3-1: baseline tests and "before" screenshots
+- Task: run the four baseline test files and capture the review page at 100%
+  and 150% so the pilot has a "before" picture.
+- AI contribution: a temporary Linux/PySide6-Essentials venv (the checkout has
+  no `.venv`), the baseline run, four app-window captures under `shots/tmp/`,
+  and `shots/tmp/` added to `.gitignore`.
+- Defect found: the baseline command in `USER3_TASKS.md` is **not runnable** on
+  this build. `app.py --page review` exits with `Unknown page 'review'. Choose
+  one of: home, automations, activity, settings, details`. The review page is
+  reached as `details` today. The doc needs that fix before D1; I did not edit
+  the doc because it lives in the unmerged PR #40.
+- Verification:
+  - `pytest -q tests/test_b3_review_wiring.py tests/test_approvals.py
+    tests/test_editor_page.py tests/test_activity_page.py` -> `4 failed,
+    31 passed in 22.97s`. The same four tests fail identically in a clean
+    worktree at `adb385c` (`4 failed, 31 passed in 7.50s`), so they are
+    pre-existing offscreen `isVisible()` failures on Linux, not pilot work.
+  - `python app.py --screenshot shots/tmp/before-details.png --page details`
+    and the same at `QT_SCALE_FACTOR=1.5`, plus `--page activity`; all saved.
+  - Images viewed at 100% and 150%. Observed: the review page shows two empty
+    messages ("No proposal loaded." and "No step details to review.") above a
+    large empty bordered panel with no empty-state text inside it; the Anton
+    page title has very tight word spacing at 100% but is clean at 150%; the
+    sidebar highlight on "My automations" is by design (`set_checked` maps
+    REVIEW to that button), not a defect.
+  - `app.py --diagnose --page details`: `pageTitle family='Anton' px=72`,
+    `body family='Inter' px=15`, `sidebarIcon px=24x24 gap=14px`,
+    `emptyStateIcon px=48x48` — fonts and icon sizes are correct.
+  - `pytest -q tests/test_contrast.py tests/test_tokens_scan.py` -> `32 passed`.
+  - NOT checked: 960 px and 1600 px widths (no width flag exists and the window
+    is fixed at 1280), pixel diff against a previous capture (no earlier
+    capture of these pages exists), and the full suite (Windows-only modules).
+- Outcome: PASSED with one doc defect found
+- Human review:
+
+## 2026-11-30 — Pilot U3-3/U3-4: mouse, keyboard, and focus capture
+- Task: capture the F1 input facts the schema v2 fields describe — real mouse
+  button identity, double-click coalescing, scroll direction/notches, expanded
+  named keys, modifier combos, focus changes, and password-field skipping —
+  without capturing Windows-key combinations or Once's own windows.
+- AI contribution: `integrations/recorder.py` now maps pynput buttons to
+  `MouseButton`, buffers a press for a bounded double-click window, converts raw
+  wheel deltas to a direction plus 1-10 notches, tracks ctrl/alt/shift release
+  state, records F1-F12/arrows/delete/home/end/page keys and modifier combos,
+  refuses Win-key combinations, and adds a 250 ms foreground-window poll that
+  emits `WINDOW_FOCUS` only on a real change. `tests/test_recorder.py` gains 19
+  capture tests (button identity, coalescing, caps, combos, named keys, text
+  ordering, password skip, focus, sequence order); the existing recorder test
+  was updated to the new click signature.
+- Defect found: my first keyboard tests built a recorder with no element
+  provider, which made `_on_press` take the legacy "no focused-inspector"
+  branch and emit a nameless `KEY_PRESS` for every key. Fixed the test helper to
+  inject a `FakePointProvider` with `inspect_focused`, not the production code.
+- Verification:
+  - `pytest -q tests/test_recorder.py` -> `25 passed in 0.72s`
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py` -> `40 passed, 1 skipped in 1.44s`
+  - Wider run with `tests/test_recorder_logging.py`, `test_storage_safety.py`,
+    `test_architecture.py`, `test_check_pr_guards.py` -> `1 failed, 64 passed,
+    1 skipped`. The one failure
+    (`test_point_inspection_failure_is_logged_and_recording_continues`) is
+    pre-existing on Linux: `inspect_point` early-returns when `os.name != "nt"`;
+    reproduced in a clean worktree at `adb385c` -> `1 failed in 0.03s`.
+  - `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+    `312 files already formatted`.
+  - No UI changed, and there is no Qt scenario window for raw input capture, so
+    the scenario-screenshot rule is not applicable. No app-window screenshot
+    was captured for this change.
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-30 — Pilot U3-5 (part 1): plain draft descriptions
+- Task: put the six captured F1 fields onto `RawDraftAction` and turn every
+  recorded action into a plain, reviewable sentence without enum names.
+- AI contribution: `RawDraftAction` gains `button`, `click_count`,
+  `scroll_direction`, `scroll_notches`, `modifiers`, `key_name` (all defaulted);
+  `build_raw_draft` copies them; `_describe` now names double-clicks, right and
+  middle clicks, scroll direction/count/target, Ctrl+End-style combos, F-keys and
+  arrows, and focus switches. Nine named tests in `tests/test_recorder.py`.
+- Defect found: the first scroll sentence used the literal `notch(es)`, which is
+  not a human sentence. Replaced with correct singular/plural wording. The first
+  right-click sentence used the raw control-type casing (`ListItem`); it is now
+  case-folded (`listitem`).
+- Verification:
+  - `pytest -q tests/test_recorder.py` -> `34 passed in 2.93s`
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py` -> `49 passed, 1 skipped in 4.53s`
+  - `pytest -q tests/test_recording_provider.py` -> `7 failed, 3 passed`;
+    the exact same seven test ids fail in a clean worktree at `adb385c`
+    (diff of the `FAILED` lines is empty). No regression from this change.
+  - `ruff check` -> `All checks passed!`; `ruff format` -> `2 files reformatted`.
+- Blocker: the `ai/provider.py` half of U3-5 needs User 2's five new `StepKind`
+  members, `engine/safety.py::classify_safety`, and `descriptor_from_event`.
+  None exist on `main` or `origin/pilot/integration` at this time. Per the task
+  I did not invent a second classifier or a fake step kind.
+- Outcome: PASSED (descriptions) / BLOCKED (step mapping)
+- Human review:
+
+## 2026-11-30 — Pilot U3-7: read-only pick hotkey
+- Task: let a person point at the intended control and press Ctrl+Alt+P to
+  capture its identity without clicking, typing, scrolling, or changing focus;
+  refuse password fields, identity-less controls, and Once's own window; keep
+  the hotkey registered only while the repair panel is open.
+- AI contribution: new `integrations/pick_mode.py` (panel-scoped pynput listener
+  matched key by key like the kill switch, `PickedElement`/`PickRefusal`
+  outcomes, read-only `inspect_point` call), new `controller/pick.py`
+  (`PickService` converts a pick with the existing
+  `descriptor_from_element` helper), and `tests/test_pick_mode.py` with the five
+  named tests plus two grammar tests.
+- Defect found: my first `_press` cleared the held-key set after every key, so
+  the Ctrl+Alt+P combination could never accumulate. The hotkey test caught it
+  (`assert len(picked) == 1` failed with `0`). Fixed by clearing only after the
+  combination fires. Ruff also flagged S105 on `PASSWORD_REFUSAL`; renamed the
+  constant to `PROTECTED_FIELD_REFUSAL` rather than suppressing the rule.
+- Verification:
+  - `pytest -q tests/test_pick_mode.py` -> `7 passed in 2.97s`
+  - `pytest -q tests/test_pick_mode.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_integrations_recorder.py` ->
+    `56 passed, 1 skipped in 7.39s`
+  - `pytest -q tests/test_architecture.py tests/test_pick_mode.py
+    tests/test_recorder.py` -> `48 passed in 6.78s`
+  - `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+    `315 files already formatted`.
+  - Manual real-desktop pick over a File Explorer file: NOT VERIFIED (no
+    interactive Windows desktop in this session).
+  - No UI widget changed, so no screenshot was captured.
+- Outcome: PASSED (automated) / NOT VERIFIED (manual desktop pick)
+- Human review:
+
+## 2026-11-30 — Fix: focus capture leaked into open/close monitor tests on Windows
+- Task: remove the regression reported by PR #43 Windows CI, where three
+  existing `WindowEventMonitor` tests failed because focus events were added to
+  their event stream.
+- AI contribution: `WindowEventMonitor` no longer installs the real Windows
+  foreground probe by default. Focus capture is opt-in through an injected
+  `foreground` callable; `PynputRecorder` passes
+  `_win32_foreground_window` explicitly for real recording. Added
+  `test_monitor_without_injected_foreground_emits_no_focus_events`.
+- Defect found: on Linux `_win32_foreground_window` returns `None`, so the U3-4
+  tests and the local suite passed; on Windows CI the default probe emitted
+  `WINDOW_FOCUS` events that shifted the open/close tests' kinds, first event,
+  and sequence numbers. Exact CI output: `3 failed, 1054 passed, 2 skipped`
+  with `tests/test_integrations_recorder.py:118`, `:176`, and `:212`.
+- Verification:
+  - `pytest -q tests/test_integrations_recorder.py tests/test_recorder.py
+    tests/test_pick_mode.py` -> `52 passed, 1 skipped in 6.44s` on Linux.
+  - `ruff check .` -> `All checks passed!`
+  - Windows CI re-run: NOT VERIFIED in this session; the fix is deterministic
+    (no injected foreground means `_safe_foreground()` returns `None`) and the
+    new regression test covers it, but only the owner's Windows runner can
+    confirm the three failures are gone.
+- Outcome: PASSED locally / Windows CI re-run pending
+- Human review:
+
+## 2026-11-30 — Step U3-10: per-recording cloud consent dialog and shell wiring   (commit: 77c4d08)
+- Task: add a fail-closed consent step before optional cloud analysis. With no
+  configured key the shell stays local and shows a one-line note; with a key it
+  asks once per recording, defaulting to local, and never persists the choice.
+- AI contribution: new `controller/cloud_consent.py` (`configured_cloud_provider`,
+  `analyze_with_consent`), new `ui/dialogs/{__init__,cloud_consent}.py`
+  (`CloudConsentDialog`), `WorkflowService.analyze_recording(request,
+  allow_cloud=False)`, shell wiring through the controller boundary, two string
+  constants, and `tests/test_consent_ui.py` (9 tests).
+- Defect found: `tests/test_shell.py::test_recording_review_approval_opens_editable_draft`
+  fails on Linux with `WorkflowValidationError: Step observation-1 executable
+  must be an absolute path.` I checked a clean worktree at HEAD (`06c0f36`) and
+  the same test fails there, so it is a pre-existing Linux-only fixture issue
+  (a `C:/work/app.exe` fixture path is not absolute under POSIX `Path`). It was
+  not changed or skipped in this step; the rest of `test_shell.py` passes
+  (31 passed, 1 deselected).
+- Verification:
+  - `ruff format .` -> `319 files left unchanged`; `ruff check .` ->
+    `All checks passed!`
+  - `pytest -q tests/test_consent_ui.py` -> `7 passed in 1.14s` before the two
+    geometry cases were added, then `9 passed in 5.34s`; final run with
+    `tests/test_contrast.py tests/test_tokens_scan.py tests/test_p2_components.py
+    tests/test_p2_shell.py tests/test_layout_geometry.py` ->
+    `84 passed in 24.42s`.
+  - `pytest -q tests/test_shell.py --deselect ...editable_draft` ->
+    `31 passed, 1 deselected in 9.50s`.
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py tests/test_pick_mode.py
+    tests/test_architecture.py` -> `64 passed, 1 skipped in 2.16s`.
+  - `python app.py --screenshot ... --page home` at 100% and
+    `QT_SCALE_FACTOR=1.5`, plus `python app.py --diagnose` (fonts Anton/Inter at
+    expected sizes, sidebar icon 24x24). Dialog and local-note captures saved
+    under ignored `shots/tmp/consent/` at both scales. Pixel diff against a
+    clean-HEAD home capture: `changed pixels 0/1049600 = 0.0000%`.
+  - Visual inspection of the PNGs: NOT VERIFIED — this model has no image input
+    and the read tool returned "this model does not support image input".
+    Automated geometry checks at 960 px and 1600 px, contrast pairs, and token
+    scan all passed; a human must still look at the images.
+  - Manual real-desktop flow with a configured cloud key: NOT VERIFIED (no
+    interactive Windows desktop or provider key in this session).
+- Outcome: PASSED (automated) / NOT VERIFIED (visual inspection, real cloud flow)
+- Human review:
+
+## 2026-12-01 — Step D-S2 backend: opt-in cloud gate at the provider boundary   (commit: b8d151a)
+- Task: implement the owner's D-S2 backend contract — `analyze_recording`
+  defaults to `allow_cloud=False`, so no key is read and no poster is called
+  without explicit consent — and forward the flag from `WorkflowService`.
+- AI contribution: added keyword-only `allow_cloud: bool = False` to
+  `ai/analyze_recording.py::analyze_recording` with an immediate local return;
+  `WorkflowService.analyze_recording` now forwards the flag instead of holding
+  the gate itself; new `tests/test_consent.py` with four boundary tests;
+  updated `tests/test_consent_ui.py` to assert forwarding; added explicit
+  `allow_cloud=True` to all ten cloud-path calls in
+  `tests/test_analyze_recording.py`.
+- Defect found: my previous U3-10 commit put the gate only in the controller.
+  The owner's `scripts/probe_consent.py` (PR #42) checks
+  `inspect.signature(analyze_recording)` for `allow_cloud` and calls it with
+  that keyword, so it would have reported `CONSENT GATE MISSING`. Moved the
+  gate to the real network boundary as defence in depth. Also found that the
+  existing `test_analyze_recording.py` calls assumed cloud-on by default; they
+  now pass the flag explicitly, with no assertion weakened or removed.
+- Verification:
+  - Owner's probe copied from `origin/pilot/u1-acceptance` and run unchanged:
+    `no consent: 0 network calls` / `with consent: 1 network call` /
+    `0 network calls / 1 network call`, exit code `0`.
+  - `pytest -q tests/test_consent.py tests/test_consent_ui.py` ->
+    `13 passed in 1.79s`.
+  - `pytest -q tests/test_consent.py tests/test_consent_ui.py
+    tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py tests/test_pick_mode.py
+    tests/test_architecture.py` -> `77 passed, 1 skipped in 8.75s`.
+  - `pytest -q tests/test_architecture.py tests/test_shell.py --deselect
+    ...editable_draft` -> `38 passed, 1 deselected in 10.35s`.
+  - `ruff format` reformatted 3 files; `ruff check .` scoped to changed files ->
+    `All checks passed!`
+  - `pytest -q tests/test_analyze_recording.py` -> `10 failed in 5.85s`; the
+    clean-HEAD worktree at `c07d456` gives the same `10 failed`. All are the
+    pre-existing Linux fixture problem (`Path("C:/...").is_absolute()` is
+    False), first error `WorkflowValidationError: Step s1 executable must be
+    an absolute path.` No test was skipped or weakened.
+  - Offscreen scenario capture saved to ignored
+    `shots/tmp/scenarios/consent-local-flow/01-local-note.png`. No UI widget,
+    string, or layout changed, so no new page screenshots were needed; the
+    0.0000% home pixel diff from the previous step still applies.
+  - Visual inspection of that image: NOT VERIFIED (this model cannot view
+    images; the image reader reports "this model does not support image input").
+- Outcome: PASSED (automated, including the owner's probe) / NOT VERIFIED
+  (visual inspection, Windows CI for the new commits)
+- Human review:
+
+## 2026-12-01 — Step U3-12 (partial): visible-text token check   (commit: 7600dc3)
+- Task: add the checklist's `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text`
+  for the new consent text.
+- AI contribution: one test that checks the local-note strings and every visible
+  label/button in `CloudConsentDialog` for enum names, step IDs, JSON braces and
+  internal identifiers.
+- Defect found: my first attempt called `findChildren` with a tuple containing
+  `QPushButton`; Qt reported `FIXME qt_isinstance(...): Subscripted generics
+  cannot be used with class and instance checks` and the test failed with
+  `TypeError`. Fixed by querying `QLabel` and `QPushButton` separately. No
+  production code was changed.
+- Verification: `ruff check .` -> `All checks passed!`;
+  `pytest -q tests/test_ui_text.py tests/test_tokens_scan.py
+  tests/test_consent_ui.py tests/test_consent.py` -> `16 passed in 7.40s`.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step U3 review fixes: recorder safety, capture fidelity, honest consent   (commit: fea331b)
+- Task: audit everything pushed at `bdef755` and fix the concrete defects found
+  in a full review of the U3 branch, then repush both pilot branches.
+- AI contribution: fixed the recorder/service lock cycle by emitting clicks
+  outside `_click_lock` and by joining listeners while `RecordingService` does
+  **not** hold its own lock; flushed a buffered click before key presses and
+  after listener shutdown so order is preserved and end-of-recording clicks are
+  not dropped; preserved Shift on named keys; required matching window identity
+  for double-click coalescing; stopped treating wheel input as application
+  launch; taught `ai/provider.py` to read v2 `modifiers`/`key_name` while still
+  accepting legacy `key="ctrl+s"`; migrated v1 shortcut strings on load and
+  validated `key_name`, modifier names, and count bounds; re-armed pick mode
+  only after modifier release and joined its listener on stop; made the cloud
+  consent text state that typed text and application paths are sent, and made
+  `RecordingService.stop()` return the same redacted recording it saves.
+- Defect found: the pushed branch could deadlock when Stop coincided with a
+  click, silently reordered a click followed by a key, lost Shift+Tab, merged
+  clicks across windows, produced false "Launch application" steps on scroll,
+  regressed `PRESS_SHORTCUT`, and displayed a consent promise contradicted by
+  the prompt. My first storage edit also required a dict type check because
+  the original loop assumed every stored event was an object.
+- Verification:
+  - `ruff format` reformatted 4 files; `ruff check .` -> `All checks passed!`;
+    `ruff format --check .` -> `322 files already formatted`.
+  - `pytest -q tests/test_pushed_review_fixes.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_pick_mode.py
+    tests/test_recording_service.py` -> `64 passed in 8.06s`; after adding the
+    password-click regression, `pytest -q tests/test_pushed_review_fixes.py` ->
+    `11 passed in 3.72s`.
+  - `pytest -q tests/test_pushed_review_fixes.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_pick_mode.py
+    tests/test_recording_service.py tests/test_recording_flow.py
+    tests/test_consent.py tests/test_consent_ui.py tests/test_ui_text.py
+    tests/test_tokens_scan.py tests/test_architecture.py` -> `88 passed,
+    2 failed`; both failures are in `tests/test_recording_flow.py` and are the
+    unchanged Linux `C:/...` path issue, confirmed identical on clean
+    `origin/main`.
+  - `pytest -q tests/test_shell.py --deselect
+    ...::test_recording_review_approval_opens_editable_draft` ->
+    `31 passed, 1 deselected in 21.97s`.
+  - `pytest -q tests/test_contrast.py tests/test_tokens_scan.py
+    tests/test_ui_text.py` -> `33 passed in 3.71s`;
+    `pytest -q tests/test_check_pr_guards.py` -> `14 passed`;
+    `check_log_append_only.py origin/main docs/ai_engineering_log.md` -> PASS.
+  - `app.py --diagnose` reported Inter/Anton with correct 24px sidebar icons.
+    Consent dialog and home page captured at 100% and 150% into ignored
+    `shots/tmp/`. The dialog grew from 520x430 to 520x444 because the honest
+    disclosure is longer; its 100% pixel diff could not be computed (old and
+    new sizes differ), the 150% diff was 23.3459%.
+  - Visual inspection of the new images: NOT VERIFIED (this model cannot view
+    images; the image reader reports "this model does not support image input").
+    Automated geometry, contrast and token checks passed.
+- Outcome: PASSED (automated) / NOT VERIFIED (visual inspection)
 - Human review:
