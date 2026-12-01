@@ -2042,3 +2042,50 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     interactive Windows desktop or provider key in this session).
 - Outcome: PASSED (automated) / NOT VERIFIED (visual inspection, real cloud flow)
 - Human review:
+
+## 2026-12-01 — Step D-S2 backend: opt-in cloud gate at the provider boundary   (commit: b8d151a)
+- Task: implement the owner's D-S2 backend contract — `analyze_recording`
+  defaults to `allow_cloud=False`, so no key is read and no poster is called
+  without explicit consent — and forward the flag from `WorkflowService`.
+- AI contribution: added keyword-only `allow_cloud: bool = False` to
+  `ai/analyze_recording.py::analyze_recording` with an immediate local return;
+  `WorkflowService.analyze_recording` now forwards the flag instead of holding
+  the gate itself; new `tests/test_consent.py` with four boundary tests;
+  updated `tests/test_consent_ui.py` to assert forwarding; added explicit
+  `allow_cloud=True` to all ten cloud-path calls in
+  `tests/test_analyze_recording.py`.
+- Defect found: my previous U3-10 commit put the gate only in the controller.
+  The owner's `scripts/probe_consent.py` (PR #42) checks
+  `inspect.signature(analyze_recording)` for `allow_cloud` and calls it with
+  that keyword, so it would have reported `CONSENT GATE MISSING`. Moved the
+  gate to the real network boundary as defence in depth. Also found that the
+  existing `test_analyze_recording.py` calls assumed cloud-on by default; they
+  now pass the flag explicitly, with no assertion weakened or removed.
+- Verification:
+  - Owner's probe copied from `origin/pilot/u1-acceptance` and run unchanged:
+    `no consent: 0 network calls` / `with consent: 1 network call` /
+    `0 network calls / 1 network call`, exit code `0`.
+  - `pytest -q tests/test_consent.py tests/test_consent_ui.py` ->
+    `13 passed in 1.79s`.
+  - `pytest -q tests/test_consent.py tests/test_consent_ui.py
+    tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py tests/test_pick_mode.py
+    tests/test_architecture.py` -> `77 passed, 1 skipped in 8.75s`.
+  - `pytest -q tests/test_architecture.py tests/test_shell.py --deselect
+    ...editable_draft` -> `38 passed, 1 deselected in 10.35s`.
+  - `ruff format` reformatted 3 files; `ruff check .` scoped to changed files ->
+    `All checks passed!`
+  - `pytest -q tests/test_analyze_recording.py` -> `10 failed in 5.85s`; the
+    clean-HEAD worktree at `c07d456` gives the same `10 failed`. All are the
+    pre-existing Linux fixture problem (`Path("C:/...").is_absolute()` is
+    False), first error `WorkflowValidationError: Step s1 executable must be
+    an absolute path.` No test was skipped or weakened.
+  - Offscreen scenario capture saved to ignored
+    `shots/tmp/scenarios/consent-local-flow/01-local-note.png`. No UI widget,
+    string, or layout changed, so no new page screenshots were needed; the
+    0.0000% home pixel diff from the previous step still applies.
+  - Visual inspection of that image: NOT VERIFIED (this model cannot view
+    images; the image reader reports "this model does not support image input").
+- Outcome: PASSED (automated, including the owner's probe) / NOT VERIFIED
+  (visual inspection, Windows CI for the new commits)
+- Human review:
