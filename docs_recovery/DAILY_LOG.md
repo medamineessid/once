@@ -174,3 +174,18 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   resume commands and the rules that must not be broken.
 - **Not done:** no gate was called and no engine, recorder or UI code was written. G1, P0-03 and
   P0-08 still wait on User 2 or the human owner.
+
+## 2026-12-02 — read-only defect audit while waiting
+
+- **Found #56:** an unexpected smart-replay provider error escapes `WorkflowRunner.run`; the
+  desktop and browser branches already convert the same errors into `FAILED` step results. A
+  one-line reproduction is in the issue.
+- **Found #57:** `classify_safety` reads `kind`, but `RawDraftAction` carries `source_event`. Every
+  real draft action is therefore `DESTRUCTIVE`, including a click on Save and a window focus.
+  Failing closed is safe, but it makes the #44 mapping unusable as described and leaves P0-08's
+  "click on Save is reversible" false for real drafts.
+- **Docs:** corrected the `docs/STATE.md` next step that still said A1 had to be wired; added both
+  defects to `HANDOFF.md`. Issue #44 received a correction, since `RawDraftAction` cannot be passed
+  to `classify_safety` until #57 is fixed.
+- **Not done:** no engine code was written for either defect. Both are assigned to User 2. No gate
+  was called.

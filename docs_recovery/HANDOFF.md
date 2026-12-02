@@ -99,6 +99,13 @@ gh pr list --state open
 - A gate is not called early. No F1 evidence before G2; no repair evidence before G3.
 - Do not weaken, delete or skip a failing test to get green.
 
+## Open defects found while waiting
+
+- **#56** — an unexpected smart-replay provider error escapes `WorkflowRunner.run`; the desktop/browser branches catch it, the smart-replay branch does not. Reproduction in the issue.
+- **#57** — `classify_safety` reads `kind`, but `RawDraftAction` carries `source_event`, so every real draft action is `DESTRUCTIVE`. A Save click should be `REVERSIBLE` and a focus `READ_ONLY`. This blocks the #44 mapping from using the classifier as intended.
+
+Both are User 2's lane and both have reproductions. They do not block G1 by themselves, but #57 blocks P0-08 from being usable with real drafts.
+
 ## Known gaps / risks
 
 - The five new step kinds cannot execute until the provider methods land; they fail closed with `INCONCLUSIVE`.
