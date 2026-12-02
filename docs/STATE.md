@@ -22,7 +22,7 @@ session can continue from the repo alone.
 | Record → review → approve → run a desktop task | Done for launch/close | real desktop (Notepad) | `scripts/prove_notepad_flow.py`; typing and clicks replay only when the step carries a descriptor |
 | Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
 | Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
-| Smart replay (resolver, policy, adapters, lab) | Implemented, observation-only in the app | tests only | `ONCE_SMART_REPLAY` is read only in `engine/smart_replay.py`; nothing in `app.py`, `controller/` or `ui/` reads it (grep, 2026-11-26) |
+| Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch | tests only | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced; real-desktop changed-screen proof remains open |
 | UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
 | Team workflow: branch protection, merge settings | Done | GitHub API output | required CI check, 1 review, code-owner review; squash and rebase disabled; branches auto-deleted |
 | File-management integration | Archived / historical | not verified | `docs/archive/`; not built in this line |
@@ -30,8 +30,8 @@ session can continue from the repo alone.
 ## Known defects
 
 - V2, V3, V4, V6, V7, V9, V10 are open in `docs/UI_DEFECTS.md`.
-- Smart replay is not wired into the app path; the desktop adapter is proven
-  only for the Notepad launch/close flow, not for the approval → rerun loop.
+- Smart replay wiring is implemented and tested, but changed-screen replay is
+  not yet proven on a real desktop or for the approval → rerun loop.
 - Remaining `QMessageBox` call sites are not yet on the tokenised dialog.
 
 ## Next five steps

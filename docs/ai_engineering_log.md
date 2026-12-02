@@ -1818,6 +1818,18 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
+## 2026-11-27 — Step 28: gaps and risks register (commit: uncommitted)
+- Task: create a practical repository gap/risk register with fix steps,
+  mitigations, removal criteria and immediate priorities.
+- AI contribution: `docs/gaps-and-risks.md` and its index entry in
+  `docs/README.md`.
+- Defect found: none found in the new content; no source or UI behavior changed.
+- Verification: `py -3.12 -m pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py` -> `9 passed in 0.26s`; final diff contains
+  only the documentation changes.
+- Outcome: PASSED
+- Human review:
+
 ## 2026-11-30 — Step U1-2: owner safety probes and failing baseline   (commit: 8e13c0e)
 - Task: Start User 1's pilot work. Freeze the D1 kickoff records and add two
   independent probes so G1 can be observed rather than assumed.

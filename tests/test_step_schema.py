@@ -326,3 +326,54 @@ def test_a_read_only_step_derives_a_read_only_class() -> None:
     step = WorkflowStep("s", "Inspect", StepKind.INSPECT_PATH, "Look", "C:/work")
 
     assert step.safety is SafetyClass.READ_ONLY
+
+
+def test_user3_step_kinds_are_bounded_and_mutating() -> None:
+    from engine.replay import MUTATING_DESKTOP_KINDS
+
+    for kind in (
+        StepKind.DOUBLE_CLICK_UI_ELEMENT,
+        StepKind.RIGHT_CLICK_UI_ELEMENT,
+        StepKind.SCROLL_UI_ELEMENT,
+        StepKind.PRESS_KEYS,
+        StepKind.FOCUS_WINDOW,
+    ):
+        assert kind in MUTATING_DESKTOP_KINDS
+        step = WorkflowStep("s", "Mutate", kind, "Done")
+        assert step.safety.value == "DESTRUCTIVE"
+
+
+@pytest.mark.parametrize(
+    ("keys", "allowed"),
+    (
+        ("ctrl+end", True),
+        ("win+d", False),
+        ("alt+f4", False),
+        ("ctrl+alt+delete", False),
+        ("ctrl+escape", False),
+        ("shift+right", True),
+    ),
+)
+def test_press_keys_uses_bounded_allowlist(keys: str, allowed: bool) -> None:
+    target = json.dumps({"window": {"title": "Notepad"}, "keys": keys})
+    step = WorkflowStep("s", "Press keys", StepKind.PRESS_KEYS, "Pressed", target=target)
+    if allowed:
+        WorkflowRunner.validate(Workflow("w", "W", (step,)))
+    else:
+        with pytest.raises(WorkflowValidationError):
+            WorkflowRunner.validate(Workflow("w", "W", (step,)))
+
+
+@pytest.mark.parametrize("notches", (0, 11))
+def test_scroll_notches_are_bounded(notches: int) -> None:
+    target = json.dumps(
+        {
+            "window": {"title": "Notepad"},
+            "element": {"name": "file list", "control_type": "List"},
+            "direction": "down",
+            "notches": notches,
+        }
+    )
+    step = WorkflowStep("s", "Scroll", StepKind.SCROLL_UI_ELEMENT, "Scrolled", target=target)
+    with pytest.raises(WorkflowValidationError):
+        WorkflowRunner.validate(Workflow("w", "W", (step,)))

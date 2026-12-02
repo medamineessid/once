@@ -37,8 +37,13 @@ class StepKind(StrEnum):
     LAUNCH_APPLICATION = "LAUNCH_APPLICATION"
     WAIT_WINDOW = "WAIT_WINDOW"
     CLICK_UI_ELEMENT = "CLICK_UI_ELEMENT"
+    DOUBLE_CLICK_UI_ELEMENT = "DOUBLE_CLICK_UI_ELEMENT"
+    RIGHT_CLICK_UI_ELEMENT = "RIGHT_CLICK_UI_ELEMENT"
+    SCROLL_UI_ELEMENT = "SCROLL_UI_ELEMENT"
     TYPE_TEXT = "TYPE_TEXT"
     PRESS_SHORTCUT = "PRESS_SHORTCUT"
+    PRESS_KEYS = "PRESS_KEYS"
+    FOCUS_WINDOW = "FOCUS_WINDOW"
     VERIFY_FILE_TEXT = "VERIFY_FILE_TEXT"
     CLOSE_APPLICATION = "CLOSE_APPLICATION"
     LAUNCH_BROWSER = "LAUNCH_BROWSER"
@@ -327,6 +332,40 @@ ALLOWED_SHORTCUTS: tuple[str, ...] = (
     "tab",
 )
 
+ALLOWED_KEY_NAMES: frozenset[str] = frozenset(
+    {
+        "backspace",
+        "delete",
+        "down",
+        "end",
+        "enter",
+        "escape",
+        "home",
+        "insert",
+        "left",
+        "pagedown",
+        "pageup",
+        "right",
+        "tab",
+        "up",
+    }
+)
+ALLOWED_KEY_MODIFIERS: frozenset[str] = frozenset({"ctrl", "alt", "shift", "win"})
+REFUSED_KEY_COMBINATIONS: frozenset[str] = frozenset(
+    {
+        "alt+f4",
+        "ctrl+alt+delete",
+        "ctrl+alt+del",
+        "ctrl+escape",
+        "ctrl+esc",
+        "win+d",
+        "win+l",
+        "win+r",
+    }
+)
+MIN_SCROLL_NOTCHES = 1
+MAX_SCROLL_NOTCHES = 10
+
 ALLOWED_INTERACTIONS: frozenset[str] = frozenset({"invoke", "toggle", "select"})
 #: URL schemes the NAVIGATE_BROWSER step may use. Anything else (file:, ftp:,
 #: chrome:, javascript:, data:, custom app schemes) is refused at validation.
@@ -364,8 +403,13 @@ DESKTOP_PROVIDER_KINDS = frozenset(
         StepKind.CLOSE_APPLICATION,
         StepKind.WAIT_WINDOW,
         StepKind.CLICK_UI_ELEMENT,
+        StepKind.DOUBLE_CLICK_UI_ELEMENT,
+        StepKind.RIGHT_CLICK_UI_ELEMENT,
+        StepKind.SCROLL_UI_ELEMENT,
         StepKind.TYPE_TEXT,
         StepKind.PRESS_SHORTCUT,
+        StepKind.PRESS_KEYS,
+        StepKind.FOCUS_WINDOW,
     }
 )
 
@@ -835,6 +879,68 @@ def _validate_shortcut_target(step: WorkflowStep) -> None:
         )
 
 
+def _validate_press_keys_target(step: WorkflowStep) -> None:
+    target = _load_target(step, step.target)
+    unknown = set(target) - {"window", "keys"}
+    if unknown:
+        raise WorkflowValidationError(
+            f"Step {step.step_id} has unknown key fields: {', '.join(sorted(unknown))}."
+        )
+    _validate_window_identity(step, target.get("window"))
+    keys = target.get("keys")
+    if not isinstance(keys, str):
+        raise WorkflowValidationError(f"Step {step.step_id} needs a key combination.")
+    normalized = keys.strip().lower()
+    if normalized in REFUSED_KEY_COMBINATIONS:
+        raise WorkflowValidationError(f"Step {step.step_id} refuses key combination {keys}.")
+    parts = normalized.split("+")
+    if not 1 <= len(parts) <= 4:
+        raise WorkflowValidationError(f"Step {step.step_id} has an invalid key combination.")
+    modifiers = parts[:-1]
+    key = parts[-1]
+    if any(modifier not in ALLOWED_KEY_MODIFIERS for modifier in modifiers):
+        raise WorkflowValidationError(f"Step {step.step_id} has an invalid key modifier.")
+    if key not in ALLOWED_KEY_NAMES and len(modifiers) == 0:
+        raise WorkflowValidationError(f"Step {step.step_id} has an unknown key name.")
+    if len(modifiers) == 0 and key not in ALLOWED_KEY_NAMES:
+        raise WorkflowValidationError(f"Step {step.step_id} has an unknown key name.")
+    if key not in ALLOWED_KEY_NAMES and not (len(key) == 1 and key.isalnum()):
+        raise WorkflowValidationError(f"Step {step.step_id} has an unknown key name.")
+
+
+def _validate_scroll_target(step: WorkflowStep) -> None:
+    target = _load_target(step, step.target)
+    unknown = set(target) - {"window", "element", "direction", "notches"}
+    if unknown:
+        raise WorkflowValidationError(
+            f"Step {step.step_id} has unknown scroll fields: {', '.join(sorted(unknown))}."
+        )
+    _validate_element_target(step, target, {"window", "element", "direction", "notches"})
+    direction = target.get("direction")
+    if direction not in {"up", "down"}:
+        raise WorkflowValidationError(f"Step {step.step_id} scroll direction must be up or down.")
+    notches = target.get("notches")
+    if (
+        not isinstance(notches, int)
+        or isinstance(notches, bool)
+        or not MIN_SCROLL_NOTCHES <= notches <= MAX_SCROLL_NOTCHES
+    ):
+        raise WorkflowValidationError(
+            f"Step {step.step_id} notches must be between "
+            f"{MIN_SCROLL_NOTCHES} and {MAX_SCROLL_NOTCHES}."
+        )
+
+
+def _validate_focus_window_target(step: WorkflowStep) -> None:
+    target = _load_target(step, step.target)
+    unknown = set(target) - {"window"}
+    if unknown:
+        raise WorkflowValidationError(
+            f"Step {step.step_id} has unknown window-focus fields: {', '.join(sorted(unknown))}."
+        )
+    _validate_window_identity(step, target.get("window"))
+
+
 def _validate_verify_file_text_target(step: WorkflowStep) -> None:
     target = _load_target(step, step.target)
     unknown = set(target) - {"path", "contains"}
@@ -1053,10 +1159,21 @@ class WorkflowRunner:
                 _validate_window_target(step)
             if step.kind is StepKind.CLICK_UI_ELEMENT:
                 _validate_click_target(step)
+            if step.kind in (
+                StepKind.DOUBLE_CLICK_UI_ELEMENT,
+                StepKind.RIGHT_CLICK_UI_ELEMENT,
+            ):
+                _validate_click_target(step)
+            if step.kind is StepKind.SCROLL_UI_ELEMENT:
+                _validate_scroll_target(step)
             if step.kind is StepKind.TYPE_TEXT:
                 _validate_type_target(step)
             if step.kind is StepKind.PRESS_SHORTCUT:
                 _validate_shortcut_target(step)
+            if step.kind is StepKind.PRESS_KEYS:
+                _validate_press_keys_target(step)
+            if step.kind is StepKind.FOCUS_WINDOW:
+                _validate_focus_window_target(step)
             if step.kind is StepKind.VERIFY_FILE_TEXT:
                 _validate_verify_file_text_target(step)
             step_ids.add(step.step_id)
