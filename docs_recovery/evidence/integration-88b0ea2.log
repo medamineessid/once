@@ -1,0 +1,52 @@
+Integration rerun after PR #52
+==============================
+
+Date: 2026-12-02
+Branch: pilot/integration
+Commit: 88b0ea219041c223bebc37f0fc7cbe38d4320886
+        Merge pull request #52 from medamineessid/pilot/u2-interface-review
+Runner: .venv Windows Python 3.14.3
+
+Command 1:
+  ./.venv/Scripts/python.exe scripts/probe_policy_bypass.py
+
+Output:
+  mutating TYPE_TEXT: refused before execution
+    refusal: WorkflowValidationError: This workflow changes your desktop, so it needs your approval before it can run. Open it, review the steps, and approve it first.
+  read-only REPORT: ran
+  REFUSED
+Exit code: 0
+
+Command 2:
+  ./.venv/Scripts/python.exe scripts/probe_consent.py
+
+Output:
+  no consent: 0 network calls
+  with consent: 1 network call
+  0 network calls / 1 network call
+Exit code: 0
+
+Full suite:
+  ./.venv/Scripts/python.exe -m pytest -q
+
+Result:
+  1175 passed, 4 skipped, 1 warning in 156.52s (0:02:36)
+  pytest exit code: 0
+
+Skips:
+  tests/test_app_starts.py:91        needs a real desktop (ONCE_REAL_DESKTOP=1)
+  tests/test_scanner.py:54           symbolic links unavailable on this machine
+  tests/test_uia_adapter.py:548      needs a real desktop (ONCE_REAL_DESKTOP=1)
+  tests/test_workflow.py:159         symbolic links unavailable on this machine
+
+Warning:
+  tests/test_desktop_engine.py:174: SyntaxWarning: "\W" is an invalid escape
+  sequence. Pre-existing test literal; not introduced by PR #52.
+
+Interpretation:
+- Both probes behave as contracted on the merged commit.
+- This is an owner run. It is not the independent G1 review tracked in issue
+  #50, so G1 remains uncalled and P0-03 stays Partial.
+- tests/test_safety_class.py passes, but the classifier fix is owner-authored.
+  P0-08 stays Partial until User 2 reviews it (issue #53).
+- No real-desktop run was performed. No gate is accepted by this log.

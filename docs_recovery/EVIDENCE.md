@@ -13,7 +13,7 @@ means no proof artefact has been linked.
 | --- | --- | --- | --- | --- | --- |
 | P0-01 | L0 + L3 | Not started |  |  | Arbitrary action order recorded and replayed |
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
-| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green) | User 1 wrote the fix and ran the probes; independent review pending | No mutation through the fallback path |
+| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun) | User 1 wrote the fix and ran the probes; independent review pending | No mutation through the fallback path |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
 | P0-05 | L0 + L2 | Not started |  |  | Moved control found by identity or stops |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
