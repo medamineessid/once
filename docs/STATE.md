@@ -39,8 +39,8 @@ session can continue from the repo alone.
 1. Land the UI audit harness (draft PR #12) so the remaining V-defects can be
    enumerated and checked.
 2. Close V2 and V3 on My automations (approval panel, toolbar row).
-3. Wire the smart-replay flag into the run path (A1), then prove the adapter
-   and the approval → rerun loop (A3).
+3. Prove the desktop adapter and the approval → rerun loop (A3); the
+   smart-replay flag is wired into the run path (A1) and is tests only.
 4. Take the Chrome tab case (A5) or record why it slips.
 5. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record the result in
    `docs/evidence/TEMPLATE.md`.
