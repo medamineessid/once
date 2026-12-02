@@ -160,3 +160,17 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   P0-03 and P0-08 stay Partial. Output is saved in `evidence/integration-88b0ea2.log`.
 - **Follow-ups filed:** issue #50 reopened for the G1 review, issue #53 for User 2's review of the
   owner fixes, comments on PR #51 (superseded by #52) and PRs #43/#45 (which is current).
+
+## 2026-12-02 — branch cleanup and cold-start handoff
+
+- **Moved forward while waiting on reviews:** audited the open collaborator PRs. #43 and #45 share
+  head `1aa080a`, already an ancestor of `pilot/integration`; #51's head `85f4b1c` is also an
+  ancestor after #52. Closed all three with the `git merge-base --is-ancestor` evidence; the
+  branches are kept. No code was rewritten.
+- **Fake harnesses on merged integration:** `accept_notepad` PASS, `accept_second_app` PASS,
+  `accept_f1` NOT_READY (five provider methods), `accept_repair` NOT_READY (pick mode and retry
+  approval). All carried `acceptance_claim: false`.
+- **Handoff:** added `HANDOFF.md` with the verified state, gate table, role assignments, exact
+  resume commands and the rules that must not be broken.
+- **Not done:** no gate was called and no engine, recorder or UI code was written. G1, P0-03 and
+  P0-08 still wait on User 2 or the human owner.
