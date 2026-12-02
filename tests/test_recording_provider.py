@@ -9,6 +9,7 @@ from ai.provider import deterministic_recording_provider
 from engine.workflow import StepKind, WorkflowRunner
 from recorder.drafts import RawDraft, RawDraftAction, build_raw_draft
 from recorder.models import RecordedEvent, RecordedEventKind, Recording, UIElementInfo
+from storage.workflows import load_workflow, save_workflow
 
 
 def test_recording_provider_creates_reviewable_observation_steps() -> None:
@@ -137,7 +138,7 @@ def test_repeated_launches_collapse_into_one_launch() -> None:
     assert kinds == [StepKind.LAUNCH_APPLICATION, StepKind.REPORT]
 
 
-def test_semantic_click_type_and_shortcut_events_map_to_replayable_steps() -> None:
+def test_semantic_click_type_and_shortcut_events_map_to_replayable_steps(tmp_path) -> None:
     exe = r"C:\Program Files\Example\app.exe"
     events = (
         RecordedEvent(
@@ -223,11 +224,52 @@ def test_semantic_click_type_and_shortcut_events_map_to_replayable_steps() -> No
     type_target = json.loads(proposal.workflow.steps[2].target)
     assert type_target["text"] == "42"
     assert type_target["window"] == {"title": "Example App"}
-    shortcut_target = json.loads(proposal.workflow.steps[3].target)
-    assert shortcut_target == {
-        "keys": "enter",
-        "window": {"title": "Example App"},
+    click_descriptor = proposal.workflow.steps[1].descriptor
+    type_descriptor = proposal.workflow.steps[2].descriptor
+    assert click_descriptor is not None
+    assert type_descriptor is not None
+    assert {clue.kind.name for clue in click_descriptor.clues} >= {
+        "AUTOMATION_ID",
+        "ROLE",
+        "NAME",
+        "PROCESS",
     }
+    assert {clue.kind.name for clue in type_descriptor.clues} >= {
+        "AUTOMATION_ID",
+        "ROLE",
+        "NAME",
+        "PROCESS",
+    }
+
+    workflow_path = tmp_path / "recorded.json"
+    save_workflow(proposal.workflow, workflow_path)
+    reloaded = load_workflow(workflow_path)
+    assert reloaded.steps[1].descriptor == click_descriptor
+    assert reloaded.steps[2].descriptor == type_descriptor
+
+
+def test_password_text_event_never_produces_a_descriptor() -> None:
+    event = RecordedEvent(
+        1,
+        1_000,
+        RecordedEventKind.TEXT_INPUT,
+        text="secret",
+        window_title="Login",
+        process_name="app.exe",
+        executable_path=r"C:\Program Files\Example\app.exe",
+        element=UIElementInfo(
+            control_type="Edit",
+            name="Password",
+            automation_id="txtPassword",
+            is_password=True,
+        ),
+    )
+    draft = build_raw_draft(Recording("capture-password", 1_000, (event,)))
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert proposal.workflow.steps
+    assert proposal.workflow.steps[0].descriptor is None
 
 
 def test_titlebar_close_button_click_maps_to_report_step() -> None:

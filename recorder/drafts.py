@@ -36,6 +36,8 @@ class RawDraftAction:
     scroll_notches: int = 0
     modifiers: tuple[str, ...] = ()
     key_name: str | None = None
+    x: int | None = None
+    y: int | None = None
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,8 @@ def build_raw_draft(recording: Recording) -> RawDraft:
             scroll_notches=event.scroll_notches,
             modifiers=event.modifiers,
             key_name=event.key_name,
+            x=event.x,
+            y=event.y,
         )
         for event in recording.events
     )

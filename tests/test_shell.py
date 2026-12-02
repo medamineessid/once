@@ -230,7 +230,26 @@ def test_settings_page_opens_from_sidebar(qtbot, window):
     assert window.workspace.currentIndex() == ShellPages.SETTINGS
     assert settings._authorized_card.isVisible() is True
     assert settings._verifier_card.isVisible() is True
+    assert settings._smart_replay_checkbox.isChecked() is False
     assert window.sidebar._settings_button.isChecked() is True
+
+
+def test_settings_smart_replay_write_failure_restores_checkbox(qtbot, window, monkeypatch):
+    window._show_page(ShellPages.SETTINGS)
+    qtbot.wait(50)
+    settings = window.settings_page
+    settings._smart_replay_checkbox.setChecked(False)
+
+    def fail(enabled: bool) -> bool:
+        raise OSError("simulated settings write failure")
+
+    monkeypatch.setattr(window._service, "set_smart_replay_enabled", fail)
+
+    settings._set_smart_replay(True)
+
+    assert settings._smart_replay_checkbox.isChecked() is False
+    assert settings._banner.isVisible() is True
+    assert "could not save" in settings._banner.body_text.casefold()
 
 
 def test_settings_page_keeps_no_placeholder_controls(qtbot, window):

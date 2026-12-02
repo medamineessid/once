@@ -5,8 +5,9 @@ stated level (L0 unit, L1 persistence, L2 controlled/scripted run, L3 real deskt
 written by the implementer is not a substitute for User 1's independent check.
 
 P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial because
-User 1 wrote the fix and cannot independently review it. "Not started" means no proof artefact has
-been linked.
+User 1 wrote the fix and cannot independently review it. P0-08 has its four contracted tests, but
+the classifier fixes are owner-authored, so it is Partial until User 2 reviews them. "Not started"
+means no proof artefact has been linked.
 
 | ID | Level | Status | Proof artefact | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -17,7 +18,7 @@ been linked.
 | P0-05 | L0 + L2 | Not started |  |  | Moved control found by identity or stops |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
 | P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
-| P0-08 | L0 | Not started |  |  | Safety classes, including destructive refusal |
+| P0-08 | L0 | Partial | `tests/test_safety_class.py` (the four contracted names) | User 1 ran the tests; classifier fixes are owner-authored, so User 2 review is pending | Safety classes, including destructive refusal |
 | P0-09 | L0 + L2 | Passed | `evidence/consent-probe-u3.log` (L2) and the three contracted tests in `tests/test_consent.py` (L0) | User 1 ran the probe and the three tests | No cloud call without per-use consent |
 | P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
 | P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
@@ -43,6 +44,16 @@ or UI) and the two contracted tests. Both probes now pass. Because the fix was n
 User 2, G1 stays **not called**: User 2 or the human owner must read the diff and independently
 run the probes before acceptance. The tests are not a substitute for that review.
 
+### P0-08 classifier note (2026-12-02)
+
+User 2's branch added `engine/safety.py::classify_safety`, but it classified every click as
+`REVERSIBLE`, so a click on **Delete** would have run after workflow approval. The four test names
+contracted in `PILOT_REQUIREMENTS.md` did not exist either. User 1 replaced the decision table with
+the one in `PILOT_PLAN.md` §5.5, added `tests/test_safety_class.py` with the four contracted names
+plus localized labels, unsaved closes and delete keystrokes, and left the class on the approved
+step. P0-08 stays **Partial** until User 2 reads the diff and confirms the table is what the
+recorder should produce.
+
 ### P0-09 test-name alignment (2026-12-01)
 
 User 3's behaviour and tests were correct, but the three names contracted in `PILOT_REQUIREMENTS.md`
@@ -56,4 +67,9 @@ contract change agreed by both owners.
 `scripts/accept_*.py` were run only with `--fake` on 2026-11-30. Those reports carry
 `acceptance_claim: false` and prove the harness wiring, not any product feature. No P0 row above
 is ticked from a fake run. See `DAILY_LOG.md` 2026-11-30 (U1-4) for the exact verdicts.
+
+`scripts/accept_f1.py` still reports `NOT_READY`, now for a narrower and accurate reason: the five
+step kinds validate, but the desktop provider has no `focus_window`, `double_click_element`,
+`right_click_element`, `scroll_element`, or `press_keys` method yet. A step kind existing is not the
+same as a capability that can run.
 

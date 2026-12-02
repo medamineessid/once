@@ -275,6 +275,27 @@ def test_provider_failure_stops_following_steps() -> None:
     assert run.results[2].status is StepStatus.SKIPPED
 
 
+def test_new_desktop_kinds_never_fall_through_to_shortcut() -> None:
+    """A scroll or focus without target clues must not be sent as a keystroke."""
+    scroll_target = {
+        "window": WINDOW,
+        "element": {"name": "file list", "control_type": "List"},
+        "direction": "down",
+        "notches": 3,
+    }
+    focus_target = {"title": WINDOW["title"], "process_name": "demo.exe"}
+    steps = (
+        desktop_step("scroll", StepKind.SCROLL_UI_ELEMENT, scroll_target)[1],
+        desktop_step("focus", StepKind.FOCUS_WINDOW, focus_target)[1],
+    )
+
+    run, actions = run_with_fakes(steps, FakeDesktopActions())
+
+    assert run.results[0].status is StepStatus.INCONCLUSIVE
+    assert run.results[1].status is StepStatus.SKIPPED
+    assert actions.calls == []
+
+
 def test_missing_provider_is_inconclusive_not_executed() -> None:
     """Without a provider nothing runs and nothing changes on the desktop."""
     launch = desktop_step("launch", StepKind.LAUNCH_APPLICATION, json.dumps(LAUNCH_TARGET))[1]
@@ -364,8 +385,13 @@ def test_mutating_kinds_constant_covers_all_mutations() -> None:
                 StepKind.LAUNCH_APPLICATION,
                 StepKind.CLOSE_APPLICATION,
                 StepKind.CLICK_UI_ELEMENT,
+                StepKind.DOUBLE_CLICK_UI_ELEMENT,
+                StepKind.RIGHT_CLICK_UI_ELEMENT,
+                StepKind.SCROLL_UI_ELEMENT,
                 StepKind.TYPE_TEXT,
                 StepKind.PRESS_SHORTCUT,
+                StepKind.PRESS_KEYS,
+                StepKind.FOCUS_WINDOW,
                 StepKind.LAUNCH_BROWSER,
                 StepKind.NAVIGATE_BROWSER,
                 StepKind.INTERACT_PAGE_ELEMENT,

@@ -119,3 +119,31 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   exit 0.
 - **P0-09:** now has both levels, L0 (the named tests) and L2 (the probe), recorded in
   `EVIDENCE.md`. The rename is mechanical; User 3 is asked to object if it misrepresents his intent.
+
+## 2026-12-02 — User 2 interface review: five step kinds land, four defects fixed
+
+- **Reviewed:** `feat/pilot-u3-interface-pr` at `85f4b1c`, the engine work for issue #44. Merged
+  into `pilot/u2-interface-review` from `pilot/integration`, merge commit `cac84d8`, with the fixes
+  in `b78a671`.
+- **Kept:** the five step kinds (`DOUBLE_CLICK_UI_ELEMENT`, `RIGHT_CLICK_UI_ELEMENT`,
+  `SCROLL_UI_ELEMENT`, `PRESS_KEYS`, `FOCUS_WINDOW`), bounded scroll notches, the descriptor
+  capture helpers, and the controller route for descriptor steps.
+- **Fixed:** `PRESS_KEYS` allowed `win` and used the wrong key-name grammar; `FOCUS_WINDOW` expected
+  a nested window object instead of the flat shape in `PILOT_PLAN.md` §5.3; the five new kinds fell
+  through to `press_shortcut` in the legacy dispatcher (they now fail closed); and
+  `classify_safety` treated a click on **Delete** as reversible. Added the four contracted P0-08
+  tests. Removed two duplicated statements left in `engine/workflow.py`.
+- **Harness:** `accept_f1.py` now reports `NOT_READY` for the missing provider execution methods
+  instead of building an invalid workflow. A step kind existing is not a capability that can run.
+- **Not accepted:** User 2's log entry claiming an independent review of issue #50. Issue #50
+  received one interface-status comment; the four G1 review steps were not performed. **G1 remains
+  uncalled** and P0-03 stays Partial.
+- **Observed:** full suite `./.venv/Scripts/python.exe -m pytest -q` -> `1175 passed, 4 skipped in
+  155.86s`, exit 0; `ruff check` and `ruff format --check` clean. Settings screenshots regenerated
+  at 100% and 150%, viewed, and pixel-identical to the committed versions (0% changed);
+  `app.py --diagnose --page settings` reports Anton/Inter and 24×24 icons.
+- **P0-08:** Partial. The four contracted tests pass, but the classifier fix is owner-authored and
+  needs User 2's review.
+- **Still open:** `accept_f1.py` stays `NOT_READY` until the desktop provider implements
+  `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, and
+  `press_keys`. No real-desktop run was performed.
