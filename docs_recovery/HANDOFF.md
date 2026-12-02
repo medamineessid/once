@@ -1,0 +1,114 @@
+# Pilot handoff — state and next actions
+
+Status: current, 2026-12-02
+Owner: User 1 (`@medamineessid`)
+Use this file when picking the pilot up cold, or when another agent takes over.
+
+## Where the code is
+
+- `pilot/integration` was at `0b9eed5` when this file was written.
+- PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
+- PR #54 recorded the post-merge rerun (`0b9eed5`).
+- PRs #43, #45 and #51 were closed as already integrated or superseded. Their branches are kept.
+- Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-88b0ea2.log`.
+
+## Verified on the merged branch (not gate acceptance)
+
+| Check | Observed |
+| --- | --- |
+| `./.venv/Scripts/python.exe -m pytest -q` | `1175 passed, 4 skipped, 1 warning in 156.52s`, exit 0 |
+| `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
+| `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
+| `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
+| `scripts/accept_second_app.py --fake` | `PASS`, `acceptance_claim: false` |
+| `scripts/accept_f1.py --fake` | `NOT_READY`: provider has no `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` |
+| `scripts/accept_repair.py --fake` | `NOT_READY`: no `Ctrl+Alt+P` pick mode, no fresh approval for retry |
+| Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
+
+No real-desktop run, packaged build, demand interview or gate acceptance has been performed.
+
+## Gate status
+
+| Gate | State | What is missing |
+| --- | --- | --- |
+| G0 | Prepared, not accepted | Collaborator confirmation |
+| G1 | **Not called** | User 2 or the human owner must perform the four steps in issue #50 |
+| G2 | Not called | F1 actions must be executable and a scripted real-desktop tour must pass |
+| G3 | Not called | Repair loop and linked history |
+| G4 | Not called | Second app without app-specific code |
+| G5 | Not called | Go/no-go decision |
+
+The author of a fix cannot be its independent reviewer. Owner probe runs do **not** satisfy G1.
+
+## Who does what next
+
+### User 2 (`@AzerNaouai`)
+
+1. **Issue #50, four steps, then comment exact commands and output:**
+   - read `684b9c0` and describe what `run_workflow` refuses and still allows;
+   - run `probe_policy_bypass.py` (must print `REFUSED`, exit 0);
+   - run `probe_consent.py` (must print `0 network calls / 1 network call`, exit 0);
+   - try `CLICK_UI_ELEMENT` on the fallback path and `REPORT` followed by `TYPE_TEXT`; both must refuse before the report runs.
+2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
+3. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
+
+### User 3 (`@Hedi-Choukeni`)
+
+1. Nothing is pending on PR cleanup: #43 and #45 are closed because their head `1aa080a` is already in `pilot/integration`.
+2. **Issue #44:** after User 2's provider methods exist, map recorded events in `ai/provider.py`: double-click, right-click, middle-click to `REPORT`, scroll, key combos, focus; attach `descriptor` and `safety`.
+3. Branch future recorder/UI work from `pilot/integration`. `recorder/` is owner-only for `pr-guards`; the owner integrates it through a review branch.
+
+### User 1 / owner
+
+1. Watch #50 and #53. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`.
+2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
+3. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
+4. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
+
+### Human owner
+
+- Can perform the #50 review instead of User 2, but must actually run the four steps.
+- The only person who ticks the Definition-of-Done boxes.
+
+## Commands to resume
+
+```bash
+git fetch origin
+git switch pilot/integration
+git pull --ff-only
+./.venv/Scripts/python.exe -m pytest -q
+./.venv/Scripts/python.exe scripts/probe_policy_bypass.py
+./.venv/Scripts/python.exe scripts/probe_consent.py
+./.venv/Scripts/python.exe scripts/accept_f1.py --fake --scratch-root /tmp/opencode/acc_f1
+./.venv/Scripts/python.exe scripts/accept_repair.py --fake --scratch-root /tmp/opencode/acc_repair
+```
+
+Then check the live state, because this table goes stale:
+
+```bash
+gh issue list --state open
+gh pr list --state open
+```
+
+## Rules that must not be broken
+
+- No direct commits to `main`. Publish through a branch and PR; no admin merge or bypass.
+- Owner-only paths: `engine/`, `storage/`, `recorder/`, `controller/`, `integrations/`, `.github/`, `ui/styles/__init__.py`, `docs/ai_engineering_log.md`, `scripts/verify.ps1`, `scripts/check_log_append_only.py`.
+- User 1 does not write engine, recorder or UI code. Owner-authored fixes must be disclosed and reviewed by someone else.
+- A fake harness run always carries `acceptance_claim: false`. No real-desktop claim without a real run.
+- A gate is not called early. No F1 evidence before G2; no repair evidence before G3.
+- Do not weaken, delete or skip a failing test to get green.
+
+## Known gaps / risks
+
+- The five new step kinds cannot execute until the provider methods land; they fail closed with `INCONCLUSIVE`.
+- Repair pick mode and retry approval do not exist, so `accept_repair.py` is `NOT_READY`.
+- No real-desktop acceptance, packaged-build check or demand interview has been done.
+- `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
+- Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
+
+## If work stops mid-step
+
+Do not call a gate from partial work. Commit the documentation/evidence on a branch, open a PR into
+`pilot/integration`, and leave the branch name and observed output in this file or in `DAILY_LOG.md`.
+The next agent should start from the merged integration branch, not from an unmerged local branch.
