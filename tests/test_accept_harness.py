@@ -68,6 +68,25 @@ def test_harness_fake_run_prints_a_clear_json_report(
         assert report["run"]["steps"], "a completed run must list its steps"
 
 
+def test_accept_f1_workflow_matches_the_step_schema(tmp_path: Path) -> None:
+    """The harness target shapes must validate before execution can be added."""
+    from engine.workflow import WorkflowRunner
+
+    module = _load("accept_f1.py")
+
+    WorkflowRunner.validate(module.workflow(tmp_path, fake=True))
+
+
+def test_accept_f1_reports_missing_execution_separately() -> None:
+    """A step kind existing is not the same as a provider being able to run it."""
+    module = _load("accept_f1.py")
+
+    missing = module.missing_execution()
+
+    assert "press_keys" in missing
+    assert "scroll_element" in missing
+
+
 def test_common_rejects_a_missing_data_dir_value(common: ModuleType) -> None:
     """A harness never falls back to a real data directory on a bad argument."""
     assert common.explicit_data_dir(["--data-dir"]) is None

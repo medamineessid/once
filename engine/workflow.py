@@ -334,34 +334,47 @@ ALLOWED_SHORTCUTS: tuple[str, ...] = (
 
 ALLOWED_KEY_NAMES: frozenset[str] = frozenset(
     {
-        "backspace",
-        "delete",
-        "down",
-        "end",
         "enter",
         "escape",
-        "home",
-        "insert",
-        "left",
-        "pagedown",
-        "pageup",
-        "right",
         "tab",
-        "up",
+        "space",
+        "backspace",
+        "delete",
+        "insert",
+        "home",
+        "end",
+        "pageup",
+        "pagedown",
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        *(f"f{number}" for number in range(1, 13)),
     }
 )
-ALLOWED_KEY_MODIFIERS: frozenset[str] = frozenset({"ctrl", "alt", "shift", "win"})
+ALLOWED_KEY_MODIFIERS: frozenset[str] = frozenset({"ctrl", "alt", "shift"})
+#: Combinations that log out, switch away, close, or interrupt the whole
+#: desktop. They are refused by name, whatever order the recording used.
 REFUSED_KEY_COMBINATIONS: frozenset[str] = frozenset(
     {
         "alt+f4",
+        "alt+tab",
         "ctrl+alt+delete",
-        "ctrl+alt+del",
-        "ctrl+escape",
-        "ctrl+esc",
-        "win+d",
-        "win+l",
-        "win+r",
+        "ctrl+shift+escape",
     }
+)
+
+
+def _canonical_key_combination(combination: str) -> str:
+    """Sort the modifiers so their order cannot hide a refused combination."""
+    parts = combination.split("+")
+    return "+".join([*sorted(parts[:-1]), parts[-1]])
+
+
+#: The same combinations with modifiers sorted, so extra or reordered
+#: modifiers cannot slip past the named refusal.
+_REFUSED_KEY_COMBINATIONS_CANONICAL: frozenset[str] = frozenset(
+    _canonical_key_combination(combination) for combination in REFUSED_KEY_COMBINATIONS
 )
 MIN_SCROLL_NOTCHES = 1
 MAX_SCROLL_NOTCHES = 10
@@ -891,8 +904,6 @@ def _validate_press_keys_target(step: WorkflowStep) -> None:
     if not isinstance(keys, str):
         raise WorkflowValidationError(f"Step {step.step_id} needs a key combination.")
     normalized = keys.strip().lower()
-    if normalized in REFUSED_KEY_COMBINATIONS:
-        raise WorkflowValidationError(f"Step {step.step_id} refuses key combination {keys}.")
     parts = normalized.split("+")
     if not 1 <= len(parts) <= 4:
         raise WorkflowValidationError(f"Step {step.step_id} has an invalid key combination.")
@@ -900,11 +911,12 @@ def _validate_press_keys_target(step: WorkflowStep) -> None:
     key = parts[-1]
     if any(modifier not in ALLOWED_KEY_MODIFIERS for modifier in modifiers):
         raise WorkflowValidationError(f"Step {step.step_id} has an invalid key modifier.")
-    if key not in ALLOWED_KEY_NAMES and len(modifiers) == 0:
-        raise WorkflowValidationError(f"Step {step.step_id} has an unknown key name.")
-    if len(modifiers) == 0 and key not in ALLOWED_KEY_NAMES:
-        raise WorkflowValidationError(f"Step {step.step_id} has an unknown key name.")
-    if key not in ALLOWED_KEY_NAMES and not (len(key) == 1 and key.isalnum()):
+    if len(set(modifiers)) != len(modifiers):
+        raise WorkflowValidationError(f"Step {step.step_id} repeats a key modifier.")
+    ordered = _canonical_key_combination(normalized)
+    if ordered in _REFUSED_KEY_COMBINATIONS_CANONICAL:
+        raise WorkflowValidationError(f"Step {step.step_id} refuses key combination {keys}.")
+    if key not in ALLOWED_KEY_NAMES and not (len(key) == 1 and key.isascii() and key.isalnum()):
         raise WorkflowValidationError(f"Step {step.step_id} has an unknown key name.")
 
 
@@ -933,12 +945,20 @@ def _validate_scroll_target(step: WorkflowStep) -> None:
 
 def _validate_focus_window_target(step: WorkflowStep) -> None:
     target = _load_target(step, step.target)
-    unknown = set(target) - {"window"}
+    unknown = set(target) - {"title", "process_name"}
     if unknown:
         raise WorkflowValidationError(
             f"Step {step.step_id} has unknown window-focus fields: {', '.join(sorted(unknown))}."
         )
-    _validate_window_identity(step, target.get("window"))
+    title = target.get("title")
+    process_name = target.get("process_name")
+    if not title and not process_name:
+        raise WorkflowValidationError(
+            f"Step {step.step_id} needs a window title or a process name to focus."
+        )
+    for field, value in (("title", title), ("process_name", process_name)):
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise WorkflowValidationError(f"Step {step.step_id} has an invalid {field}.")
 
 
 def _validate_verify_file_text_target(step: WorkflowStep) -> None:
@@ -1106,8 +1126,13 @@ class WorkflowRunner:
                 StepKind.LAUNCH_APPLICATION,
                 StepKind.WAIT_WINDOW,
                 StepKind.CLICK_UI_ELEMENT,
+                StepKind.DOUBLE_CLICK_UI_ELEMENT,
+                StepKind.RIGHT_CLICK_UI_ELEMENT,
+                StepKind.SCROLL_UI_ELEMENT,
                 StepKind.TYPE_TEXT,
                 StepKind.PRESS_SHORTCUT,
+                StepKind.PRESS_KEYS,
+                StepKind.FOCUS_WINDOW,
                 StepKind.VERIFY_FILE_TEXT,
                 StepKind.LAUNCH_BROWSER,
                 StepKind.NAVIGATE_BROWSER,
@@ -1116,11 +1141,6 @@ class WorkflowRunner:
                 StepKind.INTERACT_PAGE_ELEMENT,
                 StepKind.WAIT_PAGE,
             ):
-                raise WorkflowValidationError(
-                    f"Step {step.step_id} cannot carry a postcondition; its target "
-                    "is not a plain path. VERIFY_FILE_TEXT already proves the file "
-                    "exists, and other kinds need a separate path step."
-                )
                 raise WorkflowValidationError(
                     f"Step {step.step_id} cannot carry a postcondition; its target "
                     "is not a plain path. Use a separate VERIFY_PATH_EXISTS or "
@@ -1176,7 +1196,6 @@ class WorkflowRunner:
                 _validate_focus_window_target(step)
             if step.kind is StepKind.VERIFY_FILE_TEXT:
                 _validate_verify_file_text_target(step)
-            step_ids.add(step.step_id)
             step_ids.add(step.step_id)
 
     def run(
@@ -1431,8 +1450,31 @@ class WorkflowRunner:
             result = actions.click_element(step.target or "")
         elif step.kind is StepKind.TYPE_TEXT:
             result = actions.type_text(step.target or "")
-        else:
+        elif step.kind is StepKind.PRESS_SHORTCUT:
             result = actions.press_shortcut(step.target or "")
+        elif step.kind in (
+            StepKind.DOUBLE_CLICK_UI_ELEMENT,
+            StepKind.RIGHT_CLICK_UI_ELEMENT,
+            StepKind.SCROLL_UI_ELEMENT,
+            StepKind.PRESS_KEYS,
+            StepKind.FOCUS_WINDOW,
+        ):
+            # These kinds replay only through saved target clues. Without them
+            # the legacy provider has no safe way to act, so fail closed rather
+            # than guessing an element or reusing the shortcut method.
+            return StepResult(
+                step.step_id,
+                StepStatus.INCONCLUSIVE,
+                "This recorded action needs its saved target clues before Once can "
+                "replay it. Nothing was changed.",
+            )
+        else:
+            return StepResult(
+                step.step_id,
+                StepStatus.FAILED,
+                "This step kind has no desktop implementation, so Once stopped. "
+                "Nothing was changed.",
+            )
         return replace(result, step_id=step.step_id)
 
     @staticmethod

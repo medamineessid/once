@@ -22,7 +22,7 @@ if str(REPO / "scripts") not in sys.path:
 
 from accept_common import missing_kinds, run_harness  # noqa: E402
 
-from engine.workflow import StepKind, Workflow, WorkflowStep  # noqa: E402
+from engine.workflow import DesktopActions, StepKind, Workflow, WorkflowStep  # noqa: E402
 
 SCRIPT_NAME = "accept_f1"
 GATE = "G2"
@@ -39,11 +39,25 @@ REQUIRED_KINDS = (
 )
 WINDOW = {"title": "Untitled - Notepad"}
 EDIT = {"window": WINDOW, "element": {"class_name": "Edit", "control_type": "Edit"}}
+#: Execution methods the desktop provider must expose before this harness may
+#: claim readiness. The step kinds alone are not a working capability.
+REQUIRED_PROVIDER_METHODS = (
+    "focus_window",
+    "double_click_element",
+    "right_click_element",
+    "scroll_element",
+    "press_keys",
+)
+
+
+def missing_execution() -> list[str]:
+    """Provider methods that still have no desktop implementation."""
+    return [name for name in REQUIRED_PROVIDER_METHODS if not hasattr(DesktopActions, name)]
 
 
 def workflow(scratch: Path, fake: bool) -> Workflow:
     """The F1 sequence, built only once every contracted kind exists."""
-    del scratch, fake  # no real document is written by this harness
+    executable = str(Path(sys.executable).resolve()) if fake else r"C:\Windows\System32\notepad.exe"
     steps = (
         WorkflowStep(
             "focus",
@@ -78,14 +92,14 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             "Scroll the editor",
             StepKind.SCROLL_UI_ELEMENT,
             "The editor was scrolled.",
-            target=json.dumps({**EDIT, "direction": "DOWN"}),
+            target=json.dumps({**EDIT, "direction": "down", "notches": 3}),
         ),
         WorkflowStep(
             "keys",
             "Move to the end",
             StepKind.PRESS_KEYS,
             "The keys were pressed.",
-            target=json.dumps({**EDIT, "keys": "ctrl+end"}),
+            target=json.dumps({"window": WINDOW, "keys": "ctrl+end"}),
         ),
         WorkflowStep(
             "type",
@@ -99,17 +113,22 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             "Save to the scratch folder",
             StepKind.PRESS_SHORTCUT,
             "The save shortcut was sent.",
-            target=json.dumps({**WINDOW, "keys": "ctrl+s"}),
+            target=json.dumps({"window": WINDOW, "keys": "ctrl+s"}),
         ),
         WorkflowStep(
             "close",
             "Close Notepad",
             StepKind.CLOSE_APPLICATION,
             "Notepad was closed.",
-            target=json.dumps(WINDOW),
+            target=json.dumps({"executable": executable}),
         ),
     )
     return Workflow("accept-f1", "Notepad F1 actions", steps)
+
+
+def missing_capabilities() -> list[str]:
+    """Everything the F1 harness needs before it can make a real claim."""
+    return missing_kinds(REQUIRED_KINDS) + missing_execution()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,8 +137,8 @@ def main(argv: list[str] | None = None) -> int:
         GATE,
         list(sys.argv[1:] if argv is None else argv),
         workflow,
-        absent=lambda: missing_kinds(REQUIRED_KINDS),
-        absent_reason="Step kinds not implemented yet: ",
+        absent=missing_capabilities,
+        absent_reason="Required capabilities not implemented yet: ",
     )
 
 
