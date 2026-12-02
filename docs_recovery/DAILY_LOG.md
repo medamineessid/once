@@ -147,3 +147,16 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - **Still open:** `accept_f1.py` stays `NOT_READY` until the desktop provider implements
   `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, and
   `press_keys`. No real-desktop run was performed.
+
+## 2026-12-02 — post-merge rerun on `pilot/integration` (`88b0ea2`)
+
+- **Why:** PR #52 merged, so the probes and suite were rerun on the merged commit rather than the
+  review branch.
+- **Observed:** `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls
+  / 1 network call`, exit 0; full suite -> `1175 passed, 4 skipped, 1 warning in 156.52s`, exit 0.
+  The skips are the two real-desktop tests and the two symlink tests; the warning is the
+  pre-existing `tests/test_desktop_engine.py:174` escape sequence.
+- **Not a gate:** this is an owner run. G1 still needs User 2's four review steps in issue #50;
+  P0-03 and P0-08 stay Partial. Output is saved in `evidence/integration-88b0ea2.log`.
+- **Follow-ups filed:** issue #50 reopened for the G1 review, issue #53 for User 2's review of the
+  owner fixes, comments on PR #51 (superseded by #52) and PRs #43/#45 (which is current).
