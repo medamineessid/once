@@ -2369,3 +2369,34 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   No real desktop run and no screenshot review was performed.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-02 — Pilot U2 interface review: step kinds, key grammar, safety (commit: b78a671)
+- Task: integrate User 2's issue #44 engine branch and fix the defects its
+  interface introduced, without claiming any gate.
+- AI contribution: kept the five step kinds and the descriptor capture helpers;
+  rewrote `engine/safety.py` around the `PILOT_PLAN.md` §5.5 table; corrected
+  the `PRESS_KEYS` key grammar (`win` refused, arrows/f1-f12, sorted-modifier
+  refusal) and the flat `FOCUS_WINDOW` target; made the five new kinds fail
+  closed in `WorkflowRunner._run_desktop_step` until target-clue execution
+  exists; added `tests/test_safety_class.py` with the four contracted P0-08
+  names plus localized labels, unsaved closes and delete keystrokes; repaired
+  two duplicated statements in `engine/workflow.py`; made
+  `scripts/accept_f1.py` report missing provider execution methods separately.
+- Defect found: User 2's classifier marked every click `REVERSIBLE`, so a click
+  on Delete would run after workflow approval; `PRESS_KEYS` accepted `win` and
+  used a different key vocabulary than the frozen contract; `FOCUS_WINDOW`
+  expected `{"window": ...}` instead of `{"title", "process_name"}`; and a
+  scroll/focus step without a descriptor would have been sent to
+  `press_shortcut`. User 2's log entry claiming an independent issue #50 review
+  was not carried over: the issue received one interface-status comment, not
+  the four review steps, so G1 stays uncalled and P0-03 stays Partial.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q` -> `1175 passed,
+  4 skipped in 155.86s`, exit 0; targeted schema/safety/desktop/replay suite ->
+  `173 passed, 1 skipped`; `ruff check` -> `All checks passed!`;
+  `ruff format --check` -> `159 files already formatted`;
+  `scripts/accept_f1.py --fake` -> `NOT_READY` naming the five missing provider
+  methods. Settings screenshots at 100% and 150% were regenerated, viewed, and
+  `compare -metric AE` reported `0` changed pixels for both; `--diagnose
+  --page settings` reports Anton/Inter and 24×24 icons. No real desktop run.
+- Outcome: PASSED
+- Human review:
