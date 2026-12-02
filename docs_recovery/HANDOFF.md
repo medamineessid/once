@@ -6,7 +6,8 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 
 ## Where the code is
 
-- `pilot/integration` was at `0b9eed5` when this file was written.
+- `pilot/integration` contains the merges from PRs #52, #54, #55 and #58; run
+  `git log -1 --oneline` for the current head rather than trusting a hash here.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #54 recorded the post-merge rerun (`0b9eed5`).
 - PRs #43, #45 and #51 were closed as already integrated or superseded. Their branches are kept.
