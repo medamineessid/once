@@ -89,3 +89,19 @@ same as a capability that can run.
   User 3's app-wide visible-text token check. No real desktop was run and no gate was called.
 - Output: `evidence/integration-0c6f3f3.log`.
 
+### A3 real-desktop evidence 2026-12-04 (controlled window, not a gate)
+
+- Command: `set ONCE_REAL_DESKTOP=1&& .venv\Scripts\python.exe -m pytest -q
+  tests\test_smart_replay_real_desktop.py` -> `1 passed in 11.71s` on Windows 11 build
+  10.0.26300.10075; re-ran at the final commit -> `1 passed in 14.85s`.
+- The opt-in test creates a controlled local Qt window, saves a descriptor-bearing workflow,
+  approves it, reloads it, reorders the target control so its position changes, re-resolves it by
+  identity, clicks it through UI Automation, reruns, and checks the persisted history.
+- Test-harness fixes only (`be9b6dd`): target the window by its stable `class_name` instead of the
+  venv launcher PID, update the accessible name with the title so the postcondition is observable,
+  and compare the serialized resolution decision by value.
+- This is A3 evidence for the approval → rerun loop and the desktop adapter against a controlled
+  window. It is **not** G2, F1 or gate evidence: no external application was driven, and the five
+  F1 provider methods are still missing. No gate is called.
+- Branch verification (`be9b6dd`): full suite `1179 passed, 5 skipped in 793.73s`, exit 0; both
+  probes green. Output: `evidence/integration-be9b6dd.log`.

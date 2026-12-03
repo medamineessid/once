@@ -102,5 +102,21 @@ was actually run.
   exercises a saved workflow against a controlled local Qt window. Run it from
   an interactive Windows session with
   `$env:ONCE_REAL_DESKTOP = "1"; py -3.12 -m pytest tests/test_smart_replay_real_desktop.py -q`.
-  The test's existence is not evidence that it passed; record the real-desktop
-  result only after a person runs and reviews it.
+
+### Recorded smart-replay result (2026-12-04)
+
+On Windows 11 build 10.0.26300.10075 the opt-in test passed:
+
+```
+> set ONCE_REAL_DESKTOP=1&& .venv\Scripts\python.exe -m pytest -q tests\test_smart_replay_real_desktop.py
+1 passed in 11.71s
+```
+
+The test created a controlled local Qt window, saved a descriptor-bearing
+workflow, approved it, reloaded it, reordered the target control so its
+position changed, re-resolved it by identity, clicked through UI Automation,
+reran, and checked persisted history.
+That is A3 evidence for the approval → rerun loop against a controlled window.
+It is **not** G2 or F1: no external application was driven and the five F1
+provider methods are still missing. Re-run this test after any change to the
+resolver, the UIA adapter or the approval path, and record the new output here.

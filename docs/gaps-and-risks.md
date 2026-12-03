@@ -1,7 +1,7 @@
 # Gaps and risks
 
 Status: current
-Last verified: 2026-11-27
+Last verified: 2026-12-04
 Owner: owner
 
 This register separates known implementation gaps from operational risks. It
@@ -13,7 +13,7 @@ failure or safety problem that must have a mitigation.
 
 | Gap | Evidence | How to fix | Done when |
 | --- | --- | --- | --- |
-| Smart replay is implemented but lacks real-desktop proof | Tests only; the controller routes descriptor steps and Settings persists the default-off switch | Keep the default off, preserve descriptor safety and write-failure behavior, and verify a saved automation and changed-screen replay on a real PC. | One real saved automation and one changed-screen replay use the resolver, ask or stop correctly, and persist evidence. |
+| Smart replay is implemented but lacks real-desktop proof in an external application | Real desktop against a controlled local Qt window (2026-12-04): the opt-in test saved, approved, reloaded, moved the target, re-resolved, reran and checked history. External applications are not verified | Keep the default off, preserve descriptor safety and write-failure behavior, and run a saved automation plus a changed-screen replay in a real application on a real PC. | One saved automation and one changed-screen replay in an external application use the resolver, ask or stop correctly, and persist evidence. |
 | The real-desktop acceptance checklist is not executed | Not verified | Run the person-owned checklist on a clean Windows 11 PC and complete `docs/evidence/TEMPLATE.md` for each scenario. | Every checklist row has a dated, machine-specific result and any app-window captures. |
 | Chrome/tab replay is not built | Not verified | Add one explicit Chrome integration flow using DevTools tab APIs, bind target identity to the expected page, and test changing tab and result order. | The Chrome scenario passes tests and a real-PC checklist without ambiguous or wrong-tab actions. |
 | UI defects V2 and V4 remain open | Tests only | Put the approval panel in a scrollable/modal surface with permanently visible actions; do not mark a row running until its worker starts. | 960 px and 1600 px layout tests pass and a person sees both actions and correct pending text. |
