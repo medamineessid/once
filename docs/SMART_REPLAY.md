@@ -307,3 +307,14 @@ The lab is headless and fake-adapter based. It is not a claim about a real
 Windows desktop, a real browser, or a real application: those remain **NOT
 VERIFIED** until the Chrome adapter and the opt-in real-desktop test
 (`ONCE_REAL_DESKTOP=1`) are actually run on a machine with a desktop.
+
+The saved-workflow desktop acceptance test is
+`tests/test_smart_replay_real_desktop.py::test_saved_approved_workflow_resolves_after_the_target_moves`.
+Run it from an interactive Windows session with
+`$env:ONCE_REAL_DESKTOP = "1"; py -3.12 -m pytest tests/test_smart_replay_real_desktop.py -q`.
+It starts a controlled local Qt window, records a semantic target, moves that
+target, saves and reloads the workflow, runs it twice through the desktop
+approval and history services, and checks the observed outcome. The test only
+uses its own temporary data and does not save or type into another application.
+Adding the test does not count as real-desktop evidence; record that level only
+after a person runs it and reviews the result.

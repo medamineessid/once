@@ -521,13 +521,16 @@ class PywinautoSurface:
             target = json.loads(self._target_json)
         except (TypeError, ValueError) as error:
             raise ExecutionError("The step's window target is not valid JSON.") from error
-        windows = [w for w in self._desktop_factory().windows() if window_matches(w, target)]
+        if not isinstance(target, dict):
+            raise ExecutionError("The step's window target is not valid JSON.")
+        window_target = target.get("window", target)
+        windows = [w for w in self._desktop_factory().windows() if window_matches(w, window_target)]
         if not windows:
             raise ExecutionError("The identified window was not found.")
         if len(windows) > 1:
             raise ExecutionError("The identified window is ambiguous.")
         self._window = windows[0]
-        return target
+        return window_target
 
     def window(self) -> Any:
         self._identified()
