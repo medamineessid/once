@@ -6,8 +6,8 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 
 ## Where the code is
 
-- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64 and #66;
-  run `git log -1 --oneline` for the current head rather than trusting a hash here.
+- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66 and
+  #67; run `git log -1 --oneline` for the current head rather than trusting a hash here.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -17,8 +17,8 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 - PR #61 remains open as User 2's draft for the real-desktop run; its code is already on
   `pilot/integration`, so it must not be merged to `main` as a second path.
 - Issue #65 records the test-harness defect found when the opt-in test was first run. The
-  harness-only fix is on `pilot/u1-fix-optin-target` (`be9b6dd`) and is owner-authored, so User 2
-  should review and close #65.
+  harness-only fix is merged via PR #66 (`be9b6dd`); it is owner-authored, so User 2 should review
+  and close #65.
 - Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
   `evidence/integration-be9b6dd.log`.
 
