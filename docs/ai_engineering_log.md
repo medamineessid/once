@@ -2400,3 +2400,45 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   --page settings` reports Anton/Inter and 24×24 icons. No real desktop run.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-03 — Step U3-12 (complete): app-wide visible-text token check   (commit: pending)
+- Task: finish U3-12 by extending `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text`
+  so no internal token (`StepKind`, `ProviderDraft`, `WorkflowStep`, `Workflow`, `allow_cloud`,
+  `workflow_id`, `step_id`, `op_id`, `run_id`, `REPORT`, `FAIL`, `CLICK_UI_ELEMENT`,
+  `PRESS_SHORTCUT`, `INSPECT_UI_ELEMENT`, `LAUNCH_APPLICATION`, `WINDOW_FOCUS`, `MOUSE_CLICK`,
+  `KEY_PRESS`, JSON braces/brackets, `__`) can appear in any visible UI text — not only the
+  cloud-consent dialog. (Resumed session: no prior conversation; repo state verified first.)
+- AI contribution: kept the original consent-dialog test byte-identical; added
+  `test_no_internal_tokens_in_any_visible_app_text` (builds the real shell offscreen on a tmp
+  `WorkflowService`, scans sidebar + banner + status footer + all seven pages incl. tooltips and
+  status tips, collecting `QLabel`/button/check/radio text, group titles, tab labels, combo
+  items, line-edit placeholder/text, plain/text-edit placeholder/text, `QListWidget` and
+  `QTreeWidget` item text) and `test_no_internal_tokens_in_ui_strings_module` (scans every
+  string constant in `ui.strings`); `QTreeWidgetItem`-typed `walk`; `objectName` never scanned.
+  Added a `_offending` matcher banning the original token list + braces/`__` while allowing
+  documented user-facing placeholders `{input}`, `{name}`, `{action}`, `{step_name}`; recorded
+  the decision in `docs/decisions.md` (2026-12-03).
+- Defect found: my first scan false-positived on two *documented* placeholder strings —
+  `"One argument per line, exactly one {input}."` (`ARGUMENTS_PLACEHOLDER`, verifier syntax) and
+  `DESKTOP_APPROVAL_STEP_TEMPLATE = '{action} · step "{step_name}"'` (consumed by `.format()`
+  before display; `step_name`, not a banned `step_id`). Not a leak; allowed narrowly. No
+  production string changed. No assertion weakened; no test skipped.
+- Verification:
+  - `python3 -m ruff format .` -> `322 files left unchanged`; `python3 -m ruff check .` ->
+    `All checks passed!`
+  - `pytest -q tests/test_ui_text.py` -> `3 passed in 6.94s`
+  - `pytest -q tests/test_tokens_scan.py tests/test_consent.py tests/test_consent_ui.py
+    tests/test_architecture.py` -> `22 passed in 11.23s`
+  - `pytest -q tests/test_ui_text.py tests/test_tokens_scan.py tests/test_consent.py
+    tests/test_consent_ui.py tests/test_p2_shell.py tests/test_architecture.py` ->
+    `41 passed, 1 error` (error is teardown after a separate pre-existing failure below).
+  - Pre-existing sandbox-only failure NOT caused by this change, confirmed identical on clean
+    `git stash` tree at `1aa080a`: `tests/test_b2_approval_panel.py::
+    test_approved_mutating_automation_can_run_through_the_gate_and_policy` — `ModuleNotFoundError:
+    No module named 'pynput'` (`integrations/kill_switch.py` `_default_listener_factory`); this
+    Linux sandbox has no `pynput` (PyPI `evdev` cannot build; Windows-only in practice), and the
+    combined run also ends in `Fatal Python error: Aborted` Qt teardown on Python 3.14 offscreen.
+    Full-suite green remains Windows-CI evidence from prior steps; NOT re-verified here.
+- Outcome: PASSED (automated, my test + related suites) / NOT VERIFIED (Windows CI, full suite in
+  this sandbox, visual inspection)
+- Human review:
