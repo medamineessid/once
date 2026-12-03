@@ -236,3 +236,5 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - **What it does not prove:** no external application was driven. This is not G2, F1 or a gate;
   the five F1 provider methods are still missing and `accept_f1.py` stays `NOT_READY`. G1 remains
   uncalled because #50 still lacks the four review steps.
+- **Merged:** PR #66 (`abcde87`) after CI, SonarCloud and pr-guards passed. Re-ran the opt-in test
+  on the merged branch -> `1 passed in 16.22s`. #65 stays open for User 2's independent review.

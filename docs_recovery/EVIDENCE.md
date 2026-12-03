@@ -105,3 +105,5 @@ same as a capability that can run.
   F1 provider methods are still missing. No gate is called.
 - Branch verification (`be9b6dd`): full suite `1179 passed, 5 skipped in 793.73s`, exit 0; both
   probes green. Output: `evidence/integration-be9b6dd.log`.
+- PR #66 merged as `abcde87` after CI, SonarCloud and pr-guards passed. Re-ran the opt-in test on
+  the merged branch -> `1 passed in 16.22s`.
