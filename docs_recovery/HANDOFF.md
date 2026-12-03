@@ -1,6 +1,6 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-03
+Status: current, 2026-12-04
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over.
 
@@ -14,13 +14,17 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 - PRs #40, #43, #45 and #51 were closed as already integrated or superseded. Their branches are kept.
 - PR #61 remains open as User 2's draft for the real-desktop run; its code is already on
   `pilot/integration`, so it must not be merged to `main` as a second path.
-- Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`.
+- Issue #65 records the test-harness defect found when the opt-in test was first run. The
+  harness-only fix is on `pilot/u1-fix-optin-target` (`be9b6dd`) and is owner-authored, so User 2
+  should review and close #65.
+- Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
+  `evidence/integration-be9b6dd.log`.
 
-## Verified on the merged branch (not gate acceptance)
+## Verified on the integration branch (not gate acceptance)
 
 | Check | Observed |
 | --- | --- |
-| `./.venv/Scripts/python.exe -m pytest -q` | `1179 passed, 5 skipped in 710.31s`, exit 0 (two real-desktop, two symlink, one opt-in smart-replay skip) |
+| `./.venv/Scripts/python.exe -m pytest -q` | `1179 passed, 5 skipped in 793.73s`, exit 0 (two real-desktop, two symlink, one opt-in smart-replay skip) |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
@@ -28,8 +32,10 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 | `scripts/accept_f1.py --fake` | `NOT_READY`: provider has no `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` |
 | `scripts/accept_repair.py --fake` | `NOT_READY`: no `Ctrl+Alt+P` pick mode, no fresh approval for retry |
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
+| `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s` on Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
 
-No real-desktop run, packaged build, demand interview or gate acceptance has been performed.
+No gate acceptance, packaged build, demand interview or external-application F1 tour has been
+performed. The controlled-window real-desktop test above is the only real-desktop run so far.
 
 ## Gate status
 
@@ -37,7 +43,7 @@ No real-desktop run, packaged build, demand interview or gate acceptance has bee
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Not called** | User 2 or the human owner must perform the four steps in issue #50 |
-| G2 | Not called | Five F1 provider methods must be executable; the opt-in smart-replay test exists but has not been run on a real desktop |
+| G2 | Not called | Five F1 provider methods must be executable. The opt-in smart-replay test now passes against a controlled window (A3), but no external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
@@ -68,8 +74,9 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 1. Watch #50 and #53. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
-3. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
-4. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
+3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). The next proof is an external application under G2, not a repeat of the controlled test.
+4. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
+5. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
 
 ### Human owner
 
@@ -117,8 +124,9 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
 
 - The five new step kinds cannot execute until the provider methods land; they fail closed with `INCONCLUSIVE`.
 - Repair pick mode and retry approval do not exist, so `accept_repair.py` is `NOT_READY`.
-- The opt-in smart-replay test (`tests/test_smart_replay_real_desktop.py`) exists but has never been run with `ONCE_REAL_DESKTOP=1`.
-- No real-desktop acceptance, packaged-build check or demand interview has been done.
+- The opt-in smart-replay test passes against a controlled local Qt window (A3). No external
+  application has been driven, so G2 and F1 remain unproven.
+- No gate acceptance, packaged-build check or demand interview has been done.
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
 

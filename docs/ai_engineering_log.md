@@ -2461,3 +2461,36 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (automated, my test + related suites) / NOT VERIFIED (Windows CI, full suite in
   this sandbox, visual inspection)
 - Human review:
+
+## 2026-12-04 — Step A3 follow-up: opt-in smart-replay test on a real desktop   (commit: be9b6dd)
+- Task: make the opt-in saved-workflow smart-replay acceptance test actually
+  exercise the approval → rerun path on an interactive Windows session.
+- AI contribution: test-harness-only changes in
+  `tests/test_smart_replay_real_desktop.py` and
+  `tests/scenarios/real_desktop_surface.py`. Target the controlled window by its
+  stable `class_name`; update the window's accessible name together with its
+  title; compare the serialized resolution decision by value. Documentation and
+  evidence updates in `docs/` and `docs_recovery/`.
+- Defect found: three harness defects, not product defects. (1) The venv
+  `python.exe` is a launcher, so `Popen.pid` was the launcher while the Qt
+  window belonged to a grandchild; a `process_id` target never matched. (2) UI
+  Automation exposes the accessible name, not `setWindowTitle`, so the
+  `WINDOW_TITLE` postcondition never changed. (3) `StepResolution.decision` is
+  a string, so `is` failed even when the value was correct. Filed #65 for the
+  first defect.
+- Verification:
+  - `cmd.exe /c "cd /d C:\Users\DELL\once && set ONCE_REAL_DESKTOP=1&&
+    .venv\Scripts\python.exe -m pytest -q
+    tests\test_smart_replay_real_desktop.py"` -> `1 passed in 11.71s` on
+    Windows 11 build 10.0.26300.10075. Re-ran at the final commit:
+    `1 passed in 14.85s`.
+  - `./.venv/Scripts/python.exe -m pytest -q tests/test_uia_adapter.py
+    tests/test_smart_replay_real_desktop.py` -> `30 passed, 2 skipped in
+    1.27s` (the skips are the real-desktop tests without the flag).
+  - `./.venv/Scripts/python.exe -m pytest -q` -> `1179 passed, 5 skipped in
+    793.73s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0;
+    `probe_consent.py` -> `0 network calls / 1 network call`, exit 0.
+  - `ruff check` and `ruff format --check` on the changed test files ->
+    `All checks passed!`, `2 files already formatted`.
+- Outcome: PASSED (A3 controlled-window evidence; not G2, F1 or a gate)
+- Human review:

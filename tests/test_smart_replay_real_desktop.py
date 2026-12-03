@@ -86,9 +86,12 @@ def test_saved_approved_workflow_resolves_after_the_target_moves(tmp_path: Path)
             f"Details: {helper_log_path.read_text(encoding='utf-8')}"
         )
 
+        # The venv python.exe is a launcher: Popen.pid is the launcher and the Qt
+        # window belongs to a grandchild, so a process_id target cannot match.
+        # The controlled window has a stable class name instead.
         target = json.dumps(
             {
-                "window": {"process_id": child.pid},
+                "window": {"class_name": "ReplaySurface"},
                 "element": {"name": TARGET_NAME, "control_type": "Button"},
             }
         )
@@ -187,7 +190,7 @@ def test_saved_approved_workflow_resolves_after_the_target_moves(tmp_path: Path)
             result = run.results[0]
             assert result.status is StepStatus.SUCCEEDED, result.message
             assert result.resolution is not None
-            assert result.resolution.decision is ResolutionDecision.RESOLVED
+            assert result.resolution.decision == ResolutionDecision.RESOLVED
         recorded = {run.run_id: run for run in service.history()}
         assert set(recorded) == {first_run.run_id, second_run.run_id}
         assert all(run.workflow_id == workflow.workflow_id for run in recorded.values())

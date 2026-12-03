@@ -47,11 +47,12 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 
 - The resolver, its policy layer and the UI Automation adapter are implemented
   and tested. Descriptor-based replay is available through the controller and
-  the Settings switch, but it remains **tests only** until a real-desktop run
-  proves changed-screen ask-or-stop behavior. Recordings replay as recorded
-  when smart replay is off.
-- No real-desktop run of the adapter's ask-or-stop behaviour has been recorded
-  yet; `docs/REAL_DESKTOP_CHECKLIST.md` is the checklist that would produce one.
+  the Settings switch. The approval → rerun and moved-target path passed on a
+  real desktop against a controlled local Qt window (2026-12-04); recordings
+  replay as recorded when smart replay is off.
+- Changed-screen ask-or-stop behaviour in an external application has not been
+  recorded yet; `docs/REAL_DESKTOP_CHECKLIST.md` is the checklist that would
+  produce it (G2).
 
 ## Browser
 

@@ -41,7 +41,10 @@ class ReplaySurface(QWidget):
 
     def _complete(self) -> None:
         self._status.setText("Action completed")
-        self.setWindowTitle(f"{self._base_title} - completed")
+        completed_title = f"{self._base_title} - completed"
+        self.setWindowTitle(completed_title)
+        # UIA exposes the accessible name, not the native title, so both must move.
+        self.setAccessibleName(completed_title)
 
 
 def _arguments() -> argparse.Namespace:

@@ -211,3 +211,28 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   NOT_READY, `accept_repair` NOT_READY. All fake reports carry `acceptance_claim: false`.
 - **Not a gate:** no real-desktop run was performed and G1 remains uncalled. PR #61 stays open as
   User 2's draft until a person runs the opt-in test on an interactive Windows session.
+
+## 2026-12-04 — A3 opt-in smart-replay test passes on a real desktop
+
+- **First run failed in the harness, not the product.** The test targeted the helper window by
+  `process_id=child.pid`, but the venv `python.exe` is a launcher: `Popen.pid` was the launcher
+  (52088) while the Qt window belonged to a grandchild (57384). UIA never matched the target, so
+  the test stopped before it acted. Two more harness defects surfaced after that: UIA exposes the
+  accessible name, not `setWindowTitle`, so the `WINDOW_TITLE` postcondition never changed; and
+  `StepResolution.decision` is a string, so comparing it with `is` failed even when it was correct.
+- **Fixed the harness only** (`be9b6dd`): target the controlled window by its stable `class_name`
+  (`ReplaySurface`), update the accessible name together with the title, and compare the serialized
+  decision by value. Product code was not changed. Filed #65 for the original defect and asked
+  User 2 to review/close the owner-authored fix.
+- **Observed:** `cmd.exe /c "cd /d C:\Users\DELL\once && set ONCE_REAL_DESKTOP=1&&
+  .venv\Scripts\python.exe -m pytest -q tests\test_smart_replay_real_desktop.py"` ->
+  `1 passed in 11.71s` on Windows 11 build 10.0.26300.10075; re-ran at the final commit ->
+  `1 passed in 14.85s`. Without the flag: `30 passed, 2 skipped in 1.27s` for the two related
+  test files; `ruff check` and `ruff format --check` clean.
+- **What it proves:** a saved, approved, descriptor-bearing workflow is reloaded, resolves its
+  target after the target control is reordered, clicks it through UI Automation, reruns, and
+  persists both runs in history. That is A3 evidence for the approval → rerun loop and the desktop
+  adapter against a controlled local Qt window.
+- **What it does not prove:** no external application was driven. This is not G2, F1 or a gate;
+  the five F1 provider methods are still missing and `accept_f1.py` stays `NOT_READY`. G1 remains
+  uncalled because #50 still lacks the four review steps.
