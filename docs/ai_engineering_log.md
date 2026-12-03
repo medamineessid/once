@@ -2401,7 +2401,26 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-12-03 — Step U3-12 (complete): app-wide visible-text token check   (commit: pending)
+## 2026-12-03 — Step A3 follow-up: integrate the UIA window-target fix   (commit: 582aa60)
+- Task: bring User 2's saved-workflow smart-replay acceptance work onto
+  `pilot/integration` without merging the draft PR to `main`.
+- AI contribution: cherry-picked `2105f13` from `feat/pilot-u3-interface-pr`;
+  `PywinautoSurface` now matches the nested `window` identity carried by
+  workflow step targets and still accepts the legacy flat shape. Added the
+  controlled Qt surface and the opt-in acceptance test unchanged.
+- Defect found: the live surface compared the whole step target with window
+  identity fields, so a normal nested workflow target did not select its
+  intended window. The new regression test covers nested and flat targets.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_uia_adapter.py tests/test_smart_replay_real_desktop.py` ->
+  `30 passed, 2 skipped in 2.48s`; `ruff check` -> `All checks passed!`;
+  `ruff format --check` -> `4 files already formatted`. The two skips are the
+  real-desktop tests because `ONCE_REAL_DESKTOP` was not enabled. No real
+  desktop actions were performed, so this is not A3 evidence.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-03 — Step U3-12 (complete): app-wide visible-text token check   (commit: 321ff65)
 - Task: finish U3-12 by extending `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text`
   so no internal token (`StepKind`, `ProviderDraft`, `WorkflowStep`, `Workflow`, `allow_cloud`,
   `workflow_id`, `step_id`, `op_id`, `run_id`, `REPORT`, `FAIL`, `CLICK_UI_ELEMENT`,
