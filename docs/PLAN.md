@@ -20,7 +20,7 @@ Checked 2026-11-26 against `main 603a326` and the open issues; `not verified` me
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |
-| A1 wire the smart-replay flag into the app path | — | NOT STARTED | — | not verified: `ONCE_SMART_REPLAY` is read only in `engine/smart_replay.py` |
+| A1 wire the smart-replay flag into the app path | — | DONE | — | tests only: controller routing, persisted default-off switch, write-failure handling and descriptor save/reload tests |
 | A3 prove the desktop adapter and the approval → rerun loop | — | NOT STARTED | — | not verified |
 | A5 Chrome tab case | — | NOT STARTED | — | not verified |
 | B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
@@ -29,7 +29,7 @@ Checked 2026-11-26 against `main 603a326` and the open issues; `not verified` me
 | B4 polish defects V6, V7, V9, V10 | TASK-010 | NOT STARTED | issue #18 | not verified |
 | B5 V5 animation follow-ups | TASK-011 | IN PROGRESS | #27 (base), #19 | tests only; follow-ups wait for B1 |
 | B6 pick-one dialog and sample-fed run report | TASK-012 | NOT STARTED | issue #20 | not verified |
-| B7 Settings switch screen | TASK-013 | NOT STARTED | issue #21 | not verified |
+| B7 Settings switch screen | TASK-013 | DONE | issue #21 | tests only: Settings checkbox persists and reports write failure |
 | C1 Chrome-style tab and lower-result cases | TASK-014 | NOT STARTED | issue #22 | not verified |
 | C2 real-PC evidence template and checklist | TASK-015 | NOT STARTED | issue #23 | not verified |
 | C3 PyInstaller spike | TASK-016 | NOT STARTED | issue #24 | not verified |

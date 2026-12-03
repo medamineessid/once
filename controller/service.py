@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import json
 import logging
+import os
 import sqlite3
+import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -40,6 +43,7 @@ from engine.workflow import (
     DesktopActions,
     StepKind,
     StepResult,
+    StepStatus,
     UIElementInspector,
     WindowInspector,
     Workflow,
@@ -61,6 +65,35 @@ from storage.layouts import LayoutLoadResult, delete_layout, load_layout, save_l
 from storage.workflows import load_workflow, save_workflow
 
 logger = logging.getLogger(__name__)
+
+
+class _DesktopSmartReplayProvider:
+    """Build the real UI Automation replay layer for one descriptor step."""
+
+    def handles(self, step: WorkflowStep) -> bool:
+        if step.descriptor is None:
+            return False
+        from integrations.uia_adapter import UIA_STEP_KINDS
+
+        return step.kind in UIA_STEP_KINDS
+
+    def run_step(self, step: WorkflowStep, cancel_check: Callable[[], bool]) -> StepResult:
+        from engine.smart_replay import SmartReplay, SmartReplayOptions
+        from integrations.uia_adapter import PywinautoSurface, UiaTargetAdapter
+
+        if step.descriptor is None:
+            return StepResult(
+                step.step_id,
+                StepStatus.FAILED,
+                "This step has no target clues, so Once stopped instead of guessing.",
+            )
+        target = step.target or "{}"
+        adapter = UiaTargetAdapter(
+            PywinautoSurface(target),
+            target,
+        )
+        replay = SmartReplay(adapter, SmartReplayOptions(enabled=True, unattended=False))
+        return replay.run_step(step, cancel_check)
 
 
 @dataclass(frozen=True)
@@ -140,10 +173,19 @@ class WorkflowService:
         layout_connection: sqlite3.Connection | None = None,
         approval_store: ApplicationApprovalStore | None = None,
         kill_switch: object | None = None,
+        app_data_dir: Path | None = None,
+        smart_replay_provider: object | None = None,
     ) -> None:
         self._runner = runner or WorkflowRunner()
         self._replay = ReplayExecutor()
         self._desktop_replay = ReplayExecutor(DESKTOP_EXECUTION_POLICY)
+        self._app_data_dir = app_data_dir
+        self._smart_replay_enabled = False
+        self._smart_replay_explicit = False
+        self._smart_replay_settings_present = False
+        self._smart_replay_provider = smart_replay_provider or _DesktopSmartReplayProvider()
+        if app_data_dir is not None:
+            self.set_app_data_dir(app_data_dir)
         if kill_switch is None:
             try:
                 from integrations.kill_switch import HotkeyKillSwitch
@@ -224,6 +266,72 @@ class WorkflowService:
         """Whether editor metadata has a configured SQLite connection."""
         return self._layout_connection is not None
 
+    @property
+    def smart_replay_enabled(self) -> bool:
+        """Whether descriptor-based replay is enabled for this service."""
+        if self._smart_replay_explicit or self._smart_replay_settings_present:
+            return self._smart_replay_enabled
+        return os.environ.get("ONCE_SMART_REPLAY", "").strip() == "1"
+
+    def set_app_data_dir(self, app_data_dir: Path) -> None:
+        """Load local smart-replay settings from the app data directory."""
+        self._app_data_dir = Path(app_data_dir)
+        settings_path = self._app_data_dir / "smart-replay.json"
+        self._smart_replay_settings_present = settings_path.exists()
+        try:
+            payload = json.loads(settings_path.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict):
+                self._smart_replay_enabled = False
+                self._smart_replay_explicit = False
+                return
+            enabled = payload.get("enabled")
+            if not isinstance(enabled, bool):
+                self._smart_replay_enabled = False
+                self._smart_replay_explicit = False
+                return
+            self._smart_replay_enabled = enabled
+            self._smart_replay_explicit = True
+        except FileNotFoundError:
+            self._smart_replay_enabled = False
+            self._smart_replay_explicit = False
+            self._smart_replay_settings_present = False
+        except (json.JSONDecodeError, OSError):
+            self._smart_replay_enabled = False
+            self._smart_replay_explicit = False
+
+    def set_smart_replay_enabled(self, enabled: bool) -> bool:
+        """Persist the smart-replay switch and return its effective state."""
+        desired = bool(enabled)
+        if self._app_data_dir is not None:
+            self._app_data_dir.mkdir(parents=True, exist_ok=True)
+            settings_path = self._app_data_dir / "smart-replay.json"
+            temporary_path: Path | None = None
+            try:
+                descriptor, temporary_name = tempfile.mkstemp(
+                    dir=self._app_data_dir,
+                    prefix=".smart-replay-",
+                    suffix=".tmp",
+                )
+                temporary_path = Path(temporary_name)
+                with os.fdopen(descriptor, "w", encoding="utf-8") as temporary:
+                    temporary.write(json.dumps({"enabled": desired}, ensure_ascii=False) + "\n")
+                    temporary.flush()
+                    os.fsync(temporary.fileno())
+                temporary_path.replace(settings_path)
+                temporary_path = None
+            except OSError:
+                if temporary_path is not None:
+                    temporary_path.unlink(missing_ok=True)
+                raise
+        self._smart_replay_enabled = desired
+        self._smart_replay_explicit = True
+        self._smart_replay_settings_present = True
+        return self.smart_replay_enabled
+
+    def _active_smart_replay(self) -> object | None:
+        """Return the provider only when smart replay is enabled."""
+        return self._smart_replay_provider if self.smart_replay_enabled else None
+
     @classmethod
     def for_app_data(cls, app_data_dir: Path) -> WorkflowService:
         """Create a service backed by the application's local data directory."""
@@ -236,6 +344,7 @@ class WorkflowService:
             workflow_directory=workflow_directory,
             layout_connection=connection,
             approval_store=DatabaseApplicationApprovalStore(app_data_dir / "once.db"),
+            app_data_dir=app_data_dir,
         )
 
     # ------------------------------------------------- application approvals
@@ -477,6 +586,7 @@ class WorkflowService:
                 ui_element_inspector=self._ui_element_inspector,
                 desktop_actions=self._desktop_actions,
                 browser_actions=self._browser_actions,
+                smart_replay=self._active_smart_replay(),
             )
         finally:
             self._stop_kill_switch(kill_switch)
@@ -530,6 +640,7 @@ class WorkflowService:
                 progress_callback=progress_callback,
                 window_inspector=window_inspector or self._window_inspector,
                 ui_element_inspector=ui_element_inspector or self._ui_element_inspector,
+                smart_replay=self._active_smart_replay(),
             )
         finally:
             self._stop_kill_switch(kill_switch)

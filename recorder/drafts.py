@@ -21,6 +21,8 @@ class RawDraftAction:
     element: UIElementInfo | None = None
     key: str | None = None
     text: str | None = None
+    x: int | None = None
+    y: int | None = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,8 @@ def build_raw_draft(recording: Recording) -> RawDraft:
             element=event.element,
             key=event.key,
             text=event.text,
+            x=event.x,
+            y=event.y,
         )
         for event in recording.events
     )

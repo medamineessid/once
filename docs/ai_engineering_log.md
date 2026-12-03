@@ -2,6 +2,14 @@
 
 Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 
+## 2026-12-01 — Pilot User 2 interface and issue #50 review (commit: 2da11de)
+- Task: add the User 2 engine interfaces required by pilot issue #44 and independently review pilot issue #50's fallback desktop policy refusal.
+- AI contribution: added `DOUBLE_CLICK_UI_ELEMENT`, `RIGHT_CLICK_UI_ELEMENT`, `SCROLL_UI_ELEMENT`, `PRESS_KEYS`, and `FOCUS_WINDOW`; added `engine/safety.py::classify_safety(action: object) -> SafetyClass`; kept `descriptor_from_event(event: Any) -> StepDescriptor | None` at `integrations/uia_adapter.py`; added bounded scroll/notches and key-combination validation. Updated the immediate-priority status in `docs/gaps-and-risks.md`.
+- Defect found: the full suite had a stale exact-set test that enumerated only the original mutating step kinds. Updated it to include the five User 2 step kinds.
+- Verification: issue #50 probes on `pilot/integration`: `scripts/probe_policy_bypass.py` printed `REFUSED`; `scripts/probe_consent.py` printed `0 network calls / 1 network call`; explicit inline probes refused `CLICK_UI_ELEMENT` and `REPORT` followed by `TYPE_TEXT`; focused policy tests passed `8 passed`; issue #44 focused tests passed `82 passed`; `ruff check .` printed `All checks passed!`; final `pytest -q` printed `1040 passed, 2 skipped in 295.20s`.
+- Outcome: PASSED
+- Human review:
+
 ## 2026-11-07 — MVP integration: executable-path registry seam, PARTIALLY_PERFORMED run status, and live Windows verification   (commit: pending)
 - Task: reconcile the Lane A and Lane B desktop recording/review/registry merge (`5d7db6a`), wire the SQLite application-approval store into `PywinautoDesktopActions`, add `WorkflowStatus.PARTIALLY_PERFORMED` for mixed performed + observation runs, update stale `{"application": ...}` test targets to `{"executable": ...}`, and verify the live registry launch/close path on Windows.
 - AI contribution: bridged `DatabaseApplicationApprovalStore` (`controller/approvals.py`) and `SqliteApplicationRegistry` (`storage/app_registry.py`) and injected `approvals` into `PywinautoDesktopActions` in `WorkflowService` (`controller/service.py`); fixed `_recorded_executable` in `ai/provider.py` to read `executable_path`; added `WorkflowStatus.PARTIALLY_PERFORMED` (`engine/workflow.py`, `ui/components/formatting.py`, `ui/shell.py`, `docs/contracts/run-outcomes.md`); added `tests/test_desktop_registry_path.py` and `scripts/live_registry_probe.py`; updated `README.md`, `docs/demo_checklist.md`, and `docs/known_limits.md`.
@@ -9,6 +17,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `scripts/live_registry_probe.py --exe C:\Windows\System32\charmap.exe` printed `LIVE_REGISTRY_PROBE_OK` (`process_id=74788`, `windows_closed=3`, `exited=true`); `ruff check .` printed `All checks passed!`; `ruff format --check .` printed `198 files already formatted`; `scripts/verify.ps1` executed end-to-end.
 - Outcome: PASSED
 - Human review: 
+
+## 2026-11-27 — Smart replay controller and Settings correction (commit: pending)
+- Task: make persisted smart-replay settings authoritative over the environment
+  fallback, make writes failure-safe, and preserve safe descriptors in
+  app-recorded click/type workflow steps.
+- AI contribution: added atomic settings persistence and UI error feedback,
+  recorded coordinates/descriptors in raw drafts, and attached existing UI
+  descriptors to deterministic click/type workflow steps.
+- Defect found: the first implementation let the environment override an
+  explicit disable, changed in-memory state before write success, omitted
+  coordinates from raw draft actions, and the Settings handler leaked write
+  failures into the Qt event loop. All were corrected and pinned by focused tests.
+- Verification: `py -3.12 -m ruff format .` -> 312 files unchanged;
+  `py -3.12 -m ruff check .` -> All checks passed;
+  focused tests -> `65 passed`;
+  `py -3.12 -m pytest -q` -> `1024 passed, 2 skipped`;
+  coverage -> `1024 passed, 2 skipped`, `89%` total for engine/storage/controller;
+  screenshot captures viewed at 100% and 150%; no clipping or overlap seen;
+  geometry/token tests -> `32 passed`; standalone contrast audit had one
+  unrelated existing Navy-on-HERO_BLUE_CONTRAST failure (3.27:1).
+- Outcome: PASSED
+- Human review:
 
 ## 2026-11-06 — Lane B follow-up 2: a close step that cannot lie   (commit: pending)
 - Task: close waits for a visible unowned window of the launched pid before asking anything to close, ignores hidden/owned windows, reports success only when that pid exited or has no visible window left, fails when nothing appears or the window ignores the request, and Chrome becomes launch-only.
@@ -1815,5 +1845,42 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `985 passed, 4 skipped in 172.69s`. `ruff check .` -> `All checks passed!`;
   `ruff format --check .` -> `299 files already formatted`. `docs/PLAN.md` is
   95 lines (limit 120).
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-27 — Step 28: gaps and risks register (commit: uncommitted)
+- Task: create a practical repository gap/risk register with fix steps,
+  mitigations, removal criteria and immediate priorities.
+- AI contribution: `docs/gaps-and-risks.md` and its index entry in
+  `docs/README.md`.
+- Defect found: none found in the new content; no source or UI behavior changed.
+- Verification: `py -3.12 -m pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py` -> `9 passed in 0.26s`; final diff contains
+  only the documentation changes.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-03 — Step A3: saved-workflow smart-replay acceptance (commit: 2105f13)
+- Task: add an opt-in real-desktop acceptance test for a saved, explicitly
+  approved workflow that re-resolves its target after a layout change and reruns
+  with persisted outcomes.
+- AI contribution: added a controlled Qt surface and acceptance test; fixed
+  `PywinautoSurface` to match the nested `window` identity carried by workflow
+  step targets; documented the opt-in command and evidence boundary.
+- Defect found: the live surface compared the whole step target with window
+  identity fields, so a normal nested workflow target did not select its
+  intended window. Added nested and legacy target regression coverage.
+- Verification: `py -3.12 -m pytest
+  tests/test_uia_adapter.py tests/test_smart_replay_real_desktop.py -q` ->
+  `30 passed, 2 skipped`; `py -3.12 -m ruff check .` -> `All checks passed!`;
+  `py -3.12 -m ruff format --check .` -> `316 files already formatted`;
+  `py -3.12 -m pytest -q` -> `1049 passed, 3 skipped in 311.92s`;
+  `py -3.12 -m py_compile integrations/uia_adapter.py tests/test_uia_adapter.py
+  tests/test_smart_replay_real_desktop.py tests/scenarios/real_desktop_surface.py`,
+  `git diff --check`, and `py -3.12 scripts/check_log_append_only.py HEAD
+  docs/ai_engineering_log.md --mode prefix` completed cleanly;
+  `py -3.12 -m pytest -q tests/test_check_log_append_only.py` ->
+  `34 passed in 9.95s`. The opt-in real-desktop test was skipped because
+  `ONCE_REAL_DESKTOP` was not enabled; no desktop actions ran.
 - Outcome: PASSED
 - Human review:

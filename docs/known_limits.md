@@ -46,9 +46,10 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 ## Smart replay
 
 - The resolver, its policy layer and the UI Automation adapter are implemented
-  and tested, but **the app path does not use them yet**: `ONCE_SMART_REPLAY` is
-  read only in `engine/smart_replay.py` (grep, 2026-11-26). Recordings replay as
-  recorded.
+  and tested. Descriptor-based replay is available through the controller and
+  the Settings switch, but it remains **tests only** until a real-desktop run
+  proves changed-screen ask-or-stop behavior. Recordings replay as recorded
+  when smart replay is off.
 - No real-desktop run of the adapter's ask-or-stop behaviour has been recorded
   yet; `docs/REAL_DESKTOP_CHECKLIST.md` is the checklist that would produce one.
 

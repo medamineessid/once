@@ -15,6 +15,7 @@ from engine.workflow import (
     WorkflowRunner,
     WorkflowStep,
 )
+from integrations.uia_adapter import descriptor_from_element
 from recorder.drafts import RawDraftAction
 from recorder.models import RecordedEventKind, UIElementInfo
 
@@ -355,12 +356,21 @@ def _semantic_click_step(
             "interaction": interaction,
         }
     )
+    position = (
+        (action.x, action.y) if isinstance(action.x, int) and isinstance(action.y, int) else None
+    )
+    descriptor = descriptor_from_element(
+        element,
+        process=action.process_name,
+        position=position,
+    )
     return WorkflowStep(
         step_id,
         step_name,
         StepKind.CLICK_UI_ELEMENT,
         f"Click {element.control_type} '{label}' in {window_title}."[:500],
         target=target,
+        descriptor=descriptor,
     )
 
 
@@ -393,12 +403,21 @@ def _semantic_type_step(
             "text": bounded_text,
         }
     )
+    position = (
+        (action.x, action.y) if isinstance(action.x, int) and isinstance(action.y, int) else None
+    )
+    descriptor = descriptor_from_element(
+        element,
+        process=action.process_name,
+        position=position,
+    )
     return WorkflowStep(
         step_id,
         step_name,
         StepKind.TYPE_TEXT,
         f"Enter text into '{label}' in {window_title}."[:500],
         target=target,
+        descriptor=descriptor,
     )
 
 

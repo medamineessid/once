@@ -45,8 +45,6 @@ COLOR_TOKENS = [
     "TEXT_STRONG",
     "TEXT_BODY",
     "TEXT_FAINT",
-    "TEXT_SIDEBAR",
-    "TEXT_SIDEBAR_HOVER",
     "GLACIER_600",
     "GLACIER_BLUE",
     "NAVY",

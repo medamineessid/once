@@ -38,6 +38,7 @@ notices).
 | `docs/SMART_REPLAY.md` | How smart replay resolves a recorded step | current | lane A (replay core) |
 | `docs/desktop_automation.md` | Desktop and browser engine: what exists, target rules, limits | current | lane A (replay core) |
 | `docs/known_limits.md` | What Once cannot do, in plain words | current | lane A (replay core) |
+| `docs/gaps-and-risks.md` | Implementation gaps, mitigations, and removal criteria | current | owner |
 | `docs/product_vision.md` | Record, review, approve, replay; smart replay; non-goals | current | owner |
 | `docs/UI_DEFECTS.md` | V1–V10, each with a capture and its fix state | current | lane B (app experience) |
 | `docs/acceptance_checklist.md` | The 20-minute manual pass before a release | current | lane C (proof and delivery) |
