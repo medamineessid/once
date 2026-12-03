@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-04 · `be9b6dd` (PR branch for #65)
+Last verified: 2026-12-04 · `abcde87` (`pilot/integration`)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-04 — `be9b6dd`; `pilot/integration` head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-04 — `abcde87`; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 

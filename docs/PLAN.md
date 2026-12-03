@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-04 · `be9b6dd` (PR branch for #65)
+Last verified: 2026-12-04 · `abcde87` (`pilot/integration`)
 Owner: owner
 
 
@@ -16,7 +16,7 @@ at `real desktop` level without an approved real-PC run.
 
 ## Status
 
-Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `be9b6dd`. `not verified` means no real-desktop run.
+Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`. `not verified` means no real-desktop run.
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |
