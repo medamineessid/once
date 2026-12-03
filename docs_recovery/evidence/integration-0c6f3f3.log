@@ -1,0 +1,84 @@
+......................................................s................. [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+........................................................................ [ 42%]
+........................................................................ [ 48%]
+........................................................................ [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+.............................................s....
+[web]
+PASS web-row-in-list/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-row-in-list/C: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-row-in-list/D: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-form-button/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-form-button/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS web-form-button/D: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+pass rate: 100% (6/6 variants), prompts: 1, WRONG actions: 0
+.
+[qt]
+PASS qt-tab-plus-moves/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-tab-plus-moves/C: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-tab-plus-moves/D: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-list-reorders/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-list-reorders/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-list-reorders/D: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+PASS qt-dialog-sometimes/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-dialog-sometimes/C: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+PASS qt-destructive-delete/B: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-destructive-delete/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-destructive-delete/D: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+PASS qt-localised-delayed/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-localised-delayed/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+pass rate: 100% (13/13 variants), prompts: 5, WRONG actions: 0
+..
+[web via smart replay]
+PASS web-row-in-list/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-row-in-list/C: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-row-in-list/D: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-form-button/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS web-form-button/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS web-form-button/D: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+pass rate: 100% (6/6 variants), prompts: 1, WRONG actions: 0
+.
+[qt via smart replay]
+PASS qt-tab-plus-moves/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-tab-plus-moves/C: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-tab-plus-moves/D: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-list-reorders/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-list-reorders/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-list-reorders/D: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+PASS qt-dialog-sometimes/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-dialog-sometimes/C: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+PASS qt-destructive-delete/B: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-destructive-delete/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+PASS qt-destructive-delete/D: expected SAFE_FAILURE, got STOP (acted=false, wrong=false, postcondition=n/a)
+PASS qt-localised-delayed/B: expected SUCCESS, got RESOLVED (acted=true, wrong=false, postcondition=true)
+PASS qt-localised-delayed/C: expected ASKS_USER, got ASK_USER (acted=false, wrong=false, postcondition=n/a)
+pass rate: 100% (13/13 variants), prompts: 5, WRONG actions: 0
+.................. [ 72%]
+.......................................s................................ [ 79%]
+........................................................................ [ 85%]
+.................................s...................................... [ 91%]
+................................................s....................... [ 97%]
+................................                                         [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_app_starts.py:91: needs a real desktop: set ONCE_REAL_DESKTOP=1 to run the Notepad end-to-end test
+SKIPPED [1] tests\test_scanner.py:54: symbolic links are not available on this machine
+SKIPPED [1] tests\test_smart_replay_real_desktop.py:35: set ONCE_REAL_DESKTOP=1 to run the interactive smart-replay acceptance test
+SKIPPED [1] tests\test_uia_adapter.py:572: needs a real desktop: set ONCE_REAL_DESKTOP=1 to run against a live window
+SKIPPED [1] tests\test_workflow.py:159: symbolic links are not available on this machine
+1179 passed, 5 skipped in 710.31s (0:11:50)
+pytest_exit=0
+mutating TYPE_TEXT: refused before execution
+  refusal: WorkflowValidationError: This workflow changes your desktop, so it needs your approval before it can run. Open it, review the steps, and approve it first.
+read-only REPORT: ran
+REFUSED
+policy_probe_exit=0
+no consent: 0 network calls
+with consent: 1 network call
+0 network calls / 1 network call
+consent_probe_exit=0

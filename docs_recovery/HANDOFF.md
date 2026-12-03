@@ -1,23 +1,26 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-02
+Status: current, 2026-12-03
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over.
 
 ## Where the code is
 
-- `pilot/integration` contains the merges from PRs #52, #54, #55 and #58; run
+- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62 and #63; run
   `git log -1 --oneline` for the current head rather than trusting a hash here.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
-- PR #54 recorded the post-merge rerun (`0b9eed5`).
-- PRs #43, #45 and #51 were closed as already integrated or superseded. Their branches are kept.
-- Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-88b0ea2.log`.
+- PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
+- PR #63 integrated User 3's app-wide visible-text token check (U3-12).
+- PRs #40, #43, #45 and #51 were closed as already integrated or superseded. Their branches are kept.
+- PR #61 remains open as User 2's draft for the real-desktop run; its code is already on
+  `pilot/integration`, so it must not be merged to `main` as a second path.
+- Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`.
 
 ## Verified on the merged branch (not gate acceptance)
 
 | Check | Observed |
 | --- | --- |
-| `./.venv/Scripts/python.exe -m pytest -q` | `1175 passed, 4 skipped, 1 warning in 156.52s`, exit 0 |
+| `./.venv/Scripts/python.exe -m pytest -q` | `1179 passed, 5 skipped in 710.31s`, exit 0 (two real-desktop, two symlink, one opt-in smart-replay skip) |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
@@ -34,7 +37,7 @@ No real-desktop run, packaged build, demand interview or gate acceptance has bee
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Not called** | User 2 or the human owner must perform the four steps in issue #50 |
-| G2 | Not called | F1 actions must be executable and a scripted real-desktop tour must pass |
+| G2 | Not called | Five F1 provider methods must be executable; the opt-in smart-replay test exists but has not been run on a real desktop |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
@@ -51,17 +54,19 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
    - run `probe_consent.py` (must print `0 network calls / 1 network call`, exit 0);
    - try `CLICK_UI_ELEMENT` on the fallback path and `REPORT` followed by `TYPE_TEXT`; both must refuse before the report runs.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
-3. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
+3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
+4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
+5. **PR #61:** its UIA fix and opt-in test are already on `pilot/integration` via PR #62. Keep the draft open only for the real-desktop run, then close it rather than merging it to `main`.
 
 ### User 3 (`@Hedi-Choukeni`)
 
-1. Nothing is pending on PR cleanup: #43 and #45 are closed because their head `1aa080a` is already in `pilot/integration`.
-2. **Issue #44:** after User 2's provider methods exist, map recorded events in `ai/provider.py`: double-click, right-click, middle-click to `REPORT`, scroll, key combos, focus; attach `descriptor` and `safety`.
+1. U3-12 is merged (`0c6f3f3`): the visible-text token check now scans the whole shell and `ui.strings`. No action pending there.
+2. **Issue #44:** after User 2 fixes #57/#60 and adds the five provider methods, map recorded events in `ai/provider.py`: double-click, right-click, middle-click to `REPORT`, scroll, key combos, focus; attach `descriptor` and `safety`.
 3. Branch future recorder/UI work from `pilot/integration`. `recorder/` is owner-only for `pr-guards`; the owner integrates it through a review branch.
 
 ### User 1 / owner
 
-1. Watch #50 and #53. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`.
+1. Watch #50 and #53. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
 4. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
@@ -104,13 +109,15 @@ gh pr list --state open
 
 - **#56** — an unexpected smart-replay provider error escapes `WorkflowRunner.run`; the desktop/browser branches catch it, the smart-replay branch does not. Reproduction in the issue.
 - **#57** — `classify_safety` reads `kind`, but `RawDraftAction` carries `source_event`, so every real draft action is `DESTRUCTIVE`. A Save click should be `REVERSIBLE` and a focus `READ_ONLY`. This blocks the #44 mapping from using the classifier as intended.
+- **#60** — `classify_safety` has no reversible `PRESS_KEYS` class, so `ctrl+c` and `ctrl+end` are `DESTRUCTIVE`; only `delete`/`shift+delete` should be.
 
-Both are User 2's lane and both have reproductions. They do not block G1 by themselves, but #57 blocks P0-08 from being usable with real drafts.
+All three are User 2's lane and all have reproductions. They do not block G1 by themselves, but #57/#60 block P0-08 from being usable with real drafts.
 
 ## Known gaps / risks
 
 - The five new step kinds cannot execute until the provider methods land; they fail closed with `INCONCLUSIVE`.
 - Repair pick mode and retry approval do not exist, so `accept_repair.py` is `NOT_READY`.
+- The opt-in smart-replay test (`tests/test_smart_replay_real_desktop.py`) exists but has never been run with `ONCE_REAL_DESKTOP=1`.
 - No real-desktop acceptance, packaged-build check or demand interview has been done.
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
