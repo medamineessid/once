@@ -545,6 +545,30 @@ def test_a_captured_descriptor_drives_the_flag_gated_layer_to_a_click() -> None:
     assert "AUTOMATION_ID" in result.resolution.strategy
 
 
+@pytest.mark.parametrize(
+    "target",
+    [
+        {"window": {"process_id": 1234}, "element": {"name": "Target"}},
+        {"process_id": 1234},
+    ],
+)
+def test_real_surface_matches_workflow_and_legacy_window_targets(target: dict[str, object]) -> None:
+    from types import SimpleNamespace
+
+    from integrations.uia_adapter import PywinautoSurface
+
+    expected = SimpleNamespace(element_info=SimpleNamespace(process_id=1234, name="Test window"))
+    unrelated = SimpleNamespace(element_info=SimpleNamespace(process_id=5678, name="Other window"))
+
+    class FakeDesktop:
+        def windows(self):
+            return [unrelated, expected]
+
+    surface = PywinautoSurface(json.dumps(target), desktop_factory=FakeDesktop)
+
+    assert surface.window() is expected
+
+
 @pytest.mark.skipif(
     os.environ.get("ONCE_REAL_DESKTOP", "") != "1",
     reason="needs a real desktop: set ONCE_REAL_DESKTOP=1 to run against a live window",
