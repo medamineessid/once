@@ -54,6 +54,10 @@ plus localized labels, unsaved closes and delete keystrokes, and left the class 
 step. P0-08 stays **Partial** until User 2 reads the diff and confirms the table is what the
 recorder should produce.
 
+Two further classifier gaps were found on 2026-12-02/03 and belong to the same review: #57
+(`RawDraftAction.source_event` is ignored) and #60 (every `PRESS_KEYS` combination is
+`DESTRUCTIVE`, including `ctrl+c`). Both have reproductions and are assigned to User 2.
+
 ### P0-09 test-name alignment (2026-12-01)
 
 User 3's behaviour and tests were correct, but the three names contracted in `PILOT_REQUIREMENTS.md`
@@ -72,4 +76,16 @@ is ticked from a fake run. See `DAILY_LOG.md` 2026-11-30 (U1-4) for the exact ve
 step kinds validate, but the desktop provider has no `focus_window`, `double_click_element`,
 `right_click_element`, `scroll_element`, or `press_keys` method yet. A step kind existing is not the
 same as a capability that can run.
+
+### Integration verification 2026-12-03 (`0c6f3f3`, not gate evidence)
+
+- Full suite: `1179 passed, 5 skipped in 710.31s`, exit 0. Skips: two real-desktop, two symlink,
+  and the opt-in smart-replay test (`ONCE_REAL_DESKTOP` unset).
+- `probe_policy_bypass.py` -> `REFUSED`, exit 0.
+- `probe_consent.py` -> `0 network calls / 1 network call`, exit 0.
+- Fake harnesses: `accept_notepad` PASS, `accept_second_app` PASS, `accept_f1` NOT_READY,
+  `accept_repair` NOT_READY; all carried `acceptance_claim: false`.
+- PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test. PR #63 integrated
+  User 3's app-wide visible-text token check. No real desktop was run and no gate was called.
+- Output: `evidence/integration-0c6f3f3.log`.
 

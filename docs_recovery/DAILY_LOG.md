@@ -189,3 +189,25 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   to `classify_safety` until #57 is fixed.
 - **Not done:** no engine code was written for either defect. Both are assigned to User 2. No gate
   was called.
+
+## 2026-12-03 — collaborator work integrated; #60 filed
+
+- **User 2's UIA fix:** reviewed draft PR #61 and cherry-picked only `2105f13` onto
+  `pilot/integration` through PR #62 (`6cac950`). `PywinautoSurface` now matches the nested
+  `window` identity in workflow step targets and still accepts the legacy flat shape. The
+  controlled Qt surface and opt-in acceptance test came with it. Targeted run:
+  `30 passed, 2 skipped in 2.48s`; the two skips are the real-desktop tests.
+- **User 3's U3-12:** reviewed and merged PR #63 (`0c6f3f3`). The visible-text token check now
+  scans the shell pages, sidebar, banner, footer, tooltips/status tips, and every public string in
+  `ui.strings`; documented placeholders are allowed. `tests/test_ui_text.py` -> `3 passed`.
+  The branch had to be merged with `pilot/integration` because both sides appended to the
+  engineering log; the log stays append-only (`check_log_append_only.py origin/main ... --mode
+  prefix` -> PASS).
+- **Found #60:** `classify_safety` has no reversible `PRESS_KEYS` class, so `ctrl+c` and `ctrl+end`
+  are `DESTRUCTIVE`. Only `delete`/`shift+delete` should be. Reproduced and assigned to User 2.
+- **Observed on merged integration (`0c6f3f3`):** full suite `1179 passed, 5 skipped in 710.31s`,
+  exit 0 (two real-desktop, two symlink, and the new opt-in smart-replay test); both probes pass;
+  fake harnesses unchanged: `accept_notepad` PASS, `accept_second_app` PASS, `accept_f1`
+  NOT_READY, `accept_repair` NOT_READY. All fake reports carry `acceptance_claim: false`.
+- **Not a gate:** no real-desktop run was performed and G1 remains uncalled. PR #61 stays open as
+  User 2's draft until a person runs the opt-in test on an interactive Windows session.
