@@ -1859,3 +1859,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   only the documentation changes.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-03 — Step A3: saved-workflow smart-replay acceptance (commit: 2105f13)
+- Task: add an opt-in real-desktop acceptance test for a saved, explicitly
+  approved workflow that re-resolves its target after a layout change and reruns
+  with persisted outcomes.
+- AI contribution: added a controlled Qt surface and acceptance test; fixed
+  `PywinautoSurface` to match the nested `window` identity carried by workflow
+  step targets; documented the opt-in command and evidence boundary.
+- Defect found: the live surface compared the whole step target with window
+  identity fields, so a normal nested workflow target did not select its
+  intended window. Added nested and legacy target regression coverage.
+- Verification: `py -3.12 -m pytest
+  tests/test_uia_adapter.py tests/test_smart_replay_real_desktop.py -q` ->
+  `30 passed, 2 skipped`; `py -3.12 -m ruff check .` -> `All checks passed!`;
+  `py -3.12 -m ruff format --check .` -> `316 files already formatted`;
+  `py -3.12 -m pytest -q` -> `1049 passed, 3 skipped in 311.92s`;
+  `py -3.12 -m py_compile integrations/uia_adapter.py tests/test_uia_adapter.py
+  tests/test_smart_replay_real_desktop.py tests/scenarios/real_desktop_surface.py`,
+  `git diff --check`, and `py -3.12 scripts/check_log_append_only.py HEAD
+  docs/ai_engineering_log.md --mode prefix` completed cleanly;
+  `py -3.12 -m pytest -q tests/test_check_log_append_only.py` ->
+  `34 passed in 9.95s`. The opt-in real-desktop test was skipped because
+  `ONCE_REAL_DESKTOP` was not enabled; no desktop actions ran.
+- Outcome: PASSED
+- Human review:
