@@ -283,3 +283,17 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   `evidence/post-merge-6c3cda2-probes.log`.
 - **Not changed:** no product code changed in this step. P0-05 stays **Partial** until its
   owner-authored tests and L2 run are independently rerun. No gate was called.
+
+## 2026-12-04 — Windows agent-timeout test flake (#71)
+
+- **Why:** `test_timed_out_agent_with_partial_output_parks_and_restores` failed once in three local
+  runs because its 0.5 s timeout could fire before the child Python wrote the files the test checks.
+  `test_timed_out_agent_with_mixed_changes_parks_every_change` used the same 0.5 s timeout and has
+  the same race.
+- **Change:** both tests now use a 2.0 s timeout, still far below the scripts' 30 s sleep. The
+  timeout assertion and every parked-output assertion are unchanged. Test-only; no product code.
+- **Observed:** both tests -> `2 passed` in three consecutive runs (22.55 s, 21.08 s, 21.48 s);
+  full suite on `d5fb5c4` -> `1181 passed, 6 skipped in 318.45s`, exit 0. Log:
+  `evidence/full-suite-d5fb5c4.log`.
+- **Disclosure:** owner-authored test-only change; User 2 should review the timing change under
+  issue #71. No gate was called.
