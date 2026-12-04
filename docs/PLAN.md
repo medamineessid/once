@@ -48,10 +48,9 @@ Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abc
 | C — proof and delivery | `tests/`, packaging scripts, `docs/DEMO.md`, `docs/evidence/` | C1 TASK-014 M; C2 TASK-015 S; C3 TASK-016 M; C4 TASK-017 S; C5 TASK-018 S; C6 TASK-019 M; C7 TASK-020 M | S–M |
 
 A2 (bounded, postcondition-checked typing) is a **stretch goal**, not part of
-the finish line. A4 is a **standing duty**, not a task to schedule. Lane A has
-no collaborator brief in this PR: it is owner-only and lands in its own PRs.
-Lane B and C briefs live in `tasks/`; each names exact files and the commands
-the owner has run on this base.
+the finish line. A4 is a **standing duty**, not a task to schedule. Lane A is
+owner-only and lands in its own PRs. Lane B and C briefs live in `tasks/`;
+each names exact files and the commands the owner has run on this base.
 
 ## Week 0 — setup before Week 1
 
