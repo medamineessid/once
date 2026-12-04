@@ -71,6 +71,7 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
 5. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. The change is test-only; P0-05 stays Partial until you or the human owner confirm it.
 6. **PR #61:** its UIA fix and opt-in test are already on `pilot/integration` via PR #62. Keep the draft open only for the real-desktop run, then close it rather than merging it to `main`.
+7. **#71:** review the test-only timing fix in `d5fb5c4` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
 
 ### User 3 (`@Hedi-Choukeni`)
 
@@ -136,6 +137,8 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
   application has been driven, so G2 and F1 remain unproven.
 - No gate acceptance, packaged-build check or demand interview has been done.
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
+- #71 (Windows agent-timeout flake) is fixed test-only in `d5fb5c4`; User 2 should review the
+  timing change. The product timeout path itself is unchanged.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
 
 ## If work stops mid-step

@@ -2554,3 +2554,22 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (post-merge verification; P0-05 stays Partial pending independent review; no gate
   was called)
 - Human review:
+
+## 2026-12-04 — Pilot test reliability: Windows agent-timeout flake (#71)   (commit: d5fb5c4)
+- Task: remove the intermittent Windows failure in the two timed-out-agent tests without changing
+  the product timeout behaviour or weakening any assertion.
+- AI contribution: raised the test-supplied timeout from 0.5 s to 2.0 s in
+  `test_timed_out_agent_with_partial_output_parks_and_restores` and
+  `test_timed_out_agent_with_mixed_changes_parks_every_change`; documented the reason next to each
+  call. Updated `DAILY_LOG.md` and `HANDOFF.md`; filed #71 with the observed failure.
+- Defect found: the 0.5 s timeout could fire before the child Python wrote the files the tests
+  expect on the parked branch. The same race existed in the mixed-changes test. This is a test
+  defect, not a product defect; the timeout path itself is unchanged.
+- Verification:
+  - Both tests, three consecutive runs -> `2 passed` each time (22.55 s, 21.08 s, 21.48 s).
+  - Full suite on `d5fb5c4` -> `1181 passed, 6 skipped in 318.45s`, exit 0.
+  - `ruff check tests/test_coding_agent.py` -> `All checks passed!`; `ruff format --check` ->
+    `1 file already formatted`.
+  - Log: `docs_recovery/evidence/full-suite-d5fb5c4.log`.
+- Outcome: PASSED (test-only; owner-authored, so User 2 review is requested in #71; no gate called)
+- Human review:
