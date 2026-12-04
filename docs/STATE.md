@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-04 · `3bb8d3d` (P0-05 branch; PR #69)
+Last verified: 2026-12-04 · `6c3cda2` (`pilot/integration`; PR #69 merged)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-04 — P0-05 tests and scripted Calculator L2 (PR #69); live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-04 — P0-05 tests merged as `6c3cda2` (PR #69); post-merge suite and probes green; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 
@@ -23,7 +23,7 @@ session can continue from the repo alone.
 | Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
 | Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
 | Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). A full external-application changed-screen tour remains open |
-| P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69). The tests and run are owner-authored; independent review pending. Not G2 |
+| P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
 | UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
 | Team workflow: branch protection, merge settings | Done | GitHub API output | required CI check, 1 review, code-owner review; squash and rebase disabled; branches auto-deleted |
 | File-management integration | Archived / historical | not verified | `docs/archive/`; not built in this line |

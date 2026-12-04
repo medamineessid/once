@@ -2530,3 +2530,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   the human owner independently reruns the owner-authored tests; not G2, F1 or
   a gate)
 - Human review:
+
+## 2026-12-04 — Pilot post-merge: P0-05 on pilot/integration   (commit: 6c3cda2)
+- Task: merge PR #69 only after all checks pass, then verify the merged head in a clean worktree
+  instead of trusting the branch results.
+- AI contribution: shortened `docs/PLAN.md` from 121 to 120 lines by condensing one paragraph with
+  no content loss; merged PR #69; ran the full suite and both probes on `6c3cda2`; recorded the
+  results in `EVIDENCE.md`, `DAILY_LOG.md`, `HANDOFF.md`, `docs/STATE.md` and `docs/PLAN.md`.
+- Defect found: CI failed only on `tests/test_team_plan_docs.py` because `docs/PLAN.md` was 121
+  lines (limit 120). The local flake in
+  `tests/test_coding_agent.py::test_timed_out_agent_with_partial_output_parks_and_restores` (0.5 s
+  timeout too short on Windows) was observed again before the merge, but it passed in the merged-head
+  suite and in CI; it is not changed in this step.
+- Verification:
+  - `gh pr checks 69` -> CI pass, SonarCloud pass, pr-guards pass.
+  - `gh pr merge 69 --merge` -> merged as `6c3cda2` at 2026-12-04T14:23:36Z.
+  - Clean worktree at `6c3cda2`: `.venv\Scripts\python.exe -m pytest -q` ->
+    `1181 passed, 6 skipped in 231.15s`, exit 0.
+  - `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+    `0 network calls / 1 network call`, exit 0.
+  - Logs: `docs_recovery/evidence/full-suite-6c3cda2.log`,
+    `docs_recovery/evidence/post-merge-6c3cda2-probes.log`.
+- Outcome: PASSED (post-merge verification; P0-05 stays Partial pending independent review; no gate
+  was called)
+- Human review:

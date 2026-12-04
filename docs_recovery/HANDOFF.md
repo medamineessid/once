@@ -6,15 +6,15 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 
 ## Where the code is
 
-- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66 and
-  #67; run `git log -1 --oneline` for the current head rather than trusting a hash here.
+- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66, #67
+  and #69; run `git log -1 --oneline` for the current head rather than trusting a hash here.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
 - PR #64 recorded the post-#63 evidence; PR #66 fixed the opt-in test harness and recorded the A3
   controlled-window result (`abcde87`).
-- PR #69 adds the two contracted P0-05 tests and the opt-in Calculator Standard → Scientific L2
-  test. It is test-only; no product code changed.
+- PR #69 merged as `6c3cda2`; it added the two contracted P0-05 tests and the opt-in Calculator
+  Standard → Scientific L2 test. It is test-only; no product code changed.
 - PRs #40, #43, #45 and #51 were closed as already integrated or superseded. Their branches are kept.
 - PR #61 remains open as User 2's draft for the real-desktop run; its code is already on
   `pilot/integration`, so it must not be merged to `main` as a second path.
@@ -22,13 +22,14 @@ Use this file when picking the pilot up cold, or when another agent takes over.
   harness-only fix is merged via PR #66 (`be9b6dd`); it is owner-authored, so User 2 should review
   and close #65.
 - Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
-  `evidence/integration-be9b6dd.log`.
+  `evidence/integration-be9b6dd.log`, `evidence/full-suite-6c3cda2.log`,
+  `evidence/post-merge-6c3cda2-probes.log`.
 
 ## Verified on the integration branch (not gate acceptance)
 
 | Check | Observed |
 | --- | --- |
-| `./.venv/Scripts/python.exe -m pytest -q` | `1179 passed, 5 skipped in 793.73s`, exit 0 (two real-desktop, two symlink, one opt-in smart-replay skip) |
+| `./.venv/Scripts/python.exe -m pytest -q` | `1181 passed, 6 skipped in 231.15s`, exit 0 on merged `6c3cda2` (three real-desktop, two symlink, one opt-in Calculator skip) |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
@@ -37,7 +38,7 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 | `scripts/accept_repair.py --fake` | `NOT_READY`: no `Ctrl+Alt+P` pick mode, no fresh approval for retry |
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
-| P0-05 L0 + L2 (PR #69) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7 |
+| P0-05 L0 + L2 (PR #69, merged `6c3cda2`) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7; independent rerun still pending |
 
 No gate acceptance, packaged build, demand interview or full external-application F1 tour has been
 performed. The controlled-window A3 test and the narrow Calculator P0-05 replay are the only
@@ -68,7 +69,7 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
-5. **PR #69 (P0-05):** independently rerun the two L0 tests and the opt-in Calculator test. The change is test-only; P0-05 stays Partial until you or the human owner confirm it.
+5. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. The change is test-only; P0-05 stays Partial until you or the human owner confirm it.
 6. **PR #61:** its UIA fix and opt-in test are already on `pilot/integration` via PR #62. Keep the draft open only for the real-desktop run, then close it rather than merging it to `main`.
 
 ### User 3 (`@Hedi-Choukeni`)
@@ -79,7 +80,7 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 1 / owner
 
-1. Watch #50, #53 and PR #69. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
+1. Watch #50 and #53. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
 4. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
