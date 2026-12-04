@@ -16,12 +16,13 @@ at `real desktop` level without an approved real-PC run.
 
 ## Status
 
-Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`. `not verified` means no real-desktop run.
+Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 checked 2026-12-04 at `3bb8d3d` (PR #69). `not verified` means no real-desktop run.
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |
 | A1 wire the smart-replay flag into the app path | — | DONE | — | tests only: controller routing, persisted default-off switch, write-failure handling and descriptor save/reload tests |
 | A3 prove the desktop adapter and the approval → rerun loop | — | DONE (controlled window) | #65 (harness fix) | real desktop (controlled local Qt window), 2026-12-04: saved, approved, reloaded, reordered target, re-resolved, reran, history checked; external-application tour remains G2 |
+| P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
 | A5 Chrome tab case | — | NOT STARTED | — | not verified |
 | B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
 | B2 blocking defects V1, V2, V4 | TASK-008 | IN PROGRESS | #29 (V1), issue #16 | tests only |
@@ -47,10 +48,9 @@ Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abc
 | C — proof and delivery | `tests/`, packaging scripts, `docs/DEMO.md`, `docs/evidence/` | C1 TASK-014 M; C2 TASK-015 S; C3 TASK-016 M; C4 TASK-017 S; C5 TASK-018 S; C6 TASK-019 M; C7 TASK-020 M | S–M |
 
 A2 (bounded, postcondition-checked typing) is a **stretch goal**, not part of
-the finish line. A4 is a **standing duty**, not a task to schedule. Lane A has
-no collaborator brief in this PR: it is owner-only and lands in its own PRs.
-Lane B and C briefs live in `tasks/`; each names exact files and the commands
-the owner has run on this base.
+the finish line. A4 is a **standing duty**, not a task to schedule. Lane A is
+owner-only and lands in its own PRs. Lane B and C briefs live in `tasks/`;
+each names exact files and the commands the owner has run on this base.
 
 ## Week 0 — setup before Week 1
 

@@ -238,3 +238,36 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   uncalled because #50 still lacks the four review steps.
 - **Merged:** PR #66 (`abcde87`) after CI, SonarCloud and pr-guards passed. Re-ran the opt-in test
   on the merged branch -> `1 passed in 16.22s`. #65 stays open for User 2's independent review.
+
+## 2026-12-04 — P0-05: identity replay in Calculator (L0 + scripted L2)
+
+- **Why:** P0-05 was still "Not started" because the two test names contracted in
+  `PILOT_REQUIREMENTS.md` did not exist, and no real Calculator run had been recorded. The resolver
+  and adapter already implemented the behaviour; this change adds the missing proof only. No
+  product code changed.
+- **Added to `tests/test_uia_adapter.py`:**
+  - `test_a_moved_control_is_found_by_identity`: the old point now holds `num8Button`; replay must
+    choose the moved `num7Button` by automation id, name and role and must not use its old
+    coordinates.
+  - `test_a_renamed_control_stops_instead_of_guessing`: the recorded id and name are gone and a
+    different button sits exactly on the recorded point; the run must stop with nothing clicked.
+  - `test_a_real_calculator_control_is_found_after_the_layout_changes` (skipped unless
+    `ONCE_REAL_DESKTOP=1`): records seven in Standard, switches to Scientific, replays through
+    `SmartReplay`/`UiaTargetAdapter`, and checks Calculator's display changes from 0 to 7.
+- **Observed:** L0 command -> `2 passed in 0.09s`; L2 command -> `1 passed in 3.48s` on Windows 11
+  build `10.0.26300.10075`; `ruff check` and `ruff format --check` clean. Exact log:
+  `evidence/p0-05-calculator-l2.log`.
+- **Branch verification (`3bb8d3d` code; docs in PR #69):** full suite -> `1181 passed, 6 skipped
+  in 164.85s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Outputs: `evidence/full-suite-3bb8d3d.log`,
+  `evidence/p0-05-branch-probes.log`. The skips are three pre-existing real-desktop tests, the new
+  Calculator test, and the two symlink tests.
+- **What it proves:** a moved control is re-found by identity rather than by its old point, and a
+  control that lost its id and name stops instead of being guessed. The L2 run proves the same path
+  in a real external application for one click: resolution `RESOLVED` with `AUTOMATION_ID` and no
+  `POSITION`, display 0 -> 7.
+- **What it does not prove:** this is not G2, F1, L3 or a gate. It is one click in Calculator, not
+  the external-application tour, and the person-owned `REAL_DESKTOP_CHECKLIST.md` was not run.
+- **Status:** P0-05 moves to **L0 + L2, Partial**. The tests and the run are owner-authored, so
+  User 2 or the human owner must independently rerun them before it can be called passed. PR #69
+  carries the change; no gate was called.

@@ -5,9 +5,11 @@ stated level (L0 unit, L1 persistence, L2 controlled/scripted run, L3 real deskt
 written by the implementer is not a substitute for User 1's independent check.
 
 P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial because
-User 1 wrote the fix and cannot independently review it. P0-08 has its four contracted tests, but
-the classifier fixes are owner-authored, so it is Partial until User 2 reviews them. "Not started"
-means no proof artefact has been linked.
+User 1 wrote the fix and cannot independently review it. P0-05 has its two contracted L0 tests and
+a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
+human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
+fixes are owner-authored, so it is Partial until User 2 reviews them. "Not started" means no proof
+artefact has been linked.
 
 | ID | Level | Status | Proof artefact | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -15,7 +17,7 @@ means no proof artefact has been linked.
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
 | P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun) | User 1 wrote the fix and ran the probes; independent review pending | No mutation through the fallback path |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
-| P0-05 | L0 + L2 | Not started |  |  | Moved control found by identity or stops |
+| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
 | P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
 | P0-08 | L0 | Partial | `tests/test_safety_class.py` (the four contracted names) | User 1 ran the tests; classifier fixes are owner-authored, so User 2 review is pending | Safety classes, including destructive refusal |
@@ -107,3 +109,28 @@ same as a capability that can run.
   probes green. Output: `evidence/integration-be9b6dd.log`.
 - PR #66 merged as `abcde87` after CI, SonarCloud and pr-guards passed. Re-ran the opt-in test on
   the merged branch -> `1 passed in 16.22s`.
+
+### P0-05 identity evidence 2026-12-04 (Calculator, L0 + scripted L2, not a gate)
+
+- Commands and output are in `evidence/p0-05-calculator-l2.log` (branch
+  `pilot/u1-p005-calculator`, test commit `3bb8d3d`):
+  - L0: `2 passed in 0.09s` for the two contracted names.
+  - L2: `set ONCE_REAL_DESKTOP=1&& ... pytest tests\test_uia_adapter.py::test_a_real_calculator_control_is_found_after_the_layout_changes -q`
+    -> `1 passed in 3.48s` on Windows 11 build `10.0.26300.10075`.
+- The L0 moved case records `num7Button` at the old point, puts a different button there, and puts
+  the real button at a new point. Replay resolves the moved button by automation id, name and role,
+  clicks only it, and reports no `POSITION` evidence.
+- The L0 renamed case removes the recorded id and name and puts a different button exactly on the
+  recorded point. The run stops with `STOP`, performs no click, and says nothing was clicked.
+- The L2 test records `num7Button` in Calculator Standard, switches to Scientific, confirms the
+  button moved, and replays the recorded click through `SmartReplay`/`UiaTargetAdapter`. The
+  resolution is `RESOLVED` with `AUTOMATION_ID` and no `POSITION`, and Calculator's display changes
+  from 0 to 7. The test launches and closes only its own Calculator window and restores the mode.
+- Branch verification (`3bb8d3d` code; docs in PR #69): full suite `1181 passed, 6 skipped in
+  164.85s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Outputs: `evidence/full-suite-3bb8d3d.log`,
+  `evidence/p0-05-branch-probes.log`.
+- This is **not** G2, F1, L3 or gate evidence. It is one click in one external application, not the
+  full external-application tour, and the person-owned `REAL_DESKTOP_CHECKLIST.md` was not run.
+- The two tests and the L2 run are owner-authored. P0-05 stays **Partial** until User 2 or the human
+  owner independently reruns them; PR #69 carries the change.
