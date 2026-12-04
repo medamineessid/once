@@ -663,6 +663,7 @@ def test_a_real_window_offers_candidates_and_refuses_an_unknown_target() -> None
 
 
 @pytest.mark.windows_only
+# allowed-skip: opt-in real-desktop test; set ONCE_REAL_DESKTOP=1 to run it
 @pytest.mark.skipif(
     os.environ.get("ONCE_REAL_DESKTOP") != "1",
     reason="set ONCE_REAL_DESKTOP=1 to run the real Calculator Standard -> Scientific replay",
@@ -697,6 +698,7 @@ def test_a_real_calculator_control_is_found_after_the_layout_changes() -> None:
         return found
 
     if calculator_windows():
+        # allowed-skip: the opt-in run must not drive a Calculator window it did not launch
         pytest.skip("close every Calculator window before running this opt-in test")
 
     def by_id(window: Any, automation_id: str) -> Any | None:
