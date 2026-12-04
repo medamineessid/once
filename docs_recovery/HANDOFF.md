@@ -49,7 +49,7 @@ real-desktop runs so far.
 | Gate | State | What is missing |
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
-| G1 | **Not called** | User 2 or the human owner must perform the four steps in issue #50 |
+| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES: policy placement and probes pass, but #74 (DesktopApproval provenance) must be fixed and re-reviewed |
 | G2 | Not called | Five F1 provider methods must be executable. The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
@@ -61,11 +61,9 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 2 (`@AzerNaouai`)
 
-1. **Issue #50, four steps, then comment exact commands and output:**
-   - read `684b9c0` and describe what `run_workflow` refuses and still allows;
-   - run `probe_policy_bypass.py` (must print `REFUSED`, exit 0);
-   - run `probe_consent.py` (must print `0 network calls / 1 network call`, exit 0);
-   - try `CLICK_UI_ELEMENT` on the fallback path and `REPORT` followed by `TYPE_TEXT`; both must refuse before the report runs.
+1. **G1 (#50):** the four-step review was received on 2026-12-04 and returned **REQUEST CHANGES**.
+   Policy placement and both probes passed; #74 (DesktopApproval provenance) blocks acceptance.
+   Push the local patch as a PR, then re-run the four steps on the patched revision.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
@@ -81,7 +79,7 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 1 / owner
 
-1. Watch #50 and #53. If #50 gets the four outputs, verify them, then record P0-03 and call G1 in `EVIDENCE.md` and `DAILY_LOG.md`. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
+1. G1 review returned REQUEST CHANGES on 2026-12-04. Watch #74 and #53; do not call G1 until User 2's provenance patch is pushed, reviewed, and the four steps are re-run. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
 4. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
@@ -139,6 +137,9 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
 - #71 (Windows agent-timeout flake) is fixed test-only in `5df5127`; User 2 should review the
   timing change. The product timeout path itself is unchanged.
+- #74 (G1 HIGH finding): a hand-made `DesktopApproval` for a valid workflow still runs on
+  `3fdf534`. User 2 reports a local patch; it must be pushed, reviewed, and the four G1 steps
+  re-run before G1 can be called.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
 
 ## If work stops mid-step

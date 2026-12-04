@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-04 — P0-05 tests merged as `6c3cda2` (PR #69); #71 Windows timeout flake fixed test-only and merged as `5df5127` (PR #72); post-merge suite and probes green; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-04 — P0-05 tests merged as `6c3cda2` (PR #69); #71 Windows timeout flake fixed test-only and merged as `5df5127` (PR #72); User 2's G1 review returned REQUEST CHANGES on #74 (DesktopApproval provenance); post-merge suite and probes green; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 
@@ -36,6 +36,12 @@ session can continue from the repo alone.
   replay passes (L2). A full external-application changed-screen tour is still
   unproven (G2).
 - Remaining `QMessageBox` call sites are not yet on the tokenised dialog.
+- #74: `DesktopApproval` can be constructed directly, so a hand-made approval for a valid workflow
+  can run without `approve_desktop_workflow`. User 2 reports a local patch; G1 stays not called
+  until it is pushed, reviewed, and the four steps are re-run.
+
+G1 is **not called**: #74 must be fixed and the four-step review re-run. Do not merge
+`pilot/integration` to `main` before that.
 
 ## Next five steps
 
