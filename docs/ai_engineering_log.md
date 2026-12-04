@@ -2643,4 +2643,45 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `pytest tests/test_team_plan_docs.py -q` -> `16 passed`; `ruff check . --exclude tmp`
   -> `All checks passed!`; `ruff format --check . --exclude tmp` -> clean (or reported below).
 - Outcome: PASSED (docs-only)
+
+## 2026-12-04 — G1 approval provenance hardening (commit: 20c1921)
+- Task: reject directly constructed or workflow-substituted desktop approvals,
+  preserve the gate-issued execution path, and prove mixed workflows refuse
+  before any step reports progress.
+- AI contribution: added a private workflow-bound approval seal and exact-type
+  validation in `engine/desktop.py` and `controller/service.py`; strengthened
+  approval-forgery and mixed-workflow tests; recorded the decision in
+  `docs/decisions.md`.
+- Defect found: `DesktopApproval` was directly constructible and the controller
+  checked only `isinstance`; the mixed-workflow test did not observe report
+  step execution.
+- Verification: `.\.venv\Scripts\python.exe -m pytest -q tests\test_run_path_policy.py tests\test_desktop_controller.py tests\test_desktop_engine.py tests\test_workers.py` -> `51 passed in 6.59s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. Full `.\.venv\Scripts\python.exe -m pytest -q` was interrupted after `Windows fatal exception: code 0x8001010d` during `tests/test_replay.py::test_ui_element_action_is_policy_allowed_and_persisted`; no full-suite summary.
+- Outcome: UNRESOLVED
+- Human review:
+
+## 2026-12-04 — Closing desktop approval mutation gaps (commit: 20c1921)
+- Task: prevent workflow-subclass, copying, serialization, or post-approval
+  mutation from changing the desktop actions represented by an approval.
+- AI contribution: require built-in workflow data types, seal a snapshot before
+  validation, make approvals and seals non-transferable, and have the
+  controller execute an isolated copy of the validated snapshot. Added
+  regression tests and recorded the trust boundary.
+- Defect found: the prior seal bound only the workflow object identity;
+  deepcopy/pickle clones and in-place mutation could retain a passing seal.
+- Verification: `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py tests/test_run_path_policy.py tests/test_desktop_engine.py tests/test_workers.py tests/test_replay.py -k 'not ui_element_action_is_policy_allowed_and_persisted'` -> `70 passed, 1 deselected in 5.42s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. A broader run printed `Windows fatal exception: code 0x8001010d` from the UI Automation test; the stable focused run deselected that test. Visual scenario screenshots were not regenerated because the capture script would overwrite 26 existing images; no UI files or layout changed.
+- Outcome: UNRESOLVED
+- Human review:
+
+## 2026-12-04 — Register per-instance desktop approval tokens (commit: 20c1921)
+- Task: accept desktop approvals only when their per-instance token and exact
+  workflow are registered by `approve_desktop_workflow`.
+- AI contribution: replaced the seal-only check with a weak-key registration
+  of the approval object, unique token, workflow, and validated snapshot;
+  added `is_desktop_approval` and wired the controller to require it. Added
+  regression assertions for factory provenance and token transplant.
+- Defect found: the prior seal was attached to workflow content but did not
+  register the approval instance, so it did not provide the requested
+  per-approval token provenance check.
+- Verification: Before implementation, `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py` failed collection as expected because `is_desktop_approval` was not yet defined. After implementation, `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py tests/test_run_path_policy.py tests/test_desktop_engine.py tests/test_workers.py tests/test_replay.py -k 'not ui_element_action_is_policy_allowed_and_persisted'` -> `70 passed, 1 deselected in 5.84s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. Pylance diagnostics for the three changed Python files returned no items.
+- Outcome: PASSED
 - Human review:

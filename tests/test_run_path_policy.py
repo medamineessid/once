@@ -96,6 +96,7 @@ def test_run_workflow_refuses_click_ui_element() -> None:
 def test_run_workflow_refuses_before_any_earlier_step_runs() -> None:
     """A mutation anywhere in the workflow refuses the whole run up front."""
     actions = _RecordingDesktopActions()
+    completed_steps: list[str] = []
     workflow = Workflow(
         "policy-mixed",
         "Report then type",
@@ -112,9 +113,13 @@ def test_run_workflow_refuses_before_any_earlier_step_runs() -> None:
     )
 
     with pytest.raises(WorkflowValidationError, match="approval"):
-        _service(actions).run_workflow(workflow)
+        _service(actions).run_workflow(
+            workflow,
+            progress_callback=lambda result: completed_steps.append(result.step_id),
+        )
 
     assert actions.calls == []
+    assert completed_steps == []
 
 
 def test_read_only_workflow_still_runs() -> None:
