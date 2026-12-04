@@ -136,7 +136,7 @@ same as a capability that can run.
   owner independently reruns them; PR #69 was merged as `6c3cda2` after CI, SonarCloud and pr-guards
   passed.
 
-### Post-merge verification 2026-12-04 (`6c3cda2`, not gate evidence)
+### Post-merge verification 2026-12-04 (`6c3cda2`, `5df5127`, not gate evidence)
 
 - PR #69 merged into `pilot/integration` as `6c3cda2`; CI, SonarCloud and pr-guards passed.
 - Full suite on the merged head in a clean worktree: `1181 passed, 6 skipped in 231.15s`, exit 0.
@@ -144,5 +144,8 @@ same as a capability that can run.
   unset). Output: `evidence/full-suite-6c3cda2.log`.
 - `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1
   network call`, exit 0. Output: `evidence/post-merge-6c3cda2-probes.log`.
+- PR #72 (test-only fix for the #71 Windows timeout flake) merged as `5df5127`. Full suite on that
+  head: `1181 passed, 6 skipped in 327.15s`, exit 0; both probes green. Outputs:
+  `evidence/full-suite-5df5127.log`, `evidence/post-merge-5df5127-probes.log`.
 - No gate was called. P0-05 remains **Partial** until its owner-authored tests and L2 run are
   independently rerun.

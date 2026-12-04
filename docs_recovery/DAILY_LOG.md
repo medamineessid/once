@@ -297,3 +297,15 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   `evidence/full-suite-d5fb5c4.log`.
 - **Disclosure:** owner-authored test-only change; User 2 should review the timing change under
   issue #71. No gate was called.
+
+## 2026-12-04 — PR #72 merged; post-merge verification at `5df5127`
+
+- **Merged:** PR #72 (`5df5127`) into `pilot/integration` after CI, SonarCloud and pr-guards passed.
+  It raises the two timed-out-agent test timeouts from 0.5 s to 2.0 s without changing any
+  assertion or product code.
+- **Post-merge:** full suite on the merged head in a clean worktree -> `1181 passed, 6 skipped in
+  327.15s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Logs: `evidence/full-suite-5df5127.log`,
+  `evidence/post-merge-5df5127-probes.log`.
+- **Still blocked:** G1 (#50) still needs User 2's or the human owner's four independent review
+  steps; no gate was called. P0-05 remains **Partial**.

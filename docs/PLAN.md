@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-04 · `6c3cda2` (`pilot/integration`)
+Last verified: 2026-12-04 · `5df5127` (`pilot/integration`)
 Owner: owner
 
 
@@ -16,7 +16,7 @@ at `real desktop` level without an approved real-PC run.
 
 ## Status
 
-Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged 2026-12-04 at `6c3cda2` (PR #69). `not verified` means no real-desktop run.
+Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`. `not verified` means no real-desktop run.
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |

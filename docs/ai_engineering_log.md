@@ -2573,3 +2573,21 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Log: `docs_recovery/evidence/full-suite-d5fb5c4.log`.
 - Outcome: PASSED (test-only; owner-authored, so User 2 review is requested in #71; no gate called)
 - Human review:
+
+## 2026-12-04 — Pilot post-merge: #72 on pilot/integration   (commit: 5df5127)
+- Task: merge the test-only Windows timeout fix and verify the merged head, including the two
+  repaired tests, the full suite and both probes.
+- AI contribution: merged PR #72 as `5df5127`; ran the two timeout tests on the merge head; ran the
+  full suite and both probes; refreshed `EVIDENCE.md`, `DAILY_LOG.md`, `HANDOFF.md`,
+  `docs/STATE.md` and `docs/PLAN.md`.
+- Defect found: none in the merged change. The test-only fix was already verified on `d5fb5c4`;
+  this step checked that the merge did not regress it.
+- Verification:
+  - Two timeout tests on `5df5127` -> `2 passed in 10.16s`.
+  - Full suite on `5df5127` -> `1181 passed, 6 skipped in 327.15s`, exit 0.
+  - `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+    `0 network calls / 1 network call`, exit 0.
+  - Logs: `docs_recovery/evidence/full-suite-5df5127.log`,
+    `docs_recovery/evidence/post-merge-5df5127-probes.log`.
+- Outcome: PASSED (post-merge verification; no product code changed; no gate called)
+- Human review:
