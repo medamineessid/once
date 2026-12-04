@@ -6,8 +6,8 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 
 ## Where the code is
 
-- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66, #67
-  and #69; run `git log -1 --oneline` for the current head rather than trusting a hash here.
+- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66, #67,
+  #69, #70 and #72; run `git log -1 --oneline` for the current head rather than trusting a hash here.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -29,7 +29,7 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 
 | Check | Observed |
 | --- | --- |
-| `./.venv/Scripts/python.exe -m pytest -q` | `1181 passed, 6 skipped in 231.15s`, exit 0 on merged `6c3cda2` (three real-desktop, two symlink, one opt-in Calculator skip) |
+| `./.venv/Scripts/python.exe -m pytest -q` | `1181 passed, 6 skipped in 327.15s`, exit 0 on merged `5df5127` (three real-desktop, two symlink, one opt-in Calculator skip) |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
@@ -71,7 +71,7 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
 5. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. The change is test-only; P0-05 stays Partial until you or the human owner confirm it.
 6. **PR #61:** its UIA fix and opt-in test are already on `pilot/integration` via PR #62. Keep the draft open only for the real-desktop run, then close it rather than merging it to `main`.
-7. **#71:** review the test-only timing fix in `d5fb5c4` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
+7. **#71:** review the test-only timing fix merged as `5df5127` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
 
 ### User 3 (`@Hedi-Choukeni`)
 
@@ -137,7 +137,7 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
   application has been driven, so G2 and F1 remain unproven.
 - No gate acceptance, packaged-build check or demand interview has been done.
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
-- #71 (Windows agent-timeout flake) is fixed test-only in `d5fb5c4`; User 2 should review the
+- #71 (Windows agent-timeout flake) is fixed test-only in `5df5127`; User 2 should review the
   timing change. The product timeout path itself is unchanged.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
 

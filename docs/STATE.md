@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-04 · `6c3cda2` (`pilot/integration`; PR #69 merged)
+Last verified: 2026-12-04 · `5df5127` (`pilot/integration`; PR #72 merged)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-04 — P0-05 tests merged as `6c3cda2` (PR #69); post-merge suite and probes green; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-04 — P0-05 tests merged as `6c3cda2` (PR #69); #71 Windows timeout flake fixed test-only and merged as `5df5127` (PR #72); post-merge suite and probes green; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 
