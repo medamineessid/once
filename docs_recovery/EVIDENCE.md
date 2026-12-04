@@ -4,8 +4,9 @@ A P0 is complete only when the named test passes **and** a proof artefact is lin
 stated level (L0 unit, L1 persistence, L2 controlled/scripted run, L3 real desktop). A green test
 written by the implementer is not a substitute for User 1's independent check.
 
-P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial because
-User 1 wrote the fix and cannot independently review it. P0-05 has its two contracted L0 tests and
+P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial: User 2's
+independent review returned REQUEST CHANGES because #74 allows a hand-made `DesktopApproval` for a
+valid workflow to run. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
 human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
 fixes are owner-authored, so it is Partial until User 2 reviews them. "Not started" means no proof
@@ -15,7 +16,7 @@ artefact has been linked.
 | --- | --- | --- | --- | --- | --- |
 | P0-01 | L0 + L3 | Not started |  |  | Arbitrary action order recorded and replayed |
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
-| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun) | User 1 wrote the fix and ran the probes; independent review pending | No mutation through the fallback path |
+| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun) | User 2 review returned REQUEST CHANGES: policy placement and probes pass, but #74 allows a hand-made `DesktopApproval` for a valid workflow to run | No mutation through the fallback path; #74 must be fixed and re-reviewed |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
 | P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
@@ -32,7 +33,7 @@ artefact has been linked.
 | Gate | Called | Result | Evidence |
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
-| G1 | Not called | Both probes pass; fix is owner-authored, so independent review is required before the call | `evidence/g1-policy-probe.log`, `evidence/consent-probe-u3.log` |
+| G1 | Not called | Independent review returned REQUEST CHANGES: policy placement and both probes pass, but #74 allows a hand-made `DesktopApproval` for a valid workflow to run | #50, #74; `evidence/g1-policy-probe.log`, `evidence/consent-probe-u3.log` |
 | G2 | Not called | — |  |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
@@ -45,6 +46,27 @@ added the fallback refusal in `controller/service.py` (application service, not 
 or UI) and the two contracted tests. Both probes now pass. Because the fix was not written by
 User 2, G1 stays **not called**: User 2 or the human owner must read the diff and independently
 run the probes before acceptance. The tests are not a substitute for that review.
+
+### G1 independent review 2026-12-04 — REQUEST CHANGES
+
+User 2 reviewed `684b9c0` at `5eb816a` and confirmed the policy placement: `run_workflow` refuses
+before the runner for every kind in `MUTATING_DESKTOP_KINDS`, read-only workflows still run, and the
+approved route remains separate. Evidence: both probes pass,
+`test_run_workflow_refuses_click_ui_element`, `test_run_workflow_refuses_before_any_earlier_step_runs`,
+`tests/test_run_path_policy.py` (4 passed), and
+`test_worker_refuses_mutating_workflow_without_approval`.
+
+The review is **REQUEST CHANGES**, not acceptance:
+
+- **HIGH (#74):** `DesktopApproval` is a public frozen dataclass and `run_desktop_approved` checks
+  only `isinstance`. A caller can construct an approval for a valid workflow without
+  `approve_desktop_workflow`. Reproduced on `3fdf534`: a hand-made approval for a valid `TYPE_TEXT`
+  workflow ran `SUCCEEDED`. The allowlist still applied, but factory provenance was bypassed.
+- **LOW:** the mixed-workflow test asserted no desktop-provider calls but did not observe whether
+  `REPORT` ran before the refusal. The patched test must assert the progress callback never fired.
+
+G1 stays **not called**. User 2's local patch is not part of `684b9c0`; it must be pushed as a PR,
+reviewed, and the four review steps re-run on the patched revision.
 
 ### P0-08 classifier note (2026-12-02)
 

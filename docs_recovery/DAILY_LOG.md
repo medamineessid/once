@@ -309,3 +309,20 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   `evidence/post-merge-5df5127-probes.log`.
 - **Still blocked:** G1 (#50) still needs User 2's or the human owner's four independent review
   steps; no gate was called. P0-05 remains **Partial**.
+
+## 2026-12-04 — G1 independent review returned REQUEST CHANGES (#74)
+
+- **Review:** User 2 reviewed `684b9c0` at `5eb816a`. The policy placement passed: `run_workflow`
+  refuses before the runner, read-only workflows still run, and the approved route is separate.
+  Both probes, `CLICK_UI_ELEMENT` refusal, `REPORT` -> `TYPE_TEXT` refusal, and the policy/worker
+  tests passed.
+- **Blocking HIGH (#74):** `DesktopApproval` is a public frozen dataclass and
+  `run_desktop_approved` checks only `isinstance`. A hand-made approval for a valid workflow can
+  run without `approve_desktop_workflow`. Reproduced on `3fdf534`: a hand-made approval for a valid
+  `TYPE_TEXT` workflow ran `SUCCEEDED`. The allowlist still applied, but factory provenance was
+  bypassed.
+- **LOW:** the mixed-workflow test asserted no desktop-provider calls but did not observe whether
+  `REPORT` ran before the refusal. The patched test must assert the progress callback never fired.
+- **Status:** G1 stays **not called**. User 2 reports a local patch; it must be pushed as a PR,
+  reviewed, and the four steps re-run on the patched revision. No engine code was written by the
+  owner. Recorded in #50 and #74, `EVIDENCE.md`, `HANDOFF.md`, `docs/STATE.md` and `docs/PLAN.md`.

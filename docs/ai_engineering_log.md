@@ -2591,3 +2591,23 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     `docs_recovery/evidence/post-merge-5df5127-probes.log`.
 - Outcome: PASSED (post-merge verification; no product code changed; no gate called)
 - Human review:
+
+## 2026-12-04 — Pilot G1 review: REQUEST CHANGES (#74)   (commit: 3fdf534 reviewed head)
+- Task: record User 2's independent G1 review, reproduce the blocking finding, and keep the gate
+  closed until the approval-provenance fix is pushed and re-reviewed.
+- AI contribution: read `engine/desktop.py` and `controller/service.py`, reproduced the bypass with
+  a hand-made `DesktopApproval` for a valid `TYPE_TEXT` workflow, filed #74 with the required fix
+  and tests, commented on #50, and updated `EVIDENCE.md`, `HANDOFF.md`, `docs/STATE.md`,
+  `docs/PLAN.md` and `DAILY_LOG.md`.
+- Defect found: a caller can construct `DesktopApproval` directly; `run_desktop_approved` checks
+  only `isinstance`, so the approval-factory provenance is bypassed. Reproduced on `3fdf534`:
+  `status=SUCCEEDED`, `step=SUCCEEDED`. The policy allowlist still applied. The mixed-workflow test
+  also failed to observe whether `REPORT` ran before refusal.
+- Verification:
+  - `tests/test_run_path_policy.py` -> `4 passed`.
+  - `tests/test_safety_class.py` plus `tests/test_run_path_policy.py` -> `31 passed`.
+  - Both probes on `3fdf534` -> `REFUSED`, exit 0; `0 network calls / 1 network call`, exit 0.
+  - One-off reproduction -> `status= SUCCEEDED`, `step= SUCCEEDED` for a hand-made approval.
+- Outcome: UNRESOLVED (G1 blocked by #74; no engine code written by the owner; User 2's patch is
+  required before re-review)
+- Human review:
