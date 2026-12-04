@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-04 · `abcde87` (`pilot/integration`)
+Last verified: 2026-12-04 · `3bb8d3d` (P0-05 branch; PR #69)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-04 — `abcde87`; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-04 — P0-05 tests and scripted Calculator L2 (PR #69); live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 
@@ -22,7 +22,8 @@ session can continue from the repo alone.
 | Record → review → approve → run a desktop task | Done for launch/close | real desktop (Notepad) | `scripts/prove_notepad_flow.py`; typing and clicks replay only when the step carries a descriptor |
 | Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
 | Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
-| Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). An external-application changed-screen run remains open |
+| Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). A full external-application changed-screen tour remains open |
+| P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69). The tests and run are owner-authored; independent review pending. Not G2 |
 | UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
 | Team workflow: branch protection, merge settings | Done | GitHub API output | required CI check, 1 review, code-owner review; squash and rebase disabled; branches auto-deleted |
 | File-management integration | Archived / historical | not verified | `docs/archive/`; not built in this line |
@@ -30,9 +31,10 @@ session can continue from the repo alone.
 ## Known defects
 
 - V2, V3, V4, V6, V7, V9, V10 are open in `docs/UI_DEFECTS.md`.
-- Smart replay's approval → rerun loop is proven on a real desktop only against
-  a controlled local Qt window. Changed-screen replay in an external application
-  is still unproven (G2).
+- Smart replay's approval → rerun loop is proven on a real desktop against a
+  controlled local Qt window, and P0-05's narrow Calculator Standard → Scientific
+  replay passes (L2). A full external-application changed-screen tour is still
+  unproven (G2).
 - Remaining `QMessageBox` call sites are not yet on the tokenised dialog.
 
 ## Next five steps
@@ -40,9 +42,9 @@ session can continue from the repo alone.
 1. Land the UI audit harness (draft PR #12) so the remaining V-defects can be
    enumerated and checked.
 2. Close V2 and V3 on My automations (approval panel, toolbar row).
-3. Extend the A3 proof to an external application and run the G2 tour. The
-   controlled-window approval → rerun loop now passes on a real desktop; the
-   five F1 provider methods are still missing.
+3. Extend the A3 proof to a full external-application G2 tour. The controlled
+   window and the narrow Calculator P0-05 replay pass; the five F1 provider
+   methods are still missing.
 4. Take the Chrome tab case (A5) or record why it slips.
 5. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record the result in
    `docs/evidence/TEMPLATE.md`.

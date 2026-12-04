@@ -2494,3 +2494,39 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     `All checks passed!`, `2 files already formatted`.
 - Outcome: PASSED (A3 controlled-window evidence; not G2, F1 or a gate)
 - Human review:
+
+## 2026-12-04 — Pilot P0-05: identity replay in Calculator   (commit: 3bb8d3d)
+- Task: add the two P0-05 test names contracted in
+  `docs_recovery/PILOT_REQUIREMENTS.md`, then prove the same path in a real
+  external application: record the Calculator seven button in Standard,
+  switch to Scientific, and replay the recorded click by identity.
+- AI contribution: test-only changes in `tests/test_uia_adapter.py`. The two
+  L0 tests cover a moved control with a decoy at the old point and a renamed
+  control that must stop. The opt-in L2 test launches Calculator, records
+  `num7Button`, switches modes, replays through `SmartReplay` and
+  `UiaTargetAdapter`, and checks the display changes from 0 to 7. No product
+  code changed. Evidence and handoff updates in `docs/` and `docs_recovery/`.
+- Defect found: the two contracted test names were missing from the repository.
+  The first Calculator probe also showed that the mode items expose no Invoke
+  pattern and must be clicked, and that the mode check should use the
+  `SelectionItem` state rather than a localized mode name. No product defect
+  was found in this step; #56/#57/#60/#65 remain open for User 2.
+- Verification:
+  - `.venv\Scripts\python.exe -m pytest
+    tests\test_uia_adapter.py::test_a_moved_control_is_found_by_identity
+    tests\test_uia_adapter.py::test_a_renamed_control_stops_instead_of_guessing
+    -q` -> `2 passed in 0.09s`.
+  - `set ONCE_REAL_DESKTOP=1&& .venv\Scripts\python.exe -m pytest
+    tests\test_uia_adapter.py::test_a_real_calculator_control_is_found_after_the_layout_changes
+    -q` -> `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075. The
+    resolution was `RESOLVED` with `AUTOMATION_ID` and no `POSITION`, and
+    Calculator's display changed from 0 to 7.
+  - Full suite on `3bb8d3d` -> `1181 passed, 6 skipped in 164.85s`, exit 0.
+  - `ruff check` and `ruff format --check` on the changed test file ->
+    `All checks passed!`, `1 file already formatted`.
+  - Logs: `docs_recovery/evidence/p0-05-calculator-l2.log` and
+    `docs_recovery/evidence/full-suite-3bb8d3d.log`.
+- Outcome: PASSED (P0-05 L0 + scripted L2; P0-05 stays Partial until User 2 or
+  the human owner independently reruns the owner-authored tests; not G2, F1 or
+  a gate)
+- Human review:
