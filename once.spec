@@ -8,6 +8,10 @@ The result is dist\\Once\\Once.exe. It needs no Python installation. User data
 stays in %LOCALAPPDATA%\\Once at runtime and is never written into the bundle
 directory, so installing or upgrading never touches existing user data.
 
+The bundled Anton/Inter fonts live in ``assets/fonts`` and must be collected as
+data; without them the packaged UI falls back to a font with no glyphs and the
+window renders as empty boxes.
+
 Hidden imports are required because pynput, mss, pywinauto, win32api, and
 win32cred are imported lazily inside functions, which the module graph
 cannot see statically. integrations.chrome_devtools deserves the same
@@ -29,7 +33,7 @@ a = Analysis(
     ["app.py"],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[("assets/fonts", "assets/fonts")],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

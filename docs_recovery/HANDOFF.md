@@ -7,7 +7,8 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 ## Where the code is
 
 - `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66, #67,
-  #69, #70 and #72; run `git log -1 --oneline` for the current head rather than trusting a hash here.
+  #69, #70, #72 and #75; run `git log -1 --oneline` for the current head rather than trusting a hash
+  here.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -23,7 +24,8 @@ Use this file when picking the pilot up cold, or when another agent takes over.
   and close #65.
 - Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
   `evidence/integration-be9b6dd.log`, `evidence/full-suite-6c3cda2.log`,
-  `evidence/post-merge-6c3cda2-probes.log`.
+  `evidence/post-merge-6c3cda2-probes.log`, `evidence/p0-13-build.log`,
+  `evidence/p0-13-home-100.png`, `evidence/p0-13-home-150.png`.
 
 ## Verified on the integration branch (not gate acceptance)
 
@@ -39,10 +41,11 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
 | P0-05 L0 + L2 (PR #69, merged `6c3cda2`) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7; independent rerun still pending |
+| P0-13 one-folder build | `python -m PyInstaller once.spec --noconfirm --clean` exit 0; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100% and 150% app-window captures viewed, fonts render correctly; named tests `2 passed in 2.06s`; suite `1181 passed, 6 skipped in 184.39s` |
 
-No gate acceptance, packaged build, demand interview or full external-application F1 tour has been
-performed. The controlled-window A3 test and the narrow Calculator P0-05 replay are the only
-real-desktop runs so far.
+No gate acceptance, demand interview or full external-application F1 tour has been performed. The
+packaged build is verified for P0-13 only; it is not a release promise. The controlled-window A3
+test and the narrow Calculator P0-05 replay are the only real-desktop runs so far.
 
 ## Gate status
 
@@ -82,8 +85,9 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 1. G1 review returned REQUEST CHANGES on 2026-12-04. Watch #74 and #53; do not call G1 until User 2's provenance patch is pushed, reviewed, and the four steps are re-run. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
-4. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
-5. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
+4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
+5. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
+6. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
 
 ### Human owner
 
