@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-04 · `abcde87` (`pilot/integration`)
+Last verified: 2026-12-04 · `6c3cda2` (`pilot/integration`)
 Owner: owner
 
 
@@ -16,13 +16,13 @@ at `real desktop` level without an approved real-PC run.
 
 ## Status
 
-Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 checked 2026-12-04 at `3bb8d3d` (PR #69). `not verified` means no real-desktop run.
+Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged 2026-12-04 at `6c3cda2` (PR #69). `not verified` means no real-desktop run.
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |
 | A1 wire the smart-replay flag into the app path | — | DONE | — | tests only: controller routing, persisted default-off switch, write-failure handling and descriptor save/reload tests |
 | A3 prove the desktop adapter and the approval → rerun loop | — | DONE (controlled window) | #65 (harness fix) | real desktop (controlled local Qt window), 2026-12-04: saved, approved, reloaded, reordered target, re-resolved, reran, history checked; external-application tour remains G2 |
-| P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
+| P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 merged `6c3cda2` | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
 | A5 Chrome tab case | — | NOT STARTED | — | not verified |
 | B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
 | B2 blocking defects V1, V2, V4 | TASK-008 | IN PROGRESS | #29 (V1), issue #16 | tests only |

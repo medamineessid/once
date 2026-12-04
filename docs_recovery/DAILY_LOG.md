@@ -271,3 +271,15 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - **Status:** P0-05 moves to **L0 + L2, Partial**. The tests and the run are owner-authored, so
   User 2 or the human owner must independently rerun them before it can be called passed. PR #69
   carries the change; no gate was called.
+
+## 2026-12-04 — PR #69 merged; post-merge verification
+
+- **Merged:** PR #69 (`6c3cda2`) into `pilot/integration` after CI, SonarCloud and pr-guards passed.
+  The only CI failure was `docs/PLAN.md` at 121 lines; it was shortened to 120 without losing the
+  P0-05 row, then all checks passed.
+- **Post-merge:** full suite on the merged head in a clean worktree -> `1181 passed, 6 skipped in
+  231.15s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Logs: `evidence/full-suite-6c3cda2.log`,
+  `evidence/post-merge-6c3cda2-probes.log`.
+- **Not changed:** no product code changed in this step. P0-05 stays **Partial** until its
+  owner-authored tests and L2 run are independently rerun. No gate was called.
