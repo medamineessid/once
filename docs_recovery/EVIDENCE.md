@@ -9,7 +9,8 @@ independent review returned REQUEST CHANGES because #74 allows a hand-made `Desk
 valid workflow to run. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
 human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
-fixes are owner-authored, so it is Partial until User 2 reviews them. "Not started" means no proof
+fixes are owner-authored, so it is Partial until User 2 reviews them. P0-13 has the packaged smoke
+test, isolated-data test, and viewed 100%/150% captures linked below. "Not started" means no proof
 artefact has been linked.
 
 | ID | Level | Status | Proof artefact | Verified by | Notes |
@@ -26,7 +27,7 @@ artefact has been linked.
 | P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
 | P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
 | P0-12 | L0 + L3 | Not started |  |  | Plain failure text; no internal IDs in the UI |
-| P0-13 | L1 + L2 | Not started |  |  | One-folder build with an isolated data directory |
+| P0-13 | L1 + L2 | Passed | `evidence/p0-13-build.log`; `evidence/p0-13-home-100.png`; `evidence/p0-13-home-150.png`; `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` | User 1 ran the build, smoke test, named test, and viewed both captures | First build shipped no fonts and rendered boxes; `once.spec` now collects `assets/fonts` |
 
 ## Gate results
 
@@ -171,3 +172,24 @@ same as a capability that can run.
   `evidence/full-suite-5df5127.log`, `evidence/post-merge-5df5127-probes.log`.
 - No gate was called. P0-05 remains **Partial** until its owner-authored tests and L2 run are
   independently rerun.
+
+### P0-13 one-folder packaging 2026-12-04 (L1 + L2, passed)
+
+- Build: `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0, ending
+  `Building COLLECT COLLECT-00.toc completed successfully` / `Build complete!`. Output:
+  `evidence/p0-13-build.log` (local username redacted as `<user>`).
+- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+  -> `EXIT=0`, and the data folder contained `logs`, `once.db`, `recordings`, `workflows`. No
+  user-profile data directory was touched.
+- L1 test: `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` plus
+  `tests/test_font_family.py` -> `2 passed in 2.06s`.
+- Defect found and fixed: the first packaged screenshot (`shots/tmp/p013-home.png`, not committed)
+  rendered every glyph as an empty box because `once.spec` shipped `datas=[]`. The bundle now
+  collects `assets/fonts`, and the rebuilt package renders the real Anton/Inter faces.
+- Visual check: viewed `evidence/p0-13-home-100.png` (100%) and `evidence/p0-13-home-150.png`
+  (`QT_SCALE_FACTOR=1.5`), both app-window captures. Text renders correctly (`ONCE`,
+  `AUTOMATE ANYTHING.`, navigation, cards); no boxes, no clipped or overlapping text, no leaked
+  internal ids. File sizes 56 KB and 93 KB, under the 300 KB limit.
+- Full suite: `1181 passed, 6 skipped in 184.39s`, exit 0. Ruff: `All checks passed!`;
+  `361 files already formatted`.
+- This is packaging evidence only. It does not call any gate and does not change P0-03/G1.

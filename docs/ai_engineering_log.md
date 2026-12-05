@@ -2611,3 +2611,26 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: UNRESOLVED (G1 blocked by #74; no engine code written by the owner; User 2's patch is
   required before re-review)
 - Human review:
+
+## 2026-12-04 — Pilot P0-13: one-folder packaging   (commit: pending)
+- Task: verify the one-folder PyInstaller build launches, isolates `--data-dir`, and renders a
+  non-blank window at 100% and 150%.
+- AI contribution: built `dist/Once/Once.exe`, ran the isolated smoke test, captured the packaged
+  window, found the missing-font defect, added `assets/fonts` to `once.spec` `datas`, rebuilt,
+  captured both scales, and recorded the evidence in `docs_recovery/EVIDENCE.md`, `HANDOFF.md`,
+  `docs/STATE.md`, `docs/PLAN.md` and `DAILY_LOG.md`.
+- Defect found: `once.spec` shipped `datas=[]`, so the packaged app had no Anton/Inter fonts and
+  every glyph rendered as an empty box. The fix is packaging-only; no engine, recorder or UI code
+  changed.
+- Verification:
+  - `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0.
+  - `dist\Once\Once.exe --smoke-test --data-dir <temp>` -> `EXIT=0`; isolated `logs`, `once.db`,
+    `recordings`, `workflows`.
+  - `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` + `tests/test_font_family.py`
+    -> `2 passed in 2.06s`.
+  - Full suite -> `1181 passed, 6 skipped in 184.39s`.
+  - `ruff check . --exclude tmp` -> `All checks passed!`; `ruff format --check` -> `361 files
+    already formatted`.
+  - Viewed both packaged captures; fonts render correctly and no text is clipped.
+- Outcome: PASSED (P0-13 L1 + L2; no gate called)
+- Human review:

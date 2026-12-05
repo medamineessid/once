@@ -326,3 +326,19 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - **Status:** G1 stays **not called**. User 2 reports a local patch; it must be pushed as a PR,
   reviewed, and the four steps re-run on the patched revision. No engine code was written by the
   owner. Recorded in #50 and #74, `EVIDENCE.md`, `HANDOFF.md`, `docs/STATE.md` and `docs/PLAN.md`.
+
+## 2026-12-04 — P0-13 one-folder packaging passed (L1 + L2)
+
+- **Build:** `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0; log in
+  `evidence/p0-13-build.log`.
+- **Smoke test:** `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+  -> `EXIT=0`, with isolated `logs`, `once.db`, `recordings`, `workflows`. No user-profile data was
+  touched.
+- **Defect found:** the first packaged screenshot rendered every glyph as a box because `once.spec`
+  shipped `datas=[]`. The spec now collects `assets/fonts`; the rebuilt package renders Anton/Inter.
+- **Visual check:** viewed `evidence/p0-13-home-100.png` and `evidence/p0-13-home-150.png` (both
+  app-window captures, 56 KB and 93 KB). Text renders correctly; no boxes, clipping or overlap.
+- **Tests:** named tests `2 passed in 2.06s`; full suite `1181 passed, 6 skipped in 184.39s`;
+  Ruff `All checks passed!`, `361 files already formatted`.
+- **Status:** P0-13 is **Passed** at L1 + L2. This is packaging evidence only and does not call a
+  gate. G1 remains **not called** pending #74.
