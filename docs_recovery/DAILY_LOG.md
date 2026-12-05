@@ -342,3 +342,10 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   Ruff `All checks passed!`, `361 files already formatted`.
 - **Status:** P0-13 is **Passed** at L1 + L2. This is packaging evidence only and does not call a
   gate. G1 remains **not called** pending #74.
+
+## 2026-12-05 — Handoff entrypoint for agent switching
+
+- Added `docs_recovery/RESUME.md` as the stable "read first" entrypoint for a new coding agent.
+- Updated `docs_recovery/HANDOFF.md` with current head (`b4331ed`), PR #77 owner-review status,
+  and a required update protocol so handoff files stay current across agent switches.
+- No product code changed. G1 remains not called.

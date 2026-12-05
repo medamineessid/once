@@ -1,14 +1,21 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-04
+Status: current, 2026-12-05
+Last verified: 2026-12-05 · `pilot/integration` head `b4331ed`
 Owner: User 1 (`@medamineessid`)
-Use this file when picking the pilot up cold, or when another agent takes over.
+Use this file when picking the pilot up cold, or when another agent takes over. This is the live
+handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges from PRs #52, #54, #55, #58, #59, #62, #63, #64, #66, #67,
-  #69, #70, #72 and #75; run `git log -1 --oneline` for the current head rather than trusting a hash
-  here.
+- `pilot/integration` contains the merges through PR #76; run `git log -1 --oneline` for the current
+  head rather than trusting a hash here. Current head: `b4331ed`.
+- PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
+- PR #77 (User 2, #74) is open: `fix/g1-desktop-approval-provenance` @ `20c1921`. Owner reviewed
+  the code (no engine code written): fix looks good for provenance; probes/targeted tests/full suite
+  passed on that commit. But pr-guards failed (PR body missing `Task:` line; owner-only path guard
+  flagged `controller/service.py`, `engine/desktop.py`, `docs/ai_engineering_log.md`) and the branch
+  needs rebase on `b4331ed`.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -42,6 +49,7 @@ Use this file when picking the pilot up cold, or when another agent takes over.
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
 | P0-05 L0 + L2 (PR #69, merged `6c3cda2`) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7; independent rerun still pending |
 | P0-13 one-folder build | `python -m PyInstaller once.spec --noconfirm --clean` exit 0; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100% and 150% app-window captures viewed, fonts render correctly; named tests `2 passed in 2.06s`; suite `1181 passed, 6 skipped in 184.39s` |
+| PR #77 #74 fix (owner review, not merged) | On `20c1921`: `tests/test_desktop_controller.py tests/test_run_path_policy.py` -> `29 passed`; direct `DesktopApproval` construction raises `TypeError`; forged `object.__new__` approval refused; probes `REFUSED` / `0 network calls / 1 network call`; full suite `1186 passed, 6 skipped in 357.93s` |
 
 No gate acceptance, demand interview or full external-application F1 tour has been performed. The
 packaged build is verified for P0-13 only; it is not a release promise. The controlled-window A3
@@ -52,7 +60,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | Gate | State | What is missing |
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
-| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES: policy placement and probes pass, but #74 (DesktopApproval provenance) must be fixed and re-reviewed |
+| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES. PR #77 has a good code fix on `20c1921` (owner-verified) but is blocked by pr-guards/rebase; #74 must be merged then four steps re-run on the merged revision |
 | G2 | Not called | Five F1 provider methods must be executable. The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
@@ -64,9 +72,10 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 2 (`@AzerNaouai`)
 
-1. **G1 (#50):** the four-step review was received on 2026-12-04 and returned **REQUEST CHANGES**.
-   Policy placement and both probes passed; #74 (DesktopApproval provenance) blocks acceptance.
-   Push the local patch as a PR, then re-run the four steps on the patched revision.
+1. **G1 (#50 / #74 / PR #77):** rebase PR #77 on `b4331ed`, fix pr-guards blockers (add `Task:`
+   line if required by guard; resolve owner-only-path guard for the engine/controller/log changes),
+   and get CI/pr-guards green. After merge, re-run the four G1 steps on the merged revision and
+   comment exact commands/output. Do not call G1 before that.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
@@ -151,3 +160,15 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
 Do not call a gate from partial work. Commit the documentation/evidence on a branch, open a PR into
 `pilot/integration`, and leave the branch name and observed output in this file or in `DAILY_LOG.md`.
 The next agent should start from the merged integration branch, not from an unmerged local branch.
+
+## Update protocol (required)
+
+After every meaningful PR/session, update before merge/handoff:
+- this file (`HANDOFF.md`): date, head, gate/blocker, next actions, verification table;
+- `docs_recovery/RESUME.md`: current-state block and head;
+- `docs_recovery/EVIDENCE.md`: only when real evidence exists (no fake gate acceptance);
+- `docs/STATE.md` / `docs/PLAN.md`: when capabilities/defects/plan status change;
+- `docs_recovery/DAILY_LOG.md` and `docs/ai_engineering_log.md`: append-only.
+
+Do not commit local-only scratch (`tmp/`, `shots/tmp/`) or unrelated worktree dirt
+(`ui/pages/home.py`, `tasks/TASK-005.md`, `tasks/TASK-006.md` unless intentionally part of the PR).

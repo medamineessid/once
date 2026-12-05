@@ -2634,3 +2634,13 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Viewed both packaged captures; fonts render correctly and no text is clipped.
 - Outcome: PASSED (P0-13 L1 + L2; no gate called)
 - Human review:
+
+## 2026-12-05 — Handoff entrypoint docs   (commit: pending)
+- Task: make agent handoff reliable by adding a stable resume entrypoint and an explicit update protocol.
+- AI contribution: added `docs_recovery/RESUME.md`; updated `docs_recovery/HANDOFF.md` with current
+  head, PR #77 owner-review verification, and a required per-PR/session update checklist.
+- Defect found: none (docs/process change only).
+- Verification: `pytest tests/test_team_plan_docs.py -q` -> `16 passed`; `ruff check . --exclude tmp`
+  -> `All checks passed!`; `ruff format --check . --exclude tmp` -> clean (or reported below).
+- Outcome: PASSED (docs-only)
+- Human review:
