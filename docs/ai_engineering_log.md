@@ -2775,3 +2775,24 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Gate provenance: policy code by User 1 reviewed by User 2; #74 fix by User 2 reviewed by User 1.
 - Outcome: PASSED (G1 called; first main release pending a collaborator-authored PR)
 - Human review:
+
+## 2026-12-06 — P0-05 independent rerun harness   (commit: pending)
+- Task: make the pending P0-05 independent rerun one command, and refuse to report a pass when the
+  real-desktop L2 test was skipped.
+- AI contribution: added `scripts/p0_05_review.py` (runs the two contracted L0 identity tests and
+  the opt-in Calculator replay; prints commands and output; exits 2 when the desktop opt-in is
+  absent) and `tests/test_p0_05_review.py` (named-test guard, platform/opt-in truth table, and a
+  skip-is-not-a-pass verdict test); updated the P0-05 instructions in `HANDOFF.md` and recorded that
+  PR #61 is closed as superseded.
+- Defect found: the first draft imported `platform` without using it and Ruff reformatted one
+  literal; both fixed. The important gap was behavioural: pytest exits 0 for a skipped test, so the
+  harness requires a pass summary and rejects any skip before it can exit 0.
+- Verification:
+  - `scripts/p0_05_review.py` on current head -> L0 `2 passed`; L2 `NOT RUN` without
+    `ONCE_REAL_DESKTOP=1`; exit 2 (intentional, not a pass).
+  - `pytest tests/test_p0_05_review.py tests/test_uia_adapter.py -q` -> `37 passed, 2 skipped`.
+  - Ruff check and format on both new files -> clean.
+  - PR #61: `git cherry -v` showed its product commit already applied upstream; closed as
+    superseded with the reason recorded on the PR.
+- Outcome: PASSED (tooling; P0-05 remains Partial until a real Windows opt-in run is commented)
+- Human review:
