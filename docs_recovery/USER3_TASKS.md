@@ -240,19 +240,19 @@ in `GUIDELINES.md` §7.
 
 **Do:**
 
-- [ ] A global hotkey `Ctrl+Alt+P`, designed like `integrations/kill_switch.py`:
+- [x] A global hotkey `Ctrl+Alt+P`, designed like `integrations/kill_switch.py`:
   - register only while the repair panel is open;
   - on press, read the cursor position and call `UIAElementProvider.inspect_point(x, y)`;
   - return a `PickedElement` with `UIElementInfo`, window title, process name, and position;
   - do not click, type, or change focus.
-- [ ] Refuse:
+- [x] Refuse:
   - a password field: "This is a password field. Once will not record it."
   - an element with no identity clue: "Once cannot identify this control by name or id. Try a
     different control."
   - Once's own window.
-- [ ] The controller converts the picked element with
+- [x] The controller converts the picked element with
       `integrations.uia_adapter.descriptor_from_element`.
-- [ ] Tests with a fake listener and a fake element provider:
+- [x] Tests with a fake listener and a fake element provider:
   - `test_pick_returns_a_descriptor_without_clicking`
   - `test_password_field_is_refused`
   - `test_element_without_identity_is_refused`
@@ -261,6 +261,10 @@ in `GUIDELINES.md` §7.
 
 **Acceptance:** the tests pass; a manual pick over a File Explorer file returns its name and id and
 does not select or open it.
+
+**Status:** implemented on `pilot/integration` (`integrations/pick_mode.py`, `controller/pick.py`);
+`tests/test_pick_mode.py` passes. The manual real-desktop pick over a File Explorer file was
+not performed here.
 
 ## D7 — U3-8 (1 day): repair panel
 
@@ -331,26 +335,30 @@ picked target and a confirmation.
 
 **Do:**
 
-- [ ] Show the dialog only when a provider key is configured. If no key, call the service with
+- [x] Show the dialog only when a provider key is configured. If no key, call the service with
       `allow_cloud=False` and show a one-line note: "Cloud analysis is not configured; Once used the
       local draft."
-- [ ] The dialog says:
+- [x] The dialog says:
   - the provider and endpoint;
   - what is sent: the redacted action list, process names, and window titles;
   - what is not sent: screenshots, typed text, clipboard, credentials;
   - "Keep it local" (default) and "Send this recording for analysis."
-- [ ] Do not persist the choice.
-- [ ] Call `WorkflowService.analyze_recording(request, allow_cloud=...)`, not the module directly.
-- [ ] Tests:
+- [x] Do not persist the choice.
+- [x] Call `WorkflowService.analyze_recording(request, allow_cloud=...)`, not the module directly.
+- [x] Tests:
   - `test_no_key_uses_local_without_a_dialog`
   - `test_dialog_default_is_local`
   - `test_local_choice_calls_the_service_with_false`
   - `test_consent_choice_calls_the_service_with_true`
   - `test_choice_is_not_persisted`
-- [ ] Screenshot the dialog at 100% and 150%; view it.
+- [x] Screenshot the dialog at 100% and 150%; view it.
 
 **Acceptance:** a recording with no key never opens a dialog and never calls the network; a
 recording with a key asks, and the default is local.
+
+**Status:** implemented on `pilot/integration` (`ui/dialogs/cloud_consent.py`, shell wiring);
+`tests/test_consent_ui.py` passes. The dialog was captured at 100% and 150% in
+`shots/u3-evidence/` and viewed.
 
 ## D9 — U3-11 (0.5 day): real-desktop UI integration
 
