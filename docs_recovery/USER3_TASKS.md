@@ -154,14 +154,14 @@ events; the text buffer does not contain the shortcut letters.
 
 **Do:**
 
-- [ ] Add the new fields to `RawDraftAction`.
-- [ ] `_describe` for:
+- [x] Add the new fields to `RawDraftAction`.
+- [x] `_describe` for:
   - double-click: `Double-click the 'Save' button in Document - Notepad.`
   - right-click: `Right-click the 'report.txt' file in Documents.`
   - scroll: `Scroll down 3 notches over the file list in Documents.`
   - keys: `Press Ctrl+End in Document - Notepad.`
   - focus: `Switch to the 'Calculator' window.`
-- [ ] `_step_for_action`:
+- [x] `_step_for_action`:
   - `MOUSE_CLICK` + `click_count == 2` → `DOUBLE_CLICK_UI_ELEMENT`
   - `MOUSE_CLICK` + `button == RIGHT` → `RIGHT_CLICK_UI_ELEMENT`
   - `MOUSE_CLICK` + `button == MIDDLE` → `REPORT` ("Once recorded this middle-click but cannot
@@ -172,13 +172,13 @@ events; the text buffer does not contain the shortcut letters.
   - `KEY_PRESS` + unsupported → `REPORT` with a plain sentence
   - `WINDOW_FOCUS` → `FOCUS_WINDOW` when the window is not already the current target; otherwise
     skip to avoid noise.
-- [ ] Attach `descriptor=descriptor_from_event(action)` to every click, type, and shortcut step.
+- [x] Attach `descriptor=descriptor_from_event(action)` to every click, type, and shortcut step.
       If it returns `None`, keep the step and mark it in the review model as "identified by position
       only."
-- [ ] Set `safety=classify_safety(...)` from User 2's `engine/safety.py`. If the helper is not ready,
+- [x] Set `safety=classify_safety(...)` from User 2's `engine/safety.py`. If the helper is not ready,
       use the existing default and leave a note with the task ID; do not invent a second classifier.
-- [ ] Build the target JSON exactly as in `PILOT_PLAN.md` §5.3.
-- [ ] Tests:
+- [x] Build the target JSON exactly as in `PILOT_PLAN.md` §5.3.
+- [x] Tests:
   - `test_double_click_becomes_a_double_click_step`
   - `test_right_click_becomes_a_right_click_step`
   - `test_middle_click_becomes_observation_only`
@@ -196,6 +196,13 @@ workflow passes `WorkflowRunner.validate`; no step contains an enum name in its 
 
 **Coordination:** User 2 supplies `descriptor_from_event` and `classify_safety`. You own
 `ai/provider.py`; do not let User 2 edit it. Ask for the helper signature, not a patch.
+
+**Status:** merged via PR #85 (`a7f6d75`). The mapping, descriptors and safety classes are in
+`ai/provider.py`; the named tests landed under equivalent names in
+`tests/test_u3_step_mapping.py` (mouse variants, bounded scroll, key combinations, focus
+de-duplication, refused combinations) and `tests/test_recording_provider.py` (semantic
+click/type/shortcut, password never becomes a step). Replay of the five provider methods has no
+live Windows desktop acceptance yet.
 
 ## D5 — U3-6 (1 day): review page for the new actions
 
