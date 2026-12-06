@@ -58,25 +58,6 @@ OS_SHELL_PROCESSES = frozenset(
 MAX_INTERVIEW_TURNS = 5
 
 
-class _SafetyAction:
-    """Expose the recorded event kind to the shared safety classifier.
-
-    ``classify_safety`` reads ``kind``; a ``RawDraftAction`` stores the same
-    information as ``source_event``. This adapter only renames that field, so
-    the draft mapping still uses the one classifier and never a second one.
-    """
-
-    def __init__(self, action: RawDraftAction) -> None:
-        self._action = action
-
-    @property
-    def kind(self) -> str:
-        return self._action.source_event.value
-
-    def __getattr__(self, name: str) -> object:
-        return getattr(self._action, name)
-
-
 class AnalysisProvider(Protocol):
     """Analyze a recording and return one bounded question or draft."""
 
@@ -394,7 +375,7 @@ def _semantic_focus_step(action: RawDraftAction, step_id: str) -> WorkflowStep |
         action.description,
         target=json.dumps(target),
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )
 
 
@@ -409,7 +390,7 @@ def _middle_click_report(action: RawDraftAction, step_id: str, fallback_name: st
             "Once will not replay it."
         )[:500],
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )
 
 
@@ -446,7 +427,7 @@ def _semantic_scroll_step(action: RawDraftAction, step_id: str) -> WorkflowStep 
             }
         ),
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )
 
 
@@ -499,7 +480,7 @@ def _semantic_click_step(
         f"{verb} {element.control_type} '{label}' in {window_title}."[:500],
         target=target,
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )
 
 
@@ -539,7 +520,7 @@ def _semantic_type_step(
         f"Enter text into '{label}' in {window_title}."[:500],
         target=target,
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )
 
 
@@ -591,7 +572,7 @@ def _semantic_shortcut_step(
         f"Send shortcut {key} to {window_title}."[:500],
         target=target,
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )
 
 
@@ -649,5 +630,5 @@ def _semantic_press_keys_step(action: RawDraftAction, step_id: str) -> WorkflowS
         f"Press {keys} in {window_title}."[:500],
         target=json.dumps({"window": {"title": window_title}, "keys": keys}),
         descriptor=descriptor_from_event(action),
-        safety=classify_safety(_SafetyAction(action)),
+        safety=classify_safety(action),
     )

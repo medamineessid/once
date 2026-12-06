@@ -35,7 +35,7 @@ def common() -> ModuleType:
     ("script", "expected_status"),
     [
         ("accept_notepad.py", "PASS"),
-        ("accept_f1.py", "NOT_READY"),
+        ("accept_f1.py", "PASS"),
         ("accept_repair.py", "NOT_READY"),
         ("accept_second_app.py", "PASS"),
     ],
@@ -77,14 +77,11 @@ def test_accept_f1_workflow_matches_the_step_schema(tmp_path: Path) -> None:
     WorkflowRunner.validate(module.workflow(tmp_path, fake=True))
 
 
-def test_accept_f1_reports_missing_execution_separately() -> None:
-    """A step kind existing is not the same as a provider being able to run it."""
+def test_accept_f1_has_every_required_execution_method() -> None:
+    """A step kind is only ready when the provider exposes the matching method."""
     module = _load("accept_f1.py")
 
-    missing = module.missing_execution()
-
-    assert "press_keys" in missing
-    assert "scroll_element" in missing
+    assert module.missing_execution() == []
 
 
 def test_common_rejects_a_missing_data_dir_value(common: ModuleType) -> None:

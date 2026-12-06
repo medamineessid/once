@@ -4,10 +4,11 @@ Run from the repository root:
 
     ./.venv/Scripts/python.exe scripts/accept_f1.py --fake
 
-The pilot contract (PILOT_PLAN.md section 5.2) names five step kinds that are
-not in the engine yet. Until they land, this harness reports ``NOT_READY``
-with the missing names instead of building a workflow the validator would
-reject. A fake run never claims a real desktop acceptance.
+The pilot contract (PILOT_PLAN.md section 5.2) names five step kinds. The
+engine and the desktop provider must both expose every one before this harness
+can make a claim; otherwise it reports ``NOT_READY`` with the missing names
+instead of building a workflow the validator would reject. A fake run never
+claims a real desktop acceptance.
 """
 
 from __future__ import annotations
