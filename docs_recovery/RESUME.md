@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-06 · `pilot/integration` head `3cf2e26`
+Last verified: 2026-12-06 · `pilot/integration` head `2411c32`
 Owner: owner
 
 
@@ -28,8 +28,8 @@ git pull --ff-only
 
 ## Current state (2026-12-06)
 
-- Branch/head: `pilot/integration` @ `3cf2e26` (PR #78 merged); PR #79 is open to integrate the #74 fix.
-- G1: **not called**. #74 is open. User 2's fix (`20c1921`) passed owner verification: targeted tests `29 passed`, #74 repro refused, probes green, full suite `1186 passed, 6 skipped`. PR #79 rebases it onto current integration with User 2's authorship preserved; PR #77 is superseded because `pr-guards` treats `engine/`/`controller/` as owner-only. After #79 merges, User 2 must re-run the four G1 steps on the merged revision.
+- Branch/head: `pilot/integration` @ `2411c32` (PR #79 merged).
+- G1: **not called**. The #74 fix is merged (author `@AzerNaouai`, integrated by owner PR #79); targeted tests `29 passed`, #74 repro refused, probes green, post-merge full suite `1186 passed, 6 skipped`. User 2 or the human owner must re-run the four G1 steps on `2411c32`; PR #77 is closed as superseded.
 - User 3 (`@Hedi-Choukeni`): `hedi-work` @ `1aa080a` is already an ancestor of integration; no open PR and no revision required for merged work. Issue #41 checklist is stale (U3-10/U3-12 merged). Remaining #44 mapping is blocked on User 2's five provider methods plus #57/#60.
 - P0-03: Partial (blocked by #74/G1). P0-05: Partial (independent rerun pending). P0-13: Passed (L1+L2).
 - Do not call gates, do not claim real-desktop evidence, do not commit to `main`.

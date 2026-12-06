@@ -365,3 +365,13 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   Ruff clean. PR #79 opened.
 - **Gate status:** G1 remains **not called** until User 2 or the human owner re-runs the four steps
   on the merged revision. P0-03 stays Partial.
+
+## 2026-12-06 — #74 fix merged via PR #79 (post-merge verification)
+
+- PR #79 merged as `2411c32`; User 2's commit `20c1921` author is preserved, and the owner wrote
+  no engine/controller code. Collaborator PR #77 was closed as superseded.
+- Post-merge verification on `2411c32`: `pytest -q` -> `1186 passed, 6 skipped in 247.36s`, exit 0;
+  `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1 network
+  call`, exit 0. Targeted approval/policy tests -> `29 passed`.
+- **G1 remains not called.** User 2 or the human owner must re-run the four review steps in #50 on
+  `2411c32` and record exact commands/output. P0-03 stays **Partial**.

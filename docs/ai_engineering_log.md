@@ -2707,3 +2707,19 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Ruff `All checks passed!`; `362 files already formatted`; plan/guard tests `30 passed`.
 - Outcome: PASSED (integration only; no gate called; G1 awaits the four-step review)
 - Human review:
+
+## 2026-12-06 — Post-merge verification of #74 (PR #79)   (commit: 2411c32)
+- Task: verify the merged approval-provenance fix on `pilot/integration` and keep G1 closed until
+  the independent four-step review is re-run.
+- AI contribution: merged owner integration PR #79 (author `@AzerNaouai` preserved); closed
+  superseded PR #77; ran the post-merge full suite and both probes; updated `EVIDENCE.md`,
+  `HANDOFF.md`, `RESUME.md`, `docs/STATE.md` and `DAILY_LOG.md`.
+- Defect found: none in the merged change. The earlier blocker was the `pr-guards` owner-only path
+  policy for engine/controller, not the fix itself.
+- Verification:
+  - `pytest -q` on `2411c32` -> `1186 passed, 6 skipped in 247.36s`, exit 0.
+  - `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1
+    network call`, exit 0.
+  - Targeted approval/policy tests -> `29 passed`.
+- Outcome: PASSED (post-merge verification; G1 not called)
+- Human review:
