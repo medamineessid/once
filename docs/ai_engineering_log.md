@@ -2796,7 +2796,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (mapping) / BLOCKED (replay execution)
 - Human review:
 
-## 2026-12-06 — Pilot U3-5 (part 3): desktop replay and classifier fixes   (commit: pending)
+## 2026-12-06 — Pilot U3-5 (part 3): desktop replay and classifier fixes   (commit: d45e2a9)
 - Task: close the remaining #44 replay gap — implement the five desktop provider methods, dispatch
   the five mapped kinds, and fix #57/#60 in the shared classifier — without claiming a real desktop
   acceptance.
