@@ -388,3 +388,15 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - Verification: `pytest tests/test_g1_review.py tests/test_probe_scripts.py -q` -> `6 passed`;
   `scripts/g1_review.py` -> probes green, `6 passed`, exit 0; Ruff clean.
 - **G1 remains not called.** P0-03 stays Partial until the reviewer records the result on #50.
+
+## 2026-12-06 — G1 harness merged and pre-G1 release audit
+
+- PR #81 merged as `ff607e1`. Post-merge `scripts/g1_review.py` exit 0; full suite
+  `1188 passed, 6 skipped in 654.61s`.
+- Release audit before G1 (review only): `main` is an ancestor of integration, 99 commits ahead,
+  73 additions / 39 modifications / 0 deletions, no requirement or storage changes. The two
+  committed settings captures (64,681 and 95,658 bytes) were viewed clean at 100% and 150%.
+- Branch-protection finding: `main` requires a code-owner approval; the only code owner is the
+  owner, so an owner-authored release PR cannot be self-approved. The first release PR should be
+  opened by User 2 or User 3 and approved by the owner. Do not admin-merge.
+- **G1 remains not called.** P0-03 stays Partial until User 2 or the human owner records the result.

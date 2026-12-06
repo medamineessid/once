@@ -1,21 +1,23 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-06
-Last verified: 2026-12-06 against `pilot/integration` @ `5f24ad6` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-06 against `pilot/integration` @ `ff607e1` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #80; run `git log -1 --oneline` for the live
-  head rather than trusting a hash here. Head when verified: `5f24ad6`.
+- `pilot/integration` contains the merges through PR #81; run `git log -1 --oneline` for the live
+  head rather than trusting a hash here. Head when verified: `ff607e1`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
   author is preserved as `@AzerNaouai`; the owner wrote no engine/controller code and only resolved
   the append-only log conflict. Collaborator PR #77 is closed as superseded.
 - PR #80 recorded the post-merge #79 evidence and the exact G1 re-review checklist.
+- PR #81 added the mechanical G1 harness (`scripts/g1_review.py` + guard test) as `ff607e1`;
+  post-merge harness exit 0 and full suite `1188 passed, 6 skipped in 654.61s`.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -123,6 +125,12 @@ G1; only the reviewer's written confirmation on #50 does.
 
 1. G1 review returned REQUEST CHANGES on 2026-12-04. The #74 fix is merged at `2411c32`; ask User 2 to run `scripts/g1_review.py` and re-run the five-step checklist on current integration. Do not call G1 until the reviewer's written confirmation is on #50. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
+   - Pre-G1 audit (2026-12-06): `main` is an ancestor, 99 commits ahead, 73 additions / 39
+     modifications / 0 deletions, no dependency or storage changes. The two settings captures
+     (64,681 and 95,658 bytes) were viewed clean at 100% and 150%.
+   - Branch protection requires a code-owner approval and the only code owner is the owner, so an
+     owner-authored release PR cannot be self-approved. Ask User 2 or User 3 to open the
+     `pilot/integration` -> `main` PR, then review and approve it as code owner. Do not admin-merge.
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
 4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
 5. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
@@ -130,7 +138,8 @@ G1; only the reviewer's written confirmation on #50 does.
 
 ### Human owner
 
-- Can perform the #50 review instead of User 2, but must actually run the four steps.
+- Can perform the #50 review instead of User 2, but must actually run the five-step checklist
+  (including `scripts/g1_review.py`), read the diff, and record the exact output.
 - The only person who ticks the Definition-of-Done boxes.
 
 ## Commands to resume

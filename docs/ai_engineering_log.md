@@ -2741,3 +2741,21 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Ruff check/format on the new files -> clean.
 - Outcome: PASSED (review tooling only; G1 still not called)
 - Human review:
+
+## 2026-12-06 — G1 harness merged and pre-G1 release audit   (commit: ff607e1)
+- Task: confirm the harness on the merged head and audit what the first G1 release would carry to
+  `main`, without merging or calling the gate.
+- AI contribution: merged PR #81; reran `scripts/g1_review.py` and the full suite on `ff607e1`;
+  audited `main..pilot/integration` for deletions, dependency/storage changes and screenshot sizes;
+  viewed both committed settings captures; recorded the branch-protection release-PR constraint in
+  `HANDOFF.md` and `RESUME.md`.
+- Defect found: `docs/STATE.md` credited the harness to PR #80; PR #81 added it. Corrected.
+- Verification:
+  - `scripts/g1_review.py` on `ff607e1` -> probes green, `6 passed`, exit 0.
+  - Full suite -> `1188 passed, 6 skipped in 654.61s`, exit 0.
+  - `git diff --name-status origin/main...origin/pilot/integration` -> 73 additions, 39
+    modifications, 0 deletions; requirements/pyproject unchanged; no storage changes.
+  - Viewed `shots/settings-smart-replay/settings-100.png` and `-150.png`: no clipped text, correct
+    sidebar highlight, consistent English.
+- Outcome: PASSED (release audit only; G1 still not called)
+- Human review:

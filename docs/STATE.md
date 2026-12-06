@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-06 · `5f24ad6` (`pilot/integration`; PR #80 merged)
+Last verified: 2026-12-06 · `ff607e1` (`pilot/integration`; PR #81 merged)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-06 — PR #79 merged User 2's owner-verified #74 fix as `2411c32` (author preserved; owner wrote no engine code); post-merge full suite `1186 passed, 6 skipped`, both probes green; PR #80 recorded the evidence and added `scripts/g1_review.py`, a mechanical harness that cannot call G1; G1 remains not called until the reviewer records the five-step checklist on #50; User 3's merged work is already on integration and needs no revision; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-06 — PR #79 merged User 2's owner-verified #74 fix as `2411c32` (author preserved; owner wrote no engine code); post-merge full suite `1186 passed, 6 skipped`, both probes green; PR #80 recorded the evidence and the G1 checklist; PR #81 added `scripts/g1_review.py`, a mechanical harness that cannot call G1, and its guard test, with post-merge suite `1188 passed, 6 skipped`; G1 remains not called until the reviewer records the five-step checklist on #50; User 3's merged work is already on integration and needs no revision; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 
