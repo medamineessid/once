@@ -455,3 +455,21 @@ was added to the development requirements and installed successfully.
 - **Verification:** Focused approval, fallback-policy, engine, worker, and
   replay tests passed (`70 passed, 1 deselected`). The UI Automation test was
   deselected because it emits a Windows fatal exception in this environment.
+
+## 2026-12-06 — Classify recorded drafts by their recorded event kind
+
+- **Question:** How should the deterministic provider classify mapped steps
+  while #57 (`classify_safety` ignores `RawDraftAction.source_event`) is still
+  open?
+- **Choice:** pass a thin read-only adapter that exposes `source_event.value`
+  as `kind` to the existing `classify_safety`; do not change
+  `engine/safety.py` and do not add a second classifier.
+- **Reason:** the recorded event kind is the evidence the classifier was
+  designed to read, and the adapter keeps one classification path. Steps are
+  classified once when the draft is built; replay never reclassifies.
+- **Boundary:** this does not fix #57 or #60. Until they land, callers outside
+  the provider still cannot pass a `RawDraftAction` directly, and `PRESS_KEYS`
+  remains over-classified for direct callers.
+- **Verification:** `tests/test_u3_step_mapping.py` covers double-click,
+  right-click, middle-click, scroll, named and combined keys, refused
+  combinations, focus de-duplication, descriptors, and safety classes.
