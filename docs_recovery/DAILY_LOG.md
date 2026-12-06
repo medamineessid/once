@@ -431,12 +431,3 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   Windows CI (`scripts/verify.ps1`) -> `1196 passed, 4 skipped`, including `tests/test_review_page.py`;
   100%/150% screenshots viewed at 960x900 and 1600x1000, including bottom and skipped states.
 - Live #44 Windows desktop acceptance remains pending; no real-desktop pass is claimed.
-
-## 2026-12-06 — U3 status consolidation and activity/consent captures
-
-- Corrected the stale U3-7 and U3-10 checkboxes: both are implemented on `pilot/integration` and
-  their tests pass (`tests/test_pick_mode.py`, `tests/test_consent_ui.py` -> `18 passed`).
-- Added `docs_recovery/evidence/u3-summary.md`: per-task status, verification, viewed screenshots,
-  and what is explicitly not done (U3-5 part 2, U3-8, U3-9, U3-11, part of U3-12).
-- Added `scripts/capture_u3_evidence.py` and `shots/u3-evidence/`: activity at 960/1600 px and the
-  consent dialog, at 100% and 150%, each viewed. No gate is called.
