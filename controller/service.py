@@ -26,7 +26,11 @@ from controller.approvals import (
 )
 from engine.acceptance import load_acceptance_cases
 from engine.agent_change import ApprovedChange, ChangeReview, approve_change
-from engine.desktop import DESKTOP_EXECUTION_POLICY, DesktopApproval
+from engine.desktop import (
+    DESKTOP_EXECUTION_POLICY,
+    is_desktop_approval,
+    workflow_for_desktop_execution,
+)
 from engine.errors import AgentIntegrationError, StorageError, WorkflowValidationError
 from engine.loop import FixProposer, LoopController, LoopPolicy, LoopRun
 from engine.replay import (
@@ -581,12 +585,13 @@ class WorkflowService:
         for a launch-only run whose DevTools port is deliberately handed to a
         later run; that later run closes the browser when it finishes.
         """
-        if not isinstance(approval, DesktopApproval):
+        if not is_desktop_approval(approval):
             raise WorkflowValidationError(
                 "Only a workflow approved through the desktop approval gate can "
                 "run desktop actions."
             )
-        self.approve_workflow_applications(approval.workflow)
+        workflow = workflow_for_desktop_execution(approval)
+        self.approve_workflow_applications(workflow)
         kill_switch = self._start_kill_switch()
 
         def active_cancel() -> bool:
@@ -598,7 +603,7 @@ class WorkflowService:
         run = None
         try:
             run = self._desktop_replay.execute(
-                approval.workflow,
+                workflow,
                 allowed_root=allowed_root,
                 cancel_check=active_cancel,
                 progress_callback=progress_callback,

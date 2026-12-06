@@ -349,3 +349,19 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - Updated `docs_recovery/HANDOFF.md` with current head (`b4331ed`), PR #77 owner-review status,
   and a required update protocol so handoff files stay current across agent switches.
 - No product code changed. G1 remains not called.
+
+## 2026-12-06 — Integrate the #74 approval-provenance fix (PR #79)
+
+- **Lane audit:** User 2 = `@AzerNaouai` (id 184276666), User 3 = `@Hedi-Choukeni` (id 319868535).
+- **User 2:** PR #77 (`20c1921`) code fix is correct and owner-verified, but `pr-guards` treats
+  `engine/`, `controller/`, and `docs/ai_engineering_log.md` as owner-only, so it cannot pass as a
+  collaborator PR. It was rebased onto `3cf2e26` and integrated through owner review branch PR #79;
+  User 2's commit authorship is preserved. Owner wrote no engine/controller code.
+- **User 3:** `hedi-work` @ `1aa080a` is already an ancestor of integration; no open PR and no
+  revision required for merged work. Issue #41's checklist is stale (U3-10 consent and U3-12 token
+  check are merged). U3-5 mapping remains blocked on #57/#60 and the five missing provider methods.
+- **Verification on the integrated commit `aad2e35`:** targeted approval/policy tests `29 passed`;
+  #74 reproduction refused; both probes green; full suite `1186 passed, 6 skipped in 252.54s`;
+  Ruff clean. PR #79 opened.
+- **Gate status:** G1 remains **not called** until User 2 or the human owner re-runs the four steps
+  on the merged revision. P0-03 stays Partial.
