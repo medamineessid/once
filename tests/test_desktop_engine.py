@@ -200,7 +200,7 @@ def test_launch_validation_rejects_shell_style_and_relative_executables() -> Non
     too_many_args = desktop_step(
         "s5",
         StepKind.LAUNCH_APPLICATION,
-        json.dumps({"executable": "C:\Windows\notepad.exe", "arguments": ["a"] * (16 + 1)}),
+        json.dumps({"executable": "C:\\Windows\\notepad.exe", "arguments": ["a"] * (16 + 1)}),
     )[1]
     with pytest.raises(WorkflowValidationError, match="must pass at most 16 arguments as a list"):
         WorkflowRunner.validate(Workflow("w5", "w5", (too_many_args,)))
