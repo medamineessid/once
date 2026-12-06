@@ -12,6 +12,12 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 - **Windows 10/11 x64 only.** The desktop adapter is Windows UI Automation
   (`integrations/uia_adapter.py`, `integrations/windows_desktop.py`); nothing
   else exists.
+- **Full-suite execution environment.** The full pytest suite (Qt widget tests
+  included) must run in the Windows/Qt offscreen environment. Headless Linux
+  sandboxes hang on Qt widget initialization, so full-suite evidence is taken
+  from CI (Windows runner) rather than from such sandboxes. (Observed
+  2026-12-06: local `pytest -q` hung at `tests/test_activity_page.py`;
+  CI on a clean head was green, PR #85's own run crashed.)
 - **The kill switch only works while a run is live.** `Ctrl+Alt+Q` is armed
   during a run (`integrations/kill_switch.py:28`) and does nothing otherwise.
 

@@ -2817,3 +2817,20 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - PR #90 CI (Sonar, pr-guards, full suite) -> all green after merge.
 - Outcome: PASSED (guard change; release flow now mechanically clean)
 - Human review:
+
+## 2026-12-06 — Full-suite hang handoff for the next coding agent   (commit: pending)
+- Task: hand the full-suite hang / CI fatal crash that blocks PR #85 to the next coding agent, and
+  refresh the live-state docs.
+- AI contribution: updated `docs_recovery/HANDOFF.md` (known-gaps handoff entry), `docs/STATE.md`
+  (known-defect entry), `docs/known_limits.md` (full-suite execution environment) and this log.
+- Defect found: none in product code. Local full-suite rerun reproduces the hang at
+  `tests/test_activity_page.py::test_activity_page_lists_history_runs`; PR #85's own full-suite CI
+  job ended with a fatal crash (exit `-1073740791`). Clean-head CI for PR #89 was green
+  (`1196 passed, 4 skipped, 1 warning`).
+- Verification:
+  - Local rerun in the headless Linux sandbox: hang after 13 tests, at the first
+    `tests/test_activity_page.py` UI test.
+  - CI run `47687521112` (PR #89, clean head `b5b068be`): full suite `pass`.
+  - CI rerun `47687623344` (PR #85, head `c142052`): in progress at the time of writing.
+- Outcome: UNRESOLVED (full suite on the #85 head pending the CI rerun; PR #85 held)
+- Human review:

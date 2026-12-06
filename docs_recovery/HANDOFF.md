@@ -194,6 +194,15 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
   `3fdf534`. User 2 reports a local patch; it must be pushed, reviewed, and the four G1 steps
   re-run before G1 can be called.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
+- **Full-suite hang / CI fatal crash (2026-12-06, blocking PR #85):** the local full `pytest -q` run
+  hangs at `tests/test_activity_page.py::test_activity_page_lists_history_runs` (Qt widget
+  construction) and reproduces at the same test; the PR #85 full-suite CI job then ended with a fatal
+  crash (exit `-1073740791`). Full suite was green on a clean integration head via CI for PR #89
+  (run `47687521112`: `1196 passed, 4 skipped, 1 warning`). A CI rerun of the #85 full-suite job
+  (`47687623344`) on head `c142052` is in progress; PR #85 is open/ready but stays held until it is
+  green. **Next coding agent task:** diagnose and fix the Qt hang (headless Linux sandbox cannot init
+  the Qt widget app), get a green full suite on the #85 head, then let PR #85 merge. Do not call G2
+  or treat fake-mode acceptance as real-desktop evidence.
 
 ## If work stops mid-step
 

@@ -40,6 +40,12 @@ session can continue from the repo alone.
 - #74 is fixed: `DesktopApproval` is no longer directly constructible, forged approvals are
   rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
   2026-12-06 after User 2's independent review on `4d7dcec`.
+- Full suite reliability (2026-12-06): the local full `pytest -q` run hangs at
+  `tests/test_activity_page.py::test_activity_page_lists_history_runs` (Qt widget init) and the
+  PR #85 full-suite CI job ended with a fatal crash (exit `-1073740791`). Full suite was green on a
+  clean integration head via CI for PR #89 (`1196 passed, 4 skipped, 1 warning`); PR #85 is open and
+  ready but held until the in-progress CI rerun on head `c142052` finishes green. The known defect
+  list itself is unchanged.
 
 G1 is **passed**, and the first `pilot/integration` -> `main` release **merged as `c0561d3`** on
 2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
