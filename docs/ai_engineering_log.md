@@ -2796,3 +2796,103 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     superseded with the reason recorded on the PR.
 - Outcome: PASSED (tooling; P0-05 remains Partial until a real Windows opt-in run is commented)
 - Human review:
+
+## 2026-12-06 — Pilot U3-5 (part 2): recorded-event step mapping   (commit: pending)
+- Task: map recorded desktop events to the five U3 step kinds in `ai/provider.py`, with descriptors
+  and safety, without writing a second safety classifier or claiming replay.
+- AI contribution: `deterministic_recording_provider` now maps a double-click to
+  `DOUBLE_CLICK_UI_ELEMENT`, a right-click to `RIGHT_CLICK_UI_ELEMENT`, a middle-click to an
+  observation-only `REPORT`, a bounded 1-10 notch vertical scroll with a resolvable element to
+  `SCROLL_UI_ELEMENT`, a valid expanded key combination to `PRESS_KEYS`, and a focus change to a
+  flat `FOCUS_WINDOW` target; consecutive identical focus events are dropped. Allowlisted
+  shortcuts keep `PRESS_SHORTCUT`. Mapped steps carry `descriptor_from_event(...)` and the shared
+  `engine.safety.classify_safety` result. Refused combinations (Alt+F4, Alt+Tab, Ctrl+Alt+Delete,
+  Ctrl+Shift+Escape) and unrepresentable keys stay `REPORT`. Added `tests/test_u3_step_mapping.py`
+  with six named cases.
+- Defect found: `classify_safety` still reads `kind` and not `RawDraftAction.source_event` (#57),
+  and treats every `PRESS_KEYS` action as destructive (#60). The provider therefore passes a thin
+  `_SafetyAction` adapter that exposes the recorded event kind; this is an adapter over the one
+  classifier, not a second classifier, and it does not close #57/#60. The five desktop provider
+  execution methods are still absent, so `scripts/accept_f1.py --fake` remains `NOT_READY`.
+- Verification:
+  - `python3 -m pytest -q tests/test_u3_step_mapping.py` -> `6 passed in 2.79s`.
+  - `python3 -m pytest -q tests/test_u3_step_mapping.py tests/test_safety_class.py
+    tests/test_uia_adapter.py` -> `65 passed, 2 skipped` (the two skips are real-desktop tests).
+  - Windows Python 3.15 runner over `tests/test_u3_step_mapping.py`,
+    `tests/test_recording_provider.py`, `tests/test_analyze_recording.py` -> `27 passed, 0 failed`
+    (the runner supplies only `tmp_path`/`monkeypatch`; no test bodies changed).
+  - `tests/test_recording_provider.py` + `tests/test_analyze_recording.py` on Linux ->
+    `17 failed, 4 passed`; `diff` of the `FAILED` ids against a clean `4d7dcec` worktree is empty.
+    All 17 fail at `Path("C:\\...").is_absolute()` on Linux, not in the mapping.
+  - `ruff check` and `ruff format` on both changed Python files -> clean.
+  - `scripts/accept_f1.py --fake` -> `NOT_READY`, naming `focus_window`, `double_click_element`,
+    `right_click_element`, `scroll_element`, `press_keys`.
+  - Full-suite verification is still unavailable here: the Linux sandbox has the path and
+    pre-existing environment failures, and the available Windows interpreter has no pytest. No
+    full-suite pass is claimed.
+- Outcome: PASSED (mapping) / BLOCKED (replay execution)
+- Human review:
+
+## 2026-12-06 — Pilot U3-5 (part 3): desktop replay and classifier fixes   (commit: d45e2a9)
+- Task: close the remaining #44 replay gap — implement the five desktop provider methods, dispatch
+  the five mapped kinds, and fix #57/#60 in the shared classifier — without claiming a real desktop
+  acceptance.
+- AI contribution: `engine.safety._kind` now falls back to `RawDraftAction.source_event` (#57), and
+  `PRESS_KEYS` joins the reversible kinds while delete keystrokes stay destructive (#60).
+  `ai/provider.py` drops the temporary `_SafetyAction` adapter and passes the recorded action
+  straight to the one `classify_safety`. `engine/workflow.DesktopActions` gains
+  `double_click_element`, `right_click_element`, `scroll_element`, `press_keys`, and
+  `focus_window`; `_run_desktop_step` dispatches each kind to its exact method and returns
+  `INCONCLUSIVE` for a legacy provider that lacks one instead of falling through.
+  `integrations.windows_desktop.PywinautoDesktopActions` implements all five: flat
+  `{title, process_name}` focus matching, pointer gestures at the verified element centre, bounded
+  1-10 wheel notches, and a `PRESS_KEYS` translator that maps the engine key grammar to pywinauto
+  codes and refuses the four operating-system combinations even on a direct call. The fake provider
+  in `scripts/accept_common.py` now exposes the same surface, so `scripts/accept_f1.py --fake`
+  reaches a complete run.
+- Defect found: the pushed `daacc3c` docs still describe the adapter and say replay is blocked; this
+  entry and the decision below supersede them. The dispatch guard is intentionally fail-closed: a
+  provider written before these kinds returns `INCONCLUSIVE` rather than silently reusing
+  `press_shortcut`.
+- Verification:
+  - `ruff format` and `ruff check` on all ten changed Python files -> clean.
+  - `pytest tests/test_safety_class.py tests/test_safety_interface.py tests/test_safety_invariants.py
+    tests/test_u3_step_mapping.py` -> `46 passed in 2.49s`.
+  - `pytest tests/test_windows_desktop.py -k 'focus_window or double_click or right_click or scroll_
+    or press_keys'` -> `21 passed`.
+  - `pytest tests/test_desktop_engine.py -k 'new_desktop_kinds or legacy_provider'` -> `2 passed`.
+  - Windows Python 3.15 `scripts/accept_f1.py --fake` -> top-level `PASS`, all nine steps
+    `SUCCEEDED` including the five new kinds, `acceptance_claim: false`.
+  - Linux `scripts/accept_f1.py --fake` -> `FAIL` only at the `.exe` executable check; the one new
+    test failure versus `4d7dcec` is the same Linux path limitation
+    (`accept_f1.py-PASS`). Baseline comparison across `test_windows_desktop.py`,
+    `test_desktop_engine.py`, `test_step_schema.py`, `test_accept_harness.py`: 25 pre-existing
+    failures at `4d7dcec`, 26 current; the only addition is that path-bound expectation.
+  - No real desktop run: the fake report carries `acceptance_claim: false`, so this is replay
+    wiring verified with fakes, not a live Windows acceptance.
+- Outcome: PASSED (mapping + provider + dispatch, fake-verified) / NOT REAL-DESKTOP VERIFIED
+- Human review:
+
+## 2026-12-06 — Integrate U3 #44 mapping and replay execution   (commit: pending)
+- Task: integrate User 3's recorded-event mapping, replay implementation and classifier fixes
+  for #44 onto current post-release integration, plus the follow-up test escape fix.
+- AI contribution: rebuilt the owner integration branch on the post-#88 integration head,
+  preserved the author of the mapping and replay commits, applied the test escape fix, and added
+  this owner entry.
+- Defect found: the prior owner integration branch was built from the pre-release head and had
+  to be rebuilt after the release moved integration via #88; the new launch-argument test used an
+  invalid escape sequence (`\W`) that raised a SyntaxWarning, fixed in `abaff39`.
+- Verification:
+  - `pytest tests/test_windows_desktop.py tests/test_desktop_engine.py tests/test_safety_class.py
+    tests/test_u3_step_mapping.py tests/test_accept_harness.py tests/test_recording_provider.py
+    tests/test_analyze_recording.py tests/test_uia_adapter.py -q -W error` -> `192 passed, 2 skipped`.
+  - `scripts/accept_f1.py --fake` -> `status: PASS`, `acceptance_claim: false`.
+  - Ruff check/format on changed files -> clean.
+  - Full suite: green on the U3 head via CI for #87 (`1196 passed, 4 skipped, 1 warning`); local
+    full suite green on the earlier U3 head (`1194 passed, 6 skipped, 1 warning`). A rerun on this
+    rebuilt branch was not performed this session because Qt widget application initialization
+    now hangs in this sandbox (see handoff notes).
+  - `scripts/check_log_append_only.py origin/pilot/integration docs/ai_engineering_log.md` -> PASS.
+- Outcome: PASSED (mapping and replay execution integrated; G2 still not called; no real-desktop
+  acceptance claimed)
+- Human review:
