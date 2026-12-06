@@ -46,6 +46,8 @@ RECORDING_PAGE_SUBTITLE = (
 )
 RECORDING_BACK = "Back to choices"
 RECORDING_SAVED_NEXT = "Next: review the recording before turning it into steps."
+ANALYSIS_LOCAL_TITLE = "Used the local draft"
+ANALYSIS_LOCAL_BODY = "Cloud analysis is not configured; Once used the local draft."
 HOME_RUN_SUCCEEDED = "Succeeded"
 HOME_RUN_FAILED = "Failed"
 HOME_RUN_CANCELLED = "Cancelled"

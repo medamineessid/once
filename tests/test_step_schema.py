@@ -16,6 +16,7 @@ from engine.errors import WorkflowValidationError
 from engine.workflow import (
     ExpectedKind,
     ExpectedOutcome,
+    PostconditionKind,
     StepDescriptor,
     StepKind,
     WaitBudget,
@@ -326,3 +327,106 @@ def test_a_read_only_step_derives_a_read_only_class() -> None:
     step = WorkflowStep("s", "Inspect", StepKind.INSPECT_PATH, "Look", "C:/work")
 
     assert step.safety is SafetyClass.READ_ONLY
+
+
+def test_user3_step_kinds_are_bounded_and_mutating() -> None:
+    from engine.replay import MUTATING_DESKTOP_KINDS
+
+    for kind in (
+        StepKind.DOUBLE_CLICK_UI_ELEMENT,
+        StepKind.RIGHT_CLICK_UI_ELEMENT,
+        StepKind.SCROLL_UI_ELEMENT,
+        StepKind.PRESS_KEYS,
+        StepKind.FOCUS_WINDOW,
+    ):
+        assert kind in MUTATING_DESKTOP_KINDS
+        step = WorkflowStep("s", "Mutate", kind, "Done")
+        assert step.safety.value == "DESTRUCTIVE"
+
+
+@pytest.mark.parametrize(
+    ("keys", "allowed"),
+    (
+        ("ctrl+end", True),
+        ("space", True),
+        ("f12", True),
+        ("shift+arrowright", True),
+        ("win+d", False),
+        ("alt+f4", False),
+        ("tab+alt", False),
+        ("ctrl+alt+delete", False),
+        ("escape+shift+ctrl", False),
+        ("ctrl+escape", True),
+        ("f13", False),
+        ("ctrl+ctrl+c", False),
+        ("shift+right", False),
+    ),
+)
+def test_press_keys_uses_bounded_allowlist(keys: str, allowed: bool) -> None:
+    target = json.dumps({"window": {"title": "Notepad"}, "keys": keys})
+    step = WorkflowStep("s", "Press keys", StepKind.PRESS_KEYS, "Pressed", target=target)
+    if allowed:
+        WorkflowRunner.validate(Workflow("w", "W", (step,)))
+    else:
+        with pytest.raises(WorkflowValidationError):
+            WorkflowRunner.validate(Workflow("w", "W", (step,)))
+
+
+def test_focus_window_uses_the_flat_target_shape() -> None:
+    target = json.dumps({"title": "Untitled - Notepad", "process_name": "notepad.exe"})
+    step = WorkflowStep("s", "Focus", StepKind.FOCUS_WINDOW, "Focused", target=target)
+
+    WorkflowRunner.validate(Workflow("w", "W", (step,)))
+
+
+@pytest.mark.parametrize(
+    "target",
+    (
+        {},
+        {"window": {"title": "Notepad"}},
+        {"title": "   "},
+        {"process_name": 3},
+    ),
+)
+def test_focus_window_refuses_an_unidentifiable_window(target: dict) -> None:
+    step = WorkflowStep("s", "Focus", StepKind.FOCUS_WINDOW, "Focused", target=json.dumps(target))
+
+    with pytest.raises(WorkflowValidationError):
+        WorkflowRunner.validate(Workflow("w", "W", (step,)))
+
+
+def test_a_new_mutating_kind_cannot_carry_a_path_postcondition() -> None:
+    target = json.dumps(
+        {
+            "window": {"title": "Notepad"},
+            "element": {"name": "file list", "control_type": "List"},
+            "direction": "down",
+            "notches": 2,
+        }
+    )
+    step = WorkflowStep(
+        "s",
+        "Scroll",
+        StepKind.SCROLL_UI_ELEMENT,
+        "Scrolled",
+        target=target,
+        postcondition=PostconditionKind.PATH_EXISTS,
+    )
+
+    with pytest.raises(WorkflowValidationError, match="postcondition"):
+        WorkflowRunner.validate(Workflow("w", "W", (step,)))
+
+
+@pytest.mark.parametrize("notches", (0, 11))
+def test_scroll_notches_are_bounded(notches: int) -> None:
+    target = json.dumps(
+        {
+            "window": {"title": "Notepad"},
+            "element": {"name": "file list", "control_type": "List"},
+            "direction": "down",
+            "notches": notches,
+        }
+    )
+    step = WorkflowStep("s", "Scroll", StepKind.SCROLL_UI_ELEMENT, "Scrolled", target=target)
+    with pytest.raises(WorkflowValidationError):
+        WorkflowRunner.validate(Workflow("w", "W", (step,)))

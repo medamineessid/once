@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import pickle
 
 import pytest
 
 from controller.service import WorkflowService
-from engine.desktop import DesktopApproval, approve_desktop_workflow
+from engine.desktop import (
+    DesktopApproval,
+    approve_desktop_workflow,
+    is_desktop_approval,
+)
 from engine.errors import WorkflowValidationError
-from engine.workflow import StepKind, StepStatus, Workflow, WorkflowStep
+from engine.workflow import (
+    StepKind,
+    StepResult,
+    StepStatus,
+    Workflow,
+    WorkflowStatus,
+    WorkflowStep,
+)
 from storage.database import connect
 from storage.history import ExecutionHistory
 from tests.test_desktop_engine import FakeDesktopActions
@@ -41,6 +54,150 @@ def typed_workflow() -> Workflow:
         target=json.dumps(TYPE_TARGET),
     )
     return Workflow("desktop-flow", "Desktop flow", (step,))
+
+
+class FakeSmartReplayProvider:
+    def __init__(self) -> None:
+        self.handled: list[str] = []
+        self.runs: list[str] = []
+
+    def handles(self, step: WorkflowStep) -> bool:
+        self.handled.append(step.step_id)
+        return step.descriptor is not None
+
+    def run_step(self, step: WorkflowStep, cancel_check) -> StepResult:
+        self.runs.append(step.step_id)
+        return StepResult(step.step_id, StepStatus.SUCCEEDED, "Smart replay resolved the step.")
+
+
+def test_smart_replay_setting_defaults_off_and_persists(tmp_path) -> None:
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is False
+    assert service.set_smart_replay_enabled(True) is True
+    assert service.smart_replay_enabled is True
+    assert (tmp_path / "smart-replay.json").is_file()
+
+    reloaded = make_service(tmp_path, FakeDesktopActions())
+    reloaded.set_app_data_dir(tmp_path)
+    assert reloaded.smart_replay_enabled is True
+
+    assert reloaded.set_smart_replay_enabled(False) is False
+    assert reloaded.smart_replay_enabled is False
+
+
+def test_smart_replay_environment_override_remains_supported(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is True
+
+
+def test_explicit_smart_replay_setting_wins_over_environment_override(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+    assert service.set_smart_replay_enabled(False) is False
+
+    reloaded = make_service(tmp_path, FakeDesktopActions())
+    reloaded.set_app_data_dir(tmp_path)
+
+    assert reloaded.smart_replay_enabled is False
+
+
+def test_smart_replay_write_failure_keeps_previous_state(tmp_path, monkeypatch) -> None:
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    monkeypatch.setattr(
+        "pathlib.Path.replace",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("simulated settings write failure")),
+    )
+
+    with pytest.raises(OSError, match="settings write failure"):
+        service.set_smart_replay_enabled(True)
+
+    assert service.smart_replay_enabled is False
+
+
+def test_smart_replay_malformed_settings_fail_closed(tmp_path) -> None:
+    (tmp_path / "smart-replay.json").write_text("[]\n", encoding="utf-8")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is False
+
+
+def test_malformed_smart_replay_settings_ignore_environment_override(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    (tmp_path / "smart-replay.json").write_text("[]\n", encoding="utf-8")
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+
+    assert service.smart_replay_enabled is False
+
+
+def test_desktop_run_routes_descriptor_steps_to_enabled_smart_replay(tmp_path) -> None:
+    from engine.resolve import Clue, ClueKind, Surface
+    from engine.workflow import StepDescriptor
+
+    descriptor = StepDescriptor(
+        surface=Surface.DESKTOP,
+        clues=(Clue(ClueKind.NAME, "Save", "element.name"),),
+    )
+    step = WorkflowStep(
+        "type",
+        "Type",
+        StepKind.TYPE_TEXT,
+        "Text entered.",
+        target=json.dumps(TYPE_TARGET),
+        descriptor=descriptor,
+    )
+    workflow = Workflow("desktop-flow", "Desktop flow", (step,))
+    approval = approve_desktop_workflow(workflow)
+    provider = FakeSmartReplayProvider()
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+    service.set_smart_replay_enabled(True)
+    service._smart_replay_provider = provider
+
+    run = service.run_desktop_approved(approval)
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert provider.handled == ["type"]
+    assert provider.runs == ["type"]
+
+
+def test_desktop_run_does_not_route_when_smart_replay_is_disabled(tmp_path) -> None:
+    from engine.resolve import Clue, ClueKind, Surface
+    from engine.workflow import StepDescriptor
+
+    descriptor = StepDescriptor(
+        surface=Surface.DESKTOP,
+        clues=(Clue(ClueKind.NAME, "Save", "element.name"),),
+    )
+    step = WorkflowStep(
+        "type",
+        "Type",
+        StepKind.TYPE_TEXT,
+        "Text entered.",
+        target=json.dumps(TYPE_TARGET),
+        descriptor=descriptor,
+    )
+    approval = approve_desktop_workflow(Workflow("desktop-flow", "Desktop flow", (step,)))
+    provider = FakeSmartReplayProvider()
+    service = make_service(tmp_path, FakeDesktopActions())
+    service.set_app_data_dir(tmp_path)
+    service._smart_replay_provider = provider
+
+    service.run_desktop_approved(approval)
+
+    assert provider.handled == []
+    assert provider.runs == []
 
 
 def test_mutating_desktop_workflow_cannot_run_as_an_ordinary_replay(tmp_path) -> None:
@@ -185,6 +342,7 @@ def test_run_desktop_approved_persists_a_succeeded_run(tmp_path) -> None:
     actions = FakeDesktopActions()
     service = make_service(tmp_path, actions)
     approval = approve_desktop_workflow(typed_workflow())
+    assert is_desktop_approval(approval)
     run = service.run_desktop_approved(approval)
     assert run.status.value == "SUCCEEDED"
     assert run.results[0].status is StepStatus.SUCCEEDED
@@ -208,8 +366,10 @@ def test_run_desktop_approved_refuses_a_forged_approval(tmp_path) -> None:
             self.approved_at = None
 
     service = make_service(tmp_path, FakeDesktopActions())
+    forged = ForgedApproval(typed_workflow())
+    assert not is_desktop_approval(forged)
     with pytest.raises(WorkflowValidationError, match="desktop approval gate"):
-        service.run_desktop_approved(ForgedApproval(typed_workflow()))
+        service.run_desktop_approved(forged)
 
 
 def test_run_desktop_approved_records_failures_in_history(tmp_path) -> None:
@@ -225,17 +385,124 @@ def test_run_desktop_approved_records_failures_in_history(tmp_path) -> None:
 
 
 def test_desktop_approval_object_is_not_constructible_outside_the_gate(tmp_path) -> None:
-    """A hand-made DesktopApproval still fails the runtime policy re-validation."""
+    """Only approvals issued by the gate can reach desktop execution."""
     actions = FakeDesktopActions()
     service = make_service(tmp_path, actions)
-    # An invalid workflow inside a hand-built approval must fail closed.
-    bad_step = WorkflowStep(
-        "press",
-        "Press",
-        StepKind.PRESS_SHORTCUT,
-        "Sent.",
-        target=json.dumps({"window": WINDOW, "keys": "ctrl+unlisted"}),
-    )
-    forged = DesktopApproval(Workflow("bad", "bad", (bad_step,)), None)  # type: ignore[arg-type]
-    with pytest.raises(WorkflowValidationError):
+
+    with pytest.raises(TypeError, match="approve_desktop_workflow"):
+        DesktopApproval(typed_workflow(), None)  # type: ignore[arg-type]
+
+    forged = object.__new__(DesktopApproval)
+    object.__setattr__(forged, "workflow", typed_workflow())
+    object.__setattr__(forged, "approved_at", None)
+    assert not is_desktop_approval(forged)
+    with pytest.raises(WorkflowValidationError, match="desktop approval gate"):
         service.run_desktop_approved(forged)
+
+    issued = approve_desktop_workflow(typed_workflow())
+    token_clone = object.__new__(DesktopApproval)
+    object.__setattr__(token_clone, "workflow", issued.workflow)
+    object.__setattr__(token_clone, "approved_at", issued.approved_at)
+    object.__setattr__(token_clone, "_token", issued._token)
+    assert not is_desktop_approval(token_clone)
+    with pytest.raises(WorkflowValidationError, match="desktop approval gate"):
+        service.run_desktop_approved(token_clone)
+
+    class ForgedApprovalSubclass(DesktopApproval):
+        def __init__(self) -> None:
+            pass
+
+        def _is_gate_issued(self) -> bool:
+            return True
+
+    subclassed = object.__new__(ForgedApprovalSubclass)
+    object.__setattr__(subclassed, "workflow", typed_workflow())
+    object.__setattr__(subclassed, "approved_at", None)
+    with pytest.raises(WorkflowValidationError, match="desktop approval gate"):
+        service.run_desktop_approved(subclassed)
+
+    approval = approve_desktop_workflow(typed_workflow())
+    assert is_desktop_approval(approval)
+    object.__setattr__(approval, "workflow", typed_workflow())
+    assert not is_desktop_approval(approval)
+    with pytest.raises(WorkflowValidationError, match="desktop approval gate"):
+        service.run_desktop_approved(approval)
+
+
+def test_desktop_approval_rejects_workflow_subclasses() -> None:
+    class DynamicWorkflow(Workflow):
+        def __init__(self) -> None:
+            object.__setattr__(self, "workflow_id", "dynamic")
+            object.__setattr__(self, "name", "Dynamic workflow")
+            object.__setattr__(self, "_steps_read", 0)
+            object.__setattr__(
+                self,
+                "_safe_steps",
+                (WorkflowStep("report", "Report", StepKind.REPORT, "Observed."),),
+            )
+            object.__setattr__(self, "_mutating_steps", typed_workflow().steps)
+
+        @property
+        def steps(self) -> tuple[WorkflowStep, ...]:
+            reads = self._steps_read
+            object.__setattr__(self, "_steps_read", reads + 1)
+            return self._safe_steps if reads < 5 else self._mutating_steps
+
+    with pytest.raises(WorkflowValidationError, match="built-in workflow"):
+        approve_desktop_workflow(DynamicWorkflow(), allow_observations=True)
+
+
+def test_desktop_approval_rejects_mutable_step_collections() -> None:
+    workflow = Workflow(
+        "mutable",
+        "Mutable workflow",
+        [WorkflowStep("report", "Report", StepKind.REPORT, "Observed.")],
+    )
+
+    with pytest.raises(WorkflowValidationError, match="built-in workflow"):
+        approve_desktop_workflow(workflow, allow_observations=True)
+
+
+def test_desktop_approval_cannot_be_copied_or_serialized() -> None:
+    approval = approve_desktop_workflow(typed_workflow())
+
+    with pytest.raises(TypeError, match="not transferable"):
+        copy.copy(approval)
+    with pytest.raises(TypeError, match="not transferable"):
+        copy.deepcopy(approval)
+    with pytest.raises(TypeError, match="not transferable"):
+        pickle.dumps(approval)
+
+
+def test_desktop_approval_detects_in_place_workflow_mutation(tmp_path) -> None:
+    service = make_service(tmp_path, FakeDesktopActions())
+    approval = approve_desktop_workflow(typed_workflow())
+    replacement = Workflow(
+        "replacement",
+        "Replacement",
+        (WorkflowStep("report", "Report", StepKind.REPORT, "Observed."),),
+    )
+    object.__setattr__(approval.workflow, "steps", replacement.steps)
+
+    with pytest.raises(WorkflowValidationError, match="desktop approval gate"):
+        service.run_desktop_approved(approval)
+
+
+def test_run_desktop_approved_uses_the_validated_snapshot(tmp_path, monkeypatch) -> None:
+    actions = FakeDesktopActions()
+    service = make_service(tmp_path, actions)
+    workflow = Workflow(
+        "observation",
+        "Observation",
+        (WorkflowStep("report", "Report", StepKind.REPORT, "Observed."),),
+    )
+    approval = approve_desktop_workflow(workflow, allow_observations=True)
+
+    def mutate_source(_approved_workflow: Workflow) -> None:
+        object.__setattr__(workflow, "steps", typed_workflow().steps)
+
+    monkeypatch.setattr(service, "approve_workflow_applications", mutate_source)
+    run = service.run_desktop_approved(approval)
+
+    assert run.results[0].step_id == "report"
+    assert actions.calls == []

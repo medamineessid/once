@@ -70,11 +70,19 @@ RemotePoster = Callable[[str, dict[str, str], bytes], bytes]
 def analyze_recording(
     request: AnalysisRequest,
     *,
+    allow_cloud: bool = False,
     provider: ProviderName | None = None,
     credentials: object | None = None,
     poster: RemotePoster | None = None,
 ) -> ProviderDraft:
-    """Return an analyzed draft; on any failure return the local mapping."""
+    """Return an analyzed draft; on any failure return the local mapping.
+
+    Cloud analysis is strictly opt-in. Without ``allow_cloud`` no key is read
+    and no request is built, so recording data cannot leave the machine even
+    when a provider happens to be configured (pilot decision D-S2).
+    """
+    if not allow_cloud:
+        return deterministic_recording_provider().analyze(request)
     selected = (provider or os.environ.get("ONCE_LLM_PROVIDER") or DEFAULT_PROVIDER).strip().lower()
     if selected not in SUPPORTED_PROVIDERS:
         return deterministic_recording_provider().analyze(request)

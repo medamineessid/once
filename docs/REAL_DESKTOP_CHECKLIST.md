@@ -96,6 +96,27 @@ was actually run.
 ## What this does not prove
 
 - It does not prove the Chrome/browser path (A5) or the coding-agent loop.
-- It does not prove smart replay: the flag is not wired into the app path yet
-  (`ONCE_SMART_REPLAY` is read only in `engine/smart_replay.py`, grep
-  2026-11-26), so a replay here uses the recorded steps as they are.
+- This manual Notepad recording flow does not prove smart replay. The separate
+  opt-in acceptance test
+  `tests/test_smart_replay_real_desktop.py::test_saved_approved_workflow_resolves_after_the_target_moves`
+  exercises a saved workflow against a controlled local Qt window. Run it from
+  an interactive Windows session with
+  `$env:ONCE_REAL_DESKTOP = "1"; py -3.12 -m pytest tests/test_smart_replay_real_desktop.py -q`.
+
+### Recorded smart-replay result (2026-12-04)
+
+On Windows 11 build 10.0.26300.10075 the opt-in test passed:
+
+```
+> set ONCE_REAL_DESKTOP=1&& .venv\Scripts\python.exe -m pytest -q tests\test_smart_replay_real_desktop.py
+1 passed in 11.71s
+```
+
+The test created a controlled local Qt window, saved a descriptor-bearing
+workflow, approved it, reloaded it, reordered the target control so its
+position changed, re-resolved it by identity, clicked through UI Automation,
+reran, and checked persisted history.
+That is A3 evidence for the approval → rerun loop against a controlled window.
+It is **not** G2 or F1: no external application was driven and the five F1
+provider methods are still missing. Re-run this test after any change to the
+resolver, the UIA adapter or the approval path, and record the new output here.

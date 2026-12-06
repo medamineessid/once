@@ -1,0 +1,420 @@
+# Daily log — pilot
+
+Owner: User 1 (`@medamineessid`). Entries are written by whoever performed the work and must say
+which checks were actually run. An entry is not evidence that a gate passed.
+
+## 2026-11-30 — D1 preparation (owner work carried out by the AI agent; owner review pending)
+
+- **Purpose, checked against `PURPOSE.md`:** "Once records what you do on your desktop and repeats
+  it faithfully — and when the screen has changed, it stops and asks instead of guessing." One
+  sentence, no app list, no runtime LLM.
+- **P0 list:** `PILOT_REQUIREMENTS.md` §3, P0-01 through P0-13, adopted without removals. Nothing is
+  ticked; `EVIDENCE.md` has one empty row per P0.
+- **Interface contract:** `PILOT_PLAN.md` §5 adopted as written. The owner confirmed it; confirmation
+  from User 2 and User 3 at kickoff is still pending, so **G0 is prepared, not accepted**.
+- **Roles:** User 1 `@medamineessid` 8.5 days; User 2 `@AzerNaouai` 10 days (engine, resolver,
+  replay, policy); User 3 `@Hedi-Choukeni` 10 days (recorder, review/repair UI, history).
+- **Branches:** `pilot/integration` and `pilot/u1-acceptance` created from `6bd5e04`. The docs
+  package remains in open PR #40, which is still awaiting a human review.
+- **U1-2:** wrote `scripts/probe_policy_bypass.py` and `scripts/probe_consent.py` with four tests
+  in `tests/test_probe_scripts.py`. Both probes fail against the unfixed baseline as intended;
+  output is in `evidence/safety-probe-baseline.log`. This is **not** G1.
+
+### Falsification rules, in my own words
+
+1. If the approval bypass or the cloud-consent gate cannot be shown green with a probe and tests,
+   feature work stops. A desktop app that cannot enforce its own rules is not ready.
+2. If a renamed file breaks the workflow and a human cannot point at the new control and retry from
+   that step, the general-product claim is wrong. Write the failure and change the product claim;
+   do not add a guess.
+3. If the second app needs special-case code, this is a per-app tool. Narrow `PURPOSE.md` and say
+   so instead of adding an app-name branch.
+4. If fewer than three of five people recognise the pain and can name a task they would record, do
+   not widen the product. Write the demand result and keep it personal or stop.
+
+A written stop with evidence is a result. Continuing after a failed gate is the failure.
+
+### Next
+
+Run D2 acceptance only after User 2's safety PRs merge and G1 is called. Do not record F1 evidence
+before G2, repair evidence before G3, or second-app evidence before G4.
+
+## 2026-11-30 — D2/U1-4: acceptance harness scripts (fake-mode proof only)
+
+- **What exists:** `scripts/accept_common.py` plus `accept_notepad.py`, `accept_f1.py`,
+  `accept_repair.py`, and `accept_second_app.py`. Each creates a fresh scratch data folder, runs
+  through a persisted `WorkflowService`, prints one JSON report, and exits 0 only for its own PASS
+  verdict. Every report includes `acceptance_claim: false`.
+- **What was actually run:** each script with `--fake` (inert desktop adapters, no desktop
+  mutation). Six tests in `tests/test_accept_harness.py` passed.
+- **Results:** `accept_notepad` PASS (4 steps SUCCEEDED, gate G2); `accept_second_app` PASS (7 steps
+  SUCCEEDED/VERIFIED, gate G4); `accept_f1` NOT_READY — missing `DOUBLE_CLICK_UI_ELEMENT`,
+  `RIGHT_CLICK_UI_ELEMENT`, `SCROLL_UI_ELEMENT`, `PRESS_KEYS`, `FOCUS_WINDOW`; `accept_repair`
+  NOT_READY — missing `FOCUS_WINDOW`, the `Ctrl+Alt+P` pick mode, and fresh approval for a retry.
+- **Meaning:** this proves the harness logic, not the product features. No real desktop run, no
+  Notepad/Calculator interaction, and no gate acceptance occurred. The NOT_READY verdicts are the
+  honest consequence of the gate rule: F1 and repair are not implemented in this checkout.
+- **`--data-dir`:** added to `app.py` (the one allowed User 1 code exception) so a later real run
+  can use an isolated data folder. It needs User 2's review.
+
+## 2026-12-01 — Integration: User 3's recorder work published through an owner PR
+
+- **Why:** User 3 (`@Hedi-Choukeni`) pushed `pilot/u3-events` (head `1aa080a`) and opened PR #43
+  against `main`. Its `CI` job passed; only `pr-guards` failed, because `recorder/`, `controller/`,
+  `integrations/`, and `docs/ai_engineering_log.md` are owner-only paths and the body had no
+  `Task:` line. The guard reserves those paths for owner-authored PRs, so the same commits were
+  republished through an owner-authored PR (#46, `pilot/u3-owner-publish` -> `pilot/integration`).
+  The merge commit `144f0d5` has `1aa080a` as a parent; no User 3 code was changed.
+- **Conflict:** the only merge conflict was the append-only engineering log. Both sides appended
+  entries; both sets were kept and the result was checked as a byte-for-byte superset of
+  `origin/main` (1819 -> 2251 lines) before committing.
+- **Consent probe (L2):** `scripts/probe_consent.py` now exits 0 with
+  `0 network calls / 1 network call` on the merged branch. Without consent, `analyze_recording`
+  returns the local provider before reading any key; with consent, exactly one request reaches the
+  poster. Output is in `evidence/consent-probe-u3.log`.
+- **Policy probe (L2):** `scripts/probe_policy_bypass.py` still exits 1 with `BYPASS STILL OPEN`.
+  The fallback path attempts the mutating `TYPE_TEXT` step. **G1 is still not called.**
+- **P0-09 stays Partial:** the contracted test names
+  (`test_no_consent_never_calls_the_poster`, `test_consent_calls_the_configured_provider`,
+  `test_no_key_falls_back_to_local`) do not exist on the branch. Equivalent behaviour is covered
+  under other names. The mismatch is recorded in `EVIDENCE.md`; User 3 should align the names or
+  both owners should change the contract in `PILOT_REQUIREMENTS.md`.
+- **Not done:** no real-desktop run, no screenshot review, no gate acceptance.
+
+## 2026-12-01 — G1 policy: the fallback run path refuses desktop mutations
+
+- **Why:** G1 was blocked on `probe_policy_bypass.py` printing `BYPASS STILL OPEN`. User 2 had no
+  branch, pull request, or comment on the repository, and the pilot could not advance without this
+  refusal. User 1 wrote it in `controller/service.py` (the application service; not engine,
+  recorder, or UI code).
+- **Change:** `WorkflowService.run_workflow` now raises `WorkflowValidationError` before the runner
+  is called when any step kind is in `MUTATING_DESKTOP_KINDS`. The check is up front, so a read-only
+  step before a mutating step does not run either. The approved path
+  (`run_desktop_approved` with a `DesktopApproval`) is unchanged.
+- **Tests:** new `tests/test_run_path_policy.py` with the contracted
+  `test_run_workflow_refuses_type_text`, plus a click case, a mixed report-then-type case, and a
+  read-only control; new `tests/test_workers.py::test_worker_refuses_mutating_workflow_without_approval`,
+  also contracted by P0-03.
+- **Observed:** `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Adversarial checks passed (click on the fallback,
+  mixed workflow, Delete-labelled resolver target, unknown cloud provider, no key). Full suite
+  `1105 passed, 4 skipped in 172.57s`. Output is in `evidence/g1-policy-probe.log`.
+- **Authorship caveat:** this is an owner-authored policy fix, so it cannot be its own independent
+  review. **G1 is not called.** P0-03 is Partial until User 2 or the human owner reads the diff and
+  reruns both probes.
+
+## 2026-12-01 — P0-09: the contracted consent test names now exist
+
+- **Why:** the consent behaviour and probe passed, but the three test names frozen in
+  `PILOT_REQUIREMENTS.md` §3 did not exist in `tests/test_consent.py`. P0-09 therefore stayed
+  Partial even though the behaviour was verified.
+- **Change:** User 3's two tests were renamed to the contracted names, and the missing no-key case
+  was added:
+  - `test_no_consent_never_calls_the_poster` (was `test_denied_consent_stays_local_even_with_a_configured_key`);
+  - `test_consent_calls_the_configured_provider` (was `test_analyze_recording_uses_cloud_only_when_allowed`);
+  - `test_no_key_falls_back_to_local` (new: consent given, no key, poster must not be called).
+  No product code changed. The other consent tests remain.
+- **Observed:** the three contracted tests pass (`3 passed`); `tests/test_consent.py` and
+  `tests/test_consent_ui.py` -> `14 passed`; `probe_consent.py` -> `0 network calls / 1 network call`,
+  exit 0.
+- **P0-09:** now has both levels, L0 (the named tests) and L2 (the probe), recorded in
+  `EVIDENCE.md`. The rename is mechanical; User 3 is asked to object if it misrepresents his intent.
+
+## 2026-12-02 — User 2 interface review: five step kinds land, four defects fixed
+
+- **Reviewed:** `feat/pilot-u3-interface-pr` at `85f4b1c`, the engine work for issue #44. Merged
+  into `pilot/u2-interface-review` from `pilot/integration`, merge commit `cac84d8`, with the fixes
+  in `b78a671`.
+- **Kept:** the five step kinds (`DOUBLE_CLICK_UI_ELEMENT`, `RIGHT_CLICK_UI_ELEMENT`,
+  `SCROLL_UI_ELEMENT`, `PRESS_KEYS`, `FOCUS_WINDOW`), bounded scroll notches, the descriptor
+  capture helpers, and the controller route for descriptor steps.
+- **Fixed:** `PRESS_KEYS` allowed `win` and used the wrong key-name grammar; `FOCUS_WINDOW` expected
+  a nested window object instead of the flat shape in `PILOT_PLAN.md` §5.3; the five new kinds fell
+  through to `press_shortcut` in the legacy dispatcher (they now fail closed); and
+  `classify_safety` treated a click on **Delete** as reversible. Added the four contracted P0-08
+  tests. Removed two duplicated statements left in `engine/workflow.py`.
+- **Harness:** `accept_f1.py` now reports `NOT_READY` for the missing provider execution methods
+  instead of building an invalid workflow. A step kind existing is not a capability that can run.
+- **Not accepted:** User 2's log entry claiming an independent review of issue #50. Issue #50
+  received one interface-status comment; the four G1 review steps were not performed. **G1 remains
+  uncalled** and P0-03 stays Partial.
+- **Observed:** full suite `./.venv/Scripts/python.exe -m pytest -q` -> `1175 passed, 4 skipped in
+  155.86s`, exit 0; `ruff check` and `ruff format --check` clean. Settings screenshots regenerated
+  at 100% and 150%, viewed, and pixel-identical to the committed versions (0% changed);
+  `app.py --diagnose --page settings` reports Anton/Inter and 24×24 icons.
+- **P0-08:** Partial. The four contracted tests pass, but the classifier fix is owner-authored and
+  needs User 2's review.
+- **Still open:** `accept_f1.py` stays `NOT_READY` until the desktop provider implements
+  `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, and
+  `press_keys`. No real-desktop run was performed.
+
+## 2026-12-02 — post-merge rerun on `pilot/integration` (`88b0ea2`)
+
+- **Why:** PR #52 merged, so the probes and suite were rerun on the merged commit rather than the
+  review branch.
+- **Observed:** `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls
+  / 1 network call`, exit 0; full suite -> `1175 passed, 4 skipped, 1 warning in 156.52s`, exit 0.
+  The skips are the two real-desktop tests and the two symlink tests; the warning is the
+  pre-existing `tests/test_desktop_engine.py:174` escape sequence.
+- **Not a gate:** this is an owner run. G1 still needs User 2's four review steps in issue #50;
+  P0-03 and P0-08 stay Partial. Output is saved in `evidence/integration-88b0ea2.log`.
+- **Follow-ups filed:** issue #50 reopened for the G1 review, issue #53 for User 2's review of the
+  owner fixes, comments on PR #51 (superseded by #52) and PRs #43/#45 (which is current).
+
+## 2026-12-02 — branch cleanup and cold-start handoff
+
+- **Moved forward while waiting on reviews:** audited the open collaborator PRs. #43 and #45 share
+  head `1aa080a`, already an ancestor of `pilot/integration`; #51's head `85f4b1c` is also an
+  ancestor after #52. Closed all three with the `git merge-base --is-ancestor` evidence; the
+  branches are kept. No code was rewritten.
+- **Fake harnesses on merged integration:** `accept_notepad` PASS, `accept_second_app` PASS,
+  `accept_f1` NOT_READY (five provider methods), `accept_repair` NOT_READY (pick mode and retry
+  approval). All carried `acceptance_claim: false`.
+- **Handoff:** added `HANDOFF.md` with the verified state, gate table, role assignments, exact
+  resume commands and the rules that must not be broken.
+- **Not done:** no gate was called and no engine, recorder or UI code was written. G1, P0-03 and
+  P0-08 still wait on User 2 or the human owner.
+
+## 2026-12-02 — read-only defect audit while waiting
+
+- **Found #56:** an unexpected smart-replay provider error escapes `WorkflowRunner.run`; the
+  desktop and browser branches already convert the same errors into `FAILED` step results. A
+  one-line reproduction is in the issue.
+- **Found #57:** `classify_safety` reads `kind`, but `RawDraftAction` carries `source_event`. Every
+  real draft action is therefore `DESTRUCTIVE`, including a click on Save and a window focus.
+  Failing closed is safe, but it makes the #44 mapping unusable as described and leaves P0-08's
+  "click on Save is reversible" false for real drafts.
+- **Docs:** corrected the `docs/STATE.md` next step that still said A1 had to be wired; added both
+  defects to `HANDOFF.md`. Issue #44 received a correction, since `RawDraftAction` cannot be passed
+  to `classify_safety` until #57 is fixed.
+- **Not done:** no engine code was written for either defect. Both are assigned to User 2. No gate
+  was called.
+
+## 2026-12-03 — collaborator work integrated; #60 filed
+
+- **User 2's UIA fix:** reviewed draft PR #61 and cherry-picked only `2105f13` onto
+  `pilot/integration` through PR #62 (`6cac950`). `PywinautoSurface` now matches the nested
+  `window` identity in workflow step targets and still accepts the legacy flat shape. The
+  controlled Qt surface and opt-in acceptance test came with it. Targeted run:
+  `30 passed, 2 skipped in 2.48s`; the two skips are the real-desktop tests.
+- **User 3's U3-12:** reviewed and merged PR #63 (`0c6f3f3`). The visible-text token check now
+  scans the shell pages, sidebar, banner, footer, tooltips/status tips, and every public string in
+  `ui.strings`; documented placeholders are allowed. `tests/test_ui_text.py` -> `3 passed`.
+  The branch had to be merged with `pilot/integration` because both sides appended to the
+  engineering log; the log stays append-only (`check_log_append_only.py origin/main ... --mode
+  prefix` -> PASS).
+- **Found #60:** `classify_safety` has no reversible `PRESS_KEYS` class, so `ctrl+c` and `ctrl+end`
+  are `DESTRUCTIVE`. Only `delete`/`shift+delete` should be. Reproduced and assigned to User 2.
+- **Observed on merged integration (`0c6f3f3`):** full suite `1179 passed, 5 skipped in 710.31s`,
+  exit 0 (two real-desktop, two symlink, and the new opt-in smart-replay test); both probes pass;
+  fake harnesses unchanged: `accept_notepad` PASS, `accept_second_app` PASS, `accept_f1`
+  NOT_READY, `accept_repair` NOT_READY. All fake reports carry `acceptance_claim: false`.
+- **Not a gate:** no real-desktop run was performed and G1 remains uncalled. PR #61 stays open as
+  User 2's draft until a person runs the opt-in test on an interactive Windows session.
+
+## 2026-12-04 — A3 opt-in smart-replay test passes on a real desktop
+
+- **First run failed in the harness, not the product.** The test targeted the helper window by
+  `process_id=child.pid`, but the venv `python.exe` is a launcher: `Popen.pid` was the launcher
+  (52088) while the Qt window belonged to a grandchild (57384). UIA never matched the target, so
+  the test stopped before it acted. Two more harness defects surfaced after that: UIA exposes the
+  accessible name, not `setWindowTitle`, so the `WINDOW_TITLE` postcondition never changed; and
+  `StepResolution.decision` is a string, so comparing it with `is` failed even when it was correct.
+- **Fixed the harness only** (`be9b6dd`): target the controlled window by its stable `class_name`
+  (`ReplaySurface`), update the accessible name together with the title, and compare the serialized
+  decision by value. Product code was not changed. Filed #65 for the original defect and asked
+  User 2 to review/close the owner-authored fix.
+- **Observed:** `cmd.exe /c "cd /d C:\Users\DELL\once && set ONCE_REAL_DESKTOP=1&&
+  .venv\Scripts\python.exe -m pytest -q tests\test_smart_replay_real_desktop.py"` ->
+  `1 passed in 11.71s` on Windows 11 build 10.0.26300.10075; re-ran at the final commit ->
+  `1 passed in 14.85s`. Without the flag: `30 passed, 2 skipped in 1.27s` for the two related
+  test files; `ruff check` and `ruff format --check` clean.
+- **What it proves:** a saved, approved, descriptor-bearing workflow is reloaded, resolves its
+  target after the target control is reordered, clicks it through UI Automation, reruns, and
+  persists both runs in history. That is A3 evidence for the approval → rerun loop and the desktop
+  adapter against a controlled local Qt window.
+- **What it does not prove:** no external application was driven. This is not G2, F1 or a gate;
+  the five F1 provider methods are still missing and `accept_f1.py` stays `NOT_READY`. G1 remains
+  uncalled because #50 still lacks the four review steps.
+- **Merged:** PR #66 (`abcde87`) after CI, SonarCloud and pr-guards passed. Re-ran the opt-in test
+  on the merged branch -> `1 passed in 16.22s`. #65 stays open for User 2's independent review.
+
+## 2026-12-04 — P0-05: identity replay in Calculator (L0 + scripted L2)
+
+- **Why:** P0-05 was still "Not started" because the two test names contracted in
+  `PILOT_REQUIREMENTS.md` did not exist, and no real Calculator run had been recorded. The resolver
+  and adapter already implemented the behaviour; this change adds the missing proof only. No
+  product code changed.
+- **Added to `tests/test_uia_adapter.py`:**
+  - `test_a_moved_control_is_found_by_identity`: the old point now holds `num8Button`; replay must
+    choose the moved `num7Button` by automation id, name and role and must not use its old
+    coordinates.
+  - `test_a_renamed_control_stops_instead_of_guessing`: the recorded id and name are gone and a
+    different button sits exactly on the recorded point; the run must stop with nothing clicked.
+  - `test_a_real_calculator_control_is_found_after_the_layout_changes` (skipped unless
+    `ONCE_REAL_DESKTOP=1`): records seven in Standard, switches to Scientific, replays through
+    `SmartReplay`/`UiaTargetAdapter`, and checks Calculator's display changes from 0 to 7.
+- **Observed:** L0 command -> `2 passed in 0.09s`; L2 command -> `1 passed in 3.48s` on Windows 11
+  build `10.0.26300.10075`; `ruff check` and `ruff format --check` clean. Exact log:
+  `evidence/p0-05-calculator-l2.log`.
+- **Branch verification (`3bb8d3d` code; docs in PR #69):** full suite -> `1181 passed, 6 skipped
+  in 164.85s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Outputs: `evidence/full-suite-3bb8d3d.log`,
+  `evidence/p0-05-branch-probes.log`. The skips are three pre-existing real-desktop tests, the new
+  Calculator test, and the two symlink tests.
+- **What it proves:** a moved control is re-found by identity rather than by its old point, and a
+  control that lost its id and name stops instead of being guessed. The L2 run proves the same path
+  in a real external application for one click: resolution `RESOLVED` with `AUTOMATION_ID` and no
+  `POSITION`, display 0 -> 7.
+- **What it does not prove:** this is not G2, F1, L3 or a gate. It is one click in Calculator, not
+  the external-application tour, and the person-owned `REAL_DESKTOP_CHECKLIST.md` was not run.
+- **Status:** P0-05 moves to **L0 + L2, Partial**. The tests and the run are owner-authored, so
+  User 2 or the human owner must independently rerun them before it can be called passed. PR #69
+  carries the change; no gate was called.
+
+## 2026-12-04 — PR #69 merged; post-merge verification
+
+- **Merged:** PR #69 (`6c3cda2`) into `pilot/integration` after CI, SonarCloud and pr-guards passed.
+  The only CI failure was `docs/PLAN.md` at 121 lines; it was shortened to 120 without losing the
+  P0-05 row, then all checks passed.
+- **Post-merge:** full suite on the merged head in a clean worktree -> `1181 passed, 6 skipped in
+  231.15s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Logs: `evidence/full-suite-6c3cda2.log`,
+  `evidence/post-merge-6c3cda2-probes.log`.
+- **Not changed:** no product code changed in this step. P0-05 stays **Partial** until its
+  owner-authored tests and L2 run are independently rerun. No gate was called.
+
+## 2026-12-04 — Windows agent-timeout test flake (#71)
+
+- **Why:** `test_timed_out_agent_with_partial_output_parks_and_restores` failed once in three local
+  runs because its 0.5 s timeout could fire before the child Python wrote the files the test checks.
+  `test_timed_out_agent_with_mixed_changes_parks_every_change` used the same 0.5 s timeout and has
+  the same race.
+- **Change:** both tests now use a 2.0 s timeout, still far below the scripts' 30 s sleep. The
+  timeout assertion and every parked-output assertion are unchanged. Test-only; no product code.
+- **Observed:** both tests -> `2 passed` in three consecutive runs (22.55 s, 21.08 s, 21.48 s);
+  full suite on `d5fb5c4` -> `1181 passed, 6 skipped in 318.45s`, exit 0. Log:
+  `evidence/full-suite-d5fb5c4.log`.
+- **Disclosure:** owner-authored test-only change; User 2 should review the timing change under
+  issue #71. No gate was called.
+
+## 2026-12-04 — PR #72 merged; post-merge verification at `5df5127`
+
+- **Merged:** PR #72 (`5df5127`) into `pilot/integration` after CI, SonarCloud and pr-guards passed.
+  It raises the two timed-out-agent test timeouts from 0.5 s to 2.0 s without changing any
+  assertion or product code.
+- **Post-merge:** full suite on the merged head in a clean worktree -> `1181 passed, 6 skipped in
+  327.15s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. Logs: `evidence/full-suite-5df5127.log`,
+  `evidence/post-merge-5df5127-probes.log`.
+- **Still blocked:** G1 (#50) still needs User 2's or the human owner's four independent review
+  steps; no gate was called. P0-05 remains **Partial**.
+
+## 2026-12-04 — G1 independent review returned REQUEST CHANGES (#74)
+
+- **Review:** User 2 reviewed `684b9c0` at `5eb816a`. The policy placement passed: `run_workflow`
+  refuses before the runner, read-only workflows still run, and the approved route is separate.
+  Both probes, `CLICK_UI_ELEMENT` refusal, `REPORT` -> `TYPE_TEXT` refusal, and the policy/worker
+  tests passed.
+- **Blocking HIGH (#74):** `DesktopApproval` is a public frozen dataclass and
+  `run_desktop_approved` checks only `isinstance`. A hand-made approval for a valid workflow can
+  run without `approve_desktop_workflow`. Reproduced on `3fdf534`: a hand-made approval for a valid
+  `TYPE_TEXT` workflow ran `SUCCEEDED`. The allowlist still applied, but factory provenance was
+  bypassed.
+- **LOW:** the mixed-workflow test asserted no desktop-provider calls but did not observe whether
+  `REPORT` ran before the refusal. The patched test must assert the progress callback never fired.
+- **Status:** G1 stays **not called**. User 2 reports a local patch; it must be pushed as a PR,
+  reviewed, and the four steps re-run on the patched revision. No engine code was written by the
+  owner. Recorded in #50 and #74, `EVIDENCE.md`, `HANDOFF.md`, `docs/STATE.md` and `docs/PLAN.md`.
+
+## 2026-12-04 — P0-13 one-folder packaging passed (L1 + L2)
+
+- **Build:** `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0; log in
+  `evidence/p0-13-build.log`.
+- **Smoke test:** `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+  -> `EXIT=0`, with isolated `logs`, `once.db`, `recordings`, `workflows`. No user-profile data was
+  touched.
+- **Defect found:** the first packaged screenshot rendered every glyph as a box because `once.spec`
+  shipped `datas=[]`. The spec now collects `assets/fonts`; the rebuilt package renders Anton/Inter.
+- **Visual check:** viewed `evidence/p0-13-home-100.png` and `evidence/p0-13-home-150.png` (both
+  app-window captures, 56 KB and 93 KB). Text renders correctly; no boxes, clipping or overlap.
+- **Tests:** named tests `2 passed in 2.06s`; full suite `1181 passed, 6 skipped in 184.39s`;
+  Ruff `All checks passed!`, `361 files already formatted`.
+- **Status:** P0-13 is **Passed** at L1 + L2. This is packaging evidence only and does not call a
+  gate. G1 remains **not called** pending #74.
+
+## 2026-12-05 — Handoff entrypoint for agent switching
+
+- Added `docs_recovery/RESUME.md` as the stable "read first" entrypoint for a new coding agent.
+- Updated `docs_recovery/HANDOFF.md` with current head (`b4331ed`), PR #77 owner-review status,
+  and a required update protocol so handoff files stay current across agent switches.
+- No product code changed. G1 remains not called.
+
+## 2026-12-06 — Integrate the #74 approval-provenance fix (PR #79)
+
+- **Lane audit:** User 2 = `@AzerNaouai` (id 184276666), User 3 = `@Hedi-Choukeni` (id 319868535).
+- **User 2:** PR #77 (`20c1921`) code fix is correct and owner-verified, but `pr-guards` treats
+  `engine/`, `controller/`, and `docs/ai_engineering_log.md` as owner-only, so it cannot pass as a
+  collaborator PR. It was rebased onto `3cf2e26` and integrated through owner review branch PR #79;
+  User 2's commit authorship is preserved. Owner wrote no engine/controller code.
+- **User 3:** `hedi-work` @ `1aa080a` is already an ancestor of integration; no open PR and no
+  revision required for merged work. Issue #41's checklist is stale (U3-10 consent and U3-12 token
+  check are merged). U3-5 mapping remains blocked on #57/#60 and the five missing provider methods.
+- **Verification on the integrated commit `aad2e35`:** targeted approval/policy tests `29 passed`;
+  #74 reproduction refused; both probes green; full suite `1186 passed, 6 skipped in 252.54s`;
+  Ruff clean. PR #79 opened.
+- **Gate status:** G1 remains **not called** until User 2 or the human owner re-runs the four steps
+  on the merged revision. P0-03 stays Partial.
+
+## 2026-12-06 — #74 fix merged via PR #79 (post-merge verification)
+
+- PR #79 merged as `2411c32`; User 2's commit `20c1921` author is preserved, and the owner wrote
+  no engine/controller code. Collaborator PR #77 was closed as superseded.
+- Post-merge verification on `2411c32`: `pytest -q` -> `1186 passed, 6 skipped in 247.36s`, exit 0;
+  `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1 network
+  call`, exit 0. Targeted approval/policy tests -> `29 passed`.
+- **G1 remains not called.** User 2 or the human owner must re-run the four review steps in #50 on
+  `2411c32` and record exact commands/output. P0-03 stays **Partial**.
+
+## 2026-12-06 — Mechanical G1 re-review harness
+
+- Added `scripts/g1_review.py`: prints HEAD, runs `probe_policy_bypass.py`, `probe_consent.py`, and
+  the six named policy/approval tests, and exits 0 only when all pass. It explicitly says it is
+  evidence, not gate acceptance, and lists the reviewer steps that remain manual.
+- Added `tests/test_g1_review.py`: pins the verdict rule (zero exit + expected output) and fails if
+  any named test ID no longer exists.
+- Why: #74 is fixed at `2411c32`, but G1 still needs User 2 or the human owner to re-run the checks
+  on current integration. The harness makes that run one command without replacing the review.
+- Verification: `pytest tests/test_g1_review.py tests/test_probe_scripts.py -q` -> `6 passed`;
+  `scripts/g1_review.py` -> probes green, `6 passed`, exit 0; Ruff clean.
+- **G1 remains not called.** P0-03 stays Partial until the reviewer records the result on #50.
+
+## 2026-12-06 — G1 harness merged and pre-G1 release audit
+
+- PR #81 merged as `ff607e1`. Post-merge `scripts/g1_review.py` exit 0; full suite
+  `1188 passed, 6 skipped in 654.61s`.
+- Release audit before G1 (review only): `main` is an ancestor of integration, 99 commits ahead,
+  73 additions / 39 modifications / 0 deletions, no requirement or storage changes. The two
+  committed settings captures (64,681 and 95,658 bytes) were viewed clean at 100% and 150%.
+- Branch-protection finding: `main` requires a code-owner approval; the only code owner is the
+  owner, so an owner-authored release PR cannot be self-approved. The first release PR should be
+  opened by User 2 or User 3 and approved by the owner. Do not admin-merge.
+- **G1 remains not called.** P0-03 stays Partial until User 2 or the human owner records the result.
+
+## 2026-12-06 — G1 PASS
+
+- User 2 (`@AzerNaouai`) posted independent verification on #50 at 12:38Z. They reviewed
+  `684b9c0..2411c32` on a clean `4d7dcec` tree: harness exit 0, both probes green, six named G1
+  tests passed, 56 additional targeted tests passed, all 13 mutating kinds refused, the mixed
+  `REPORT` + `TYPE_TEXT` workflow refused before the runner, and forged approvals rejected. They
+  stated the limitations: no full suite, no real-desktop automation, and the harness was absent at
+  `2411c32` (run on `4d7dcec`; relevant files byte-identical).
+- Provenance: the policy code `684b9c0` was written by User 1 and independently reviewed by User 2;
+  the #74 fix `20c1921` was written by User 2 and independently reviewed by User 1 before
+  integration. No author self-reviewed their own change.
+- **Owner decision: G1 PASS.** P0-03 moves to **Passed**. The first `pilot/integration` -> `main`
+  release is allowed.
+- Release status: `main` is an ancestor, 99 commits ahead, no deletions/dependency/storage changes.
+  Branch protection requires a code-owner approval; the only code owner is the owner, so a
+  collaborator must open the release PR and the owner approves it. No admin merge.
+- User 3 had no new branch, PR, or issue activity in this check.

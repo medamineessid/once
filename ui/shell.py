@@ -18,8 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ai.analyze_recording import analyze_recording
 from ai.models import AnalysisRequest, ProviderDraft
+from controller.cloud_consent import analyze_with_consent, configured_cloud_provider
 from controller.recording import RecordingService
 from controller.service import WorkflowService
 from controller.verifier_config import VerifierConfig
@@ -35,6 +35,7 @@ from ui.components.footer import (
 )
 from ui.components.sidebar_item import SidebarItem
 from ui.components.spacer import Spacer
+from ui.dialogs.cloud_consent import CloudConsentDialog
 from ui.fonts import load_fonts
 from ui.motion import fade_slide
 from ui.pages import (
@@ -47,6 +48,8 @@ from ui.pages import (
     SettingsPage,
 )
 from ui.strings import (
+    ANALYSIS_LOCAL_BODY,
+    ANALYSIS_LOCAL_TITLE,
     APP_TITLE,
     CREATE_RECORDING_ACTIVE,
     CREATE_RECORDING_SAVED,
@@ -575,7 +578,15 @@ class MainWindow(QMainWindow):
             ),
         )
         draft = build_raw_draft(recording)
-        proposal = analyze_recording(AnalysisRequest(draft))
+        setup = configured_cloud_provider()
+        proposal = analyze_with_consent(
+            AnalysisRequest(draft),
+            self._service,
+            setup=setup,
+            ask=self._ask_cloud_consent,
+        )
+        if setup is None:
+            self.banner.show_message("info", ANALYSIS_LOCAL_TITLE, ANALYSIS_LOCAL_BODY)
         if not isinstance(proposal, ProviderDraft):
             self.create_automation_page.show_not_available(
                 "The recording did not produce a reviewable draft."
@@ -586,6 +597,10 @@ class MainWindow(QMainWindow):
             self._service.unapproved_application_identities(recording.events)
         )
         self._show_page(ShellPages.REVIEW)
+
+    def _ask_cloud_consent(self, provider: str, endpoint: str) -> bool:
+        """Ask once for this recording; the answer is never stored."""
+        return CloudConsentDialog(provider, endpoint, parent=self).ask()
 
     def _open_approved_draft(self, workflow: Workflow) -> None:
         if not isinstance(workflow, Workflow):

@@ -32,6 +32,7 @@ CLASSIC_FLAG = "--classic"
 SCREENSHOT_FLAG = "--screenshot"
 PAGE_FLAG = "--page"
 DIAGNOSE_FLAG = "--diagnose"
+DATA_DIR_FLAG = "--data-dir"
 
 _PAGE_WIDGETS = {
     "home": "home_page",
@@ -54,6 +55,7 @@ _APP_OWN_FLAGS = {
     SCREENSHOT_FLAG,
     PAGE_FLAG,
     DIAGNOSE_FLAG,
+    DATA_DIR_FLAG,
 }
 
 
@@ -73,7 +75,7 @@ def _strip_app_args(args: list[str]) -> list[str]:
         if skip_next:
             skip_next = False
             continue
-        if arg in (SCREENSHOT_FLAG, PAGE_FLAG):
+        if arg in (SCREENSHOT_FLAG, PAGE_FLAG, DATA_DIR_FLAG):
             skip_next = True
             continue
         if arg in _APP_OWN_FLAGS:
@@ -115,13 +117,41 @@ def build_application(argv: list[str] | None = None) -> QApplication:
     return QApplication(argv if argv is not None else sys.argv)
 
 
-def _app_data_dir() -> Path:
-    """The session's application data directory (never edited by tests here)."""
+def _explicit_data_dir(args: list[str]) -> Path | None:
+    """Return the folder requested with --data-dir, or None when absent.
+
+    A value that is missing or looks like another flag is treated as absent;
+    ``main`` refuses that form explicitly instead of guessing a folder.
+    """
+    if DATA_DIR_FLAG not in args:
+        return None
+    index = args.index(DATA_DIR_FLAG)
+    if index + 1 >= len(args):
+        return None
+    value = args[index + 1]
+    if not value or value.startswith("-"):
+        return None
+    return Path(value)
+
+
+def _app_data_dir(args: list[str] | None = None) -> Path:
+    """Resolve the session's application data directory from one place.
+
+    An explicit ``--data-dir`` wins over both the capture throwaway folder and
+    the real LOCALAPPDATA location, so automated runs can be fully isolated.
+    """
+    args = args or []
+    explicit = _explicit_data_dir(args)
+    if explicit is not None:
+        return explicit
+    capture = SCREENSHOT_FLAG in args or DIAGNOSE_FLAG in args
+    if capture:
+        return Path(tempfile.mkdtemp(prefix="once-capture-"))
     return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "Once"
 
 
 def build_window(
-    args: list[str],
+    args: list[str], app_data_dir: Path | None = None
 ) -> tuple[QApplication, MainWindow, WorkflowService, RecordingService]:
     """Build the real application window exactly as the entry point wires it.
 
@@ -132,16 +162,16 @@ def build_window(
     """
     smoke_test = SMOKE_TEST_FLAG in args
     use_shell = SHELL_FLAG in args
-    capture = SCREENSHOT_FLAG in args or DIAGNOSE_FLAG in args
     qt_args = [sys.argv[0], *_strip_app_args(args)]
 
     app = build_application(qt_args)
     families = load_fonts()
     if "Inter" in families:
         app.setFont(QFont("Inter"))
-    # Capture/diagnose runs use a throwaway data folder so the user's real
-    # history and recordings are never touched by an automated run.
-    app_data_dir = Path(tempfile.mkdtemp(prefix="once-capture-")) if capture else _app_data_dir()
+    # Resolve once here (and pass the same folder from main) so the database,
+    # logs, and error messages always point at the same location. Capture and
+    # diagnose runs use a throwaway folder unless --data-dir was explicit.
+    app_data_dir = app_data_dir or _app_data_dir(args)
     setup_logging(app_data_dir)
     logging.getLogger(__name__).info(
         "Once started (smoke_test=%s, shell=%s)", smoke_test, use_shell
@@ -173,10 +203,18 @@ def main(argv: list[str] | None = None) -> int:
     """Run Once and return the process exit code."""
     args = list(sys.argv[1:] if argv is None else argv)
     smoke_test = SMOKE_TEST_FLAG in args
-    app_data_dir = _app_data_dir()
+
+    if DATA_DIR_FLAG in args and _explicit_data_dir(args) is None:
+        print(
+            "Once needs a folder after --data-dir. Example: Once --data-dir C:\\OnceData",
+            file=sys.stderr,
+        )
+        return 1
+
+    app_data_dir = _app_data_dir(args)
 
     try:
-        app, window, service, _recording_service = build_window(args)
+        app, window, service, _recording_service = build_window(args, app_data_dir)
     except OSError as error:
         # The app data directory cannot be used (missing, a file instead of a
         # folder, denied). Nothing else can work, so explain it plainly.

@@ -405,9 +405,10 @@ def test_timed_out_agent_with_partial_output_parks_and_restores(tmp_path) -> Non
         encoding="utf-8",
     )
     base_branch = current_branch(repo)
+    # 2 s lets Python start and write both files on a loaded Windows runner; issue #71.
     with pytest.raises(AgentIntegrationError, match="did not finish in time"):
         service.request_agent_fix(
-            repo, (sys.executable, str(script), "{evidence}"), 0.5, evidence(tmp_path)
+            repo, (sys.executable, str(script), "{evidence}"), 2.0, evidence(tmp_path)
         )
 
     assert current_branch(repo) == base_branch
@@ -619,9 +620,10 @@ def test_timed_out_agent_with_mixed_changes_parks_every_change(tmp_path) -> None
         encoding="utf-8",
     )
     base_branch = current_branch(repo)
+    # 2 s lets Python start and make all three changes on a loaded Windows runner; issue #71.
     with pytest.raises(AgentIntegrationError, match="did not finish in time"):
         service.request_agent_fix(
-            repo, (sys.executable, str(script), "{evidence}"), 0.5, evidence(tmp_path)
+            repo, (sys.executable, str(script), "{evidence}"), 2.0, evidence(tmp_path)
         )
 
     assert current_branch(repo) == base_branch

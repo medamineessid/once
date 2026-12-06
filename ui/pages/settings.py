@@ -9,7 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QFileDialog, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFileDialog,
+    QLabel,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from controller.service import WorkflowService
 from controller.verifier_config import VerifierConfig
@@ -97,6 +104,21 @@ class SettingsPage(QWidget):
         )
         self._scroll_layout.addWidget(self._authorized_card)
 
+        self._smart_replay_card = SectionCard(
+            "Smart replay",
+            "Try to find a recorded control again when the screen changes.",
+            parent=scroll_widget,
+        )
+        self._smart_replay_checkbox = QCheckBox(
+            "Enable smart replay",
+            parent=self._smart_replay_card,
+        )
+        self._smart_replay_checkbox.setObjectName("smartReplayCheckbox")
+        self._smart_replay_checkbox.setChecked(False)
+        self._smart_replay_checkbox.clicked.connect(self._set_smart_replay)
+        self._smart_replay_card.content.addWidget(self._smart_replay_checkbox)
+        self._scroll_layout.addWidget(self._smart_replay_card)
+
         self._verifier_card = SectionCard(
             "Acceptance checker",
             "The checker reruns acceptance cases against a proposed change before you approve it.",
@@ -156,3 +178,20 @@ class SettingsPage(QWidget):
         self._service = service
         if service is not None and service.allowed_root is not None:
             self._authorized_label.setText(f"Authorized folder: {service.allowed_root}")
+        if service is not None:
+            enabled = getattr(service, "smart_replay_enabled", False)
+            self._smart_replay_checkbox.setChecked(enabled)
+
+    def _set_smart_replay(self, enabled: bool) -> None:
+        if self._service is not None:
+            try:
+                effective = self._service.set_smart_replay_enabled(enabled)
+            except OSError:
+                self._smart_replay_checkbox.setChecked(not enabled)
+                self._banner.show_message(
+                    "error",
+                    "Smart replay setting was not saved",
+                    "Once could not save this setting. Your previous choice is unchanged.",
+                )
+                return
+            self._smart_replay_checkbox.setChecked(effective)

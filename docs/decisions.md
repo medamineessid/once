@@ -430,3 +430,28 @@ was added to the development requirements and installed successfully.
   test instead of quietly misleading someone.
 - **Scope:** documentation only. No product code, no edit to earlier entries of
   this file, and none to the append-only engineering log.
+
+## 2026-12-03 — U3-12 app-wide visible-text token check
+- **Question:** what counts as a "leaked internal token" when `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text` is extended from the cloud-consent dialog to all visible app text?
+- **Choice:** keep the original strict `INTERNAL_TOKEN` ban unchanged for the consent dialog; add a separate app-wide scan (all shell pages + sidebar + banner + footer + tooltips/status tips + a scan of every string constant in `ui.strings`) using the same ban list plus brace/`__` bans, but allow documented user-facing placeholder syntax `{input}`, `{name}`, `{action}`, `{step_name}`. `QWidget.objectName` is never scanned (not visible text). The app-wide test scans constructed (empty-state) pages, not user-populated list contents. `objectName`s like `parameterField_*` are unaffected.
+- **Reason:** `{input}` is the user-facing verifier syntax (`engine/verifier.INPUT_PLACEHOLDER`, placeholder text "exactly one {input}"), `{name}` is the documented Run-parameter syntax, and `{action}`/`{step_name}` are `DESKTOP_APPROVAL_STEP_TEMPLATE` keys consumed by `.format()` before display; banning them would false-positive on honest text while catching no leak. User data in populated lists is not app text.
+- **Scope:** test-only change; no production strings changed.
+
+## 2026-12-04 — Register desktop approvals per approval instance
+
+- **Question:** How can the controller distinguish a factory-issued approval
+  from a manually constructed object or a copied token?
+- **Choice:** Give each approval a private unique token and register the exact
+  approval object, token, workflow identity, and validated snapshot in a
+  weak-key registry. `is_desktop_approval` accepts only an exact registered
+  approval whose token and workflow still match; the controller uses this
+  check before execution.
+- **Reason:** A shape check or a token copied from another approval does not
+  prove factory provenance. The weak-key registry avoids retaining approvals
+  after their runs while preserving workflow-snapshot validation.
+- **Boundary:** Registry state is process-local and protects the supported
+  application API; it is not intended to defend against arbitrary Python code
+  already executing inside the process.
+- **Verification:** Focused approval, fallback-policy, engine, worker, and
+  replay tests passed (`70 passed, 1 deselected`). The UI Automation test was
+  deselected because it emits a Windows fatal exception in this environment.

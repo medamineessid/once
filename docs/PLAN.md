@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-04 · `5df5127` (`pilot/integration`)
 Owner: owner
 
 
@@ -16,12 +16,13 @@ at `real desktop` level without an approved real-PC run.
 
 ## Status
 
-Checked 2026-11-26 against `main 603a326` and the open issues; `not verified` means no real-desktop run.
+Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`; G1 passed on 2026-12-06 after User 2's independent review on `4d7dcec`; the #74 fix is merged at `2411c32` (PR #79) and P0-03 is Passed; the first `main` release awaits a collaborator-authored PR because the owner cannot self-approve; pilot P0-13 one-folder packaging passed separately (see `docs_recovery/EVIDENCE.md`), while C3's team-plan spike note remains open. `not verified` means no real-desktop run.
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |
-| A1 wire the smart-replay flag into the app path | — | NOT STARTED | — | not verified: `ONCE_SMART_REPLAY` is read only in `engine/smart_replay.py` |
-| A3 prove the desktop adapter and the approval → rerun loop | — | NOT STARTED | — | not verified |
+| A1 wire the smart-replay flag into the app path | — | DONE | — | tests only: controller routing, persisted default-off switch, write-failure handling and descriptor save/reload tests |
+| A3 prove the desktop adapter and the approval → rerun loop | — | DONE (controlled window) | #65 (harness fix) | real desktop (controlled local Qt window), 2026-12-04: saved, approved, reloaded, reordered target, re-resolved, reran, history checked; external-application tour remains G2 |
+| P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 merged `6c3cda2` | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
 | A5 Chrome tab case | — | NOT STARTED | — | not verified |
 | B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
 | B2 blocking defects V1, V2, V4 | TASK-008 | IN PROGRESS | #29 (V1), issue #16 | tests only |
@@ -29,7 +30,7 @@ Checked 2026-11-26 against `main 603a326` and the open issues; `not verified` me
 | B4 polish defects V6, V7, V9, V10 | TASK-010 | NOT STARTED | issue #18 | not verified |
 | B5 V5 animation follow-ups | TASK-011 | IN PROGRESS | #27 (base), #19 | tests only; follow-ups wait for B1 |
 | B6 pick-one dialog and sample-fed run report | TASK-012 | NOT STARTED | issue #20 | not verified |
-| B7 Settings switch screen | TASK-013 | NOT STARTED | issue #21 | not verified |
+| B7 Settings switch screen | TASK-013 | DONE | issue #21 | tests only: Settings checkbox persists and reports write failure |
 | C1 Chrome-style tab and lower-result cases | TASK-014 | NOT STARTED | issue #22 | not verified |
 | C2 real-PC evidence template and checklist | TASK-015 | NOT STARTED | issue #23 | not verified |
 | C3 PyInstaller spike | TASK-016 | NOT STARTED | issue #24 | not verified |
@@ -47,10 +48,9 @@ Checked 2026-11-26 against `main 603a326` and the open issues; `not verified` me
 | C — proof and delivery | `tests/`, packaging scripts, `docs/DEMO.md`, `docs/evidence/` | C1 TASK-014 M; C2 TASK-015 S; C3 TASK-016 M; C4 TASK-017 S; C5 TASK-018 S; C6 TASK-019 M; C7 TASK-020 M | S–M |
 
 A2 (bounded, postcondition-checked typing) is a **stretch goal**, not part of
-the finish line. A4 is a **standing duty**, not a task to schedule. Lane A has
-no collaborator brief in this PR: it is owner-only and lands in its own PRs.
-Lane B and C briefs live in `tasks/`; each names exact files and the commands
-the owner has run on this base.
+the finish line. A4 is a **standing duty**, not a task to schedule. Lane A is
+owner-only and lands in its own PRs. Lane B and C briefs live in `tasks/`;
+each names exact files and the commands the owner has run on this base.
 
 ## Week 0 — setup before Week 1
 

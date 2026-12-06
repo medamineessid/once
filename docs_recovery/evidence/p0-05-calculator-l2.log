@@ -1,0 +1,23 @@
+P0-05 evidence — L0 identity tests and L2 Calculator Standard -> Scientific replay
+Date: 2026-12-04
+Commit: 3bb8d3d
+Branch: pilot/u1-p005-calculator
+Windows: Microsoft Windows [version 10.0.26300.10075]
+
+== L0: the two contracted tests ==
+Command: .venv\Scripts\python.exe -m pytest tests\test_uia_adapter.py::test_a_moved_control_is_found_by_identity tests\test_uia_adapter.py::test_a_renamed_control_stops_instead_of_guessing -q
+..                                                                       [100%]
+2 passed in 0.09s
+pytest_l0_exit=0
+
+== L2: real Calculator Standard -> Scientific ==
+Command: set ONCE_REAL_DESKTOP=1&& .venv\Scripts\python.exe -m pytest tests\test_uia_adapter.py::test_a_real_calculator_control_is_found_after_the_layout_changes -q
+.                                                                        [100%]
+1 passed in 3.48s
+pytest_l2_exit=0
+
+== Lint ==
+All checks passed!
+ruff_check_exit=0
+1 file already formatted
+ruff_format_exit=0

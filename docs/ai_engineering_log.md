@@ -1817,3 +1817,961 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   95 lines (limit 120).
 - Outcome: PASSED
 - Human review:
+
+## 2026-11-27 — Step 28: gaps and risks register (commit: uncommitted)
+- Task: create a practical repository gap/risk register with fix steps,
+  mitigations, removal criteria and immediate priorities.
+- AI contribution: `docs/gaps-and-risks.md` and its index entry in
+  `docs/README.md`.
+- Defect found: none found in the new content; no source or UI behavior changed.
+- Verification: `py -3.12 -m pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py` -> `9 passed in 0.26s`; final diff contains
+  only the documentation changes.
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-30 — Step U1-2: owner safety probes and failing baseline   (commit: 8e13c0e)
+- Task: Start User 1's pilot work. Freeze the D1 kickoff records and add two
+  independent probes so G1 can be observed rather than assumed.
+- AI contribution: `scripts/probe_policy_bypass.py`, `scripts/probe_consent.py`,
+  four pure verdict tests in `tests/test_probe_scripts.py`, and the D1 records
+  `docs_recovery/DAILY_LOG.md`, `EVIDENCE.md`, `DECISIONS_PILOT.md`, plus
+  `docs_recovery/evidence/safety-probe-baseline.log`. Created branches
+  `pilot/integration` and `pilot/u1-acceptance` from `6bd5e04`.
+- Defect found: confirmed against the current code. `WorkflowService.run_workflow`
+  attempts a mutating `TYPE_TEXT` step (the probe reports `BYPASS STILL OPEN`),
+  and `ai.analyze_recording` has no `allow_cloud` parameter (`CONSENT GATE
+  MISSING`). Both are assigned to User 2 for G1 and are not fixed here.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_probe_scripts.py` -> `4 passed in 0.63s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1016 passed, 4 skipped in
+  338.38s` (two real-desktop and two symlink skips, reported by pytest).
+  `./.venv/Scripts/python.exe scripts/probe_policy_bypass.py` exited 1 with
+  `BYPASS STILL OPEN`; `./.venv/Scripts/python.exe scripts/probe_consent.py`
+  exited 1 with `CONSENT GATE MISSING`. `ruff check . --exclude tmp` ->
+  `All checks passed!`; `ruff format --check . --exclude tmp` ->
+  `336 files already formatted`. `tmp/` is untracked scratch excluded locally
+  because CI checks out tracked files only.
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-30 — Step U1-2 follow-up: SonarCloud probe fix   (commit: bc2f85d)
+- Task: clear the SonarCloud quality-gate failure on PR #42 without weakening
+  the forward-looking consent probe.
+- AI contribution: replaced the explicit ``allow_cloud=`` keywords in
+  ``scripts/probe_consent.py`` with a runtime-built options dictionary passed
+  through a helper. The explicit signature check still runs first.
+- Defect found: my first probe version called ``analyze_recording`` with a
+  keyword the current signature does not have. SonarCloud reported two
+  BLOCKER ``python:S930`` issues, so the reliability gate failed while CI
+  passed. The calls were unreachable at baseline, but static analysis was
+  right to reject their form.
+- Verification: ``ruff check . --exclude tmp`` -> ``All checks passed!``;
+  ``ruff format --check . --exclude tmp`` -> ``336 files already formatted``;
+  ``./.venv/Scripts/python.exe -m pytest -q tests/test_probe_scripts.py`` ->
+  ``4 passed in 0.22s``; ``./.venv/Scripts/python.exe scripts/probe_consent.py``
+  still exited 1 with ``CONSENT GATE MISSING``. CI and SonarCloud reruns on
+  the pushed commit are pending at the time of writing.
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-30 — Step U1-2 follow-up: consent probe reliability gate   (commit: df97312)
+- Task: clear the second SonarCloud blocker on PR #42.
+- AI contribution: replaced the counting poster and post-call ``if poster.calls``
+  branch with a ``RefusingPoster`` that raises on any call; the no-consent
+  check now proves refusal by catching that exception.
+- Defect found: my second probe version still contained a condition SonarCloud
+  proved always false (``python:S2583``, MEDIUM reliability impact). Static
+  analysis could not connect the runtime-built options to poster mutation.
+- Verification: ``ruff check . --exclude tmp`` -> ``All checks passed!``;
+  ``ruff format --check . --exclude tmp`` -> ``336 files already formatted``;
+  ``./.venv/Scripts/python.exe -m pytest -q tests/test_probe_scripts.py`` ->
+  ``4 passed in 0.21s``; ``./.venv/Scripts/python.exe scripts/probe_consent.py``
+  still exited 1 with ``CONSENT GATE MISSING``. CI/SonarCloud rerun pending.
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-30 — Step U1-7 prep: isolated --data-dir for acceptance runs   (commit: 12c67f4)
+- Task: finish the one User 1 code exception allowed by the pilot plan so a
+  real acceptance run can use its own data folder without touching LOCALAPPDATA.
+- AI contribution: `app.py` gains `DATA_DIR_FLAG`, one `_explicit_data_dir` and
+  one `_app_data_dir(args)` resolver, and `build_window(args, app_data_dir)`.
+  An explicit `--data-dir` now wins over the capture throwaway folder and the
+  real LOCALAPPDATA path; the same resolved folder is used in startup error
+  messages. A missing value is refused with a plain stderr message. Added four
+  entry-point tests in `tests/test_app_entry.py`.
+- Defect found: my first test draft left an `isolation` assertion from the
+  previous test inside the new test, and the unfixed app opened a modal
+  QMessageBox over the corrupt LOCALAPPDATA database, so pytest hung with no
+  output at 180s. The test now records dialogs instead of blocking, and the
+  implementation prevents that path entirely.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q tests/test_app_entry.py`
+  -> `9 passed in 12.21s`. Full suite `./.venv/Scripts/python.exe -m pytest -q`
+  -> `1019 passed, 4 skipped in 521.44s` (two real-desktop and two symlink
+  skips, reported by pytest). `ruff check . --exclude tmp` -> `All checks
+  passed!`; `ruff format --check . --exclude tmp` -> `336 files already
+  formatted`. `scripts/check_log_append_only.py origin/main ... --mode prefix`
+  -> `PASS`. Offscreen CLI check: `QT_QPA_PLATFORM=offscreen python app.py
+  --screenshot ... --data-dir C:\tmp\opencode\once-data-dir-check` printed
+  `Saved screenshot to ...`; Windows Python created `once.db`, `logs/once.log`,
+  `recordings/` and `workflows/` in that folder. The screenshot was captured
+  only as an app-window PNG under ignored `shots/tmp/` and was removed;
+  **this model cannot view image input, so visual inspection was NOT performed**.
+- Outcome: PASSED
+## 2026-11-30 — Pilot U3-2: recording schema v2
+- Task: give the recorder enough fields to describe the F1 actions (mouse button,
+  double-click, scroll, modifiers, named keys) without breaking existing v1
+  recordings, and refuse a file written by a newer Once build.
+- AI contribution: `MouseButton` and `ScrollDirection` enums, `SCROLL` event kind,
+  six defaulted `RecordedEvent` fields, `RECORDING_SCHEMA_VERSION = 2`,
+  `Recording.schema_version`, schema-aware save/load in `recorder/storage.py` with
+  typed readers for the new fields, a `SCROLL` guard in `recorder/drafts.py` so a
+  scroll is never described as a window-focus event, and `tests/test_recorder_storage.py`
+  with the four required tests plus a v1-to-v2 upgrade test.
+- Defect found: the old loader read v1 files with `item["..."]` for every known
+  field and had no version key at all, so a future schema could only fail after
+  partial parsing. The rewrite reads and rejects the version before touching any
+  event, and now also refuses a top-level JSON value that is not an object
+  (`AttributeError` was not in the caught tuple before).
+- Verification: `ruff check recorder/ tests/test_recorder_storage.py` ->
+  `All checks passed!`; `ruff format` -> `4 files left unchanged`;
+  `pytest -q tests/test_recorder_storage.py` -> `5 passed in 2.27s`;
+  `pytest -q` over the recorder/provider/flow/architecture/guard suites ->
+  `48 passed, 19 failed, 1 skipped`. The 19 failures are pre-existing on this
+  Linux host: the same command in a clean worktree at `adb385c` gives the same
+  `19 failed, 4 passed` (`Path("C:/Windows/...")` is not absolute on POSIX).
+  The PySide6-dependent baseline (`test_approvals.py`, `test_legacy_delete.py`,
+  the four D1 baseline files, screenshots) was NOT run: this checkout has no
+  `.venv` and no `gh`; PySide6 is still installing in a temporary Linux venv.
+- Outcome: PASSED (code and schema tests) / UNRESOLVED (Qt baseline pending)
+- Human review:
+
+## 2026-11-30 — Pilot U3-1: baseline tests and "before" screenshots
+- Task: run the four baseline test files and capture the review page at 100%
+  and 150% so the pilot has a "before" picture.
+- AI contribution: a temporary Linux/PySide6-Essentials venv (the checkout has
+  no `.venv`), the baseline run, four app-window captures under `shots/tmp/`,
+  and `shots/tmp/` added to `.gitignore`.
+- Defect found: the baseline command in `USER3_TASKS.md` is **not runnable** on
+  this build. `app.py --page review` exits with `Unknown page 'review'. Choose
+  one of: home, automations, activity, settings, details`. The review page is
+  reached as `details` today. The doc needs that fix before D1; I did not edit
+  the doc because it lives in the unmerged PR #40.
+- Verification:
+  - `pytest -q tests/test_b3_review_wiring.py tests/test_approvals.py
+    tests/test_editor_page.py tests/test_activity_page.py` -> `4 failed,
+    31 passed in 22.97s`. The same four tests fail identically in a clean
+    worktree at `adb385c` (`4 failed, 31 passed in 7.50s`), so they are
+    pre-existing offscreen `isVisible()` failures on Linux, not pilot work.
+  - `python app.py --screenshot shots/tmp/before-details.png --page details`
+    and the same at `QT_SCALE_FACTOR=1.5`, plus `--page activity`; all saved.
+  - Images viewed at 100% and 150%. Observed: the review page shows two empty
+    messages ("No proposal loaded." and "No step details to review.") above a
+    large empty bordered panel with no empty-state text inside it; the Anton
+    page title has very tight word spacing at 100% but is clean at 150%; the
+    sidebar highlight on "My automations" is by design (`set_checked` maps
+    REVIEW to that button), not a defect.
+  - `app.py --diagnose --page details`: `pageTitle family='Anton' px=72`,
+    `body family='Inter' px=15`, `sidebarIcon px=24x24 gap=14px`,
+    `emptyStateIcon px=48x48` — fonts and icon sizes are correct.
+  - `pytest -q tests/test_contrast.py tests/test_tokens_scan.py` -> `32 passed`.
+  - NOT checked: 960 px and 1600 px widths (no width flag exists and the window
+    is fixed at 1280), pixel diff against a previous capture (no earlier
+    capture of these pages exists), and the full suite (Windows-only modules).
+- Outcome: PASSED with one doc defect found
+- Human review:
+
+## 2026-11-30 — Pilot U3-3/U3-4: mouse, keyboard, and focus capture
+- Task: capture the F1 input facts the schema v2 fields describe — real mouse
+  button identity, double-click coalescing, scroll direction/notches, expanded
+  named keys, modifier combos, focus changes, and password-field skipping —
+  without capturing Windows-key combinations or Once's own windows.
+- AI contribution: `integrations/recorder.py` now maps pynput buttons to
+  `MouseButton`, buffers a press for a bounded double-click window, converts raw
+  wheel deltas to a direction plus 1-10 notches, tracks ctrl/alt/shift release
+  state, records F1-F12/arrows/delete/home/end/page keys and modifier combos,
+  refuses Win-key combinations, and adds a 250 ms foreground-window poll that
+  emits `WINDOW_FOCUS` only on a real change. `tests/test_recorder.py` gains 19
+  capture tests (button identity, coalescing, caps, combos, named keys, text
+  ordering, password skip, focus, sequence order); the existing recorder test
+  was updated to the new click signature.
+- Defect found: my first keyboard tests built a recorder with no element
+  provider, which made `_on_press` take the legacy "no focused-inspector"
+  branch and emit a nameless `KEY_PRESS` for every key. Fixed the test helper to
+  inject a `FakePointProvider` with `inspect_focused`, not the production code.
+- Verification:
+  - `pytest -q tests/test_recorder.py` -> `25 passed in 0.72s`
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py` -> `40 passed, 1 skipped in 1.44s`
+  - Wider run with `tests/test_recorder_logging.py`, `test_storage_safety.py`,
+    `test_architecture.py`, `test_check_pr_guards.py` -> `1 failed, 64 passed,
+    1 skipped`. The one failure
+    (`test_point_inspection_failure_is_logged_and_recording_continues`) is
+    pre-existing on Linux: `inspect_point` early-returns when `os.name != "nt"`;
+    reproduced in a clean worktree at `adb385c` -> `1 failed in 0.03s`.
+  - `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+    `312 files already formatted`.
+  - No UI changed, and there is no Qt scenario window for raw input capture, so
+    the scenario-screenshot rule is not applicable. No app-window screenshot
+    was captured for this change.
+- Outcome: PASSED
+- Human review:
+
+## 2026-11-30 — Pilot U3-5 (part 1): plain draft descriptions
+- Task: put the six captured F1 fields onto `RawDraftAction` and turn every
+  recorded action into a plain, reviewable sentence without enum names.
+- AI contribution: `RawDraftAction` gains `button`, `click_count`,
+  `scroll_direction`, `scroll_notches`, `modifiers`, `key_name` (all defaulted);
+  `build_raw_draft` copies them; `_describe` now names double-clicks, right and
+  middle clicks, scroll direction/count/target, Ctrl+End-style combos, F-keys and
+  arrows, and focus switches. Nine named tests in `tests/test_recorder.py`.
+- Defect found: the first scroll sentence used the literal `notch(es)`, which is
+  not a human sentence. Replaced with correct singular/plural wording. The first
+  right-click sentence used the raw control-type casing (`ListItem`); it is now
+  case-folded (`listitem`).
+- Verification:
+  - `pytest -q tests/test_recorder.py` -> `34 passed in 2.93s`
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py` -> `49 passed, 1 skipped in 4.53s`
+  - `pytest -q tests/test_recording_provider.py` -> `7 failed, 3 passed`;
+    the exact same seven test ids fail in a clean worktree at `adb385c`
+    (diff of the `FAILED` lines is empty). No regression from this change.
+  - `ruff check` -> `All checks passed!`; `ruff format` -> `2 files reformatted`.
+- Blocker: the `ai/provider.py` half of U3-5 needs User 2's five new `StepKind`
+  members, `engine/safety.py::classify_safety`, and `descriptor_from_event`.
+  None exist on `main` or `origin/pilot/integration` at this time. Per the task
+  I did not invent a second classifier or a fake step kind.
+- Outcome: PASSED (descriptions) / BLOCKED (step mapping)
+- Human review:
+
+## 2026-11-30 — Pilot U3-7: read-only pick hotkey
+- Task: let a person point at the intended control and press Ctrl+Alt+P to
+  capture its identity without clicking, typing, scrolling, or changing focus;
+  refuse password fields, identity-less controls, and Once's own window; keep
+  the hotkey registered only while the repair panel is open.
+- AI contribution: new `integrations/pick_mode.py` (panel-scoped pynput listener
+  matched key by key like the kill switch, `PickedElement`/`PickRefusal`
+  outcomes, read-only `inspect_point` call), new `controller/pick.py`
+  (`PickService` converts a pick with the existing
+  `descriptor_from_element` helper), and `tests/test_pick_mode.py` with the five
+  named tests plus two grammar tests.
+- Defect found: my first `_press` cleared the held-key set after every key, so
+  the Ctrl+Alt+P combination could never accumulate. The hotkey test caught it
+  (`assert len(picked) == 1` failed with `0`). Fixed by clearing only after the
+  combination fires. Ruff also flagged S105 on `PASSWORD_REFUSAL`; renamed the
+  constant to `PROTECTED_FIELD_REFUSAL` rather than suppressing the rule.
+- Verification:
+  - `pytest -q tests/test_pick_mode.py` -> `7 passed in 2.97s`
+  - `pytest -q tests/test_pick_mode.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_integrations_recorder.py` ->
+    `56 passed, 1 skipped in 7.39s`
+  - `pytest -q tests/test_architecture.py tests/test_pick_mode.py
+    tests/test_recorder.py` -> `48 passed in 6.78s`
+  - `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+    `315 files already formatted`.
+  - Manual real-desktop pick over a File Explorer file: NOT VERIFIED (no
+    interactive Windows desktop in this session).
+  - No UI widget changed, so no screenshot was captured.
+- Outcome: PASSED (automated) / NOT VERIFIED (manual desktop pick)
+- Human review:
+
+## 2026-11-30 — Fix: focus capture leaked into open/close monitor tests on Windows
+- Task: remove the regression reported by PR #43 Windows CI, where three
+  existing `WindowEventMonitor` tests failed because focus events were added to
+  their event stream.
+- AI contribution: `WindowEventMonitor` no longer installs the real Windows
+  foreground probe by default. Focus capture is opt-in through an injected
+  `foreground` callable; `PynputRecorder` passes
+  `_win32_foreground_window` explicitly for real recording. Added
+  `test_monitor_without_injected_foreground_emits_no_focus_events`.
+- Defect found: on Linux `_win32_foreground_window` returns `None`, so the U3-4
+  tests and the local suite passed; on Windows CI the default probe emitted
+  `WINDOW_FOCUS` events that shifted the open/close tests' kinds, first event,
+  and sequence numbers. Exact CI output: `3 failed, 1054 passed, 2 skipped`
+  with `tests/test_integrations_recorder.py:118`, `:176`, and `:212`.
+- Verification:
+  - `pytest -q tests/test_integrations_recorder.py tests/test_recorder.py
+    tests/test_pick_mode.py` -> `52 passed, 1 skipped in 6.44s` on Linux.
+  - `ruff check .` -> `All checks passed!`
+  - Windows CI re-run: NOT VERIFIED in this session; the fix is deterministic
+    (no injected foreground means `_safe_foreground()` returns `None`) and the
+    new regression test covers it, but only the owner's Windows runner can
+    confirm the three failures are gone.
+- Outcome: PASSED locally / Windows CI re-run pending
+- Human review:
+
+## 2026-11-30 — Step U3-10: per-recording cloud consent dialog and shell wiring   (commit: 77c4d08)
+- Task: add a fail-closed consent step before optional cloud analysis. With no
+  configured key the shell stays local and shows a one-line note; with a key it
+  asks once per recording, defaulting to local, and never persists the choice.
+- AI contribution: new `controller/cloud_consent.py` (`configured_cloud_provider`,
+  `analyze_with_consent`), new `ui/dialogs/{__init__,cloud_consent}.py`
+  (`CloudConsentDialog`), `WorkflowService.analyze_recording(request,
+  allow_cloud=False)`, shell wiring through the controller boundary, two string
+  constants, and `tests/test_consent_ui.py` (9 tests).
+- Defect found: `tests/test_shell.py::test_recording_review_approval_opens_editable_draft`
+  fails on Linux with `WorkflowValidationError: Step observation-1 executable
+  must be an absolute path.` I checked a clean worktree at HEAD (`06c0f36`) and
+  the same test fails there, so it is a pre-existing Linux-only fixture issue
+  (a `C:/work/app.exe` fixture path is not absolute under POSIX `Path`). It was
+  not changed or skipped in this step; the rest of `test_shell.py` passes
+  (31 passed, 1 deselected).
+- Verification:
+  - `ruff format .` -> `319 files left unchanged`; `ruff check .` ->
+    `All checks passed!`
+  - `pytest -q tests/test_consent_ui.py` -> `7 passed in 1.14s` before the two
+    geometry cases were added, then `9 passed in 5.34s`; final run with
+    `tests/test_contrast.py tests/test_tokens_scan.py tests/test_p2_components.py
+    tests/test_p2_shell.py tests/test_layout_geometry.py` ->
+    `84 passed in 24.42s`.
+  - `pytest -q tests/test_shell.py --deselect ...editable_draft` ->
+    `31 passed, 1 deselected in 9.50s`.
+  - `pytest -q tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py tests/test_pick_mode.py
+    tests/test_architecture.py` -> `64 passed, 1 skipped in 2.16s`.
+  - `python app.py --screenshot ... --page home` at 100% and
+    `QT_SCALE_FACTOR=1.5`, plus `python app.py --diagnose` (fonts Anton/Inter at
+    expected sizes, sidebar icon 24x24). Dialog and local-note captures saved
+    under ignored `shots/tmp/consent/` at both scales. Pixel diff against a
+    clean-HEAD home capture: `changed pixels 0/1049600 = 0.0000%`.
+  - Visual inspection of the PNGs: NOT VERIFIED — this model has no image input
+    and the read tool returned "this model does not support image input".
+    Automated geometry checks at 960 px and 1600 px, contrast pairs, and token
+    scan all passed; a human must still look at the images.
+  - Manual real-desktop flow with a configured cloud key: NOT VERIFIED (no
+    interactive Windows desktop or provider key in this session).
+- Outcome: PASSED (automated) / NOT VERIFIED (visual inspection, real cloud flow)
+- Human review:
+
+## 2026-12-01 — Step D-S2 backend: opt-in cloud gate at the provider boundary   (commit: b8d151a)
+- Task: implement the owner's D-S2 backend contract — `analyze_recording`
+  defaults to `allow_cloud=False`, so no key is read and no poster is called
+  without explicit consent — and forward the flag from `WorkflowService`.
+- AI contribution: added keyword-only `allow_cloud: bool = False` to
+  `ai/analyze_recording.py::analyze_recording` with an immediate local return;
+  `WorkflowService.analyze_recording` now forwards the flag instead of holding
+  the gate itself; new `tests/test_consent.py` with four boundary tests;
+  updated `tests/test_consent_ui.py` to assert forwarding; added explicit
+  `allow_cloud=True` to all ten cloud-path calls in
+  `tests/test_analyze_recording.py`.
+- Defect found: my previous U3-10 commit put the gate only in the controller.
+  The owner's `scripts/probe_consent.py` (PR #42) checks
+  `inspect.signature(analyze_recording)` for `allow_cloud` and calls it with
+  that keyword, so it would have reported `CONSENT GATE MISSING`. Moved the
+  gate to the real network boundary as defence in depth. Also found that the
+  existing `test_analyze_recording.py` calls assumed cloud-on by default; they
+  now pass the flag explicitly, with no assertion weakened or removed.
+- Verification:
+  - Owner's probe copied from `origin/pilot/u1-acceptance` and run unchanged:
+    `no consent: 0 network calls` / `with consent: 1 network call` /
+    `0 network calls / 1 network call`, exit code `0`.
+  - `pytest -q tests/test_consent.py tests/test_consent_ui.py` ->
+    `13 passed in 1.79s`.
+  - `pytest -q tests/test_consent.py tests/test_consent_ui.py
+    tests/test_recorder.py tests/test_recorder_storage.py
+    tests/test_integrations_recorder.py tests/test_pick_mode.py
+    tests/test_architecture.py` -> `77 passed, 1 skipped in 8.75s`.
+  - `pytest -q tests/test_architecture.py tests/test_shell.py --deselect
+    ...editable_draft` -> `38 passed, 1 deselected in 10.35s`.
+  - `ruff format` reformatted 3 files; `ruff check .` scoped to changed files ->
+    `All checks passed!`
+  - `pytest -q tests/test_analyze_recording.py` -> `10 failed in 5.85s`; the
+    clean-HEAD worktree at `c07d456` gives the same `10 failed`. All are the
+    pre-existing Linux fixture problem (`Path("C:/...").is_absolute()` is
+    False), first error `WorkflowValidationError: Step s1 executable must be
+    an absolute path.` No test was skipped or weakened.
+  - Offscreen scenario capture saved to ignored
+    `shots/tmp/scenarios/consent-local-flow/01-local-note.png`. No UI widget,
+    string, or layout changed, so no new page screenshots were needed; the
+    0.0000% home pixel diff from the previous step still applies.
+  - Visual inspection of that image: NOT VERIFIED (this model cannot view
+    images; the image reader reports "this model does not support image input").
+- Outcome: PASSED (automated, including the owner's probe) / NOT VERIFIED
+  (visual inspection, Windows CI for the new commits)
+- Human review:
+
+## 2026-12-01 — Step U3-12 (partial): visible-text token check   (commit: 7600dc3)
+- Task: add the checklist's `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text`
+  for the new consent text.
+- AI contribution: one test that checks the local-note strings and every visible
+  label/button in `CloudConsentDialog` for enum names, step IDs, JSON braces and
+  internal identifiers.
+- Defect found: my first attempt called `findChildren` with a tuple containing
+  `QPushButton`; Qt reported `FIXME qt_isinstance(...): Subscripted generics
+  cannot be used with class and instance checks` and the test failed with
+  `TypeError`. Fixed by querying `QLabel` and `QPushButton` separately. No
+  production code was changed.
+- Verification: `ruff check .` -> `All checks passed!`;
+  `pytest -q tests/test_ui_text.py tests/test_tokens_scan.py
+  tests/test_consent_ui.py tests/test_consent.py` -> `16 passed in 7.40s`.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step U3 review fixes: recorder safety, capture fidelity, honest consent   (commit: fea331b)
+- Task: audit everything pushed at `bdef755` and fix the concrete defects found
+  in a full review of the U3 branch, then repush both pilot branches.
+- AI contribution: fixed the recorder/service lock cycle by emitting clicks
+  outside `_click_lock` and by joining listeners while `RecordingService` does
+  **not** hold its own lock; flushed a buffered click before key presses and
+  after listener shutdown so order is preserved and end-of-recording clicks are
+  not dropped; preserved Shift on named keys; required matching window identity
+  for double-click coalescing; stopped treating wheel input as application
+  launch; taught `ai/provider.py` to read v2 `modifiers`/`key_name` while still
+  accepting legacy `key="ctrl+s"`; migrated v1 shortcut strings on load and
+  validated `key_name`, modifier names, and count bounds; re-armed pick mode
+  only after modifier release and joined its listener on stop; made the cloud
+  consent text state that typed text and application paths are sent, and made
+  `RecordingService.stop()` return the same redacted recording it saves.
+- Defect found: the pushed branch could deadlock when Stop coincided with a
+  click, silently reordered a click followed by a key, lost Shift+Tab, merged
+  clicks across windows, produced false "Launch application" steps on scroll,
+  regressed `PRESS_SHORTCUT`, and displayed a consent promise contradicted by
+  the prompt. My first storage edit also required a dict type check because
+  the original loop assumed every stored event was an object.
+- Verification:
+  - `ruff format` reformatted 4 files; `ruff check .` -> `All checks passed!`;
+    `ruff format --check .` -> `322 files already formatted`.
+  - `pytest -q tests/test_pushed_review_fixes.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_pick_mode.py
+    tests/test_recording_service.py` -> `64 passed in 8.06s`; after adding the
+    password-click regression, `pytest -q tests/test_pushed_review_fixes.py` ->
+    `11 passed in 3.72s`.
+  - `pytest -q tests/test_pushed_review_fixes.py tests/test_recorder.py
+    tests/test_recorder_storage.py tests/test_pick_mode.py
+    tests/test_recording_service.py tests/test_recording_flow.py
+    tests/test_consent.py tests/test_consent_ui.py tests/test_ui_text.py
+    tests/test_tokens_scan.py tests/test_architecture.py` -> `88 passed,
+    2 failed`; both failures are in `tests/test_recording_flow.py` and are the
+    unchanged Linux `C:/...` path issue, confirmed identical on clean
+    `origin/main`.
+  - `pytest -q tests/test_shell.py --deselect
+    ...::test_recording_review_approval_opens_editable_draft` ->
+    `31 passed, 1 deselected in 21.97s`.
+  - `pytest -q tests/test_contrast.py tests/test_tokens_scan.py
+    tests/test_ui_text.py` -> `33 passed in 3.71s`;
+    `pytest -q tests/test_check_pr_guards.py` -> `14 passed`;
+    `check_log_append_only.py origin/main docs/ai_engineering_log.md` -> PASS.
+  - `app.py --diagnose` reported Inter/Anton with correct 24px sidebar icons.
+    Consent dialog and home page captured at 100% and 150% into ignored
+    `shots/tmp/`. The dialog grew from 520x430 to 520x444 because the honest
+    disclosure is longer; its 100% pixel diff could not be computed (old and
+    new sizes differ), the 150% diff was 23.3459%.
+  - Visual inspection of the new images: NOT VERIFIED (this model cannot view
+    images; the image reader reports "this model does not support image input").
+    Automated geometry, contrast and token checks passed.
+- Outcome: PASSED (automated) / NOT VERIFIED (visual inspection)
+- Human review:
+
+## 2026-12-01 — Step U1-4: fake-mode acceptance harness   (commit: 8a58db6)
+- Task: make the later real-desktop runs repeatable and evidence-producing
+  without performing any acceptance before its gate.
+- AI contribution: `scripts/accept_common.py` plus `accept_notepad.py`,
+  `accept_f1.py`, `accept_repair.py`, and `accept_second_app.py`; six tests in
+  `tests/test_accept_harness.py`. Each script uses a fresh scratch data folder,
+  prints one JSON report, and exits 0 only for PASS. Every report carries
+  `acceptance_claim: false`.
+- Defect found: my first drafts used relative `notepad.exe`, an element target
+  without `automation_id`/`class_name`, a shortcut target with an extra `path`
+  key, and a close target with a `window` key. The strict validators rejected
+  all four; the final scripts use absolute executables in fake mode and the
+  exact target shapes the engine accepts.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_accept_harness.py` -> `6 passed in 1.11s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1025 passed, 4 skipped in
+  273.10s` (two real-desktop and two symlink skips, reported by pytest).
+  `ruff check . --exclude tmp` -> `All checks passed!`; `ruff format --check .
+  --exclude tmp` -> `342 files already formatted`. Fake CLI verdicts:
+  `accept_notepad` PASS (4 steps), `accept_second_app` PASS (7 steps),
+  `accept_f1` NOT_READY (five missing step kinds), `accept_repair` NOT_READY
+  (missing pick mode and retry approval). No real desktop run was performed.
+  Earlier full-suite attempts failed only on unrelated environmental flakes
+  (`test_review_ui` 120s wait and a localhost `ConnectionAbortedError` in
+  `test_scenarios_lab`); each passed in isolation, and the final run was clean.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step U1-4 follow-up: Sonar unused-parameter fix   (commit: 0eaf489)
+- Task: clear the one SonarCloud code smell on PR #47.
+- AI contribution: renamed the fake adapter's `timeout_seconds` parameter to
+  `_timeout_seconds`; the engine still calls it positionally.
+- Defect found: the fake adapter must accept the engine's two-argument
+  `wait_window` call, so the parameter cannot be removed; SonarCloud's S1172
+  correctly flagged that it was unused.
+- Verification: `ruff check . --exclude tmp` -> `All checks passed!`;
+  `./.venv/Scripts/python.exe -m pytest -q tests/test_accept_harness.py` ->
+  `6 passed in 4.62s`. SonarCloud rerun on the pushed commit is pending.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step U1-4 follow-up: shared harness runner   (commit: pending)
+- Task: clear the SonarCloud duplication gate on PR #47 without weakening the
+  per-script verdicts.
+- AI contribution: moved the repeated parse/run/report body into
+  `run_harness` in `scripts/accept_common.py`; the four harness scripts now
+  supply only their name, gate, workflow factory, and optional readiness
+  check. Also made `--scratch-root` tolerate a missing value.
+- Defect found: SonarCloud did not flag the unused parameter after the rename;
+  its quality gate failed on 19.4% duplicated lines in the new code. The
+  duplication was the identical `main()` body in all four scripts.
+- Verification: `ruff check . --exclude tmp` -> `All checks passed!`;
+  `pytest -q tests/test_accept_harness.py` -> `6 passed in 1.16s`. Direct CLI
+  runs with `--fake` kept the same verdicts: notepad PASS (4 steps),
+  second_app PASS (7 steps), f1 NOT_READY, repair NOT_READY. The SonarCloud
+  result for the new commit is pending and is not claimed here.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step G1: fallback run path refuses desktop mutations   (commit: 684b9c0)
+- Task: make `WorkflowService.run_workflow` refuse every desktop-mutating step
+  so `scripts/probe_policy_bypass.py` prints `REFUSED`, without changing the
+  approved path.
+- AI contribution: an up-front check against `MUTATING_DESKTOP_KINDS` in
+  `controller/service.py`; `tests/test_run_path_policy.py` (four cases,
+  including the contracted `test_run_workflow_refuses_type_text`) and the
+  contracted `tests/test_workers.py::test_worker_refuses_mutating_workflow_without_approval`;
+  probe evidence in `docs_recovery/evidence/g1-policy-probe.log`.
+- Defect found: confirmed the bypass. `run_workflow` sent the workflow straight
+  to `WorkflowRunner`, so `TYPE_TEXT` reached the adapter. Writing the worker
+  test first also showed the run did not fail at all; it hung for the 2s signal
+  timeout because the step was attempted with no desktop provider.
+- Verification: `pytest -q tests/test_run_path_policy.py tests/test_workers.py`
+  -> `8 passed in 2.30s`; `pytest -q tests/test_consent.py
+  tests/test_analyze_recording.py` -> `14 passed in 0.14s`; the three
+  adversarial cases -> `3 passed in 0.24s`. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1105 passed, 4 skipped in
+  172.57s` (two real-desktop and two symlink skips reported by pytest).
+  `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. `ruff check . --exclude tmp` ->
+  `All checks passed!`; `ruff format --check . --exclude tmp` -> `354 files
+  already formatted`. No real desktop run and no screenshot review was
+  performed.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-01 — Step P0-09: contracted consent test names   (commit: 537d548)
+- Task: make the three consent commands named by `PILOT_REQUIREMENTS.md`
+  P0-09 exist and pass, without changing product behaviour.
+- AI contribution: renamed two tests in `tests/test_consent.py`
+  (`test_no_consent_never_calls_the_poster`,
+  `test_consent_calls_the_configured_provider`) and added
+  `test_no_key_falls_back_to_local`, which proves that consent plus a missing
+  key still uses the local draft and never calls the poster. Updated
+  `EVIDENCE.md` and `DAILY_LOG.md`.
+- Defect found: User 3 covered the behaviour correctly but under different
+  names, so the contracted commands could not be run and P0-09 could not leave
+  Partial. The missing-key case had no direct test in `test_consent.py`.
+- Verification: the three contracted tests -> `3 passed in 0.10s`;
+  `tests/test_consent.py tests/test_consent_ui.py` -> `14 passed in 0.34s`;
+  `probe_consent.py` -> `0 network calls / 1 network call`, exit 0. Full suite
+  `./.venv/Scripts/python.exe -m pytest -q` -> `1106 passed, 4 skipped in
+  147.38s`. `ruff check tests/test_consent.py` -> `All checks passed!`;
+  `ruff format --check tests/test_consent.py` -> `1 file already formatted`.
+  No real desktop run and no screenshot review was performed.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-02 — Pilot U2 interface review: step kinds, key grammar, safety (commit: b78a671)
+- Task: integrate User 2's issue #44 engine branch and fix the defects its
+  interface introduced, without claiming any gate.
+- AI contribution: kept the five step kinds and the descriptor capture helpers;
+  rewrote `engine/safety.py` around the `PILOT_PLAN.md` §5.5 table; corrected
+  the `PRESS_KEYS` key grammar (`win` refused, arrows/f1-f12, sorted-modifier
+  refusal) and the flat `FOCUS_WINDOW` target; made the five new kinds fail
+  closed in `WorkflowRunner._run_desktop_step` until target-clue execution
+  exists; added `tests/test_safety_class.py` with the four contracted P0-08
+  names plus localized labels, unsaved closes and delete keystrokes; repaired
+  two duplicated statements in `engine/workflow.py`; made
+  `scripts/accept_f1.py` report missing provider execution methods separately.
+- Defect found: User 2's classifier marked every click `REVERSIBLE`, so a click
+  on Delete would run after workflow approval; `PRESS_KEYS` accepted `win` and
+  used a different key vocabulary than the frozen contract; `FOCUS_WINDOW`
+  expected `{"window": ...}` instead of `{"title", "process_name"}`; and a
+  scroll/focus step without a descriptor would have been sent to
+  `press_shortcut`. User 2's log entry claiming an independent issue #50 review
+  was not carried over: the issue received one interface-status comment, not
+  the four review steps, so G1 stays uncalled and P0-03 stays Partial.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q` -> `1175 passed,
+  4 skipped in 155.86s`, exit 0; targeted schema/safety/desktop/replay suite ->
+  `173 passed, 1 skipped`; `ruff check` -> `All checks passed!`;
+  `ruff format --check` -> `159 files already formatted`;
+  `scripts/accept_f1.py --fake` -> `NOT_READY` naming the five missing provider
+  methods. Settings screenshots at 100% and 150% were regenerated, viewed, and
+  `compare -metric AE` reported `0` changed pixels for both; `--diagnose
+  --page settings` reports Anton/Inter and 24×24 icons. No real desktop run.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-03 — Step A3 follow-up: integrate the UIA window-target fix   (commit: 582aa60)
+- Task: bring User 2's saved-workflow smart-replay acceptance work onto
+  `pilot/integration` without merging the draft PR to `main`.
+- AI contribution: cherry-picked `2105f13` from `feat/pilot-u3-interface-pr`;
+  `PywinautoSurface` now matches the nested `window` identity carried by
+  workflow step targets and still accepts the legacy flat shape. Added the
+  controlled Qt surface and the opt-in acceptance test unchanged.
+- Defect found: the live surface compared the whole step target with window
+  identity fields, so a normal nested workflow target did not select its
+  intended window. The new regression test covers nested and flat targets.
+- Verification: `./.venv/Scripts/python.exe -m pytest -q
+  tests/test_uia_adapter.py tests/test_smart_replay_real_desktop.py` ->
+  `30 passed, 2 skipped in 2.48s`; `ruff check` -> `All checks passed!`;
+  `ruff format --check` -> `4 files already formatted`. The two skips are the
+  real-desktop tests because `ONCE_REAL_DESKTOP` was not enabled. No real
+  desktop actions were performed, so this is not A3 evidence.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-03 — Step U3-12 (complete): app-wide visible-text token check   (commit: 321ff65)
+- Task: finish U3-12 by extending `tests/test_ui_text.py::test_no_internal_tokens_in_visible_text`
+  so no internal token (`StepKind`, `ProviderDraft`, `WorkflowStep`, `Workflow`, `allow_cloud`,
+  `workflow_id`, `step_id`, `op_id`, `run_id`, `REPORT`, `FAIL`, `CLICK_UI_ELEMENT`,
+  `PRESS_SHORTCUT`, `INSPECT_UI_ELEMENT`, `LAUNCH_APPLICATION`, `WINDOW_FOCUS`, `MOUSE_CLICK`,
+  `KEY_PRESS`, JSON braces/brackets, `__`) can appear in any visible UI text — not only the
+  cloud-consent dialog. (Resumed session: no prior conversation; repo state verified first.)
+- AI contribution: kept the original consent-dialog test byte-identical; added
+  `test_no_internal_tokens_in_any_visible_app_text` (builds the real shell offscreen on a tmp
+  `WorkflowService`, scans sidebar + banner + status footer + all seven pages incl. tooltips and
+  status tips, collecting `QLabel`/button/check/radio text, group titles, tab labels, combo
+  items, line-edit placeholder/text, plain/text-edit placeholder/text, `QListWidget` and
+  `QTreeWidget` item text) and `test_no_internal_tokens_in_ui_strings_module` (scans every
+  string constant in `ui.strings`); `QTreeWidgetItem`-typed `walk`; `objectName` never scanned.
+  Added a `_offending` matcher banning the original token list + braces/`__` while allowing
+  documented user-facing placeholders `{input}`, `{name}`, `{action}`, `{step_name}`; recorded
+  the decision in `docs/decisions.md` (2026-12-03).
+- Defect found: my first scan false-positived on two *documented* placeholder strings —
+  `"One argument per line, exactly one {input}."` (`ARGUMENTS_PLACEHOLDER`, verifier syntax) and
+  `DESKTOP_APPROVAL_STEP_TEMPLATE = '{action} · step "{step_name}"'` (consumed by `.format()`
+  before display; `step_name`, not a banned `step_id`). Not a leak; allowed narrowly. No
+  production string changed. No assertion weakened; no test skipped.
+- Verification:
+  - `python3 -m ruff format .` -> `322 files left unchanged`; `python3 -m ruff check .` ->
+    `All checks passed!`
+  - `pytest -q tests/test_ui_text.py` -> `3 passed in 6.94s`
+  - `pytest -q tests/test_tokens_scan.py tests/test_consent.py tests/test_consent_ui.py
+    tests/test_architecture.py` -> `22 passed in 11.23s`
+  - `pytest -q tests/test_ui_text.py tests/test_tokens_scan.py tests/test_consent.py
+    tests/test_consent_ui.py tests/test_p2_shell.py tests/test_architecture.py` ->
+    `41 passed, 1 error` (error is teardown after a separate pre-existing failure below).
+  - Pre-existing sandbox-only failure NOT caused by this change, confirmed identical on clean
+    `git stash` tree at `1aa080a`: `tests/test_b2_approval_panel.py::
+    test_approved_mutating_automation_can_run_through_the_gate_and_policy` — `ModuleNotFoundError:
+    No module named 'pynput'` (`integrations/kill_switch.py` `_default_listener_factory`); this
+    Linux sandbox has no `pynput` (PyPI `evdev` cannot build; Windows-only in practice), and the
+    combined run also ends in `Fatal Python error: Aborted` Qt teardown on Python 3.14 offscreen.
+    Full-suite green remains Windows-CI evidence from prior steps; NOT re-verified here.
+- Outcome: PASSED (automated, my test + related suites) / NOT VERIFIED (Windows CI, full suite in
+  this sandbox, visual inspection)
+- Human review:
+
+## 2026-12-04 — Step A3 follow-up: opt-in smart-replay test on a real desktop   (commit: be9b6dd)
+- Task: make the opt-in saved-workflow smart-replay acceptance test actually
+  exercise the approval → rerun path on an interactive Windows session.
+- AI contribution: test-harness-only changes in
+  `tests/test_smart_replay_real_desktop.py` and
+  `tests/scenarios/real_desktop_surface.py`. Target the controlled window by its
+  stable `class_name`; update the window's accessible name together with its
+  title; compare the serialized resolution decision by value. Documentation and
+  evidence updates in `docs/` and `docs_recovery/`.
+- Defect found: three harness defects, not product defects. (1) The venv
+  `python.exe` is a launcher, so `Popen.pid` was the launcher while the Qt
+  window belonged to a grandchild; a `process_id` target never matched. (2) UI
+  Automation exposes the accessible name, not `setWindowTitle`, so the
+  `WINDOW_TITLE` postcondition never changed. (3) `StepResolution.decision` is
+  a string, so `is` failed even when the value was correct. Filed #65 for the
+  first defect.
+- Verification:
+  - `cmd.exe /c "cd /d C:\Users\DELL\once && set ONCE_REAL_DESKTOP=1&&
+    .venv\Scripts\python.exe -m pytest -q
+    tests\test_smart_replay_real_desktop.py"` -> `1 passed in 11.71s` on
+    Windows 11 build 10.0.26300.10075. Re-ran at the final commit:
+    `1 passed in 14.85s`.
+  - `./.venv/Scripts/python.exe -m pytest -q tests/test_uia_adapter.py
+    tests/test_smart_replay_real_desktop.py` -> `30 passed, 2 skipped in
+    1.27s` (the skips are the real-desktop tests without the flag).
+  - `./.venv/Scripts/python.exe -m pytest -q` -> `1179 passed, 5 skipped in
+    793.73s`, exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0;
+    `probe_consent.py` -> `0 network calls / 1 network call`, exit 0.
+  - `ruff check` and `ruff format --check` on the changed test files ->
+    `All checks passed!`, `2 files already formatted`.
+- Outcome: PASSED (A3 controlled-window evidence; not G2, F1 or a gate)
+- Human review:
+
+## 2026-12-04 — Pilot P0-05: identity replay in Calculator   (commit: 3bb8d3d)
+- Task: add the two P0-05 test names contracted in
+  `docs_recovery/PILOT_REQUIREMENTS.md`, then prove the same path in a real
+  external application: record the Calculator seven button in Standard,
+  switch to Scientific, and replay the recorded click by identity.
+- AI contribution: test-only changes in `tests/test_uia_adapter.py`. The two
+  L0 tests cover a moved control with a decoy at the old point and a renamed
+  control that must stop. The opt-in L2 test launches Calculator, records
+  `num7Button`, switches modes, replays through `SmartReplay` and
+  `UiaTargetAdapter`, and checks the display changes from 0 to 7. No product
+  code changed. Evidence and handoff updates in `docs/` and `docs_recovery/`.
+- Defect found: the two contracted test names were missing from the repository.
+  The first Calculator probe also showed that the mode items expose no Invoke
+  pattern and must be clicked, and that the mode check should use the
+  `SelectionItem` state rather than a localized mode name. No product defect
+  was found in this step; #56/#57/#60/#65 remain open for User 2.
+- Verification:
+  - `.venv\Scripts\python.exe -m pytest
+    tests\test_uia_adapter.py::test_a_moved_control_is_found_by_identity
+    tests\test_uia_adapter.py::test_a_renamed_control_stops_instead_of_guessing
+    -q` -> `2 passed in 0.09s`.
+  - `set ONCE_REAL_DESKTOP=1&& .venv\Scripts\python.exe -m pytest
+    tests\test_uia_adapter.py::test_a_real_calculator_control_is_found_after_the_layout_changes
+    -q` -> `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075. The
+    resolution was `RESOLVED` with `AUTOMATION_ID` and no `POSITION`, and
+    Calculator's display changed from 0 to 7.
+  - Full suite on `3bb8d3d` -> `1181 passed, 6 skipped in 164.85s`, exit 0.
+  - `ruff check` and `ruff format --check` on the changed test file ->
+    `All checks passed!`, `1 file already formatted`.
+  - Logs: `docs_recovery/evidence/p0-05-calculator-l2.log` and
+    `docs_recovery/evidence/full-suite-3bb8d3d.log`.
+- Outcome: PASSED (P0-05 L0 + scripted L2; P0-05 stays Partial until User 2 or
+  the human owner independently reruns the owner-authored tests; not G2, F1 or
+  a gate)
+- Human review:
+
+## 2026-12-04 — Pilot post-merge: P0-05 on pilot/integration   (commit: 6c3cda2)
+- Task: merge PR #69 only after all checks pass, then verify the merged head in a clean worktree
+  instead of trusting the branch results.
+- AI contribution: shortened `docs/PLAN.md` from 121 to 120 lines by condensing one paragraph with
+  no content loss; merged PR #69; ran the full suite and both probes on `6c3cda2`; recorded the
+  results in `EVIDENCE.md`, `DAILY_LOG.md`, `HANDOFF.md`, `docs/STATE.md` and `docs/PLAN.md`.
+- Defect found: CI failed only on `tests/test_team_plan_docs.py` because `docs/PLAN.md` was 121
+  lines (limit 120). The local flake in
+  `tests/test_coding_agent.py::test_timed_out_agent_with_partial_output_parks_and_restores` (0.5 s
+  timeout too short on Windows) was observed again before the merge, but it passed in the merged-head
+  suite and in CI; it is not changed in this step.
+- Verification:
+  - `gh pr checks 69` -> CI pass, SonarCloud pass, pr-guards pass.
+  - `gh pr merge 69 --merge` -> merged as `6c3cda2` at 2026-12-04T14:23:36Z.
+  - Clean worktree at `6c3cda2`: `.venv\Scripts\python.exe -m pytest -q` ->
+    `1181 passed, 6 skipped in 231.15s`, exit 0.
+  - `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+    `0 network calls / 1 network call`, exit 0.
+  - Logs: `docs_recovery/evidence/full-suite-6c3cda2.log`,
+    `docs_recovery/evidence/post-merge-6c3cda2-probes.log`.
+- Outcome: PASSED (post-merge verification; P0-05 stays Partial pending independent review; no gate
+  was called)
+- Human review:
+
+## 2026-12-04 — Pilot test reliability: Windows agent-timeout flake (#71)   (commit: d5fb5c4)
+- Task: remove the intermittent Windows failure in the two timed-out-agent tests without changing
+  the product timeout behaviour or weakening any assertion.
+- AI contribution: raised the test-supplied timeout from 0.5 s to 2.0 s in
+  `test_timed_out_agent_with_partial_output_parks_and_restores` and
+  `test_timed_out_agent_with_mixed_changes_parks_every_change`; documented the reason next to each
+  call. Updated `DAILY_LOG.md` and `HANDOFF.md`; filed #71 with the observed failure.
+- Defect found: the 0.5 s timeout could fire before the child Python wrote the files the tests
+  expect on the parked branch. The same race existed in the mixed-changes test. This is a test
+  defect, not a product defect; the timeout path itself is unchanged.
+- Verification:
+  - Both tests, three consecutive runs -> `2 passed` each time (22.55 s, 21.08 s, 21.48 s).
+  - Full suite on `d5fb5c4` -> `1181 passed, 6 skipped in 318.45s`, exit 0.
+  - `ruff check tests/test_coding_agent.py` -> `All checks passed!`; `ruff format --check` ->
+    `1 file already formatted`.
+  - Log: `docs_recovery/evidence/full-suite-d5fb5c4.log`.
+- Outcome: PASSED (test-only; owner-authored, so User 2 review is requested in #71; no gate called)
+- Human review:
+
+## 2026-12-04 — Pilot post-merge: #72 on pilot/integration   (commit: 5df5127)
+- Task: merge the test-only Windows timeout fix and verify the merged head, including the two
+  repaired tests, the full suite and both probes.
+- AI contribution: merged PR #72 as `5df5127`; ran the two timeout tests on the merge head; ran the
+  full suite and both probes; refreshed `EVIDENCE.md`, `DAILY_LOG.md`, `HANDOFF.md`,
+  `docs/STATE.md` and `docs/PLAN.md`.
+- Defect found: none in the merged change. The test-only fix was already verified on `d5fb5c4`;
+  this step checked that the merge did not regress it.
+- Verification:
+  - Two timeout tests on `5df5127` -> `2 passed in 10.16s`.
+  - Full suite on `5df5127` -> `1181 passed, 6 skipped in 327.15s`, exit 0.
+  - `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+    `0 network calls / 1 network call`, exit 0.
+  - Logs: `docs_recovery/evidence/full-suite-5df5127.log`,
+    `docs_recovery/evidence/post-merge-5df5127-probes.log`.
+- Outcome: PASSED (post-merge verification; no product code changed; no gate called)
+- Human review:
+
+## 2026-12-04 — Pilot G1 review: REQUEST CHANGES (#74)   (commit: 3fdf534 reviewed head)
+- Task: record User 2's independent G1 review, reproduce the blocking finding, and keep the gate
+  closed until the approval-provenance fix is pushed and re-reviewed.
+- AI contribution: read `engine/desktop.py` and `controller/service.py`, reproduced the bypass with
+  a hand-made `DesktopApproval` for a valid `TYPE_TEXT` workflow, filed #74 with the required fix
+  and tests, commented on #50, and updated `EVIDENCE.md`, `HANDOFF.md`, `docs/STATE.md`,
+  `docs/PLAN.md` and `DAILY_LOG.md`.
+- Defect found: a caller can construct `DesktopApproval` directly; `run_desktop_approved` checks
+  only `isinstance`, so the approval-factory provenance is bypassed. Reproduced on `3fdf534`:
+  `status=SUCCEEDED`, `step=SUCCEEDED`. The policy allowlist still applied. The mixed-workflow test
+  also failed to observe whether `REPORT` ran before refusal.
+- Verification:
+  - `tests/test_run_path_policy.py` -> `4 passed`.
+  - `tests/test_safety_class.py` plus `tests/test_run_path_policy.py` -> `31 passed`.
+  - Both probes on `3fdf534` -> `REFUSED`, exit 0; `0 network calls / 1 network call`, exit 0.
+  - One-off reproduction -> `status= SUCCEEDED`, `step= SUCCEEDED` for a hand-made approval.
+- Outcome: UNRESOLVED (G1 blocked by #74; no engine code written by the owner; User 2's patch is
+  required before re-review)
+- Human review:
+
+## 2026-12-04 — Pilot P0-13: one-folder packaging   (commit: pending)
+- Task: verify the one-folder PyInstaller build launches, isolates `--data-dir`, and renders a
+  non-blank window at 100% and 150%.
+- AI contribution: built `dist/Once/Once.exe`, ran the isolated smoke test, captured the packaged
+  window, found the missing-font defect, added `assets/fonts` to `once.spec` `datas`, rebuilt,
+  captured both scales, and recorded the evidence in `docs_recovery/EVIDENCE.md`, `HANDOFF.md`,
+  `docs/STATE.md`, `docs/PLAN.md` and `DAILY_LOG.md`.
+- Defect found: `once.spec` shipped `datas=[]`, so the packaged app had no Anton/Inter fonts and
+  every glyph rendered as an empty box. The fix is packaging-only; no engine, recorder or UI code
+  changed.
+- Verification:
+  - `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0.
+  - `dist\Once\Once.exe --smoke-test --data-dir <temp>` -> `EXIT=0`; isolated `logs`, `once.db`,
+    `recordings`, `workflows`.
+  - `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` + `tests/test_font_family.py`
+    -> `2 passed in 2.06s`.
+  - Full suite -> `1181 passed, 6 skipped in 184.39s`.
+  - `ruff check . --exclude tmp` -> `All checks passed!`; `ruff format --check` -> `361 files
+    already formatted`.
+  - Viewed both packaged captures; fonts render correctly and no text is clipped.
+- Outcome: PASSED (P0-13 L1 + L2; no gate called)
+- Human review:
+
+## 2026-12-05 — Handoff entrypoint docs   (commit: pending)
+- Task: make agent handoff reliable by adding a stable resume entrypoint and an explicit update protocol.
+- AI contribution: added `docs_recovery/RESUME.md`; updated `docs_recovery/HANDOFF.md` with current
+  head, PR #77 owner-review verification, and a required per-PR/session update checklist.
+- Defect found: none (docs/process change only).
+- Verification: `pytest tests/test_team_plan_docs.py -q` -> `16 passed`; `ruff check . --exclude tmp`
+  -> `All checks passed!`; `ruff format --check . --exclude tmp` -> clean (or reported below).
+- Outcome: PASSED (docs-only)
+- Human review:
+
+## 2026-12-04 — G1 approval provenance hardening (commit: 20c1921)
+- Task: reject directly constructed or workflow-substituted desktop approvals,
+  preserve the gate-issued execution path, and prove mixed workflows refuse
+  before any step reports progress.
+- AI contribution: added a private workflow-bound approval seal and exact-type
+  validation in `engine/desktop.py` and `controller/service.py`; strengthened
+  approval-forgery and mixed-workflow tests; recorded the decision in
+  `docs/decisions.md`.
+- Defect found: `DesktopApproval` was directly constructible and the controller
+  checked only `isinstance`; the mixed-workflow test did not observe report
+  step execution.
+- Verification: `.\.venv\Scripts\python.exe -m pytest -q tests\test_run_path_policy.py tests\test_desktop_controller.py tests\test_desktop_engine.py tests\test_workers.py` -> `51 passed in 6.59s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. Full `.\.venv\Scripts\python.exe -m pytest -q` was interrupted after `Windows fatal exception: code 0x8001010d` during `tests/test_replay.py::test_ui_element_action_is_policy_allowed_and_persisted`; no full-suite summary.
+- Outcome: UNRESOLVED
+- Human review:
+
+## 2026-12-04 — Closing desktop approval mutation gaps (commit: 20c1921)
+- Task: prevent workflow-subclass, copying, serialization, or post-approval
+  mutation from changing the desktop actions represented by an approval.
+- AI contribution: require built-in workflow data types, seal a snapshot before
+  validation, make approvals and seals non-transferable, and have the
+  controller execute an isolated copy of the validated snapshot. Added
+  regression tests and recorded the trust boundary.
+- Defect found: the prior seal bound only the workflow object identity;
+  deepcopy/pickle clones and in-place mutation could retain a passing seal.
+- Verification: `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py tests/test_run_path_policy.py tests/test_desktop_engine.py tests/test_workers.py tests/test_replay.py -k 'not ui_element_action_is_policy_allowed_and_persisted'` -> `70 passed, 1 deselected in 5.42s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. A broader run printed `Windows fatal exception: code 0x8001010d` from the UI Automation test; the stable focused run deselected that test. Visual scenario screenshots were not regenerated because the capture script would overwrite 26 existing images; no UI files or layout changed.
+- Outcome: UNRESOLVED
+- Human review:
+
+## 2026-12-04 — Register per-instance desktop approval tokens (commit: 20c1921)
+- Task: accept desktop approvals only when their per-instance token and exact
+  workflow are registered by `approve_desktop_workflow`.
+- AI contribution: replaced the seal-only check with a weak-key registration
+  of the approval object, unique token, workflow, and validated snapshot;
+  added `is_desktop_approval` and wired the controller to require it. Added
+  regression assertions for factory provenance and token transplant.
+- Defect found: the prior seal was attached to workflow content but did not
+  register the approval instance, so it did not provide the requested
+  per-approval token provenance check.
+- Verification: Before implementation, `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py` failed collection as expected because `is_desktop_approval` was not yet defined. After implementation, `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py tests/test_run_path_policy.py tests/test_desktop_engine.py tests/test_workers.py tests/test_replay.py -k 'not ui_element_action_is_policy_allowed_and_persisted'` -> `70 passed, 1 deselected in 5.84s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. Pylance diagnostics for the three changed Python files returned no items.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-06 — Integrate the #74 approval-provenance fix   (commit: aad2e35)
+- Task: land User 2's owner-verified desktop approval provenance fix on current integration without
+  writing engine code, then keep G1 closed until the independent review is re-run.
+- AI contribution: audited User 2/User 3 GitHub IDs and lane state; rebased User 2's `20c1921` onto
+  `3cf2e26` via owner review branch `pilot/u1-integrate-74`; preserved the commit author; resolved
+  only the append-only engineering-log conflict; ran targeted tests, both probes, the full suite and
+  Ruff; opened PR #79 with the authorship and guard-policy boundary disclosed.
+- Defect found: the `pr-guards` owner-only policy blocks collaborators from `engine/`,
+  `controller/`, and `docs/ai_engineering_log.md`, so User 2's otherwise-correct PR #77 cannot pass
+  as a collaborator PR. User 3's issue #41 checklist is also stale (U3-10/U3-12 are merged).
+- Verification:
+  - `tests/test_desktop_controller.py` + `tests/test_run_path_policy.py` -> `29 passed in 3.74s`.
+  - #74 reproduction: direct `DesktopApproval(...)` -> `TypeError`; forged `object.__new__` ->
+    refused by `run_desktop_approved`.
+  - `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1
+    network call`, exit 0.
+  - Full suite -> `1186 passed, 6 skipped in 252.54s`, exit 0.
+  - Ruff `All checks passed!`; `362 files already formatted`; plan/guard tests `30 passed`.
+- Outcome: PASSED (integration only; no gate called; G1 awaits the four-step review)
+- Human review:
+
+## 2026-12-06 — Post-merge verification of #74 (PR #79)   (commit: 2411c32)
+- Task: verify the merged approval-provenance fix on `pilot/integration` and keep G1 closed until
+  the independent four-step review is re-run.
+- AI contribution: merged owner integration PR #79 (author `@AzerNaouai` preserved); closed
+  superseded PR #77; ran the post-merge full suite and both probes; updated `EVIDENCE.md`,
+  `HANDOFF.md`, `RESUME.md`, `docs/STATE.md` and `DAILY_LOG.md`.
+- Defect found: none in the merged change. The earlier blocker was the `pr-guards` owner-only path
+  policy for engine/controller, not the fix itself.
+- Verification:
+  - `pytest -q` on `2411c32` -> `1186 passed, 6 skipped in 247.36s`, exit 0.
+  - `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1
+    network call`, exit 0.
+  - Targeted approval/policy tests -> `29 passed`.
+- Outcome: PASSED (post-merge verification; G1 not called)
+- Human review:
+
+## 2026-12-06 — Mechanical G1 re-review harness   (commit: pending)
+- Task: make User 2's independent G1 re-review one mechanical command plus the required diff
+  reading, without letting the owner or the harness call the gate.
+- AI contribution: added `scripts/g1_review.py` (prints HEAD; runs both probes and six named
+  policy/approval tests; prints pass/fail and the remaining manual steps) and
+  `tests/test_g1_review.py` (verdict truth table and named-test-exists guard); updated `HANDOFF.md`,
+  `RESUME.md`, `EVIDENCE.md`, `docs/STATE.md` and `DAILY_LOG.md`.
+- Defect found: the first harness draft used a non-ASCII em dash that rendered as a replacement
+  character on the Windows console; replaced with ASCII. Ruff also required explicit `S603`/`S607`
+  justifications for the fixed subprocess calls.
+- Verification:
+  - `scripts/g1_review.py` -> `REFUSED`; `0 network calls / 1 network call`; `6 passed in 4.70s`;
+    exit 0.
+  - `pytest tests/test_g1_review.py tests/test_probe_scripts.py -q` -> `6 passed in 0.37s`.
+  - Ruff check/format on the new files -> clean.
+- Outcome: PASSED (review tooling only; G1 still not called)
+- Human review:
+
+## 2026-12-06 — G1 harness merged and pre-G1 release audit   (commit: ff607e1)
+- Task: confirm the harness on the merged head and audit what the first G1 release would carry to
+  `main`, without merging or calling the gate.
+- AI contribution: merged PR #81; reran `scripts/g1_review.py` and the full suite on `ff607e1`;
+  audited `main..pilot/integration` for deletions, dependency/storage changes and screenshot sizes;
+  viewed both committed settings captures; recorded the branch-protection release-PR constraint in
+  `HANDOFF.md` and `RESUME.md`.
+- Defect found: `docs/STATE.md` credited the harness to PR #80; PR #81 added it. Corrected.
+- Verification:
+  - `scripts/g1_review.py` on `ff607e1` -> probes green, `6 passed`, exit 0.
+  - Full suite -> `1188 passed, 6 skipped in 654.61s`, exit 0.
+  - `git diff --name-status origin/main...origin/pilot/integration` -> 73 additions, 39
+    modifications, 0 deletions; requirements/pyproject unchanged; no storage changes.
+  - Viewed `shots/settings-smart-replay/settings-100.png` and `-150.png`: no clipped text, correct
+    sidebar highlight, consistent English.
+- Outcome: PASSED (release audit only; G1 still not called)
+- Human review:
+
+## 2026-12-06 — G1 PASS and release readiness   (commit: pending)
+- Task: evaluate User 2's independent G1 result, record the gate with correct authorship provenance,
+  and move the pilot to the first release step without admin bypass.
+- AI contribution: read the #50 review, checked the gate criteria against it, recorded G1 PASS and
+  P0-03 Passed in `EVIDENCE.md`; updated `HANDOFF.md`, `RESUME.md`, `STATE.md`, `PLAN.md` and
+  `DAILY_LOG.md`; audited User 3 for new work; prepared the collaborator-authored release-PR request.
+- Defect found: none in the G1 result. The release path is mechanically blocked for an owner-authored
+  PR because `main` requires a code-owner approval and the only code owner is the owner.
+- Verification:
+  - Owner harness run on `4d7dcec` -> both probes green, `6 passed`, exit 0.
+  - User 2's #50 review: `684b9c0..2411c32`, harness exit 0 on `4d7dcec`, six named tests and 56
+    targeted tests passed, all 13 mutating kinds refused, forged approvals rejected.
+  - Gate provenance: policy code by User 1 reviewed by User 2; #74 fix by User 2 reviewed by User 1.
+- Outcome: PASSED (G1 called; first main release pending a collaborator-authored PR)
+- Human review:

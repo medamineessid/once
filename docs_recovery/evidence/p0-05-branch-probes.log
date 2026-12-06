@@ -1,0 +1,16 @@
+Branch probes — P0-05 branch
+Commit: feebc1d
+Date: 2026-12-04
+
+== probe_policy_bypass.py ==
+mutating TYPE_TEXT: refused before execution
+  refusal: WorkflowValidationError: This workflow changes your desktop, so it needs your approval before it can run. Open it, review the steps, and approve it first.
+read-only REPORT: ran
+REFUSED
+policy_probe_exit=0
+
+== probe_consent.py ==
+no consent: 0 network calls
+with consent: 1 network call
+0 network calls / 1 network call
+consent_probe_exit=0

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from engine.errors import ExecutionError
-from engine.resolve import Candidate, Clue, ClueKind, SafetyClass, Surface
+from engine.resolve import Candidate, Clue, ClueKind, ResolutionDecision, SafetyClass, Surface
 from engine.smart_replay import SmartReplay, SmartReplayOptions
 from engine.workflow import (
     ExpectedKind,
@@ -545,6 +545,107 @@ def test_a_captured_descriptor_drives_the_flag_gated_layer_to_a_click() -> None:
     assert "AUTOMATION_ID" in result.resolution.strategy
 
 
+def test_a_moved_control_is_found_by_identity() -> None:
+    """The old coordinates now hold a different button; identity must win.
+
+    This mirrors the Calculator Standard -> Scientific layout change: the
+    seven button keeps its automation id, name and role, but moves on screen.
+    A position-only replay would click whatever now sits at the old point.
+    """
+    recorded = FakeInfo(name="Sept", automation_id="num7Button", control_type="Button")
+    descriptor = descriptor_from_element(recorded, process="Calculatrice", position=(184, 652))
+    assert descriptor is not None
+
+    decoy = FakeElement(
+        element_info=FakeInfo(name="Huit", automation_id="num8Button", control_type="Button"),
+        rect=(129, 621, 240, 684),  # centre (184, 652): where the button used to be
+    )
+    moved = FakeElement(
+        element_info=FakeInfo(name="Sept", automation_id="num7Button", control_type="Button"),
+        rect=(220, 700, 308, 744),  # centre (264, 722): where it is now
+    )
+    surface = FakeSurface([decoy, moved], title="Calculatrice")
+    click_step = step(descriptor=descriptor, safety=SafetyClass.REVERSIBLE)
+    clock = FakeClock()
+    replay = SmartReplay(
+        adapter(surface, clock=clock),
+        SmartReplayOptions(enabled=True),
+        sleep=clock.sleep,
+        clock=clock,
+    )
+
+    result = replay.run_step(click_step, lambda: False)
+
+    assert result.status is StepStatus.SUCCEEDED, result.message
+    assert surface.invoked == [moved]
+    assert result.resolution is not None
+    assert result.resolution.decision == ResolutionDecision.RESOLVED.value
+    assert "AUTOMATION_ID" in result.resolution.strategy
+    assert "POSITION" not in result.resolution.strategy
+
+
+def test_a_renamed_control_stops_instead_of_guessing() -> None:
+    """A renamed control with no stable identity must not be clicked by place.
+
+    The recorded automation id and name are gone, so only the role and the old
+    coordinates remain. Position may order candidates but must never decide
+    one: the run stops with nothing clicked.
+    """
+    recorded = FakeInfo(name="Save", automation_id="saveButton", control_type="Button")
+    descriptor = descriptor_from_element(recorded, process="Calculatrice", position=(100, 300))
+    assert descriptor is not None
+
+    renamed = FakeElement(
+        element_info=FakeInfo(name="Enregistrer", automation_id=None, control_type="Button"),
+        rect=(110, 310, 210, 350),
+    )
+    neighbour = FakeElement(
+        element_info=FakeInfo(name="Annuler", automation_id="cancelButton", control_type="Button"),
+        rect=(90, 290, 190, 330),  # exactly the recorded point
+    )
+    surface = FakeSurface([renamed, neighbour], title="Calculatrice")
+    click_step = step(descriptor=descriptor, safety=SafetyClass.REVERSIBLE)
+    clock = FakeClock()
+    replay = SmartReplay(
+        adapter(surface, clock=clock),
+        SmartReplayOptions(enabled=True, unattended=True),
+        sleep=clock.sleep,
+        clock=clock,
+    )
+
+    result = replay.run_step(click_step, lambda: False)
+
+    assert result.status is StepStatus.FAILED
+    assert surface.invoked == []
+    assert result.resolution is not None
+    assert result.resolution.decision == ResolutionDecision.STOP.value
+    assert "Nothing was clicked" in result.message
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        {"window": {"process_id": 1234}, "element": {"name": "Target"}},
+        {"process_id": 1234},
+    ],
+)
+def test_real_surface_matches_workflow_and_legacy_window_targets(target: dict[str, object]) -> None:
+    from types import SimpleNamespace
+
+    from integrations.uia_adapter import PywinautoSurface
+
+    expected = SimpleNamespace(element_info=SimpleNamespace(process_id=1234, name="Test window"))
+    unrelated = SimpleNamespace(element_info=SimpleNamespace(process_id=5678, name="Other window"))
+
+    class FakeDesktop:
+        def windows(self):
+            return [unrelated, expected]
+
+    surface = PywinautoSurface(json.dumps(target), desktop_factory=FakeDesktop)
+
+    assert surface.window() is expected
+
+
 @pytest.mark.skipif(
     os.environ.get("ONCE_REAL_DESKTOP", "") != "1",
     reason="needs a real desktop: set ONCE_REAL_DESKTOP=1 to run against a live window",
@@ -559,3 +660,151 @@ def test_a_real_window_offers_candidates_and_refuses_an_unknown_target() -> None
     candidates = adapter_real.candidates(step())
 
     assert isinstance(candidates, tuple)
+
+
+@pytest.mark.windows_only
+# allowed-skip: opt-in real-desktop test; set ONCE_REAL_DESKTOP=1 to run it
+@pytest.mark.skipif(
+    os.environ.get("ONCE_REAL_DESKTOP") != "1",
+    reason="set ONCE_REAL_DESKTOP=1 to run the real Calculator Standard -> Scientific replay",
+)
+def test_a_real_calculator_control_is_found_after_the_layout_changes() -> None:
+    """P0-05 L2: record seven in Standard, replay it after switching to Scientific.
+
+    The replay must find ``num7Button`` by identity after its position moves,
+    and the display must change from 0 to 7. This test launches and closes only
+    its own Calculator window and restores the mode the person had before.
+    """
+    import subprocess
+    import time
+    from collections.abc import Callable
+    from pathlib import Path
+    from typing import Any
+
+    from pywinauto import Desktop
+
+    from integrations.uia_adapter import PywinautoSurface
+
+    calculator = Path("C:/Windows/System32/calc.exe")
+    assert calculator.is_file(), "Windows Calculator is not installed at the expected path."
+    desktop = Desktop(backend="uia")
+
+    def calculator_windows() -> list[Any]:
+        found = []
+        for wrapper in desktop.windows():
+            name = str(getattr(wrapper.element_info, "name", "") or "").casefold()
+            if name in {"calculator", "calculatrice"}:
+                found.append(wrapper)
+        return found
+
+    if calculator_windows():
+        # allowed-skip: the opt-in run must not drive a Calculator window it did not launch
+        pytest.skip("close every Calculator window before running this opt-in test")
+
+    def by_id(window: Any, automation_id: str) -> Any | None:
+        return next(
+            (
+                element
+                for element in window.descendants()
+                if getattr(element.element_info, "automation_id", None) == automation_id
+            ),
+            None,
+        )
+
+    def wait_until(predicate: Callable[[], Any], timeout: float = 20.0) -> Any:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            value = predicate()
+            if value:
+                return value
+            time.sleep(0.25)
+        return None
+
+    def centre(element: Any) -> tuple[int, int]:
+        rect = element.rectangle()
+        return ((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
+
+    def display_name(window: Any) -> str:
+        results = by_id(window, "CalculatorResults")
+        return str(getattr(results.element_info, "name", "") or "") if results else ""
+
+    def selected(window: Any, automation_id: str) -> bool:
+        item = by_id(window, automation_id)
+        return bool(item is not None and item.is_selected())
+
+    def switch_mode(window: Any, automation_id: str) -> None:
+        if by_id(window, "Standard") is None:
+            toggle = by_id(window, "TogglePaneButton")
+            assert toggle is not None, "Calculator has no navigation toggle."
+            toggle.invoke()
+            assert wait_until(lambda: by_id(window, "Standard") is not None), (
+                "Calculator's mode pane did not open."
+            )
+        item = by_id(window, automation_id)
+        assert item is not None, f"Calculator has no {automation_id} mode item."
+        item.click_input()  # ListItem exposes no Invoke pattern
+        assert wait_until(lambda: selected(window, automation_id)), (
+            f"Calculator did not switch to the {automation_id} mode."
+        )
+
+    subprocess.Popen([str(calculator)])
+    window = wait_until(lambda: (calculator_windows() or [None])[0])
+    assert window is not None, "Calculator did not open within 20 seconds."
+    original_mode = None
+    try:
+        assert wait_until(lambda: by_id(window, "num7Button") is not None), (
+            "Calculator did not show its seven button."
+        )
+        if selected(window, "Scientific"):
+            original_mode = "Scientific"
+        elif selected(window, "Standard"):
+            original_mode = "Standard"
+        switch_mode(window, "Standard")
+        assert display_name(window).rstrip().endswith("0"), (
+            "Calculator did not start from a zero display."
+        )
+
+        seven = by_id(window, "num7Button")
+        assert seven is not None
+        old_position = centre(seven)
+        descriptor = descriptor_from_element(seven.element_info, position=old_position)
+        assert descriptor is not None
+
+        switch_mode(window, "Scientific")
+        seven = by_id(window, "num7Button")
+        assert seven is not None
+        assert centre(seven) != old_position, "the seven button did not move between modes."
+
+        title = str(window.element_info.name)
+        target = json.dumps({"window": {"title": title, "class_name": "ApplicationFrameWindow"}})
+        surface = PywinautoSurface(target)
+        replay = SmartReplay(
+            UiaTargetAdapter(surface, target),
+            SmartReplayOptions(enabled=True),
+        )
+        click_step = WorkflowStep(
+            "seven",
+            "Click seven",
+            StepKind.CLICK_UI_ELEMENT,
+            "Click seven.",
+            target=target,
+            descriptor=descriptor,
+            safety=SafetyClass.REVERSIBLE,
+        )
+
+        result = replay.run_step(click_step, lambda: False)
+
+        assert result.status is StepStatus.SUCCEEDED, result.message
+        assert result.resolution is not None
+        assert result.resolution.decision == ResolutionDecision.RESOLVED.value
+        assert "AUTOMATION_ID" in result.resolution.strategy
+        assert "POSITION" not in result.resolution.strategy
+        assert display_name(window).rstrip().endswith("7"), (
+            "the replay reported success but Calculator's display did not show seven."
+        )
+    finally:
+        try:
+            if original_mode is not None:
+                switch_mode(window, original_mode)
+        finally:
+            window.close()
