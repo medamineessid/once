@@ -469,10 +469,25 @@ class DesktopActions:
     def click_element(self, target_json: str) -> StepResult:
         raise NotImplementedError
 
+    def double_click_element(self, target_json: str) -> StepResult:
+        raise NotImplementedError
+
+    def right_click_element(self, target_json: str) -> StepResult:
+        raise NotImplementedError
+
+    def scroll_element(self, target_json: str) -> StepResult:
+        raise NotImplementedError
+
     def type_text(self, target_json: str) -> StepResult:
         raise NotImplementedError
 
     def press_shortcut(self, target_json: str) -> StepResult:
+        raise NotImplementedError
+
+    def press_keys(self, target_json: str) -> StepResult:
+        raise NotImplementedError
+
+    def focus_window(self, target_json: str) -> StepResult:
         raise NotImplementedError
 
 
@@ -1459,15 +1474,24 @@ class WorkflowRunner:
             StepKind.PRESS_KEYS,
             StepKind.FOCUS_WINDOW,
         ):
-            # These kinds replay only through saved target clues. Without them
-            # the legacy provider has no safe way to act, so fail closed rather
-            # than guessing an element or reusing the shortcut method.
-            return StepResult(
-                step.step_id,
-                StepStatus.INCONCLUSIVE,
-                "This recorded action needs its saved target clues before Once can "
-                "replay it. Nothing was changed.",
-            )
+            method_name = {
+                StepKind.DOUBLE_CLICK_UI_ELEMENT: "double_click_element",
+                StepKind.RIGHT_CLICK_UI_ELEMENT: "right_click_element",
+                StepKind.SCROLL_UI_ELEMENT: "scroll_element",
+                StepKind.PRESS_KEYS: "press_keys",
+                StepKind.FOCUS_WINDOW: "focus_window",
+            }[step.kind]
+            method = getattr(actions, method_name, None)
+            if method is None:
+                # A provider written before these kinds existed must not fall
+                # through to a different method and perform the wrong action.
+                return StepResult(
+                    step.step_id,
+                    StepStatus.INCONCLUSIVE,
+                    "The configured desktop provider cannot perform this action, "
+                    "so nothing was changed.",
+                )
+            result = method(step.target or "")
         else:
             return StepResult(
                 step.step_id,

@@ -13,6 +13,8 @@ import pytest
 
 from engine.resolve.models import SafetyClass
 from engine.safety import DESTRUCTIVE_LABELS, classify_safety
+from recorder.drafts import RawDraftAction
+from recorder.models import MouseButton, RecordedEventKind
 
 
 @dataclass(frozen=True)
@@ -128,3 +130,57 @@ def test_navigation_keystrokes_are_reversible() -> None:
 def test_unknown_actions_fail_closed() -> None:
     assert classify_safety(Action("UNRECOGNISED")) is SafetyClass.DESTRUCTIVE
     assert classify_safety(object()) is SafetyClass.DESTRUCTIVE
+
+
+def test_raw_draft_action_reads_its_source_event_kind() -> None:
+    """#57: a RawDraftAction must classify by source_event, not fall closed."""
+    assert (
+        classify_safety(
+            RawDraftAction(
+                1,
+                "Click the 'Save' button.",
+                RecordedEventKind.MOUSE_CLICK,
+                element=Element("Save"),
+            )
+        )
+        is SafetyClass.REVERSIBLE
+    )
+    assert (
+        classify_safety(
+            RawDraftAction(2, "Switch to the 'Calculator' window.", RecordedEventKind.WINDOW_FOCUS)
+        )
+        is SafetyClass.READ_ONLY
+    )
+    assert (
+        classify_safety(
+            RawDraftAction(
+                3,
+                "Click the 'Delete' button.",
+                RecordedEventKind.MOUSE_CLICK,
+                element=Element("Delete"),
+            )
+        )
+        is SafetyClass.DESTRUCTIVE
+    )
+    assert (
+        classify_safety(
+            RawDraftAction(
+                4,
+                "Middle-click the 'Files' list.",
+                RecordedEventKind.MOUSE_CLICK,
+                button=MouseButton.MIDDLE,
+            )
+        )
+        is SafetyClass.READ_ONLY
+    )
+
+
+@pytest.mark.parametrize("keys", ("end", "ctrl+end", "f5", "ctrl+s", "shift+tab"))
+def test_non_delete_press_keys_is_reversible(keys: str) -> None:
+    """#60: only delete keystrokes are destructive, not every PRESS_KEYS."""
+    assert classify_safety(Action("PRESS_KEYS", key_name=keys)) is SafetyClass.REVERSIBLE
+
+
+@pytest.mark.parametrize("keys", ("delete", "shift+delete", "ctrl+delete"))
+def test_delete_press_keys_stays_destructive(keys: str) -> None:
+    assert classify_safety(Action("PRESS_KEYS", key_name=keys)) is SafetyClass.DESTRUCTIVE
