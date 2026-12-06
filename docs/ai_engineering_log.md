@@ -2796,3 +2796,24 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     superseded with the reason recorded on the PR.
 - Outcome: PASSED (tooling; P0-05 remains Partial until a real Windows opt-in run is commented)
 - Human review:
+
+## 2026-12-06 — Release-PR pr-guards exemption   (commit: 3572c19)
+- Task: let the first pilot/integration -> main release PR pass the collaborator pr-guards
+  structurally (owner-only paths and task-brief scope) without weakening the remaining rules.
+- AI contribution: added a narrow `release` flag through `check_owner_only`, `check_scope`,
+  `run_guards` and `main` in `scripts/check_pr_guards.py`, auto-detected for the
+  `pilot/integration` -> `main` release pair from the GitHub event payload (plus `--release`);
+  added named tests for the exemption, the untouched dependency check, and the release-pair
+  recognition; owner PR #90.
+- Defect found: none in the repo. The first release PR (#86) failed the guards structurally
+  because the release path is collaborator-authored by design while the owner is the only code
+  owner; the exemption is scoped to that exact base/head pair.
+- Verification:
+  - `pytest tests/test_check_pr_guards.py -q` -> `17 passed`.
+  - `ruff check` and `ruff format --check` on the changed files -> clean.
+  - `scripts/check_pr_guards.py --base origin/main --head origin/pilot/integration --author
+    medamineessid --body-file tmp/pr85_v2.md --labels ""` -> `PR GUARDS PASSED` (4 changed files,
+    0 failure).
+  - PR #90 CI (Sonar, pr-guards, full suite) -> all green after merge.
+- Outcome: PASSED (guard change; release flow now mechanically clean)
+- Human review:
