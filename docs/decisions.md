@@ -473,3 +473,24 @@ was added to the development requirements and installed successfully.
 - **Verification:** `tests/test_u3_step_mapping.py` covers double-click,
   right-click, middle-click, scroll, named and combined keys, refused
   combinations, focus de-duplication, descriptors, and safety classes.
+
+## 2026-12-06 — Fix the shared classifier instead of adapting to it
+
+- **Question:** should #57/#60 stay worked around in the U3 provider, or be fixed in the one shared
+  `engine.safety.classify_safety`?
+- **Choice:** fix the classifier. `_kind` falls back to `RawDraftAction.source_event` when a raw
+  draft carries no `kind`, and `PRESS_KEYS` is reversible except delete keystrokes. Remove the
+  provider's `_SafetyAction` adapter and pass the recorded action directly. Implement the five
+  missing desktop provider methods and dispatch each step kind to its exact method, failing closed
+  with `INCONCLUSIVE` when a legacy provider lacks one.
+- **Reason:** the recorded event kind is exactly the evidence the classifier was designed to read;
+  adapting every caller would spread the same workaround and leave #57/#60 open. A single
+  classifier keeps the stored safety class authoritative and replay never reclassifies.
+- **Boundary:** the new methods and dispatch are verified with the fake provider and fake desktop
+  surfaces. `scripts/accept_f1.py --fake` reports `acceptance_claim: false`; no live Windows UI
+  acceptance is claimed. No real desktop run exercises focus, gestures, scroll, or keys yet.
+- **Supersedes:** the 2026-12-06 entry "Classify recorded drafts by their recorded event kind",
+  which chose a temporary adapter while #57/#60 were open.
+- **Verification:** safety/mapping group `46 passed`; new provider tests `21 passed`; dispatch and
+  legacy-provider tests `2 passed`; Windows fake `accept_f1` reports `PASS` with all nine steps
+  `SUCCEEDED`.

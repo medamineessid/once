@@ -2832,3 +2832,43 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     full-suite pass is claimed.
 - Outcome: PASSED (mapping) / BLOCKED (replay execution)
 - Human review:
+
+## 2026-12-06 — Pilot U3-5 (part 3): desktop replay and classifier fixes   (commit: pending)
+- Task: close the remaining #44 replay gap — implement the five desktop provider methods, dispatch
+  the five mapped kinds, and fix #57/#60 in the shared classifier — without claiming a real desktop
+  acceptance.
+- AI contribution: `engine.safety._kind` now falls back to `RawDraftAction.source_event` (#57), and
+  `PRESS_KEYS` joins the reversible kinds while delete keystrokes stay destructive (#60).
+  `ai/provider.py` drops the temporary `_SafetyAction` adapter and passes the recorded action
+  straight to the one `classify_safety`. `engine/workflow.DesktopActions` gains
+  `double_click_element`, `right_click_element`, `scroll_element`, `press_keys`, and
+  `focus_window`; `_run_desktop_step` dispatches each kind to its exact method and returns
+  `INCONCLUSIVE` for a legacy provider that lacks one instead of falling through.
+  `integrations.windows_desktop.PywinautoDesktopActions` implements all five: flat
+  `{title, process_name}` focus matching, pointer gestures at the verified element centre, bounded
+  1-10 wheel notches, and a `PRESS_KEYS` translator that maps the engine key grammar to pywinauto
+  codes and refuses the four operating-system combinations even on a direct call. The fake provider
+  in `scripts/accept_common.py` now exposes the same surface, so `scripts/accept_f1.py --fake`
+  reaches a complete run.
+- Defect found: the pushed `daacc3c` docs still describe the adapter and say replay is blocked; this
+  entry and the decision below supersede them. The dispatch guard is intentionally fail-closed: a
+  provider written before these kinds returns `INCONCLUSIVE` rather than silently reusing
+  `press_shortcut`.
+- Verification:
+  - `ruff format` and `ruff check` on all ten changed Python files -> clean.
+  - `pytest tests/test_safety_class.py tests/test_safety_interface.py tests/test_safety_invariants.py
+    tests/test_u3_step_mapping.py` -> `46 passed in 2.49s`.
+  - `pytest tests/test_windows_desktop.py -k 'focus_window or double_click or right_click or scroll_
+    or press_keys'` -> `21 passed`.
+  - `pytest tests/test_desktop_engine.py -k 'new_desktop_kinds or legacy_provider'` -> `2 passed`.
+  - Windows Python 3.15 `scripts/accept_f1.py --fake` -> top-level `PASS`, all nine steps
+    `SUCCEEDED` including the five new kinds, `acceptance_claim: false`.
+  - Linux `scripts/accept_f1.py --fake` -> `FAIL` only at the `.exe` executable check; the one new
+    test failure versus `4d7dcec` is the same Linux path limitation
+    (`accept_f1.py-PASS`). Baseline comparison across `test_windows_desktop.py`,
+    `test_desktop_engine.py`, `test_step_schema.py`, `test_accept_harness.py`: 25 pre-existing
+    failures at `4d7dcec`, 26 current; the only addition is that path-bound expectation.
+  - No real desktop run: the fake report carries `acceptance_claim: false`, so this is replay
+    wiring verified with fakes, not a live Windows acceptance.
+- Outcome: PASSED (mapping + provider + dispatch, fake-verified) / NOT REAL-DESKTOP VERIFIED
+- Human review:

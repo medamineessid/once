@@ -16,11 +16,14 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from engine.errors import ExecutionError
 from engine.workflow import (
+    MAX_SCROLL_NOTCHES,
+    MIN_SCROLL_NOTCHES,
+    REFUSED_KEY_COMBINATIONS,
     ApplicationApprovals,
     ApprovedApplication,
     StepResult,
@@ -41,7 +44,74 @@ SHORTCUT_CODES: dict[str, str] = {
     "tab": "{TAB}",
 }
 
+#: pywinauto ``type_keys`` spelling for every base key the step validator allows.
+KEY_CODES: dict[str, str] = {
+    "enter": "{ENTER}",
+    "escape": "{ESC}",
+    "tab": "{TAB}",
+    "space": "{SPACE}",
+    "backspace": "{BACKSPACE}",
+    "delete": "{DELETE}",
+    "insert": "{INSERT}",
+    "home": "{HOME}",
+    "end": "{END}",
+    "pageup": "{PGUP}",
+    "pagedown": "{PGDN}",
+    "arrowup": "{UP}",
+    "arrowdown": "{DOWN}",
+    "arrowleft": "{LEFT}",
+    "arrowright": "{RIGHT}",
+    **{f"f{number}": f"{{F{number}}}" for number in range(1, 13)},
+}
+
+
+def _canonical_key_combination(keys: str) -> str:
+    """Sort modifiers so a reordered refused combination cannot slip through."""
+    parts = keys.split("+")
+    return "+".join([*sorted(parts[:-1]), parts[-1]])
+
+
+_REFUSED_KEY_COMBINATIONS = frozenset(
+    _canonical_key_combination(combination) for combination in REFUSED_KEY_COMBINATIONS
+)
+
+
+def _key_sequence(keys: str) -> str | None:
+    """Translate a validated ``PRESS_KEYS`` combination into pywinauto codes.
+
+    Returns ``None`` for anything the step grammar would refuse, so a direct
+    provider call cannot send an operating-system shortcut the engine would
+    have rejected.
+    """
+    parts = keys.split("+")
+    if not 1 <= len(parts) <= 4:
+        return None
+    base = parts[-1]
+    modifiers = parts[:-1]
+    if any(modifier not in {"ctrl", "alt", "shift"} for modifier in modifiers):
+        return None
+    if len(set(modifiers)) != len(modifiers):
+        return None
+    if _canonical_key_combination(keys) in _REFUSED_KEY_COMBINATIONS:
+        return None
+    token = KEY_CODES.get(base)
+    if token is None:
+        if not (len(base) == 1 and base.isascii() and base.isalnum()):
+            return None
+        token = base
+    prefix = ""
+    if "ctrl" in modifiers:
+        prefix += "^"
+    if "alt" in modifiers:
+        prefix += "%"
+    if "shift" in modifiers:
+        prefix += "+"
+    return prefix + token
+
+
 POLL_INTERVAL_SECONDS = 0.25
+#: Bound on how long a focus/keys target may take to appear.
+WINDOW_MATCH_TIMEOUT_SECONDS = 5.0
 #: Bound on how long one close step may wait for a window to appear or go.
 CLOSE_TIMEOUT_SECONDS = 10.0
 #: Bounded wait for a control to publish the value it just accepted.
@@ -194,6 +264,9 @@ class PywinautoDesktopActions:
         process_alive: Callable[[int], bool] | None = None,
         process_image: Callable[[int], str | None] | None = None,
         mouse_click: Callable[[int, int], None] | None = None,
+        mouse_double_click: Callable[[int, int], None] | None = None,
+        mouse_right_click: Callable[[int, int], None] | None = None,
+        mouse_scroll: Callable[[int, int, int], None] | None = None,
     ) -> None:
         self._desktop_factory = desktop_factory or self._default_desktop
         #: Approved applications, injected by the caller (storage-backed).
@@ -207,6 +280,9 @@ class PywinautoDesktopActions:
         self._process_alive = process_alive or _default_process_alive
         self._process_image = process_image or _default_process_image
         self._mouse_click = mouse_click or self._default_mouse_click
+        self._mouse_double_click = mouse_double_click or self._default_mouse_double_click
+        self._mouse_right_click = mouse_right_click or self._default_mouse_right_click
+        self._mouse_scroll = mouse_scroll or self._default_mouse_scroll
         #: executable path -> (pid, close_supported) of exactly what this run launched.
         self._launched: dict[str, tuple[int, bool]] = {}
         #: window tokens that already existed before each launch, so close never
@@ -227,6 +303,24 @@ class PywinautoDesktopActions:
         from pywinauto import mouse
 
         mouse.click(coords=(x, y))
+
+    @staticmethod
+    def _default_mouse_double_click(x: int, y: int) -> None:
+        from pywinauto import mouse
+
+        mouse.double_click(coords=(x, y))
+
+    @staticmethod
+    def _default_mouse_right_click(x: int, y: int) -> None:
+        from pywinauto import mouse
+
+        mouse.right_click(coords=(x, y))
+
+    @staticmethod
+    def _default_mouse_scroll(x: int, y: int, wheel_dist: int) -> None:
+        from pywinauto import mouse
+
+        mouse.scroll(coords=(x, y), wheel_dist=wheel_dist)
 
     @staticmethod
     def _default_popen(argv: list[str]) -> subprocess.Popen:
@@ -692,6 +786,11 @@ class PywinautoDesktopActions:
 
     def _resolve_element(self, target_json: str, what: str) -> Any:
         """Return the unique element wrapper or raise a structured failure."""
+        element, _window = self._resolve_element_and_window(target_json, what)
+        return element
+
+    def _resolve_element_and_window(self, target_json: str, what: str) -> tuple[Any, Any]:
+        """Return the unique element and its top-level window, or fail closed."""
         target = _load_parsed(target_json, what)
         window_matches_list = self._wait_for_window(target.get("window"))
         if not window_matches_list:
@@ -717,7 +816,24 @@ class PywinautoDesktopActions:
             ) from error
         if not enabled:
             raise ExecutionError(f"The {what} element is disabled, so the action was refused.")
-        return element
+        return element, parent
+
+    @staticmethod
+    def _element_center(element: Any, what: str) -> tuple[int, int]:
+        """Return one element's centre, refusing a missing or degenerate box."""
+        try:
+            rect = element.rectangle()
+            width = rect.right - rect.left
+            height = rect.bottom - rect.top
+        except (AttributeError, OSError, RuntimeError, ValueError) as error:
+            raise ExecutionError(
+                f"The {what} element bounds could not be read, so nothing was done."
+            ) from error
+        if width <= 0 or height <= 0:
+            raise ExecutionError(
+                f"The {what} element has zero or negative size, so nothing was done."
+            )
+        return (rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2
 
     @staticmethod
     def _pattern(wrapper: Any, name: str) -> Any:
@@ -1017,4 +1133,202 @@ class PywinautoDesktopActions:
             status=StepStatus.SUCCEEDED,
             message="The shortcut was sent to the identified window only.",
             evidence=(f"keys={keys}", "untargeted_injection=false"),
+        )
+
+    # ------------------------------------------------------ focus and keys
+
+    def focus_window(self, target_json: str) -> StepResult:
+        """Bring exactly one window identified by title and/or process name forward."""
+        target = _load_parsed(target_json, "window focus")
+        title = target.get("title")
+        process_name = target.get("process_name")
+        if not isinstance(title, str) or not title.strip():
+            title = None
+        if not isinstance(process_name, str) or not process_name.strip():
+            process_name = None
+        if title is None and process_name is None:
+            raise ExecutionError("The focus target has no window title or process name.")
+        deadline = self._clock() + WINDOW_MATCH_TIMEOUT_SECONDS
+        while True:
+            matches = [
+                wrapper
+                for wrapper in self._desktop_factory().windows()
+                if self._focus_matches(wrapper, title, process_name)
+            ]
+            if len(matches) == 1:
+                window = matches[0]
+                try:
+                    window.set_focus()
+                except (AttributeError, OSError, RuntimeError, ValueError) as error:
+                    return StepResult(
+                        step_id="",
+                        status=StepStatus.FAILED,
+                        message=f"The identified window could not be focused: {error}",
+                        evidence=(f"title={title or 'unknown'}",),
+                    )
+                info = window.element_info
+                return StepResult(
+                    step_id="",
+                    status=StepStatus.SUCCEEDED,
+                    message="The identified window was focused.",
+                    evidence=(
+                        f"title={getattr(info, 'name', None) or title or 'unknown'}",
+                        f"process_id={getattr(info, 'process_id', None)}",
+                    ),
+                )
+            if len(matches) > 1:
+                return StepResult(
+                    step_id="",
+                    status=StepStatus.FAILED,
+                    message=(
+                        "More than one window matches the focus target, so focus was "
+                        "refused instead of choosing one arbitrarily."
+                    ),
+                    evidence=(f"matches={len(matches)}",),
+                )
+            if self._clock() >= deadline:
+                return StepResult(
+                    step_id="",
+                    status=StepStatus.FAILED,
+                    message=(
+                        "The identified window was not found within "
+                        f"{WINDOW_MATCH_TIMEOUT_SECONDS:g} seconds, so focus was not changed."
+                    ),
+                    evidence=("matches=0",),
+                )
+            self._sleep(self._poll_interval)
+
+    def _focus_matches(self, wrapper: Any, title: str | None, process_name: str | None) -> bool:
+        """True when a top-level window satisfies the flat focus target."""
+        if title is not None and not window_matches(wrapper, {"title": title}):
+            return False
+        if process_name is not None:
+            pid = getattr(wrapper.element_info, "process_id", None)
+            if not isinstance(pid, int) or pid <= 0:
+                return False
+            image = self._process_image(pid)
+            if not isinstance(image, str):
+                return False
+            if PureWindowsPath(image).name.casefold() != process_name.casefold():
+                return False
+        return True
+
+    def press_keys(self, target_json: str) -> StepResult:
+        """Send one validated key combination to exactly the identified window."""
+        target = _load_parsed(target_json, "key press")
+        keys = str(target.get("keys", "")).strip().lower()
+        code = _key_sequence(keys)
+        if code is None:
+            raise ExecutionError(
+                f"The requested key combination {keys or '(empty)'} is not allowed, "
+                "so no keys were sent."
+            )
+        matches = self._wait_for_window(target.get("window"))
+        if not matches:
+            raise ExecutionError("The identified window was not found, so no keys were sent.")
+        if len(matches) > 1:
+            raise ExecutionError("The identified window is ambiguous, so no keys were sent.")
+        window = matches[0]
+        try:
+            window.set_focus()
+            window.type_keys(code)
+        except (AttributeError, OSError, RuntimeError, ValueError) as error:
+            return StepResult(
+                step_id="",
+                status=StepStatus.FAILED,
+                message=f"The key combination could not be delivered: {error}",
+                evidence=(f"keys={keys}",),
+            )
+        return StepResult(
+            step_id="",
+            status=StepStatus.SUCCEEDED,
+            message="The key combination was sent to the identified window only.",
+            evidence=(f"keys={keys}", "untargeted_injection=false"),
+        )
+
+    # --------------------------------------------------- pointer gestures
+
+    def double_click_element(self, target_json: str) -> StepResult:
+        """Double-click the centre of one unique, enabled element."""
+        return self._pointer_gesture(
+            target_json, "double-click", self._mouse_double_click, "Double-click"
+        )
+
+    def right_click_element(self, target_json: str) -> StepResult:
+        """Right-click the centre of one unique, enabled element."""
+        return self._pointer_gesture(
+            target_json, "right-click", self._mouse_right_click, "Right-click"
+        )
+
+    def _pointer_gesture(
+        self,
+        target_json: str,
+        what: str,
+        gesture: Callable[[int, int], None],
+        label: str,
+    ) -> StepResult:
+        """Resolve one element, focus its window, and perform a pointer gesture."""
+        element, window = self._resolve_element_and_window(target_json, what)
+        cx, cy = self._element_center(element, what)
+        try:
+            window.set_focus()
+            gesture(cx, cy)
+        except (AttributeError, OSError, RuntimeError, ValueError) as error:
+            return StepResult(
+                step_id="",
+                status=StepStatus.FAILED,
+                message=f"The {what} could not be performed: {error}",
+                evidence=(f"coords={cx},{cy}",),
+            )
+        return StepResult(
+            step_id="",
+            status=StepStatus.SUCCEEDED,
+            message=f"{label} was performed at the element centre.",
+            evidence=(
+                f"coords={cx},{cy}",
+                "target_verified=true",
+                "gesture_method=coordinates",
+            ),
+        )
+
+    def scroll_element(self, target_json: str) -> StepResult:
+        """Send the requested wheel notches to one unique element's centre."""
+        target = _load_parsed(target_json, "scroll")
+        direction = target.get("direction")
+        notches = target.get("notches")
+        if direction not in {"up", "down"}:
+            raise ExecutionError("The scroll direction must be up or down, so nothing was done.")
+        if (
+            not isinstance(notches, int)
+            or isinstance(notches, bool)
+            or not MIN_SCROLL_NOTCHES <= notches <= MAX_SCROLL_NOTCHES
+        ):
+            raise ExecutionError(
+                f"The scroll notch count must be between {MIN_SCROLL_NOTCHES} and "
+                f"{MAX_SCROLL_NOTCHES}, so nothing was done."
+            )
+        element, window = self._resolve_element_and_window(target_json, "scroll")
+        cx, cy = self._element_center(element, "scroll")
+        wheel_dist = notches if direction == "up" else -notches
+        try:
+            window.set_focus()
+            self._mouse_scroll(cx, cy, wheel_dist)
+        except (AttributeError, OSError, RuntimeError, ValueError) as error:
+            return StepResult(
+                step_id="",
+                status=StepStatus.FAILED,
+                message=f"The scroll could not be performed: {error}",
+                evidence=(f"coords={cx},{cy}", f"wheel_dist={wheel_dist}"),
+            )
+        noun = "notch" if notches == 1 else "notches"
+        return StepResult(
+            step_id="",
+            status=StepStatus.SUCCEEDED,
+            message=f"Scrolled {direction} {notches} {noun} at the element centre.",
+            evidence=(
+                f"direction={direction}",
+                f"notches={notches}",
+                f"coords={cx},{cy}",
+                "target_verified=true",
+            ),
         )
