@@ -2723,3 +2723,21 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Targeted approval/policy tests -> `29 passed`.
 - Outcome: PASSED (post-merge verification; G1 not called)
 - Human review:
+
+## 2026-12-06 — Mechanical G1 re-review harness   (commit: pending)
+- Task: make User 2's independent G1 re-review one mechanical command plus the required diff
+  reading, without letting the owner or the harness call the gate.
+- AI contribution: added `scripts/g1_review.py` (prints HEAD; runs both probes and six named
+  policy/approval tests; prints pass/fail and the remaining manual steps) and
+  `tests/test_g1_review.py` (verdict truth table and named-test-exists guard); updated `HANDOFF.md`,
+  `RESUME.md`, `EVIDENCE.md`, `docs/STATE.md` and `DAILY_LOG.md`.
+- Defect found: the first harness draft used a non-ASCII em dash that rendered as a replacement
+  character on the Windows console; replaced with ASCII. Ruff also required explicit `S603`/`S607`
+  justifications for the fixed subprocess calls.
+- Verification:
+  - `scripts/g1_review.py` -> `REFUSED`; `0 network calls / 1 network call`; `6 passed in 4.70s`;
+    exit 0.
+  - `pytest tests/test_g1_review.py tests/test_probe_scripts.py -q` -> `6 passed in 0.37s`.
+  - Ruff check/format on the new files -> clean.
+- Outcome: PASSED (review tooling only; G1 still not called)
+- Human review:
