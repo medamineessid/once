@@ -42,10 +42,10 @@ session can continue from the repo alone.
   2026-12-06 after User 2's independent review on `4d7dcec`.
 - Full suite reliability (2026-12-06): the local full `pytest -q` run hangs at
   `tests/test_activity_page.py::test_activity_page_lists_history_runs` (Qt widget init) and the
-  PR #85 full-suite CI job ended with a fatal crash (exit `-1073740791`). Full suite was green on a
-  clean integration head via CI for PR #89 (`1196 passed, 4 skipped, 1 warning`); PR #85 is open and
-  ready but held until the in-progress CI rerun on head `c142052` finishes green. The known defect
-  list itself is unchanged.
+  PR #85 full-suite CI job ended with a fatal crash (exit `-1073740791`). A CI rerun on PR #85 head
+  `c142052` then went green (`1196 passed, 4 skipped, 1 warning`) and PR #85 merged as `a7f6d75`.
+  The local hang is a headless-sandbox Qt limitation (`docs/known_limits.md`); the CI blocker is
+  resolved. The known defect list itself is unchanged.
 
 G1 is **passed**, and the first `pilot/integration` -> `main` release **merged as `c0561d3`** on
 2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
@@ -53,9 +53,9 @@ merge, no admin; post-merge CI run `47676673792` -> success; P0-03 **Passed**).
 
 Post-release integration state (2026-12-06): PR #88 (P0-05 rerun harness) merged as `a13606a`;
 PR #89 (TASK-021 brief) merged as `b5b068be`; PR #90 (release-PR pr-guards exemption) merged as
-`6709b0f`. PR #85 (U3 #44 mapping + replay integration, head `c142052`) is open and ready but its
-full-suite CI run failed with a fatal crash; it stays held until a green full-suite run is recorded
-on that head. PR #87 (U3-6) is open awaiting User 3's rebase plus the TASK-021 task line.
+`6709b0f`. PR #85 (U3 #44 mapping + replay integration, head `c142052`) **merged as `a7f6d75`** after
+a green full-suite CI rerun (`47687623344`: `1196 passed, 4 skipped, 1 warning`); it is no longer
+held. PR #87 (U3-6) is open awaiting User 3's rebase plus the TASK-021 task line.
 
 ## Next five steps
 

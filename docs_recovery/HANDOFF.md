@@ -1,16 +1,16 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-06
-Last verified: 2026-12-06 against `pilot/integration` @ `6709b0f` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-06 against `pilot/integration` @ `a7f6d75` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #90 (release-PR pr-guards exemption, `3572c19`);
-  run `git log -1 --oneline` for the live head rather than trusting a hash here. Head when verified:
-  `6709b0f`.
+- `pilot/integration` contains the merges through PR #90 (release-PR pr-guards exemption, `3572c19`)
+  and PR #85 (U3 #44 mapping + replay integration, merged as `a7f6d75`); run `git log -1 --oneline`
+  for the live head rather than trusting a hash here. Head when verified: `a7f6d75`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
@@ -20,7 +20,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - PR #81 added the mechanical G1 harness (`scripts/g1_review.py` + guard test) as `ff607e1`;
   post-merge harness exit 0 and full suite `1188 passed, 6 skipped in 654.61s`.
 - PR #82 recorded the harness merge and the release audit as `4d7dcec`.
-- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`) and PR #89 (TASK-021 brief, `b5b068be`).
+- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`), PR #89 (TASK-021 brief, `b5b068be`), PR #90 (release-PR pr-guards exemption, `6709b0f`), and PR #85 (U3 #44 mapping + replay integration, merged as `a7f6d75` after a green full-suite CI rerun on head `c142052`).
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -199,10 +199,9 @@ All three are User 2's lane and all have reproductions. They do not block G1 by 
   construction) and reproduces at the same test; the PR #85 full-suite CI job then ended with a fatal
   crash (exit `-1073740791`). Full suite was green on a clean integration head via CI for PR #89
   (run `47687521112`: `1196 passed, 4 skipped, 1 warning`). A CI rerun of the #85 full-suite job
-  (`47687623344`) on head `c142052` is in progress; PR #85 is open/ready but stays held until it is
-  green. **Next coding agent task:** diagnose and fix the Qt hang (headless Linux sandbox cannot init
-  the Qt widget app), get a green full suite on the #85 head, then let PR #85 merge. Do not call G2
-  or treat fake-mode acceptance as real-desktop evidence.
+  (`47687623344`) on head `c142052` — **green: `1196 passed, 4 skipped, 1 warning`**, all checks
+  passed — and PR #85 merged as `a7f6d75`. The hang itself remains a local-sandbox limitation
+  (`docs/known_limits.md`); the blocker is resolved for CI evidence.
 
 ## If work stops mid-step
 
