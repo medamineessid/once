@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-04 · `bb7fbaf` (`pilot/integration`; PR #75 merged)
+Last verified: 2026-12-06 · `3cf2e26` (`pilot/integration`; PR #78 merged)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-04 — P0-05 tests merged as `6c3cda2` (PR #69); #71 Windows timeout flake fixed test-only and merged as `5df5127` (PR #72); G1 review returned REQUEST CHANGES on #74 (DesktopApproval provenance); P0-13 one-folder packaging built, smoke-tested with an isolated data directory, and its 100%/150% captures viewed; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-06 — PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`; P0-13 packaging passed; PR #79 integrates User 2's owner-verified #74 fix (`20c1921`) with his authorship preserved; G1 remains not called until the four steps are re-run on the merged revision; User 3's merged work is already on integration and needs no revision; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 

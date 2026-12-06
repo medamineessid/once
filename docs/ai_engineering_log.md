@@ -2643,6 +2643,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `pytest tests/test_team_plan_docs.py -q` -> `16 passed`; `ruff check . --exclude tmp`
   -> `All checks passed!`; `ruff format --check . --exclude tmp` -> clean (or reported below).
 - Outcome: PASSED (docs-only)
+- Human review:
 
 ## 2026-12-04 — G1 approval provenance hardening (commit: 20c1921)
 - Task: reject directly constructed or workflow-substituted desktop approvals,
@@ -2684,4 +2685,25 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   per-approval token provenance check.
 - Verification: Before implementation, `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py` failed collection as expected because `is_desktop_approval` was not yet defined. After implementation, `.\.venv\Scripts\python.exe -m pytest -q tests/test_desktop_controller.py tests/test_run_path_policy.py tests/test_desktop_engine.py tests/test_workers.py tests/test_replay.py -k 'not ui_element_action_is_policy_allowed_and_persisted'` -> `70 passed, 1 deselected in 5.84s`; `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`; `.\.venv\Scripts\python.exe -m ruff format --check .` -> `357 files already formatted`; `git diff --check` passed. Pylance diagnostics for the three changed Python files returned no items.
 - Outcome: PASSED
+- Human review:
+
+## 2026-12-06 — Integrate the #74 approval-provenance fix   (commit: aad2e35)
+- Task: land User 2's owner-verified desktop approval provenance fix on current integration without
+  writing engine code, then keep G1 closed until the independent review is re-run.
+- AI contribution: audited User 2/User 3 GitHub IDs and lane state; rebased User 2's `20c1921` onto
+  `3cf2e26` via owner review branch `pilot/u1-integrate-74`; preserved the commit author; resolved
+  only the append-only engineering-log conflict; ran targeted tests, both probes, the full suite and
+  Ruff; opened PR #79 with the authorship and guard-policy boundary disclosed.
+- Defect found: the `pr-guards` owner-only policy blocks collaborators from `engine/`,
+  `controller/`, and `docs/ai_engineering_log.md`, so User 2's otherwise-correct PR #77 cannot pass
+  as a collaborator PR. User 3's issue #41 checklist is also stale (U3-10/U3-12 are merged).
+- Verification:
+  - `tests/test_desktop_controller.py` + `tests/test_run_path_policy.py` -> `29 passed in 3.74s`.
+  - #74 reproduction: direct `DesktopApproval(...)` -> `TypeError`; forged `object.__new__` ->
+    refused by `run_desktop_approved`.
+  - `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1
+    network call`, exit 0.
+  - Full suite -> `1186 passed, 6 skipped in 252.54s`, exit 0.
+  - Ruff `All checks passed!`; `362 files already formatted`; plan/guard tests `30 passed`.
+- Outcome: PASSED (integration only; no gate called; G1 awaits the four-step review)
 - Human review:

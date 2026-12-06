@@ -1,21 +1,23 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-05
-Last verified: 2026-12-05 · `pilot/integration` head `b4331ed`
+Status: current, 2026-12-06
+Last verified: 2026-12-06 · `pilot/integration` head `3cf2e26`
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #76; run `git log -1 --oneline` for the current
-  head rather than trusting a hash here. Current head: `b4331ed`.
+- `pilot/integration` contains the merges through PR #78; run `git log -1 --oneline` for the current
+  head rather than trusting a hash here. Current head: `3cf2e26`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
-- PR #77 (User 2, #74) is open: `fix/g1-desktop-approval-provenance` @ `20c1921`. Owner reviewed
-  the code (no engine code written): fix looks good for provenance; probes/targeted tests/full suite
-  passed on that commit. But pr-guards failed (PR body missing `Task:` line; owner-only path guard
-  flagged `controller/service.py`, `engine/desktop.py`, `docs/ai_engineering_log.md`) and the branch
-  needs rebase on `b4331ed`.
+- PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
+- **PR #79** integrates User 2's #74 fix (`20c1921`) via an owner review branch, rebased on
+  `3cf2e26`. Commit author is preserved as `@AzerNaouai`; the owner did not write engine/controller
+  code, only resolved the append-only log conflict. PR #79 is open and green-pending.
+- Collaborator PR #77 is superseded by #79: `pr-guards` treats `engine/`, `controller/`, and
+  `docs/ai_engineering_log.md` as owner-only, so it cannot pass as a collaborator PR. Close #77
+  after #79 merges (do not merge both).
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -60,7 +62,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | Gate | State | What is missing |
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
-| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES. PR #77 has a good code fix on `20c1921` (owner-verified) but is blocked by pr-guards/rebase; #74 must be merged then four steps re-run on the merged revision |
+| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES. PR #79 integrates the owner-verified #74 fix (author `20c1921`); after merge, User 2 or the human owner must re-run the four steps on the merged revision |
 | G2 | Not called | Five F1 provider methods must be executable. The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
@@ -72,10 +74,9 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 2 (`@AzerNaouai`)
 
-1. **G1 (#50 / #74 / PR #77):** rebase PR #77 on `b4331ed`, fix pr-guards blockers (add `Task:`
-   line if required by guard; resolve owner-only-path guard for the engine/controller/log changes),
-   and get CI/pr-guards green. After merge, re-run the four G1 steps on the merged revision and
-   comment exact commands/output. Do not call G1 before that.
+1. **G1 (#50 / #74 / PR #79):** the fix is being integrated through PR #79 with your authorship
+   preserved. After it merges, re-run the four G1 steps on the merged revision and comment exact
+   commands/output. PR #77 will be closed as superseded. Do not call G1 before that.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
@@ -85,13 +86,21 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 3 (`@Hedi-Choukeni`)
 
-1. U3-12 is merged (`0c6f3f3`): the visible-text token check now scans the whole shell and `ui.strings`. No action pending there.
-2. **Issue #44:** after User 2 fixes #57/#60 and adds the five provider methods, map recorded events in `ai/provider.py`: double-click, right-click, middle-click to `REPORT`, scroll, key combos, focus; attach `descriptor` and `safety`.
-3. Branch future recorder/UI work from `pilot/integration`. `recorder/` is owner-only for `pr-guards`; the owner integrates it through a review branch.
+1. **No open PR and no revision required for merged work:** `hedi-work` @ `1aa080a` is an ancestor of
+   `pilot/integration`. The U3-10 consent dialog and U3-12 app-wide token check are already merged;
+   the issue #41 checklist is stale and should be updated.
+2. **Issue #44 is still blocked:** `ai/provider.py` has no mapping for `FOCUS_WINDOW`,
+   `DOUBLE_CLICK_UI_ELEMENT`, `RIGHT_CLICK_UI_ELEMENT`, `SCROLL_UI_ELEMENT`, or `PRESS_KEYS` because
+   the desktop provider lacks `focus_window`, `double_click_element`, `right_click_element`,
+   `scroll_element`, and `press_keys`; #57/#60 also affect `classify_safety`.
+3. **Unblocked-looking U3 UI work:** U3-6 (review page for new actions), U3-8 (repair panel), and
+   U3-9 (history/evidence story) still have no dedicated tests/UI in the tree. Branch future work
+   from `pilot/integration`. `recorder/` is owner-only for `pr-guards`; the owner integrates it
+   through a review branch.
 
 ### User 1 / owner
 
-1. G1 review returned REQUEST CHANGES on 2026-12-04. Watch #74 and #53; do not call G1 until User 2's provenance patch is pushed, reviewed, and the four steps are re-run. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
+1. G1 review returned REQUEST CHANGES on 2026-12-04. PR #79 integrates the verified #74 fix; merge it when green, then ask User 2 to re-run the four steps on the merged revision. Do not call G1 until that review is recorded. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
 4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
