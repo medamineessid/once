@@ -1,23 +1,20 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-06
-Last verified: 2026-12-06 · `pilot/integration` head `3cf2e26`
+Last verified: 2026-12-06 · `pilot/integration` head `2411c32`
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #78; run `git log -1 --oneline` for the current
-  head rather than trusting a hash here. Current head: `3cf2e26`.
+- `pilot/integration` contains the merges through PR #79; run `git log -1 --oneline` for the current
+  head rather than trusting a hash here. Current head: `2411c32`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
-- **PR #79** integrates User 2's #74 fix (`20c1921`) via an owner review branch, rebased on
-  `3cf2e26`. Commit author is preserved as `@AzerNaouai`; the owner did not write engine/controller
-  code, only resolved the append-only log conflict. PR #79 is open and green-pending.
-- Collaborator PR #77 is superseded by #79: `pr-guards` treats `engine/`, `controller/`, and
-  `docs/ai_engineering_log.md` as owner-only, so it cannot pass as a collaborator PR. Close #77
-  after #79 merges (do not merge both).
+- **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
+  author is preserved as `@AzerNaouai`; the owner wrote no engine/controller code and only resolved
+  the append-only log conflict. Collaborator PR #77 is closed as superseded.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -51,7 +48,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
 | P0-05 L0 + L2 (PR #69, merged `6c3cda2`) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7; independent rerun still pending |
 | P0-13 one-folder build | `python -m PyInstaller once.spec --noconfirm --clean` exit 0; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100% and 150% app-window captures viewed, fonts render correctly; named tests `2 passed in 2.06s`; suite `1181 passed, 6 skipped in 184.39s` |
-| PR #77 #74 fix (owner review, not merged) | On `20c1921`: `tests/test_desktop_controller.py tests/test_run_path_policy.py` -> `29 passed`; direct `DesktopApproval` construction raises `TypeError`; forged `object.__new__` approval refused; probes `REFUSED` / `0 network calls / 1 network call`; full suite `1186 passed, 6 skipped in 357.93s` |
+| #74 fix integrated (PR #79, `2411c32`) | Targeted approval/policy tests `29 passed`; direct `DesktopApproval` construction raises `TypeError`; forged `object.__new__` approval refused; probes `REFUSED` / `0 network calls / 1 network call`; post-merge full suite `1186 passed, 6 skipped in 247.36s` |
 
 No gate acceptance, demand interview or full external-application F1 tour has been performed. The
 packaged build is verified for P0-13 only; it is not a release promise. The controlled-window A3
@@ -62,7 +59,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | Gate | State | What is missing |
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
-| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES. PR #79 integrates the owner-verified #74 fix (author `20c1921`); after merge, User 2 or the human owner must re-run the four steps on the merged revision |
+| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES. The #74 fix is merged at `2411c32`; User 2 or the human owner must re-run the four steps on that merged revision and record exact output |
 | G2 | Not called | Five F1 provider methods must be executable. The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
@@ -74,9 +71,9 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 2 (`@AzerNaouai`)
 
-1. **G1 (#50 / #74 / PR #79):** the fix is being integrated through PR #79 with your authorship
-   preserved. After it merges, re-run the four G1 steps on the merged revision and comment exact
-   commands/output. PR #77 will be closed as superseded. Do not call G1 before that.
+1. **G1 (#50 / #74):** the fix is merged at `2411c32` with your authorship preserved; PR #77 is
+   closed as superseded. Re-run the four G1 steps on `2411c32` and comment exact commands/output.
+   Do not call G1 before that.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
@@ -100,7 +97,7 @@ The author of a fix cannot be its independent reviewer. Owner probe runs do **no
 
 ### User 1 / owner
 
-1. G1 review returned REQUEST CHANGES on 2026-12-04. PR #79 integrates the verified #74 fix; merge it when green, then ask User 2 to re-run the four steps on the merged revision. Do not call G1 until that review is recorded. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
+1. G1 review returned REQUEST CHANGES on 2026-12-04. The #74 fix is merged at `2411c32`; ask User 2 to re-run the four steps on that revision. Do not call G1 until that review is recorded. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
 4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.

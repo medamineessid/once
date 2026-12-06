@@ -5,8 +5,8 @@ stated level (L0 unit, L1 persistence, L2 controlled/scripted run, L3 real deskt
 written by the implementer is not a substitute for User 1's independent check.
 
 P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial: User 2's
-independent review returned REQUEST CHANGES because #74 allows a hand-made `DesktopApproval` for a
-valid workflow to run. P0-05 has its two contracted L0 tests and
+independent review returned REQUEST CHANGES, and although the #74 fix is merged at `2411c32`, the
+four G1 steps have not been re-run on that merged revision. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
 human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
 fixes are owner-authored, so it is Partial until User 2 reviews them. P0-13 has the packaged smoke
@@ -17,7 +17,7 @@ artefact has been linked.
 | --- | --- | --- | --- | --- | --- |
 | P0-01 | L0 + L3 | Not started |  |  | Arbitrary action order recorded and replayed |
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
-| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun) | User 2 review returned REQUEST CHANGES: policy placement and probes pass, but #74 allows a hand-made `DesktopApproval` for a valid workflow to run | No mutation through the fallback path; #74 must be fixed and re-reviewed |
+| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below | User 2 review returned REQUEST CHANGES on #74; the fix is merged at `2411c32`, but the four G1 steps have not been re-run on the merged revision | No mutation through the fallback path; #74 code is fixed; G1 stays not called until the independent re-review |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
 | P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
@@ -34,7 +34,7 @@ artefact has been linked.
 | Gate | Called | Result | Evidence |
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
-| G1 | Not called | Independent review returned REQUEST CHANGES: policy placement and both probes pass, but #74 allows a hand-made `DesktopApproval` for a valid workflow to run | #50, #74; `evidence/g1-policy-probe.log`, `evidence/consent-probe-u3.log` |
+| G1 | Not called | Independent review returned REQUEST CHANGES; the #74 fix is merged at `2411c32`, but the four review steps must be re-run on that merged revision | #50, #74, PR #79; post-merge #79 section below |
 | G2 | Not called | — |  |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
@@ -193,3 +193,20 @@ same as a capability that can run.
 - Full suite: `1181 passed, 6 skipped in 184.39s`, exit 0. Ruff: `All checks passed!`;
   `361 files already formatted`.
 - This is packaging evidence only. It does not call any gate and does not change P0-03/G1.
+
+### Post-merge #79 — #74 approval provenance fix 2026-12-06 (`2411c32`)
+
+- PR #79 integrated User 2's commit `20c1921` onto `3cf2e26` through an owner review branch. The
+  commit author is preserved as `@AzerNaouai`; the owner wrote no engine/controller code and only
+  resolved the append-only engineering-log conflict. Collaborator PR #77 was closed as superseded.
+- Verification on the merged head `2411c32`:
+  - `pytest tests/test_desktop_controller.py tests/test_run_path_policy.py -q` -> `29 passed in 3.74s`.
+  - `pytest -q` -> `1186 passed, 6 skipped in 247.36s`, exit 0 (three real-desktop, two symlink,
+    one opt-in Calculator skip).
+  - `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` -> `0 network calls / 1
+    network call`, exit 0.
+  - Direct `DesktopApproval(...)` -> `TypeError`; forged `object.__new__` approval -> refused by
+    `run_desktop_approved`.
+- **G1 remains not called.** The four review steps in #50 must be re-run by User 2 or the human owner
+  on `2411c32` and recorded here before P0-03/G1 can move. This section is post-merge verification,
+  not gate acceptance.
