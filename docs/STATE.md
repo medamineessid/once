@@ -41,9 +41,15 @@ session can continue from the repo alone.
   rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
   2026-12-06 after User 2's independent review on `4d7dcec`.
 
-G1 is **passed**: the first `pilot/integration` -> `main` release is allowed. A collaborator must
-open the release PR because the owner is the only code owner and cannot self-approve; do not
-admin-merge.
+G1 is **passed**, and the first `pilot/integration` -> `main` release **merged as `c0561d3`** on
+2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
+merge, no admin; post-merge CI run `47676673792` -> success; P0-03 **Passed**).
+
+Post-release integration state (2026-12-06): PR #88 (P0-05 rerun harness) merged as `a13606a`;
+PR #89 (TASK-021 brief) merged as `b5b068be`; PR #90 (release-PR pr-guards exemption) merged as
+`6709b0f`. PR #85 (U3 #44 mapping + replay integration, head `c142052`) is open and ready but its
+full-suite CI run failed with a fatal crash; it stays held until a green full-suite run is recorded
+on that head. PR #87 (U3-6) is open awaiting User 3's rebase plus the TASK-021 task line.
 
 ## Next five steps
 

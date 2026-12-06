@@ -1,15 +1,16 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-06
-Last verified: 2026-12-06 against `pilot/integration` @ `4d7dcec` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-06 against `pilot/integration` @ `6709b0f` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #82; run `git log -1 --oneline` for the live
-  head rather than trusting a hash here. Head when verified: `4d7dcec`.
+- `pilot/integration` contains the merges through PR #90 (release-PR pr-guards exemption, `3572c19`);
+  run `git log -1 --oneline` for the live head rather than trusting a hash here. Head when verified:
+  `6709b0f`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
@@ -19,6 +20,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - PR #81 added the mechanical G1 harness (`scripts/g1_review.py` + guard test) as `ff607e1`;
   post-merge harness exit 0 and full suite `1188 passed, 6 skipped in 654.61s`.
 - PR #82 recorded the harness merge and the release audit as `4d7dcec`.
+- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`) and PR #89 (TASK-021 brief, `b5b068be`).
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -46,7 +48,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
 | `scripts/accept_second_app.py --fake` | `PASS`, `acceptance_claim: false` |
-| `scripts/accept_f1.py --fake` | `NOT_READY`: provider has no `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` |
+| `scripts/accept_f1.py --fake` | On the rebuilt #85 head: `PASS`, `acceptance_claim: false` (five kinds now execute in fake mode); no real-desktop acceptance claimed |
 | `scripts/accept_repair.py --fake` | `NOT_READY`: no `Ctrl+Alt+P` pick mode, no fresh approval for retry |
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
@@ -63,7 +65,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | Gate | State | What is missing |
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
-| G1 | **Passed 2026-12-06** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release is allowed |
+| G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups: full suite on the rebuilt #85 head (`c142052`) pending; #85 open/ready but held; #87 (U3-6) awaiting User 3 rebase + TASK-021 task line; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
 | G2 | Not called | Five F1 provider methods must be executable. The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
@@ -79,8 +81,10 @@ comment reports harness exit 0, both probes green, six named tests passed, all 1
 refused, the mixed `REPORT` + `TYPE_TEXT` workflow refused before the report ran, and forged
 approvals rejected. Owner decision: **G1 PASS**, P0-03 **Passed**. Full detail is in `EVIDENCE.md`.
 
-The next pilot step is the first `pilot/integration` -> `main` release. It needs a collaborator to
-open the PR because the owner is the only code owner and cannot approve their own PR.
+The first `pilot/integration` -> `main` release merged as `c0561d3` on 2026-12-06 (PR #86, head
+`ec1f214`, owner-approved merge, no admin). The next pilot step is the full-suite re-verification of
+the rebuilt U3 integration (#85 head `c142052`), then merge #85 into `pilot/integration`, then have
+User 3 rebase #87 (U3-6) onto the current integration head.
 
 ## Who does what next
 
@@ -102,10 +106,13 @@ open the PR because the owner is the only code owner and cannot approve their ow
 1. **No open PR and no revision required for merged work:** `hedi-work` @ `1aa080a` is an ancestor of
    `pilot/integration`. The U3-10 consent dialog and U3-12 app-wide token check are already merged;
    the issue #41 checklist is stale and should be updated.
-2. **Issue #44 is still blocked:** `ai/provider.py` has no mapping for `FOCUS_WINDOW`,
-   `DOUBLE_CLICK_UI_ELEMENT`, `RIGHT_CLICK_UI_ELEMENT`, `SCROLL_UI_ELEMENT`, or `PRESS_KEYS` because
-   the desktop provider lacks `focus_window`, `double_click_element`, `right_click_element`,
-   `scroll_element`, and `press_keys`; #57/#60 also affect `classify_safety`.
+2. Issue #44 is now integrated on the rebuilt owner-integration branch
+   (`pilot/u1-integrate-u3-events`, head `c142052`): recorded events map to `FOCUS_WINDOW`,
+   double/right-click, bounded scroll, and key presses; the five provider methods dispatch in
+   `engine/workflow.py` with fail-closed behaviour; the fake `accept_f1.py --fake` now reports
+   `gate: G2`, `status: PASS`, `acceptance_claim: false` with all five steps SUCCEEDED. The G2 gate
+   is **not called** and no real-desktop acceptance is claimed. User 3 should rebase `pilot/u3-review`
+   (head `338bc83`) onto the current `pilot/integration` head and re-run `pr-guards`.
 3. **Unblocked-looking U3 UI work:** U3-6 (review page for new actions), U3-8 (repair panel), and
    U3-9 (history/evidence story) still have no dedicated tests/UI in the tree. Branch future work
    from `pilot/integration`. `recorder/` is owner-only for `pr-guards`; the owner integrates it
@@ -114,7 +121,10 @@ open the PR because the owner is the only code owner and cannot approve their ow
 ### User 1 / owner
 
 1. G1 is **Passed** (2026-12-06). Record it, close #50 and #74, and keep #53/#56/#57/#60 visible to User 2; those are the next engine review/fix items, not owner code.
-2. The first `pilot/integration` -> `main` merge is now allowed (pilot merges to `main` only at G1, G3, G5).
+2. The first `pilot/integration` -> `main` release merged as `c0561d3` on 2026-12-06 (PR #86, head
+   `ec1f214`, owner-approved merge, no admin). The owner should keep the release scope frozen until
+   the first release PR (#86) merged — it has now merged, so scope may be revisited only through a
+   new, separately reviewed change.
    - Release audit (2026-12-06): `main` is an ancestor and was 99 commits behind at audit time,
      with 73 additions / 39 modifications / 0 deletions and no dependency or storage changes. The
      two settings captures
