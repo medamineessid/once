@@ -67,6 +67,22 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 
 The author of a fix cannot be its independent reviewer. Owner probe runs do **not** satisfy G1.
 
+### G1 re-review checklist on `2411c32`
+
+Run all four, then the #74 regression checks, and comment the exact commands/output on #50:
+
+1. Read the diff from `684b9c0` through `2411c32` and say in one paragraph what the fallback path
+   refuses and what it still allows.
+2. `./.venv/Scripts/python.exe scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0.
+3. `./.venv/Scripts/python.exe scripts/probe_consent.py` -> `0 network calls / 1 network call`,
+   exit 0.
+4. Try `CLICK_UI_ELEMENT` on the fallback path, and `REPORT` followed by `TYPE_TEXT`; both must
+   refuse before the report runs (the test asserts the progress callback never fires).
+5. #74: a hand-made `DesktopApproval` must raise `TypeError`; a forged `object.__new__` approval
+   must be refused by `run_desktop_approved`; a factory approval must still run.
+
+Do not change the guard to make the review pass. A failure is a result.
+
 ## Who does what next
 
 ### User 2 (`@AzerNaouai`)
