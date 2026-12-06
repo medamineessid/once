@@ -375,3 +375,16 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   call`, exit 0. Targeted approval/policy tests -> `29 passed`.
 - **G1 remains not called.** User 2 or the human owner must re-run the four review steps in #50 on
   `2411c32` and record exact commands/output. P0-03 stays **Partial**.
+
+## 2026-12-06 — Mechanical G1 re-review harness
+
+- Added `scripts/g1_review.py`: prints HEAD, runs `probe_policy_bypass.py`, `probe_consent.py`, and
+  the six named policy/approval tests, and exits 0 only when all pass. It explicitly says it is
+  evidence, not gate acceptance, and lists the reviewer steps that remain manual.
+- Added `tests/test_g1_review.py`: pins the verdict rule (zero exit + expected output) and fails if
+  any named test ID no longer exists.
+- Why: #74 is fixed at `2411c32`, but G1 still needs User 2 or the human owner to re-run the checks
+  on current integration. The harness makes that run one command without replacing the review.
+- Verification: `pytest tests/test_g1_review.py tests/test_probe_scripts.py -q` -> `6 passed`;
+  `scripts/g1_review.py` -> probes green, `6 passed`, exit 0; Ruff clean.
+- **G1 remains not called.** P0-03 stays Partial until the reviewer records the result on #50.

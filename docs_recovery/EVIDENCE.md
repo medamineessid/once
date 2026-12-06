@@ -207,6 +207,9 @@ same as a capability that can run.
     network call`, exit 0.
   - Direct `DesktopApproval(...)` -> `TypeError`; forged `object.__new__` approval -> refused by
     `run_desktop_approved`.
-- **G1 remains not called.** The four review steps in #50 must be re-run by User 2 or the human owner
-  on `2411c32` and recorded here before P0-03/G1 can move. This section is post-merge verification,
-  not gate acceptance.
+- **Mechanical help, not acceptance:** `scripts/g1_review.py` prints HEAD, runs both probes and the
+  six named policy/approval tests, and exits 0 only when they pass. It cannot call G1; the reviewer
+  must still read the diff and record the written confirmation on #50.
+- **G1 remains not called.** The review steps in #50 must be re-run by User 2 or the human owner on
+  current integration (fix at `2411c32`) and recorded here before P0-03/G1 can move. This section is
+  post-merge verification, not gate acceptance.

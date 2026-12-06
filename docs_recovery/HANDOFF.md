@@ -1,20 +1,21 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-06
-Last verified: 2026-12-06 · `pilot/integration` head `2411c32`
+Last verified: 2026-12-06 against `pilot/integration` @ `5f24ad6` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #79; run `git log -1 --oneline` for the current
-  head rather than trusting a hash here. Current head: `2411c32`.
+- `pilot/integration` contains the merges through PR #80; run `git log -1 --oneline` for the live
+  head rather than trusting a hash here. Head when verified: `5f24ad6`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
   author is preserved as `@AzerNaouai`; the owner wrote no engine/controller code and only resolved
   the append-only log conflict. Collaborator PR #77 is closed as superseded.
+- PR #80 recorded the post-merge #79 evidence and the exact G1 re-review checklist.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -67,29 +68,36 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 
 The author of a fix cannot be its independent reviewer. Owner probe runs do **not** satisfy G1.
 
-### G1 re-review checklist on `2411c32`
+### G1 re-review checklist on the merged revision
 
-Run all four, then the #74 regression checks, and comment the exact commands/output on #50:
+Current `pilot/integration` contains the fix at `2411c32`; later commits are docs-only. Run all
+five steps on the current head and comment the exact commands/output on #50:
 
 1. Read the diff from `684b9c0` through `2411c32` and say in one paragraph what the fallback path
    refuses and what it still allows.
-2. `./.venv/Scripts/python.exe scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0.
-3. `./.venv/Scripts/python.exe scripts/probe_consent.py` -> `0 network calls / 1 network call`,
+2. Run the mechanical harness:
+   `./.venv/Scripts/python.exe scripts/g1_review.py`
+   It prints the HEAD, both probe verdicts, and the six named tests. Exit 0 means the mechanical
+   checks passed; it is evidence, not gate acceptance.
+3. `./.venv/Scripts/python.exe scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0.
+4. `./.venv/Scripts/python.exe scripts/probe_consent.py` -> `0 network calls / 1 network call`,
    exit 0.
-4. Try `CLICK_UI_ELEMENT` on the fallback path, and `REPORT` followed by `TYPE_TEXT`; both must
-   refuse before the report runs (the test asserts the progress callback never fires).
-5. #74: a hand-made `DesktopApproval` must raise `TypeError`; a forged `object.__new__` approval
-   must be refused by `run_desktop_approved`; a factory approval must still run.
+5. Try `CLICK_UI_ELEMENT` on the fallback path, and `REPORT` followed by `TYPE_TEXT`; both must
+   refuse before the report runs (the test asserts the progress callback never fires). #74: a
+   hand-made `DesktopApproval` must raise `TypeError`; a forged `object.__new__` approval must be
+   refused by `run_desktop_approved`; a factory approval must still run.
 
-Do not change the guard to make the review pass. A failure is a result.
+Do not change the guard to make the review pass. A failure is a result. The harness does not decide
+G1; only the reviewer's written confirmation on #50 does.
 
 ## Who does what next
 
 ### User 2 (`@AzerNaouai`)
 
 1. **G1 (#50 / #74):** the fix is merged at `2411c32` with your authorship preserved; PR #77 is
-   closed as superseded. Re-run the four G1 steps on `2411c32` and comment exact commands/output.
-   Do not call G1 before that.
+   closed as superseded. Re-run the five-step checklist above on current `pilot/integration`, starting
+   with `./.venv/Scripts/python.exe scripts/g1_review.py`, and comment exact commands/output. Do not
+   call G1 before that.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
@@ -113,7 +121,7 @@ Do not change the guard to make the review pass. A failure is a result.
 
 ### User 1 / owner
 
-1. G1 review returned REQUEST CHANGES on 2026-12-04. The #74 fix is merged at `2411c32`; ask User 2 to re-run the four steps on that revision. Do not call G1 until that review is recorded. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
+1. G1 review returned REQUEST CHANGES on 2026-12-04. The #74 fix is merged at `2411c32`; ask User 2 to run `scripts/g1_review.py` and re-run the five-step checklist on current integration. Do not call G1 until the reviewer's written confirmation is on #50. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
 2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
 3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
 4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
