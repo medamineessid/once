@@ -2872,3 +2872,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     wiring verified with fakes, not a live Windows acceptance.
 - Outcome: PASSED (mapping + provider + dispatch, fake-verified) / NOT REAL-DESKTOP VERIFIED
 - Human review:
+
+## 2026-12-06 — Integrate U3 #44 mapping and replay execution   (commit: pending)
+- Task: integrate User 3's recorded-event mapping, replay implementation and classifier fixes
+  for #44 onto current post-release integration, plus the follow-up test escape fix.
+- AI contribution: rebuilt the owner integration branch on the post-#88 integration head,
+  preserved the author of the mapping and replay commits, applied the test escape fix, and added
+  this owner entry.
+- Defect found: the prior owner integration branch was built from the pre-release head and had
+  to be rebuilt after the release moved integration via #88; the new launch-argument test used an
+  invalid escape sequence (`\W`) that raised a SyntaxWarning, fixed in `abaff39`.
+- Verification:
+  - `pytest tests/test_windows_desktop.py tests/test_desktop_engine.py tests/test_safety_class.py
+    tests/test_u3_step_mapping.py tests/test_accept_harness.py tests/test_recording_provider.py
+    tests/test_analyze_recording.py tests/test_uia_adapter.py -q -W error` -> `192 passed, 2 skipped`.
+  - `scripts/accept_f1.py --fake` -> `status: PASS`, `acceptance_claim: false`.
+  - Ruff check/format on changed files -> clean.
+  - Full suite: green on the U3 head via CI for #87 (`1196 passed, 4 skipped, 1 warning`); local
+    full suite green on the earlier U3 head (`1194 passed, 6 skipped, 1 warning`). A rerun on this
+    rebuilt branch was not performed this session because Qt widget application initialization
+    now hangs in this sandbox (see handoff notes).
+  - `scripts/check_log_append_only.py origin/pilot/integration docs/ai_engineering_log.md` -> PASS.
+- Outcome: PASSED (mapping and replay execution integrated; G2 still not called; no real-desktop
+  acceptance claimed)
+- Human review:
