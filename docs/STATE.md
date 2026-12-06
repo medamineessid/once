@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-06 · `ff607e1` (`pilot/integration`; PR #81 merged)
+Last verified: 2026-12-06 · `4d7dcec` (`pilot/integration`; PR #82 merged)
 Owner: owner
 
 
@@ -10,7 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-06 — PR #79 merged User 2's owner-verified #74 fix as `2411c32` (author preserved; owner wrote no engine code); post-merge full suite `1186 passed, 6 skipped`, both probes green; PR #80 recorded the evidence and the G1 checklist; PR #81 added `scripts/g1_review.py`, a mechanical harness that cannot call G1, and its guard test, with post-merge suite `1188 passed, 6 skipped`; G1 remains not called until the reviewer records the five-step checklist on #50; User 3's merged work is already on integration and needs no revision; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50: harness exit 0, both probes green, six named tests passed, all 13 mutating kinds refused, forged approvals rejected. The #74 fix (author User 2, integrated by owner PR #79 as `2411c32`) was independently reviewed by User 1. P0-03 is Passed. PR #81 added the mechanical G1 harness, PR #82 recorded the release audit. The first `pilot/integration` -> `main` release is allowed and needs a collaborator-authored PR because the owner is the only code owner; live head is tracked in `docs_recovery/HANDOFF.md`
 
 ## Capabilities
 
@@ -37,12 +37,13 @@ session can continue from the repo alone.
   replay passes (L2). A full external-application changed-screen tour is still
   unproven (G2).
 - Remaining `QMessageBox` call sites are not yet on the tokenised dialog.
-- #74: `DesktopApproval` can be constructed directly, so a hand-made approval for a valid workflow
-  can run without `approve_desktop_workflow`. User 2 reports a local patch; G1 stays not called
-  until it is pushed, reviewed, and the four steps are re-run.
+- #74 is fixed: `DesktopApproval` is no longer directly constructible, forged approvals are
+  rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
+  2026-12-06 after User 2's independent review on `4d7dcec`.
 
-G1 is **not called**: #74 must be fixed and the four-step review re-run. Do not merge
-`pilot/integration` to `main` before that.
+G1 is **passed**: the first `pilot/integration` -> `main` release is allowed. A collaborator must
+open the release PR because the owner is the only code owner and cannot self-approve; do not
+admin-merge.
 
 ## Next five steps
 

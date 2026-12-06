@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-06 against `pilot/integration` @ `ff607e1` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-06 against `pilot/integration` @ `4d7dcec` (run `git log -1 --oneline` for the live head)
 Owner: owner
 
 
@@ -29,15 +29,21 @@ git pull --ff-only
 
 ## Current state (2026-12-06)
 
-- Branch/head when verified: `pilot/integration` @ `ff607e1` (PR #81 merged; fix at `2411c32`);
+- Branch/head when verified: `pilot/integration` @ `4d7dcec` (PR #82 merged; G1 fix at `2411c32`);
   run `git log -1 --oneline` for the live head.
-- G1: **not called**. The #74 fix is merged (author `@AzerNaouai`, integrated by owner PR #79); targeted tests `29 passed`, #74 repro refused, probes green, post-merge full suite `1188 passed, 6 skipped`. User 2 or the human owner must run the five-step checklist in `HANDOFF.md` on current integration (start with `./.venv/Scripts/python.exe scripts/g1_review.py`) and record it on #50; PR #77 is closed as superseded.
-- First `main` merge: `main` is an ancestor and integration is 99 commits ahead with no deletions or
-  dependency/storage changes. Branch protection requires a code-owner approval, so have User 2 or
-  User 3 open the release PR and approve it as code owner; never admin-merge.
-- User 3 (`@Hedi-Choukeni`): `hedi-work` @ `1aa080a` is already an ancestor of integration; no open PR and no revision required for merged work. Issue #41 checklist is stale (U3-10/U3-12 merged). Remaining #44 mapping is blocked on User 2's five provider methods plus #57/#60.
-- P0-03: Partial (blocked by #74/G1). P0-05: Partial (independent rerun pending). P0-13: Passed (L1+L2).
-- Do not call gates, do not claim real-desktop evidence, do not commit to `main`.
+- G1: **Passed 2026-12-06**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec`
+  tree and recorded PASS on #50 (harness exit 0, both probes green, six named tests, all 13 mutating
+  kinds refused, forged approvals rejected). The #74 fix (author `@AzerNaouai`) was independently
+  reviewed by User 1 before integration. P0-03 is **Passed**.
+- First `main` release: allowed now. `main` is an ancestor and integration is 99 commits ahead with
+  no deletions or dependency/storage changes. Branch protection requires a code-owner approval and
+  only the owner is a code owner, so a collaborator must open the release PR; the owner approves it.
+  Never admin-merge.
+- User 3 (`@Hedi-Choukeni`): no new branch or PR; `hedi-work` @ `1aa080a` is already an ancestor of
+  integration. Issue #41 checklist is stale (U3-10/U3-12 merged). Remaining #44 mapping is blocked on
+  User 2's five provider methods plus #57/#60.
+- P0-05: Partial (independent rerun pending). P0-13: Passed (L1+L2).
+- Do not claim real-desktop evidence; do not merge to `main` without the collaborator-authored release PR.
 
 ## Local-worktree caveats (may exist; do not commit)
 

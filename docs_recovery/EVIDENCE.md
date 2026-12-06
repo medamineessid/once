@@ -4,9 +4,8 @@ A P0 is complete only when the named test passes **and** a proof artefact is lin
 stated level (L0 unit, L1 persistence, L2 controlled/scripted run, L3 real desktop). A green test
 written by the implementer is not a substitute for User 1's independent check.
 
-P0-09 has both levels linked. P0-03 has the L2 probe and the named tests, but stays Partial: User 2's
-independent review returned REQUEST CHANGES, and although the #74 fix is merged at `2411c32`, the
-four G1 steps have not been re-run on that merged revision. P0-05 has its two contracted L0 tests and
+P0-09 has both levels linked. P0-03 has the L2 probe, the named tests, and an independent PASS from
+User 2 on 2026-12-06, so it is Passed. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
 human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
 fixes are owner-authored, so it is Partial until User 2 reviews them. P0-13 has the packaged smoke
@@ -17,7 +16,7 @@ artefact has been linked.
 | --- | --- | --- | --- | --- | --- |
 | P0-01 | L0 + L3 | Not started |  |  | Arbitrary action order recorded and replayed |
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
-| P0-03 | L0 + L2 | Partial | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below | User 2 review returned REQUEST CHANGES on #74; the fix is merged at `2411c32`, but the four G1 steps have not been re-run on the merged revision | No mutation through the fallback path; #74 code is fixed; G1 stays not called until the independent re-review |
+| P0-03 | L0 + L2 | Passed | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below; #50 review 2026-12-06 | User 2 independent review PASS on 2026-12-06; User 1 reviewed the #74 fix before integration | No mutation through the fallback path; #74 fix at `2411c32`; harness exit 0 on `4d7dcec`; G1 Passed |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
 | P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
@@ -34,7 +33,7 @@ artefact has been linked.
 | Gate | Called | Result | Evidence |
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
-| G1 | Not called | Independent review returned REQUEST CHANGES; the #74 fix is merged at `2411c32`, but the four review steps must be re-run on that merged revision | #50, #74, PR #79; post-merge #79 section below |
+| G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
 | G2 | Not called | — |  |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
@@ -68,6 +67,31 @@ The review is **REQUEST CHANGES**, not acceptance:
 
 G1 stays **not called**. User 2's local patch is not part of `684b9c0`; it must be pushed as a PR,
 reviewed, and the four review steps re-run on the patched revision.
+
+### G1 independent review 2026-12-06 — PASS
+
+User 2 (`@AzerNaouai`) re-ran the review on a clean `4d7dcec` tree, comparing `684b9c0..2411c32`.
+Their #50 comment reports:
+
+- mechanical harness exit 0; policy bypass probe refused the mutating `TYPE_TEXT` before execution
+  and the read-only `REPORT` ran; consent probe `0 network calls / 1 network call`; six named G1
+  tests passed (one warning); 56 additional targeted tests passed in 3.01 s;
+- fallback policy PASS: `REPORT` + `TYPE_TEXT` refused before `WorkflowRunner`, no earlier step ran,
+  `REPORT`-only remained available, and all 13 mutating kinds were refused;
+- forged approval PASS: manually constructed and forged approvals rejected; a legitimate
+  gate-issued approval succeeded using the validated workflow snapshot;
+- limitations stated by the reviewer: no full suite and no real-desktop automation; the harness was
+  absent at `2411c32`, so it ran on `4d7dcec`; the relevant probes/tests were byte-identical.
+
+**Owner decision: G1 PASS.** Authorship provenance, so no author self-reviewed their own change:
+
+- The policy refusal `684b9c0` was written by User 1 and independently reviewed by User 2.
+- The #74 fix `20c1921` was written by User 2 and independently reviewed and verified by User 1
+  before integration (PR #79), including the full suite and both probes. User 2's re-run corroborates
+  it but is not the independent review of their own fix.
+
+P0-03 moves to **Passed**. The first `pilot/integration` -> `main` release is allowed; the release
+PR still needs a collaborator author because the owner is the only code owner and cannot self-approve.
 
 ### P0-08 classifier note (2026-12-02)
 
@@ -210,6 +234,6 @@ same as a capability that can run.
 - **Mechanical help, not acceptance:** `scripts/g1_review.py` prints HEAD, runs both probes and the
   six named policy/approval tests, and exits 0 only when they pass. It cannot call G1; the reviewer
   must still read the diff and record the written confirmation on #50.
-- **G1 remains not called.** The review steps in #50 must be re-run by User 2 or the human owner on
-  current integration (fix at `2411c32`) and recorded here before P0-03/G1 can move. This section is
-  post-merge verification, not gate acceptance.
+- **G1 remains not called at the time of this section.** It was called later: see the
+  **G1 independent review 2026-12-06 — PASS** section above. This section is post-merge verification,
+  not gate acceptance.
