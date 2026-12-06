@@ -8,16 +8,22 @@ from pathlib import Path
 from typing import Protocol
 
 from engine.errors import AIProviderError, WorkflowValidationError
+from engine.safety import classify_safety
 from engine.workflow import (
+    ALLOWED_KEY_MODIFIERS,
+    ALLOWED_KEY_NAMES,
     ALLOWED_SHORTCUTS,
+    MAX_SCROLL_NOTCHES,
+    MIN_SCROLL_NOTCHES,
+    REFUSED_KEY_COMBINATIONS,
     StepKind,
     Workflow,
     WorkflowRunner,
     WorkflowStep,
 )
-from integrations.uia_adapter import descriptor_from_element
+from integrations.uia_adapter import descriptor_from_event
 from recorder.drafts import RawDraftAction
-from recorder.models import RecordedEventKind, UIElementInfo
+from recorder.models import MouseButton, RecordedEventKind, UIElementInfo
 
 from .models import AnalysisRequest, ProviderDraft, ProviderQuestion, ProviderResponse
 
@@ -50,6 +56,25 @@ OS_SHELL_PROCESSES = frozenset(
 )
 
 MAX_INTERVIEW_TURNS = 5
+
+
+class _SafetyAction:
+    """Expose the recorded event kind to the shared safety classifier.
+
+    ``classify_safety`` reads ``kind``; a ``RawDraftAction`` stores the same
+    information as ``source_event``. This adapter only renames that field, so
+    the draft mapping still uses the one classifier and never a second one.
+    """
+
+    def __init__(self, action: RawDraftAction) -> None:
+        self._action = action
+
+    @property
+    def kind(self) -> str:
+        return self._action.source_event.value
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._action, name)
 
 
 class AnalysisProvider(Protocol):
@@ -120,8 +145,16 @@ def deterministic_recording_provider() -> AnalysisProvider:
         def analyze(self, request: AnalysisRequest) -> ProviderDraft:
             steps: list[WorkflowStep] = []
             launched: set[str] = set()
+            last_focus: str | None = None
             actions = request.draft.actions
             for index, action in enumerate(actions, start=1):
+                if action.source_event is RecordedEventKind.WINDOW_FOCUS:
+                    focus_target = _focus_target(action)
+                    if focus_target is not None:
+                        focus_key = json.dumps(focus_target, sort_keys=True)
+                        if focus_key == last_focus:
+                            continue
+                        last_focus = focus_key
                 step = _step_for_action(action, index, launched, actions)
                 if step is not None:
                     steps.append(step)
@@ -285,7 +318,17 @@ def _step_for_action(
         # not a step the user took. It stays in the recorded evidence but never
         # becomes a step, so a draft reads as the task, not as a log.
         return None
+    if action.source_event is RecordedEventKind.WINDOW_FOCUS:
+        focus_step = _semantic_focus_step(action, step_id)
+        if focus_step is not None:
+            return focus_step
+    if action.source_event is RecordedEventKind.SCROLL:
+        scroll_step = _semantic_scroll_step(action, step_id)
+        if scroll_step is not None:
+            return scroll_step
     if action.source_event is RecordedEventKind.MOUSE_CLICK:
+        if action.button is MouseButton.MIDDLE:
+            return _middle_click_report(action, step_id, name)
         element = getattr(action, "element", None)
         auto_id = getattr(element, "automation_id", None) or ""
         if auto_id.strip() == "Close" and executable in launched:
@@ -301,6 +344,9 @@ def _step_for_action(
         shortcut_step = _semantic_shortcut_step(action, step_id, name)
         if shortcut_step is not None:
             return shortcut_step
+        keys_step = _semantic_press_keys_step(action, step_id)
+        if keys_step is not None:
+            return keys_step
     return WorkflowStep(step_id, name, StepKind.REPORT, action.description)
 
 
@@ -323,10 +369,91 @@ def _element_target_dict(element: UIElementInfo) -> dict[str, str] | None:
     return result
 
 
+def _focus_target(action: RawDraftAction) -> dict[str, str] | None:
+    """Build the flat focus target, or refuse when no window identity exists."""
+    title = (getattr(action, "window_title", None) or "").strip()
+    process_name = (getattr(action, "process_name", None) or "").strip()
+    target: dict[str, str] = {}
+    if title:
+        target["title"] = title
+    if process_name:
+        target["process_name"] = process_name
+    return target or None
+
+
+def _semantic_focus_step(action: RawDraftAction, step_id: str) -> WorkflowStep | None:
+    """Convert a recorded focus change into a read-only FOCUS_WINDOW step."""
+    target = _focus_target(action)
+    if target is None:
+        return None
+    label = target.get("title") or target["process_name"]
+    return WorkflowStep(
+        step_id,
+        f"Focus {label}"[:80],
+        StepKind.FOCUS_WINDOW,
+        action.description,
+        target=json.dumps(target),
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
+    )
+
+
+def _middle_click_report(action: RawDraftAction, step_id: str, fallback_name: str) -> WorkflowStep:
+    """Keep a middle-click visible for review without proposing a replay."""
+    return WorkflowStep(
+        step_id,
+        fallback_name,
+        StepKind.REPORT,
+        (
+            f"{action.description} Middle-click is recorded as an observation only; "
+            "Once will not replay it."
+        )[:500],
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
+    )
+
+
+def _semantic_scroll_step(action: RawDraftAction, step_id: str) -> WorkflowStep | None:
+    """Convert a bounded vertical scroll with a resolvable element into a step."""
+    window_title = (getattr(action, "window_title", None) or "").strip()
+    element = getattr(action, "element", None)
+    direction = getattr(action, "scroll_direction", None)
+    direction_text = str(getattr(direction, "value", direction or "")).strip().casefold()
+    notches = getattr(action, "scroll_notches", 0)
+    if (
+        not window_title
+        or not isinstance(element, UIElementInfo)
+        or direction_text not in {"up", "down"}
+        or not isinstance(notches, int)
+        or isinstance(notches, bool)
+        or not MIN_SCROLL_NOTCHES <= notches <= MAX_SCROLL_NOTCHES
+    ):
+        return None
+    elem_dict = _element_target_dict(element)
+    if elem_dict is None:
+        return None
+    return WorkflowStep(
+        step_id,
+        f"Scroll {direction_text} {notches}"[:80],
+        StepKind.SCROLL_UI_ELEMENT,
+        action.description,
+        target=json.dumps(
+            {
+                "window": {"title": window_title},
+                "element": elem_dict,
+                "direction": direction_text,
+                "notches": notches,
+            }
+        ),
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
+    )
+
+
 def _semantic_click_step(
     action: RawDraftAction, step_id: str, fallback_name: str
 ) -> WorkflowStep | None:
-    """Convert a UIA-identified control click into CLICK_UI_ELEMENT."""
+    """Convert a UIA-identified control click into its exact click kind."""
     window_title = (getattr(action, "window_title", None) or "").strip()
     element = getattr(action, "element", None)
     if not window_title or not isinstance(element, UIElementInfo):
@@ -342,13 +469,22 @@ def _semantic_click_step(
         interaction = "select"
     else:
         interaction = "invoke"
+    if action.click_count == 2:
+        kind = StepKind.DOUBLE_CLICK_UI_ELEMENT
+        verb = "Double-click"
+    elif action.button is MouseButton.RIGHT:
+        kind = StepKind.RIGHT_CLICK_UI_ELEMENT
+        verb = "Right-click"
+    else:
+        kind = StepKind.CLICK_UI_ELEMENT
+        verb = "Click"
     auto_id = (element.automation_id or "").strip()
     label = (element.name or element.automation_id or element.class_name or "control").strip()
     close_keywords = ("close", "fermer", "fermer paramètres", "fermer la fenêtre")
     if auto_id == "Close" or label.lower() in close_keywords:
         step_name = f"Close {window_title}"
     else:
-        step_name = f"Click {label}"[:80] if label else fallback_name
+        step_name = f"{verb} {label}"[:80] if label else fallback_name
     target = json.dumps(
         {
             "window": {"title": window_title},
@@ -356,21 +492,14 @@ def _semantic_click_step(
             "interaction": interaction,
         }
     )
-    position = (
-        (action.x, action.y) if isinstance(action.x, int) and isinstance(action.y, int) else None
-    )
-    descriptor = descriptor_from_element(
-        element,
-        process=action.process_name,
-        position=position,
-    )
     return WorkflowStep(
         step_id,
         step_name,
-        StepKind.CLICK_UI_ELEMENT,
-        f"Click {element.control_type} '{label}' in {window_title}."[:500],
+        kind,
+        f"{verb} {element.control_type} '{label}' in {window_title}."[:500],
         target=target,
-        descriptor=descriptor,
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
     )
 
 
@@ -403,21 +532,14 @@ def _semantic_type_step(
             "text": bounded_text,
         }
     )
-    position = (
-        (action.x, action.y) if isinstance(action.x, int) and isinstance(action.y, int) else None
-    )
-    descriptor = descriptor_from_element(
-        element,
-        process=action.process_name,
-        position=position,
-    )
     return WorkflowStep(
         step_id,
         step_name,
         StepKind.TYPE_TEXT,
         f"Enter text into '{label}' in {window_title}."[:500],
         target=target,
-        descriptor=descriptor,
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
     )
 
 
@@ -468,4 +590,64 @@ def _semantic_shortcut_step(
         StepKind.PRESS_SHORTCUT,
         f"Send shortcut {key} to {window_title}."[:500],
         target=target,
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
+    )
+
+
+def _recorded_key_combination(action: RawDraftAction) -> str | None:
+    """Return a valid expanded key combination, or ``None`` when it is refused.
+
+    v1 may store the whole combination in ``key``; v2 stores the base key and
+    separate modifiers. The engine owns the key grammar and refusal list, so
+    this function only normalises what the recorder captured before handing it
+    to the same validator that will check the step.
+    """
+    raw_key = getattr(action, "key_name", None)
+    if not isinstance(raw_key, str) or not raw_key.strip():
+        raw_key = getattr(action, "key", None)
+    if not isinstance(raw_key, str) or not raw_key.strip():
+        return None
+    parts = raw_key.strip().casefold().split("+")
+    base = parts[-1]
+    embedded = parts[:-1]
+    if any(modifier not in ALLOWED_KEY_MODIFIERS for modifier in embedded):
+        return None
+    raw_modifiers = getattr(action, "modifiers", ()) or ()
+    modifiers: list[str] = []
+    for name in raw_modifiers:
+        if not isinstance(name, str) or name.casefold() not in ALLOWED_KEY_MODIFIERS:
+            return None
+        modifiers.append(name.casefold())
+    all_modifiers = (*embedded, *modifiers)
+    if len(set(all_modifiers)) != len(all_modifiers):
+        return None
+    ordered = tuple(name for name in ("ctrl", "alt", "shift") if name in all_modifiers)
+    candidate = "+".join((*ordered, base)) if ordered else base
+    canonical = "+".join([*sorted(ordered), base])
+    refused = {
+        "+".join([*sorted(combination.split("+")[:-1]), combination.split("+")[-1]])
+        for combination in REFUSED_KEY_COMBINATIONS
+    }
+    if candidate in REFUSED_KEY_COMBINATIONS or canonical in refused:
+        return None
+    if base not in ALLOWED_KEY_NAMES and not (len(base) == 1 and base.isascii() and base.isalnum()):
+        return None
+    return candidate
+
+
+def _semantic_press_keys_step(action: RawDraftAction, step_id: str) -> WorkflowStep | None:
+    """Convert an expanded recorded key press into PRESS_KEYS."""
+    window_title = (getattr(action, "window_title", None) or "").strip()
+    keys = _recorded_key_combination(action)
+    if not window_title or keys is None:
+        return None
+    return WorkflowStep(
+        step_id,
+        f"Press {keys.upper()}"[:80],
+        StepKind.PRESS_KEYS,
+        f"Press {keys} in {window_title}."[:500],
+        target=json.dumps({"window": {"title": window_title}, "keys": keys}),
+        descriptor=descriptor_from_event(action),
+        safety=classify_safety(_SafetyAction(action)),
     )

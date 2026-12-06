@@ -2759,3 +2759,39 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     sidebar highlight, consistent English.
 - Outcome: PASSED (release audit only; G1 still not called)
 - Human review:
+
+## 2026-12-06 — Pilot U3-5 (part 2): recorded-event step mapping   (commit: pending)
+- Task: map recorded desktop events to the five U3 step kinds in `ai/provider.py`, with descriptors
+  and safety, without writing a second safety classifier or claiming replay.
+- AI contribution: `deterministic_recording_provider` now maps a double-click to
+  `DOUBLE_CLICK_UI_ELEMENT`, a right-click to `RIGHT_CLICK_UI_ELEMENT`, a middle-click to an
+  observation-only `REPORT`, a bounded 1-10 notch vertical scroll with a resolvable element to
+  `SCROLL_UI_ELEMENT`, a valid expanded key combination to `PRESS_KEYS`, and a focus change to a
+  flat `FOCUS_WINDOW` target; consecutive identical focus events are dropped. Allowlisted
+  shortcuts keep `PRESS_SHORTCUT`. Mapped steps carry `descriptor_from_event(...)` and the shared
+  `engine.safety.classify_safety` result. Refused combinations (Alt+F4, Alt+Tab, Ctrl+Alt+Delete,
+  Ctrl+Shift+Escape) and unrepresentable keys stay `REPORT`. Added `tests/test_u3_step_mapping.py`
+  with six named cases.
+- Defect found: `classify_safety` still reads `kind` and not `RawDraftAction.source_event` (#57),
+  and treats every `PRESS_KEYS` action as destructive (#60). The provider therefore passes a thin
+  `_SafetyAction` adapter that exposes the recorded event kind; this is an adapter over the one
+  classifier, not a second classifier, and it does not close #57/#60. The five desktop provider
+  execution methods are still absent, so `scripts/accept_f1.py --fake` remains `NOT_READY`.
+- Verification:
+  - `python3 -m pytest -q tests/test_u3_step_mapping.py` -> `6 passed in 2.79s`.
+  - `python3 -m pytest -q tests/test_u3_step_mapping.py tests/test_safety_class.py
+    tests/test_uia_adapter.py` -> `65 passed, 2 skipped` (the two skips are real-desktop tests).
+  - Windows Python 3.15 runner over `tests/test_u3_step_mapping.py`,
+    `tests/test_recording_provider.py`, `tests/test_analyze_recording.py` -> `27 passed, 0 failed`
+    (the runner supplies only `tmp_path`/`monkeypatch`; no test bodies changed).
+  - `tests/test_recording_provider.py` + `tests/test_analyze_recording.py` on Linux ->
+    `17 failed, 4 passed`; `diff` of the `FAILED` ids against a clean `4d7dcec` worktree is empty.
+    All 17 fail at `Path("C:\\...").is_absolute()` on Linux, not in the mapping.
+  - `ruff check` and `ruff format` on both changed Python files -> clean.
+  - `scripts/accept_f1.py --fake` -> `NOT_READY`, naming `focus_window`, `double_click_element`,
+    `right_click_element`, `scroll_element`, `press_keys`.
+  - Full-suite verification is still unavailable here: the Linux sandbox has the path and
+    pre-existing environment failures, and the available Windows interpreter has no pytest. No
+    full-suite pass is claimed.
+- Outcome: PASSED (mapping) / BLOCKED (replay execution)
+- Human review:
