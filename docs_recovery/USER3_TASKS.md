@@ -224,9 +224,9 @@ panel, not the recorded-draft review).
 - [x] Screenshots at 100% and 150%; view them; check clipping, contrast, and scrollbars at 960 and
       1600 px.
 
-**Status:** implemented and verified on the Linux offscreen suite; live #44 Windows desktop
-acceptance remains pending. A "Details" expander was not added because the main text needs none of
-the hidden fields.
+**Status:** implemented; verified on the Linux offscreen suite and the Windows CI full suite
+(`scripts/verify.ps1`). Live #44 Windows desktop acceptance remains pending. A "Details" expander
+was not added because the main text needs none of the hidden fields.
 
 **Acceptance:** the page reads like a task, not a log; the tests and screenshots pass the checklist
 in `GUIDELINES.md` §7.

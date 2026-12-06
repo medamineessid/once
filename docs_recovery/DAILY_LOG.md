@@ -428,5 +428,6 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - The 960px shell width was fixed: the clipped display title no longer forces a horizontal
   scrollbar, and list rows reflow so the include control and titles stay visible.
 - Verification: `tests/test_review_page.py` -> `6 passed`; design/layout/text group -> `39 passed`;
+  Windows CI (`scripts/verify.ps1`) -> `1196 passed, 4 skipped`, including `tests/test_review_page.py`;
   100%/150% screenshots viewed at 960x900 and 1600x1000, including bottom and skipped states.
 - Live #44 Windows desktop acceptance remains pending; no real-desktop pass is claimed.
