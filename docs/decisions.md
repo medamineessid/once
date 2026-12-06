@@ -455,3 +455,20 @@ was added to the development requirements and installed successfully.
 - **Verification:** Focused approval, fallback-policy, engine, worker, and
   replay tests passed (`70 passed, 1 deselected`). The UI Automation test was
   deselected because it emits a Windows fatal exception in this environment.
+
+## 2026-12-06 — Leave a recorded step out at approval time
+
+- **Question:** how does a reviewer disable a step without destroying the recording or creating a
+  second approval path?
+- **Choice:** every replayable step gets an "Include this step" checkbox in the review row. The
+  checkbox only changes in-memory presentation state; `_approve` filters unchecked steps into a new
+  `ProviderDraft` and sends that through the existing `approve_proposal` -> `save_approved` gate.
+  Observation-only steps get no checkbox because they cannot run anyway.
+- **Reason:** the reviewer needs an honest undo before approval, but the saved workflow must be the
+  exact thing the one approval gate validated. Filtering before the gate keeps that invariant and
+  means a disabled step never reaches the executor. Replacing the status chip in place avoids
+  squeezing the title and effect text at the 960px shell width.
+- **Boundary:** the checkbox is not a general workflow editor and does not reorder or rewrite steps;
+  a rejected step is still shown, marked "Skipped", so the person can put it back before approving.
+- **Verification:** `test_disabling_a_step_removes_it_from_the_approved_workflow` asserts the
+  approved signal and the persisted workflow contain only the checked step.

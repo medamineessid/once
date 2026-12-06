@@ -207,22 +207,26 @@ panel, not the recorded-draft review).
 
 **Do:**
 
-- [ ] Show every F1 step kind with a plain sentence and a short "what will happen" line.
-- [ ] Mark a step with no descriptor: "Once will find this control by its position. It may not
+- [x] Show every F1 step kind with a plain sentence and a short "what will happen" line.
+- [x] Mark a step with no descriptor: "Once will find this control by its position. It may not
       survive a layout change." Do not hide it.
-- [ ] Mark an observation-only step: "Once recorded this but cannot repeat it."
-- [ ] Allow disabling a step before approval; a disabled step is not sent to the executor.
-- [ ] Do not show automation ids, enum names, JSON, or step IDs in the main text. Put them behind a
+- [x] Mark an observation-only step: "Once recorded this but cannot repeat it."
+- [x] Allow disabling a step before approval; a disabled step is not sent to the executor.
+- [x] Do not show automation ids, enum names, JSON, or step IDs in the main text. Put them behind a
       "Details" expander if they are needed for support.
-- [ ] Keep the existing approve/edit/run flow working.
-- [ ] Tests:
+- [x] Keep the existing approve/edit/run flow working.
+- [x] Tests:
   - `test_new_step_kinds_have_plain_sentences`
   - `test_position_only_step_is_marked`
   - `test_observation_only_step_is_marked`
   - `test_no_enum_names_in_visible_text`
   - `test_disabling_a_step_removes_it_from_the_approved_workflow`
-- [ ] Screenshots at 100% and 150%; view them; check clipping, contrast, and scrollbars at 960 and
+- [x] Screenshots at 100% and 150%; view them; check clipping, contrast, and scrollbars at 960 and
       1600 px.
+
+**Status:** implemented and verified on the Linux offscreen suite; live #44 Windows desktop
+acceptance remains pending. A "Details" expander was not added because the main text needs none of
+the hidden fields.
 
 **Acceptance:** the page reads like a task, not a log; the tests and screenshots pass the checklist
 in `GUIDELINES.md` §7.
