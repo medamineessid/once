@@ -400,3 +400,21 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   owner, so an owner-authored release PR cannot be self-approved. The first release PR should be
   opened by User 2 or User 3 and approved by the owner. Do not admin-merge.
 - **G1 remains not called.** P0-03 stays Partial until User 2 or the human owner records the result.
+
+## 2026-12-06 — G1 PASS
+
+- User 2 (`@AzerNaouai`) posted independent verification on #50 at 12:38Z. They reviewed
+  `684b9c0..2411c32` on a clean `4d7dcec` tree: harness exit 0, both probes green, six named G1
+  tests passed, 56 additional targeted tests passed, all 13 mutating kinds refused, the mixed
+  `REPORT` + `TYPE_TEXT` workflow refused before the runner, and forged approvals rejected. They
+  stated the limitations: no full suite, no real-desktop automation, and the harness was absent at
+  `2411c32` (run on `4d7dcec`; relevant files byte-identical).
+- Provenance: the policy code `684b9c0` was written by User 1 and independently reviewed by User 2;
+  the #74 fix `20c1921` was written by User 2 and independently reviewed by User 1 before
+  integration. No author self-reviewed their own change.
+- **Owner decision: G1 PASS.** P0-03 moves to **Passed**. The first `pilot/integration` -> `main`
+  release is allowed.
+- Release status: `main` is an ancestor, 99 commits ahead, no deletions/dependency/storage changes.
+  Branch protection requires a code-owner approval; the only code owner is the owner, so a
+  collaborator must open the release PR and the owner approves it. No admin merge.
+- User 3 had no new branch, PR, or issue activity in this check.

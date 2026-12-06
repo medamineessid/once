@@ -1,15 +1,15 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-06
-Last verified: 2026-12-06 against `pilot/integration` @ `ff607e1` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-06 against `pilot/integration` @ `4d7dcec` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #81; run `git log -1 --oneline` for the live
-  head rather than trusting a hash here. Head when verified: `ff607e1`.
+- `pilot/integration` contains the merges through PR #82; run `git log -1 --oneline` for the live
+  head rather than trusting a hash here. Head when verified: `4d7dcec`.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
@@ -18,6 +18,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - PR #80 recorded the post-merge #79 evidence and the exact G1 re-review checklist.
 - PR #81 added the mechanical G1 harness (`scripts/g1_review.py` + guard test) as `ff607e1`;
   post-merge harness exit 0 and full suite `1188 passed, 6 skipped in 654.61s`.
+- PR #82 recorded the harness merge and the release audit as `4d7dcec`.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -62,44 +63,33 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | Gate | State | What is missing |
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
-| G1 | **Not called** | User 2's four-step review returned REQUEST CHANGES. The #74 fix is merged at `2411c32`; User 2 or the human owner must re-run the four steps on that merged revision and record exact output |
+| G1 | **Passed 2026-12-06** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release is allowed |
 | G2 | Not called | Five F1 provider methods must be executable. The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
 
-The author of a fix cannot be its independent reviewer. Owner probe runs do **not** satisfy G1.
+The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
+reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
-### G1 re-review checklist on the merged revision
+### G1 review record (2026-12-06)
 
-Current `pilot/integration` contains the fix at `2411c32`; later commits are docs-only. Run all
-five steps on the current head and comment the exact commands/output on #50:
+User 2 re-ran the policy review on a clean `4d7dcec` tree, comparing `684b9c0..2411c32`. The #50
+comment reports harness exit 0, both probes green, six named tests passed, all 13 mutating kinds
+refused, the mixed `REPORT` + `TYPE_TEXT` workflow refused before the report ran, and forged
+approvals rejected. Owner decision: **G1 PASS**, P0-03 **Passed**. Full detail is in `EVIDENCE.md`.
 
-1. Read the diff from `684b9c0` through `2411c32` and say in one paragraph what the fallback path
-   refuses and what it still allows.
-2. Run the mechanical harness:
-   `./.venv/Scripts/python.exe scripts/g1_review.py`
-   It prints the HEAD, both probe verdicts, and the six named tests. Exit 0 means the mechanical
-   checks passed; it is evidence, not gate acceptance.
-3. `./.venv/Scripts/python.exe scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0.
-4. `./.venv/Scripts/python.exe scripts/probe_consent.py` -> `0 network calls / 1 network call`,
-   exit 0.
-5. Try `CLICK_UI_ELEMENT` on the fallback path, and `REPORT` followed by `TYPE_TEXT`; both must
-   refuse before the report runs (the test asserts the progress callback never fires). #74: a
-   hand-made `DesktopApproval` must raise `TypeError`; a forged `object.__new__` approval must be
-   refused by `run_desktop_approved`; a factory approval must still run.
-
-Do not change the guard to make the review pass. A failure is a result. The harness does not decide
-G1; only the reviewer's written confirmation on #50 does.
+The next pilot step is the first `pilot/integration` -> `main` release. It needs a collaborator to
+open the PR because the owner is the only code owner and cannot approve their own PR.
 
 ## Who does what next
 
 ### User 2 (`@AzerNaouai`)
 
-1. **G1 (#50 / #74):** the fix is merged at `2411c32` with your authorship preserved; PR #77 is
-   closed as superseded. Re-run the five-step checklist above on current `pilot/integration`, starting
-   with `./.venv/Scripts/python.exe scripts/g1_review.py`, and comment exact commands/output. Do not
-   call G1 before that.
+1. **Release PR (first `pilot/integration` -> `main`):** G1 passed, so the first release is allowed.
+   Because the owner is the only code owner, please open the release PR from `pilot/integration` to
+   `main` with no extra changes, then leave it for owner review. Do not merge it. A branch at the
+   same commit is fine if GitHub will not let you use `pilot/integration` directly.
 2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
 3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
 4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
@@ -123,10 +113,11 @@ G1; only the reviewer's written confirmation on #50 does.
 
 ### User 1 / owner
 
-1. G1 review returned REQUEST CHANGES on 2026-12-04. The #74 fix is merged at `2411c32`; ask User 2 to run `scripts/g1_review.py` and re-run the five-step checklist on current integration. Do not call G1 until the reviewer's written confirmation is on #50. Keep #56/#57/#60 visible to User 2; they are review items, not owner code.
-2. After G1, the first `pilot/integration` -> `main` merge is allowed (pilot merges to `main` only at G1, G3, G5).
-   - Pre-G1 audit (2026-12-06): `main` is an ancestor, 99 commits ahead, 73 additions / 39
-     modifications / 0 deletions, no dependency or storage changes. The two settings captures
+1. G1 is **Passed** (2026-12-06). Record it, close #50 and #74, and keep #53/#56/#57/#60 visible to User 2; those are the next engine review/fix items, not owner code.
+2. The first `pilot/integration` -> `main` merge is now allowed (pilot merges to `main` only at G1, G3, G5).
+   - Release audit (2026-12-06): `main` is an ancestor and was 99 commits behind at audit time,
+     with 73 additions / 39 modifications / 0 deletions and no dependency or storage changes. The
+     two settings captures
      (64,681 and 95,658 bytes) were viewed clean at 100% and 150%.
    - Branch protection requires a code-owner approval and the only code owner is the owner, so an
      owner-authored release PR cannot be self-approved. Ask User 2 or User 3 to open the

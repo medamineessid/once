@@ -2759,3 +2759,19 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     sidebar highlight, consistent English.
 - Outcome: PASSED (release audit only; G1 still not called)
 - Human review:
+
+## 2026-12-06 — G1 PASS and release readiness   (commit: pending)
+- Task: evaluate User 2's independent G1 result, record the gate with correct authorship provenance,
+  and move the pilot to the first release step without admin bypass.
+- AI contribution: read the #50 review, checked the gate criteria against it, recorded G1 PASS and
+  P0-03 Passed in `EVIDENCE.md`; updated `HANDOFF.md`, `RESUME.md`, `STATE.md`, `PLAN.md` and
+  `DAILY_LOG.md`; audited User 3 for new work; prepared the collaborator-authored release-PR request.
+- Defect found: none in the G1 result. The release path is mechanically blocked for an owner-authored
+  PR because `main` requires a code-owner approval and the only code owner is the owner.
+- Verification:
+  - Owner harness run on `4d7dcec` -> both probes green, `6 passed`, exit 0.
+  - User 2's #50 review: `684b9c0..2411c32`, harness exit 0 on `4d7dcec`, six named tests and 56
+    targeted tests passed, all 13 mutating kinds refused, forged approvals rejected.
+  - Gate provenance: policy code by User 1 reviewed by User 2; #74 fix by User 2 reviewed by User 1.
+- Outcome: PASSED (G1 called; first main release pending a collaborator-authored PR)
+- Human review:
