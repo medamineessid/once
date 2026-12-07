@@ -62,9 +62,9 @@ checks green on `ed9e0ff`; screenshots reviewed at 960px, including the skipped 
 1. Land the UI audit harness (draft PR #12) so the remaining V-defects can be
    enumerated and checked.
 2. Close V2 and V3 on My automations (approval panel, toolbar row).
-3. Extend the A3 proof to a full external-application G2 tour. The controlled
-   window and the narrow Calculator P0-05 replay pass; the five F1 provider
-   methods are still missing.
+3. Run the real external-application G2 tour. The controlled window and the
+   narrow Calculator P0-05 replay pass, and the five F1 provider methods now
+   execute in fake mode; the real tour is the next proof.
 4. Take the Chrome tab case (A5) or record why it slips.
 5. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record the result in
    `docs/evidence/TEMPLATE.md`.
