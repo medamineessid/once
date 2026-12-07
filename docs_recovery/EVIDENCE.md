@@ -19,7 +19,7 @@ artefact has been linked.
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
 | P0-03 | L0 + L2 | Passed | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below; #50 review 2026-12-06 | User 2 independent review PASS on 2026-12-06; User 1 reviewed the #74 fix before integration | No mutation through the fallback path; #74 fix at `2411c32`; harness exit 0 on `4d7dcec`; G1 Passed |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
-| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
+| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; reran the harness on 2026-12-07 (`a239865`: L0 `2 passed`, L2 `1 passed`); still owner-run, independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
 | P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
 | P0-08 | L0 | Passed | `tests/test_safety_class.py` (the four contracted names); `tests/test_recording_provider.py`; `docs_recovery/HANDOFF.md` P0-08 section | User 2 implemented (PR #91, commits `210ba14`/`a9c5ace`); User 1 independently ran and verified on the merged head `46366b2`, 2026-12-07 | Safety classes, including destructive refusal; owner-verified L0, G1 not called, no real-desktop run |
@@ -35,7 +35,7 @@ artefact has been linked.
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
 | G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
-| G2 | Not called | — |  |
+| G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
 | G5 | Not called | — |  |
@@ -262,3 +262,51 @@ same as a capability that can run.
 - **G1 remains not called at the time of this section.** It was called later: see the
   **G1 independent review 2026-12-06 — PASS** section above. This section is post-merge verification,
   not gate acceptance.
+
+### P0-05 rerun and G2 blocked attempt 2026-12-07 (`a239865`)
+
+Both commands ran from PowerShell on the real Windows desktop. `a239865` was
+the branch head then; it is content-equivalent to the integration merge
+`a404ebe` for these files (docs only in between).
+
+**P0-05 rerun (mechanical, not a gate):**
+
+```text
+$ $env:ONCE_REAL_DESKTOP='1'; ./.venv/Scripts/python.exe scripts/p0_05_review.py
+HEAD: a239865 docs(pilot): mark the F1 methods executable and the real G2 tour next
+2 passed in 0.33s          # L0 identity tests
+1 passed in 5.60s          # L2 Calculator Standard -> Scientific
+p005_exit=0
+```
+
+This is the same owner-authored test pair and Calculator probe, rerun by the
+owner through the review harness. It is **not** an independent rerun. P0-05
+stays **Partial** until User 2 or the human owner runs the harness and says so
+on the tracking issue. It is not G2 evidence.
+
+**G2 attempt (blocked, no result):**
+
+- The desktop already had a modified Notepad document open. The harness expects
+  a window titled `Untitled - Notepad`; that window did not exist.
+- The first step failed with
+  `The identified window was not found within 5 seconds, so focus was not changed. after 1 attempt(s).`
+  Every later step was `SKIPPED` and the harness exited 1. No click, keystroke,
+  or close reached any application. G2 remains **not called**.
+- The run was stopped at that point. It did not close or save the person's
+  document.
+
+**Two defects the blocked run exposed (code inspection, not executed):**
+
+1. `scripts/accept_f1.py` has no `LAUNCH_APPLICATION` step, but
+   `close_application` refuses an app the run did not launch
+   (`registered=false`). The harness therefore cannot pass its own close step
+   even with a clean window. Scoped in `tasks/TASK-024.md`, together with the
+   unique-window/own-PID requirement.
+2. `click_element` refuses `invoke` on control types outside its clickable
+   allowlist, and Notepad's editor is `Edit`/`Document`, so the click step
+   would fail after the focus step was fixed. The existing
+   `_click_element_center_fallback` is unreachable for those types because the
+   guard raises first. Filed for User 2 as #96; the harness task does not hide it.
+
+No real-desktop evidence is claimed from this attempt. The earlier P0-05
+Calculator replay remains the only real-desktop run recorded for this date.
