@@ -7,6 +7,7 @@ import sys
 
 from controller.service import WorkflowService
 from engine.desktop import approve_desktop_workflow
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, StepResult, StepStatus, Workflow, WorkflowStep
 
 
@@ -53,6 +54,7 @@ def _approval():
                 StepKind.LAUNCH_APPLICATION,
                 "Launch.",
                 target=json.dumps({"executable": sys.executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "close",
@@ -60,6 +62,7 @@ def _approval():
                 StepKind.CLOSE_APPLICATION,
                 "Close.",
                 target=json.dumps({"executable": sys.executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )

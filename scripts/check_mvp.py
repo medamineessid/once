@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -26,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from engine.desktop import approve_desktop_workflow
 from engine.replay import DESKTOP_INTERACTION_POLICY, ReplayExecutor
+from engine.safety import classify_safety
 from engine.workflow import (
     VALID_CDP_PORT_MAX as VALID_CDP_PORT_MAX,
 )
@@ -100,13 +102,22 @@ def _split_workflow(document: dict, demo_url: str) -> tuple[list, list]:
 
 
 def _workflow_object(steps: list, name: str) -> Workflow:
-    return workflow_from_dict(
+    workflow = workflow_from_dict(
         {
             "schema_version": 3,
             "workflow_id": "mvp-chrome-demo-flow",
             "name": name,
             "steps": steps,
         }
+    )
+    # Schema 3 carries no safety class, so derive each step's class from its
+    # kind and target instead of relying on the fail-closed default. The
+    # fixture's ordinary launch/navigate/click/type steps classify as
+    # reversible; its inspection steps stay read-only.
+    return Workflow(
+        workflow.workflow_id,
+        workflow.name,
+        tuple(replace(step, safety=classify_safety(step)) for step in workflow.steps),
     )
 
 

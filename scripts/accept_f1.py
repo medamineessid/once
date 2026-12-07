@@ -23,6 +23,7 @@ if str(REPO / "scripts") not in sys.path:
 
 from accept_common import missing_kinds, run_harness  # noqa: E402
 
+from engine.resolve.models import SafetyClass  # noqa: E402
 from engine.workflow import DesktopActions, StepKind, Workflow, WorkflowStep  # noqa: E402
 
 SCRIPT_NAME = "accept_f1"
@@ -57,7 +58,13 @@ def missing_execution() -> list[str]:
 
 
 def workflow(scratch: Path, fake: bool) -> Workflow:
-    """The F1 sequence, built only once every contracted kind exists."""
+    """The F1 sequence, built only once every contracted kind exists.
+
+    Every step declares its safety class explicitly, matching the classifier
+    table (focus/scroll read-only; the rest reversible, including the close
+    after the save step): an undeclared class derives DESTRUCTIVE and the
+    deterministic safety gate correctly refuses it.
+    """
     executable = str(Path(sys.executable).resolve()) if fake else r"C:\Windows\System32\notepad.exe"
     steps = (
         WorkflowStep(
@@ -66,6 +73,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.FOCUS_WINDOW,
             "Notepad was focused.",
             target=json.dumps(WINDOW),
+            safety=SafetyClass.READ_ONLY,
         ),
         WorkflowStep(
             "click",
@@ -73,6 +81,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.CLICK_UI_ELEMENT,
             "The editor was clicked.",
             target=json.dumps(EDIT),
+            safety=SafetyClass.REVERSIBLE,
         ),
         WorkflowStep(
             "double",
@@ -80,6 +89,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.DOUBLE_CLICK_UI_ELEMENT,
             "The word was selected.",
             target=json.dumps(EDIT),
+            safety=SafetyClass.REVERSIBLE,
         ),
         WorkflowStep(
             "right",
@@ -87,6 +97,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.RIGHT_CLICK_UI_ELEMENT,
             "The context menu was opened.",
             target=json.dumps(EDIT),
+            safety=SafetyClass.REVERSIBLE,
         ),
         WorkflowStep(
             "scroll",
@@ -94,6 +105,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.SCROLL_UI_ELEMENT,
             "The editor was scrolled.",
             target=json.dumps({**EDIT, "direction": "down", "notches": 3}),
+            safety=SafetyClass.READ_ONLY,
         ),
         WorkflowStep(
             "keys",
@@ -101,6 +113,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.PRESS_KEYS,
             "The keys were pressed.",
             target=json.dumps({"window": WINDOW, "keys": "ctrl+end"}),
+            safety=SafetyClass.REVERSIBLE,
         ),
         WorkflowStep(
             "type",
@@ -108,6 +121,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.TYPE_TEXT,
             "The sentence was typed.",
             target=json.dumps({**EDIT, "text": "Once F1 check"}),
+            safety=SafetyClass.REVERSIBLE,
         ),
         WorkflowStep(
             "save",
@@ -115,6 +129,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.PRESS_SHORTCUT,
             "The save shortcut was sent.",
             target=json.dumps({"window": WINDOW, "keys": "ctrl+s"}),
+            safety=SafetyClass.REVERSIBLE,
         ),
         WorkflowStep(
             "close",
@@ -122,6 +137,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
             StepKind.CLOSE_APPLICATION,
             "Notepad was closed.",
             target=json.dumps({"executable": executable}),
+            safety=SafetyClass.REVERSIBLE,
         ),
     )
     return Workflow("accept-f1", "Notepad F1 actions", steps)

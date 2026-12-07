@@ -141,10 +141,18 @@ class WindowRecordingStub:
         return None
 
 
-def test_recorded_vscode_open_close_replays_unapproved_free(tmp_path) -> None:
-    """Record -> draft -> launch/close steps -> approval -> deterministic replay."""
+def test_recorded_vscode_close_without_save_stops_the_replay(tmp_path) -> None:
+    """Record -> draft -> launch/close steps -> approval -> deterministic replay.
+
+    The recording contains no save, so the close step is DESTRUCTIVE
+    (PILOT_PLAN section 5.5): workflow approval alone must not run it. The
+    launch still replays; the close stops before the provider is called.
+    (This previously expected both steps to succeed, which encoded the
+    pre-P0-08 behaviour the safety gate now refuses.)
+    """
     from ai.provider import deterministic_recording_provider
     from engine.desktop import approve_desktop_workflow
+    from engine.resolve.models import SafetyClass
     from engine.workflow import StepStatus
 
     service = RecordingService(tmp_path / "recordings", recorder_factory=WindowRecordingStub)
@@ -158,6 +166,10 @@ def test_recorded_vscode_open_close_replays_unapproved_free(tmp_path) -> None:
         StepKind.LAUNCH_APPLICATION,
         StepKind.CLOSE_APPLICATION,
     ]
+    assert [step.safety for step in proposal.workflow.steps] == [
+        SafetyClass.REVERSIBLE,
+        SafetyClass.DESTRUCTIVE,
+    ]
 
     approval = approve_desktop_workflow(proposal.workflow)
     desktop = FakeLaunchCloseDesktopActions()
@@ -166,9 +178,9 @@ def test_recorded_vscode_open_close_replays_unapproved_free(tmp_path) -> None:
     )
     run = app.run_desktop_approved(approval, cancel_check=lambda: False)
 
-    assert run.status.value == "SUCCEEDED"
+    assert run.status.value == "FAILED"
     assert [(kind, target) for kind, target in desktop.calls] == [
         ("LAUNCH_APPLICATION", json.dumps({"executable": WindowRecordingStub.EXECUTABLE})),
-        ("CLOSE_APPLICATION", json.dumps({"executable": WindowRecordingStub.EXECUTABLE})),
     ]
-    assert [result.status for result in run.results] == [StepStatus.SUCCEEDED, StepStatus.SUCCEEDED]
+    assert [result.status for result in run.results] == [StepStatus.SUCCEEDED, StepStatus.FAILED]
+    assert "delete or change data" in run.results[1].message

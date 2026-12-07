@@ -9,6 +9,7 @@ import pytest
 from engine.desktop import approve_desktop_workflow
 from engine.errors import WorkflowValidationError
 from engine.replay import DESKTOP_INTERACTION_POLICY, MUTATING_DESKTOP_KINDS, ReplayExecutor
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepStatus,
@@ -28,8 +29,16 @@ WAIT_TARGET = {"browser": BROWSER, "conditions": {"title": "Demo"}}
 
 
 def step(step_id, kind, target, timeout=10.0):
+    # Ordinary approved browser actions declare REVERSIBLE explicitly;
+    # read-only kinds keep the derived READ_ONLY class.
+    safety = SafetyClass.REVERSIBLE if kind in MUTATING_DESKTOP_KINDS else None
     return WorkflowStep(
-        step_id, step_id.replace("-", " "), kind, kind.value, target=json.dumps(target)
+        step_id,
+        step_id.replace("-", " "),
+        kind,
+        kind.value,
+        target=json.dumps(target),
+        safety=safety,
     )
 
 
@@ -249,6 +258,7 @@ def test_missing_browser_provider_is_inconclusive() -> None:
         StepKind.LAUNCH_BROWSER,
         "Launched",
         target=json.dumps({"executable": "C:/Program Files/Google/Chrome/Application/chrome.exe"}),
+        safety=SafetyClass.REVERSIBLE,
     )
     run = WorkflowRunner().run(Workflow("x", "x", (launch,)))
     assert run.status.value == "FAILED"

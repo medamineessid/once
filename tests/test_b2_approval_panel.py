@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication
 
 from controller.service import WorkflowService
 from engine.desktop import DesktopApproval, mutating_kind_names
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     Workflow,
@@ -78,6 +79,7 @@ def typing_workflow() -> Workflow:
                 StepKind.TYPE_TEXT,
                 "Text entered.",
                 target=json.dumps(TYPE_TARGET),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )
@@ -95,6 +97,7 @@ def mixed_mutating_workflow() -> Workflow:
                 StepKind.TYPE_TEXT,
                 "Text entered.",
                 target=json.dumps(TYPE_TARGET),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "click",
@@ -102,6 +105,7 @@ def mixed_mutating_workflow() -> Workflow:
                 StepKind.CLICK_UI_ELEMENT,
                 "The button was clicked.",
                 target=json.dumps(CLICK_TARGET),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )
