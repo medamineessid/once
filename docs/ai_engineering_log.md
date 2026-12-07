@@ -2896,3 +2896,60 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (mapping and replay execution integrated; G2 still not called; no real-desktop
   acceptance claimed)
 - Human review:
+## 2026-12-06 — Release-PR pr-guards exemption   (commit: 3572c19)
+- Task: let the first pilot/integration -> main release PR pass the collaborator pr-guards
+  structurally (owner-only paths and task-brief scope) without weakening the remaining rules.
+- AI contribution: added a narrow `release` flag through `check_owner_only`, `check_scope`,
+  `run_guards` and `main` in `scripts/check_pr_guards.py`, auto-detected for the
+  `pilot/integration` -> `main` release pair from the GitHub event payload (plus `--release`);
+  added named tests for the exemption, the untouched dependency check, and the release-pair
+  recognition; owner PR #90.
+- Defect found: none in the repo. The first release PR (#86) failed the guards structurally
+  because the release path is collaborator-authored by design while the owner is the only code
+  owner; the exemption is scoped to that exact base/head pair.
+- Verification:
+  - `pytest tests/test_check_pr_guards.py -q` -> `17 passed`.
+  - `ruff check` and `ruff format --check` on the changed files -> clean.
+  - `scripts/check_pr_guards.py --base origin/main --head origin/pilot/integration --author
+    medamineessid --body-file tmp/pr85_v2.md --labels ""` -> `PR GUARDS PASSED` (4 changed files,
+    0 failure).
+  - PR #90 CI (Sonar, pr-guards, full suite) -> all green after merge.
+- Outcome: PASSED (guard change; release flow now mechanically clean)
+- Human review:
+
+## 2026-12-06 — Full-suite hang handoff for the next coding agent   (commit: pending)
+- Task: hand the full-suite hang / CI fatal crash that blocks PR #85 to the next coding agent, and
+  refresh the live-state docs.
+- AI contribution: updated `docs_recovery/HANDOFF.md` (known-gaps handoff entry), `docs/STATE.md`
+  (known-defect entry), `docs/known_limits.md` (full-suite execution environment) and this log.
+- Defect found: none in product code. Local full-suite rerun reproduces the hang at
+  `tests/test_activity_page.py::test_activity_page_lists_history_runs`; PR #85's own full-suite CI
+  job ended with a fatal crash (exit `-1073740791`). Clean-head CI for PR #89 was green
+  (`1196 passed, 4 skipped, 1 warning`).
+- Verification:
+  - Local rerun in the headless Linux sandbox: hang after 13 tests, at the first
+    `tests/test_activity_page.py` UI test.
+  - CI run `47687521112` (PR #89, clean head `b5b068be`): full suite `pass`.
+  - CI rerun `47687623344` (PR #85, head `c142052`): in progress at the time of writing.
+- Outcome: UNRESOLVED (full suite on the #85 head pending the CI rerun; PR #85 held)
+- Human review:
+
+## 2026-12-07 — U3-6 review merge and local launch root cause   (commit: pending)
+- Task: review and merge User 3's U3-6 review page; finish the launch/full-suite diagnosis so local
+  runs are trustworthy again.
+- AI contribution: reviewed PR #87's diff and screenshots, approved and merged it as `d63e691`;
+  identified the launch hang as a WSL `cmd.exe /c` interop problem, verified the app and full suite
+  through PowerShell; updated HANDOFF/STATE/PLAN/known_limits.
+- Defect found: none in product code. The "cannot launch" symptom came from invoking Windows Python
+  through `cmd.exe /c` from WSL (Qt initialisation hangs or exits 9 = `0xC0000409`); the same
+  commands are clean through PowerShell. Earlier apparent "missing screenshot" files were written
+  under the Windows temp mapping (`/mnt/c/tmp/...`).
+- Verification:
+  - PowerShell `app.py --smoke-test` -> exit 0.
+  - PowerShell `app.py --diagnose --page automations` -> exit 0; `--screenshot --page automations`
+    -> exit 0 with the PNG written.
+  - PowerShell full suite -> `1196 passed, 6 skipped in 178.23s`, exit 0.
+  - PR #87 checks green (CI pass, Sonar pass, pr-guards pass); owner-approval recorded; merged as
+    `d63e691`.
+- Outcome: PASSED (launch path and full suite verified via PowerShell; U3-6 merged)
+- Human review:

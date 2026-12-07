@@ -12,6 +12,12 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 - **Windows 10/11 x64 only.** The desktop adapter is Windows UI Automation
   (`integrations/uia_adapter.py`, `integrations/windows_desktop.py`); nothing
   else exists.
+- **Local run invocation.** Launch Windows Python from a native Windows shell
+  (PowerShell). Starting it through `cmd.exe /c` from WSL hangs or exits 9
+  (`0xC0000409`) at Qt initialisation; the same suite/commands work via
+  PowerShell (2026-12-07: full suite `1196 passed, 6 skipped in 178.23s`,
+  exit 0; `--smoke-test`, `--diagnose` and `--screenshot` exit 0). Full-suite
+  gate evidence is still taken from CI (Windows runner).
 - **The kill switch only works while a run is live.** `Ctrl+Alt+Q` is armed
   during a run (`integrations/kill_switch.py:28`) and does nothing otherwise.
 

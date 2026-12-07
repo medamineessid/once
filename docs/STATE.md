@@ -40,10 +40,22 @@ session can continue from the repo alone.
 - #74 is fixed: `DesktopApproval` is no longer directly constructible, forged approvals are
   rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
   2026-12-06 after User 2's independent review on `4d7dcec`.
+- Full suite reliability (root-caused 2026-12-07): the local full `pytest -q` hung and PR #85's CI
+  run ended with a fatal crash. Cause: launching Windows Python through `cmd.exe /c` from WSL
+  hangs/crashes at Qt init. From PowerShell the suite is `1196 passed, 6 skipped in 178.23s`
+  (exit 0) on `d63e691`, and `--smoke-test` / `--diagnose` / `--screenshot` succeed; #85 merged as
+  `a7f6d75`. Use PowerShell for local runs; CI remains the gate evidence.
 
-G1 is **passed**: the first `pilot/integration` -> `main` release is allowed. A collaborator must
-open the release PR because the owner is the only code owner and cannot self-approve; do not
-admin-merge.
+G1 is **passed**, and the first `pilot/integration` -> `main` release **merged as `c0561d3`** on
+2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
+merge, no admin; post-merge CI run `47676673792` -> success; P0-03 **Passed**).
+
+Post-release integration state (2026-12-06): PR #88 (P0-05 rerun harness) merged as `a13606a`;
+PR #89 (TASK-021 brief) merged as `b5b068be`; PR #90 (release-PR pr-guards exemption) merged as
+`6709b0f`. PR #85 (U3 #44 mapping + replay integration, head `c142052`) **merged as `a7f6d75`** after
+a green full-suite CI rerun (`47687623344`: `1196 passed, 4 skipped, 1 warning`); it is no longer
+held. PR #87 (U3-6 review page) **merged as `d63e691`** after owner review and approval (all three
+checks green on `ed9e0ff`; screenshots reviewed at 960px, including the skipped state).
 
 ## Next five steps
 
