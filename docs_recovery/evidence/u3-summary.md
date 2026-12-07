@@ -36,6 +36,14 @@ claims a live Windows desktop acceptance that was not run.
   worktree at `5d1084f` (Windows absolute paths, missing `pynput`, desktop preview policy),
   so they are environment issues, not U3 regressions.
 
+## Width, fonts and contrast
+
+- 960 px / 1600 px check: every shell page (home, my automations, activity, settings, review,
+  create, editor) at 960x600 and 1600x1000 has no visible horizontal scrollbar and no visible child
+  wider than the page. The window is resizable (`setMinimumSize(960, 600)`), not fixed at 1280.
+- `app.py --diagnose`: hero in Anton 128 px, body in Inter 16 px, sidebar icons 24x24.
+- `tests/test_contrast.py` and `tests/test_ui_text.py`: `33 passed`.
+
 ## Screenshots
 
 All captures are app-window only and under 300 KB each.
@@ -77,3 +85,14 @@ QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1.5 python scripts/capture_u3_evidence
 ## Gates
 
 G2, G3 and G4 remain **not called**. The work above is L0 (tests) and L1 (viewed screenshots) only.
+
+## Handoff
+
+- Done in the tree: review page (PR #87), pick hotkey, consent dialog, mouse/keyboard/focus capture,
+  event model v2, draft descriptions and step mapping (PR #85).
+- Parked here because no brief covers it: the activity/consent captures and this summary. Review
+  and consent are captured; U3-8's repair page does not exist yet.
+- Not done: repair panel (needs `WorkflowService.retry_from_step` and retry approval), linked
+  repair/retry history (needs persisted repair records), live real-desktop integration.
+- Boundary: UI only. No engine, storage, controller or dependency change is proposed here, and no
+  gate (G2/G3/G4) is claimed.
