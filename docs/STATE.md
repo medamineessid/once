@@ -40,13 +40,11 @@ session can continue from the repo alone.
 - #74 is fixed: `DesktopApproval` is no longer directly constructible, forged approvals are
   rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
   2026-12-06 after User 2's independent review on `4d7dcec`.
-- Full suite reliability (2026-12-06, root-caused 2026-12-07): the local full `pytest -q` run hung
-  at `tests/test_activity_page.py::test_activity_page_lists_history_runs` and the PR #85 CI run ended
-  with a fatal crash (exit `-1073740791`). Root cause: launching Windows Python through `cmd.exe /c`
-  from WSL hangs/crashes at Qt initialisation. Started from PowerShell, the same suite is
-  `1196 passed, 6 skipped in 178.23s` (exit 0) on `d63e691`, and `--smoke-test` / `--diagnose` /
-  `--screenshot` succeed. The PR #85 CI rerun was green and #85 merged as `a7f6d75`. Use PowerShell
-  for local runs; CI remains the gate evidence.
+- Full suite reliability (root-caused 2026-12-07): the local full `pytest -q` hung and PR #85's CI
+  run ended with a fatal crash. Cause: launching Windows Python through `cmd.exe /c` from WSL
+  hangs/crashes at Qt init. From PowerShell the suite is `1196 passed, 6 skipped in 178.23s`
+  (exit 0) on `d63e691`, and `--smoke-test` / `--diagnose` / `--screenshot` succeed; #85 merged as
+  `a7f6d75`. Use PowerShell for local runs; CI remains the gate evidence.
 
 G1 is **passed**, and the first `pilot/integration` -> `main` release **merged as `c0561d3`** on
 2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
