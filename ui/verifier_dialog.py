@@ -27,7 +27,7 @@ from controller.verifier_config import (
     VerifierConfig,
     save_verifier_config,
 )
-from ui.motion import fade_dialog
+from ui.motion import fade_dialog, fit_dialog_to_content
 
 ARGUMENTS_PLACEHOLDER = "One argument per line, exactly one {input}."
 
@@ -39,6 +39,7 @@ class VerifierConfigDialog(QDialog):
     def showEvent(self, event) -> None:
         """Fade and scale the dialog in when it appears."""
         super().showEvent(event)
+        fit_dialog_to_content(self)
         fade_dialog(self)
 
     def __init__(
