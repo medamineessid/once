@@ -443,6 +443,22 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - Closed #44, #53, #56, #57 and #60. Review follow-up: the READ_ONLY-on-state-changing-kind refusal
   covers deterministic paths; smart replay relies on the resolver policy for those steps.
 
+## 2026-12-07 — F1 harness rework, real F1 tour on Character Map
+
+- The F1 harness (`scripts/accept_f1.py` + the shared launch hook in
+  `scripts/accept_common.py`) now launches its own scratch application, waits for
+  the visible window, drives the F1 steps on the discovered window, and stops
+  only the started process. Fake mode uses a fake window title.
+- Tests: `tests/test_accept_harness.py` green (fake launch, no hard-coded window
+  title, real-launch target shape, fake run not claiming acceptance).
+- Real run: `ONCE_REAL_DESKTOP=1 .\.venv\Scripts\python.exe scripts\accept_f1.py`;
+  report `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,
+  `run.status: SUCCEEDED`, all steps `SUCCEEDED`, exit 0; started process stopped
+  afterwards (no leftover process).
+- The tour clicked the invokable button (`automation_id=103`); it did not click an
+  editor. The provider `Edit` refusal remains issue #96.
+- G2 is still **not called**; this is harness evidence, not gate acceptance.
+
 ## 2026-12-07 — P0-05 rerun, blocked G2 attempt, retry/harness briefs
 
 - CI recovered after the `startup_failure` window: run `47903292923` on `pilot/u1-g2-status-docs`

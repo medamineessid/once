@@ -69,7 +69,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | Real attempt 2026-12-07 was blocked before any input: the desktop had a modified Notepad document open, the harness expects `Untitled - Notepad`, the focus step failed at 5 s and every later step was SKIPPED (exit 1). Inspection then found the harness has no launch step (so its close step is refused) and `click_element` refuses `Edit`/`Document`. Scoped in `tasks/TASK-024.md` and #96; no tour result exists |
+| G2 | Not called | Real attempt 2026-12-07 was blocked before any input; after the TASK-024 harness rework, a real F1 tour on Character Map ran green (`status: PASS`, run `SUCCEEDED`, exit 0) but G2 is still not called. Scoped in `tasks/TASK-024.md` and #96; no gate result exists |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
@@ -143,11 +143,13 @@ gap is filed for User 2. The U3 mapping/replay and the review page are in the tr
    next proof is a full external application under G2, not a repeat of the controlled test.
 4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and
    viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
-5. **G2 is blocked, not failed:** the 2026-12-07 attempt found the harness expects an
-   `Untitled - Notepad` window that did not exist; no input reached any app. Fix the harness
-   isolation in `tasks/TASK-024.md` (own launch, unique window, own-PID close) and let User 2
-   resolve the `Edit`/`Document` click guard. Then run the tour on a clean desktop. Do not kill or
-   close the person's open Notepad to make the title match.
+5. **G2 status:** the 2026-12-07 attempt was blocked before any input; the TASK-024 harness
+   rework then ran a real F1 tour on Character Map (`status: PASS`, run `SUCCEEDED`, exit 0), so
+   the tour blocker is fixed. The provider click gap (#96) means the click still targets a `Button`,
+   not an editor. G2 remains **not called**. The owner reviews the new real-run section in
+   `EVIDENCE.md`, User 2 resolves #96, and then the owner may decide on the G2 call — with an
+   independent run or the owner-accepted rerun. Do not kill or close the person's open Notepad to
+   make a title match.
 6. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1
    evidence before G2.
 7. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
