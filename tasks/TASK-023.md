@@ -95,8 +95,9 @@ class OverrideRecord:
     workflow_fingerprint: str
     step_id: str
     descriptor: StepDescriptor
-    source: str          # "pick" or "manual"
+    source: str  # "pick" or "manual"
     created_at: datetime
+
 
 @dataclass(frozen=True)
 class RepairRecord:
