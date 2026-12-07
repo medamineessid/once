@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-07
-Last verified: 2026-12-07 against `pilot/integration` @ `a404ebe` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-07 against `pilot/integration` @ `ae83abd` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -34,6 +34,9 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - Issue #65 records the test-harness defect found when the opt-in test was first run. The
   harness-only fix is merged via PR #66 (`be9b6dd`); it is owner-authored, so User 2 should review
   and close #65.
+- PR #95 (`a404ebe`) and PR #97 (`ae83abd`) closed the 2026-12-07 docs tasks and records: TASK-023
+  and TASK-024 briefs, plus the P0-05 rerun and blocked G2 attempt. Integration head is now
+  `ae83abd`.
 - Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
   `evidence/integration-be9b6dd.log`, `evidence/full-suite-6c3cda2.log`,
   `evidence/post-merge-6c3cda2-probes.log`, `evidence/p0-13-build.log`,
