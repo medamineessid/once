@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-07
-Last verified: 2026-12-07 against `pilot/integration` @ `46366b2` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-07 against `pilot/integration` @ `a404ebe` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -20,7 +20,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - PR #81 added the mechanical G1 harness (`scripts/g1_review.py` + guard test) as `ff607e1`;
   post-merge harness exit 0 and full suite `1188 passed, 6 skipped in 654.61s`.
 - PR #82 recorded the harness merge and the release audit as `4d7dcec`.
-- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`), PR #89 (TASK-021 brief, `b5b068be`), PR #90 (release-PR pr-guards exemption, `6709b0f`), PR #85 (U3 #44 mapping + replay integration, `a7f6d75` after a green full-suite CI rerun on head `c142052`), and PR #87 (U3-6 review page, `d63e691` after owner review and approval of User 3's branch). Docs for the launch root cause and review merge landed via PR #92 (`d28bd1b`). User 2's completed P0-08 safety gate (PR #91, commits `210ba14`/`a9c5ace`) was integrated through the owner review branch as PR #93 (`46366b2`); P0-08 moves to **Passed at L0**.
+- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`), PR #89 (TASK-021 brief, `b5b068be`), PR #90 (release-PR pr-guards exemption, `6709b0f`), PR #85 (U3 #44 mapping + replay integration, `a7f6d75` after a green full-suite CI rerun on head `c142052`), and PR #87 (U3-6 review page, `d63e691` after owner review and approval of User 3's branch). Docs for the launch root cause and review merge landed via PR #92 (`d28bd1b`). User 2's completed P0-08 safety gate (PR #91, commits `210ba14`/`a9c5ace`) was integrated through the owner review branch as PR #93 (`46366b2`); P0-08 moves to **Passed at L0**. P0-08 evidence and the tracker updates landed via PR #94 (`46749ac`), and the stale "F1 methods missing" text was corrected via PR #95 (`a404ebe`). The P0-05 rerun and the blocked G2 attempt are recorded in `EVIDENCE.md`; `tasks/TASK-023.md` (retry backend) and `tasks/TASK-024.md` (F1 harness isolation) are the next briefs.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -66,7 +66,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The five F1 provider methods now execute in fake mode (`accept_f1.py --fake` PASS, `acceptance_claim: false`). The controlled-window A3 test and the narrow Calculator P0-05 replay pass, but no full external-application tour has been run |
+| G2 | Not called | Real attempt 2026-12-07 was blocked before any input: the desktop had a modified Notepad document open, the harness expects `Untitled - Notepad`, the focus step failed at 5 s and every later step was SKIPPED (exit 1). Inspection then found the harness has no launch step (so its close step is refused) and `click_element` refuses `Edit`/`Document`. Scoped in `tasks/TASK-024.md` and #96; no tour result exists |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
@@ -83,27 +83,33 @@ approvals rejected. Owner decision: **G1 PASS**, P0-03 **Passed**. Full detail i
 
 The first `pilot/integration` -> `main` release merged as `c0561d3` on 2026-12-06 (PR #86, head
 `ec1f214`, owner-approved merge, no admin). Both follow-up PRs are now integrated: #85 (`a7f6d75`)
-after a green full-suite CI rerun, and #87 (`d63e691`) after owner review. The next pilot step is the
-real-desktop G2 tour; the U3 mapping/replay and the review page are in the tree.
+after a green full-suite CI rerun, and #87 (`d63e691`) after owner review. The next engine step is
+TASK-023 (retry/repair backend); the G2 harness isolation is TASK-024, and the provider `Edit` click
+gap is filed for User 2. The U3 mapping/replay and the review page are in the tree.
 
 ## Who does what next
 
 ### User 2 (`@AzerNaouai`)
 
-1. **Release PR (first `pilot/integration` -> `main`):** G1 passed, so the first release is allowed.
-   Because the owner is the only code owner, please open the release PR from `pilot/integration` to
-   `main` with no extra changes, then leave it for owner review. Do not merge it. A branch at the
-   same commit is fine if GitHub will not let you use `pilot/integration` directly.
-2. **Issue #53: resolved.** Your P0-08 implementation (PR #91) went beyond the owner fixes and
+1. **TASK-023 — retry/repair backend (next, unblocks U3-8/U3-9):** implement `PILOT_PLAN.md` §5.7
+   exactly as scoped in `tasks/TASK-023.md`: migration 2 (`target_overrides`, `repairs`),
+   `workflow_fingerprint`, `start_at_step_id`/`overrides` in the runner, and
+   `repair_step`/`save_override`/`retry_from_step`/`record_repair`. Branch from
+   `pilot/integration`, include the named tests, and do not claim G2/G3.
+2. **G2 provider blocker:** `click_element` refuses `invoke` on `Edit`/`Document`, so the F1 tour
+   cannot click Notepad’s editor even with a clean window. The issue asks for the safe choice:
+   allow the existing verified center fallback for a uniquely resolved control, with tests, or
+   scope it out explicitly. Do not edit the harness; TASK-024 is owner-side.
+3. **Issue #53: resolved.** Your P0-08 implementation (PR #91) went beyond the owner fixes and
    merged via #93 (`46366b2`). Owner L0 verification: four contracted tests pass; targeted suites
    `187 passed, 1 skipped`; `g1_review.py` exit 0; local full suite `1311 passed, 6 skipped`.
-3. **Defects #56, #57 and #60: fixed and closed** by #91/#93. Regression coverage lives in
+4. **Defects #56, #57 and #60: fixed and closed** by #91/#93. Regression coverage lives in
    `tests/test_recording_provider.py`, `tests/test_safety_class.py` and `tests/test_workflow.py`.
-4. **Provider methods: done** in PR #85 (`a7f6d75`); `accept_f1.py --fake` reports PASS with
+5. **Provider methods: done** in PR #85 (`a7f6d75`); `accept_f1.py --fake` reports PASS with
    `acceptance_claim: false`. A real G2 tour is still not called.
-5. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. `set ONCE_REAL_DESKTOP=1` then `./.venv/Scripts/python.exe scripts/p0_05_review.py` runs both and refuses to pass if the L2 test was skipped. The change is test-only; P0-05 stays Partial until you or the human owner confirm it.
-6. **PR #61:** closed as superseded on 2026-12-06. Its UIA fix and opt-in test are already on `pilot/integration`; its only unique commit edited the owner-only append-only log. Do not reopen it or merge it to `main`.
-7. **#71:** review the test-only timing fix merged as `5df5127` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
+6. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. The owner reran `scripts/p0_05_review.py` on 2026-12-07 (L0 `2 passed`, L2 `1 passed in 5.60s`, exit 0), but that is still an owner run. P0-05 stays Partial until you or the human owner confirm it on the tracking issue.
+7. **PR #61:** closed as superseded on 2026-12-06. Its UIA fix and opt-in test are already on `pilot/integration`; its only unique commit edited the owner-only append-only log. Do not reopen it or merge it to `main`.
+8. **#71:** review the test-only timing fix merged as `5df5127` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
 
 ### User 3 (`@Hedi-Choukeni`)
 
@@ -113,28 +119,35 @@ real-desktop G2 tour; the U3 mapping/replay and the review page are in the tree.
 2. **U3-12 evidence branch:** the extra activity/consent captures and U3 summary are preserved on
    `pilot/u3-evidence` and need their own task brief before they can merge; do not mix them into
    U3-6.
-3. **Next U3 work:** U3-8 (repair panel) and U3-9 (history/evidence story) still have no dedicated
-   tests/UI in the tree. Branch future work from `pilot/integration`. `recorder/` is owner-only for
-   `pr-guards`; the owner integrates it through a review branch. Update the stale #41 checklist.
+3. **U3-8/U3-9 are scoped, not blocked by ambiguity:** `tasks/TASK-023.md` defines the retry/repair
+   backend User 2 is implementing (overrides, start-at-step, fresh approval, repairs table). Start
+   the repair panel and linked-history work against those interfaces; if a signature is missing,
+   write the mismatch on #41 instead of faking a retry. Branch from `pilot/integration`.
+   `recorder/` is owner-only for `pr-guards`; the owner integrates it through a review branch.
+   Update the stale #41 checklist.
 
 ### User 1 / owner
 
-1. G1 is **Passed** (2026-12-06). Record it, close #50 and #74, and keep #53/#56/#57/#60 visible to User 2; those are the next engine review/fix items, not owner code.
-2. The first `pilot/integration` -> `main` release merged as `c0561d3` on 2026-12-06 (PR #86, head
-   `ec1f214`, owner-approved merge, no admin). The owner should keep the release scope frozen until
-   the first release PR (#86) merged — it has now merged, so scope may be revisited only through a
-   new, separately reviewed change.
-   - Release audit (2026-12-06): `main` is an ancestor and was 99 commits behind at audit time,
-     with 73 additions / 39 modifications / 0 deletions and no dependency or storage changes. The
-     two settings captures
-     (64,681 and 95,658 bytes) were viewed clean at 100% and 150%.
-   - Branch protection requires a code-owner approval and the only code owner is the owner, so an
-     owner-authored release PR cannot be self-approved. Ask User 2 or User 3 to open the
-     `pilot/integration` -> `main` PR, then review and approve it as code owner. Do not admin-merge.
-3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow scripted Calculator L2 proof (PR #69) but stays Partial until User 2 or the human owner independently reruns it. The next proof is a full external application under G2, not a repeat of the controlled test.
-4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
-5. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1 evidence before G2.
-6. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
+1. G1 is **Passed** (2026-12-06); #50 and #74 are closed, and #53/#56/#57/#60 are fixed. The next
+   engine item is **TASK-023** (retry/repair backend); do not write it yourself. Integrate User 2's
+   branch through an owner review branch and disclose that you only resolved conflicts.
+2. Release scope: `main` was released once as `c0561d3` (PR #86, owner-approved). Further
+   `pilot/integration` -> `main` releases need a new, separately reviewed PR; branch protection
+   still requires a code-owner approval, so ask a collaborator to open it. Never admin-merge.
+3. A3 is proven for the controlled window (`1 passed in 11.71s`, 2026-12-04). P0-05 has a narrow
+   scripted Calculator L2 proof (PR #69) and an owner rerun on 2026-12-07 (L0 `2 passed`, L2
+   `1 passed in 5.60s`, exit 0), but stays Partial until User 2 or the human owner confirms it. The
+   next proof is a full external application under G2, not a repeat of the controlled test.
+4. P0-13 is recorded as Passed (L1 + L2): one-folder build, isolated `--data-dir` smoke test, and
+   viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
+5. **G2 is blocked, not failed:** the 2026-12-07 attempt found the harness expects an
+   `Untitled - Notepad` window that did not exist; no input reached any app. Fix the harness
+   isolation in `tasks/TASK-024.md` (own launch, unique window, own-PID close) and let User 2
+   resolve the `Edit`/`Document` click guard. Then run the tour on a clean desktop. Do not kill or
+   close the person's open Notepad to make the title match.
+6. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1
+   evidence before G2.
+7. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
 
 ### Human owner
 

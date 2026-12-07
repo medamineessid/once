@@ -442,3 +442,23 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 - P0-08 moves to **Passed at L0**. G1 is not called for this revision; no real-desktop run claimed.
 - Closed #44, #53, #56, #57 and #60. Review follow-up: the READ_ONLY-on-state-changing-kind refusal
   covers deterministic paths; smart replay relies on the resolver policy for those steps.
+
+## 2026-12-07 — P0-05 rerun, blocked G2 attempt, retry/harness briefs
+
+- CI recovered after the `startup_failure` window: run `47903292923` on `pilot/u1-g2-status-docs`
+  completed green, and main dispatch `47910007784` ran. PR #94 merged as `46749ac`; PR #95 merged as
+  `a404ebe` (integration head).
+- P0-05 rerun with `scripts/p0_05_review.py` on `a239865`: L0 `2 passed in 0.33s`, L2 Calculator
+  Standard → Scientific `1 passed in 5.60s`, `p005_exit=0`. The owner ran it, so this is not the
+  independent confirmation P0-05 needs; P0-05 stays **Partial**.
+- G2 attempt: a modified Notepad document was already open. The harness expects
+  `Untitled - Notepad`; the focus step failed at 5 s and every later step was `SKIPPED`, exit 1.
+  No input reached any application. G2 remains **not called**; nothing is claimed from the attempt.
+- Inspection after the failure found two harness/provider defects: `accept_f1.py` has no
+  `LAUNCH_APPLICATION` step, so its `CLOSE_APPLICATION` is refused (`registered=false`); and
+  `click_element` refuses `Edit`/`Document` before reaching its center fallback, so the editor click
+  would fail even with a clean window.
+- Scoped `tasks/TASK-023.md` (retry/repair backend: overrides, start-at-step, fresh approval,
+  repairs, history link) to unblock U3-8/U3-9, and `tasks/TASK-024.md` (F1 harness launches its own
+  window and closes only its own PID). The provider click guard is filed as #96 for User 2.
+- No owner-written engine/UI code. No gate was called.
