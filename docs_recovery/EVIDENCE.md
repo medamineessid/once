@@ -7,8 +7,9 @@ written by the implementer is not a substitute for User 1's independent check.
 P0-09 has both levels linked. P0-03 has the L2 probe, the named tests, and an independent PASS from
 User 2 on 2026-12-06, so it is Passed. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
-human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
-fixes are owner-authored, so it is Partial until User 2 reviews them. P0-13 has the packaged smoke
+human owner independently reruns them. P0-08 has its four contracted tests and User 2's completed
+implementation (PR #91, integrated as #93 `46366b2`); the owner independently verified it at L0 on
+2026-12-07, so it is Passed. P0-13 has the packaged smoke
 test, isolated-data test, and viewed 100%/150% captures linked below. "Not started" means no proof
 artefact has been linked.
 
@@ -21,7 +22,7 @@ artefact has been linked.
 | P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
 | P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
 | P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
-| P0-08 | L0 | Partial | `tests/test_safety_class.py` (the four contracted names) | User 1 ran the tests; classifier fixes are owner-authored, so User 2 review is pending | Safety classes, including destructive refusal |
+| P0-08 | L0 | Passed | `tests/test_safety_class.py` (the four contracted names); `tests/test_recording_provider.py`; `docs_recovery/HANDOFF.md` P0-08 section | User 2 implemented (PR #91, commits `210ba14`/`a9c5ace`); User 1 independently ran and verified on the merged head `46366b2`, 2026-12-07 | Safety classes, including destructive refusal; owner-verified L0, G1 not called, no real-desktop run |
 | P0-09 | L0 + L2 | Passed | `evidence/consent-probe-u3.log` (L2) and the three contracted tests in `tests/test_consent.py` (L0) | User 1 ran the probe and the three tests | No cloud call without per-use consent |
 | P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
 | P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
@@ -106,6 +107,30 @@ recorder should produce.
 Two further classifier gaps were found on 2026-12-02/03 and belong to the same review: #57
 (`RawDraftAction.source_event` is ignored) and #60 (every `PRESS_KEYS` combination is
 `DESTRUCTIVE`, including `ctrl+c`). Both have reproductions and are assigned to User 2.
+
+### P0-08 completion and L0 verification (2026-12-07)
+
+User 2's implementation (PR #91, commits `210ba14` and merge head `a9c5ace`) completed the safety
+gate: deterministic desktop/browser paths stop before a provider call on `DESTRUCTIVE`, unknown or
+missing class, and `READ_ONLY` on a state-changing kind; smart replay keeps its resolver
+confirmation policy. The classifier now reads `RawDraftAction.source_event`, unions target,
+descriptor and element identity (destructive evidence wins), is key-aware for `PRESS_KEYS`, and
+fails closed on malformed target JSON. Save-before-close requires recorded evidence and matching
+executable/process identity.
+
+Because `engine/` and the append-only log are owner-only for collaborators, the tree landed through
+the owner review branch as PR #93 (`46366b2`); the only merge resolution was appending User 2's
+log entries. User 1 independently verified on the merged head:
+
+- the four contracted tests -> `4 passed`;
+- targeted safety/workflow/provider suites -> `187 passed, 1 skipped` (symlink skip);
+- `scripts/g1_review.py` -> exit 0 (`probe_policy_bypass` REFUSED, consent `0 / 1`, 6 named tests);
+- local full suite -> `1311 passed, 6 skipped in 163.06s`, exit 0;
+- CI and SonarCloud on PR #93 -> pass.
+
+P0-08 moves to **Passed** at L0. G1 is **not called** for this revision, and no real-desktop run is
+claimed. A review follow-up is recorded in the handoff: the `READ_ONLY` inconsistency check covers
+deterministic paths; smart replay relies on the resolver policy for the same steps.
 
 ### P0-09 test-name alignment (2026-12-01)
 

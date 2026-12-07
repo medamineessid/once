@@ -431,3 +431,14 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   Windows CI (`scripts/verify.ps1`) -> `1196 passed, 4 skipped`, including `tests/test_review_page.py`;
   100%/150% screenshots viewed at 960x900 and 1600x1000, including bottom and skipped states.
 - Live #44 Windows desktop acceptance remains pending; no real-desktop pass is claimed.
+
+## 2026-12-07 — P0-08 completion integrated (PR #93)
+
+- User 2's P0-08 implementation (PR #91, commits `210ba14`/`a9c5ace`) landed through the owner
+  review branch as #93 (`46366b2`); the only merge conflict was the append-only engineering log.
+- Verified on the merged head: four contracted tests `4 passed`; targeted safety/workflow/provider
+  suites `187 passed, 1 skipped`; `scripts/g1_review.py` exit 0 (policy bypass REFUSED, consent
+  0 / 1, 6 named tests); local full suite `1311 passed, 6 skipped in 163.06s`; CI and Sonar green.
+- P0-08 moves to **Passed at L0**. G1 is not called for this revision; no real-desktop run claimed.
+- Closed #44, #53, #56, #57 and #60. Review follow-up: the READ_ONLY-on-state-changing-kind refusal
+  covers deterministic paths; smart replay relies on the resolver policy for those steps.
