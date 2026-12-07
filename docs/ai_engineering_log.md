@@ -2759,3 +2759,70 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     sidebar highlight, consistent English.
 - Outcome: PASSED (release audit only; G1 still not called)
 - Human review:
+
+## 2026-12-06 - P0-08 safety classification fixes (#53/#56/#57/#60)   (commit: pending)
+- Task: make the safety classifier usable with real recorder objects, make PRESS_KEYS
+  key-aware, stop smart-replay exceptions from escaping the runner, and wire the classifier
+  into deterministic and AI workflow generation.
+- AI contribution: updated `engine/safety.py` (source_event fallback, target JSON labels and
+  keys, destructive labels before middle-click READ_ONLY, recorded-save evidence, explicit
+  unsaved state precedence); guarded `handles()`/`run_step()` in `engine/workflow.py`; provider
+  and AI-normalisation safety derivation in `ai/provider.py` and `ai/analyze_recording.py`;
+  regression tests in `tests/test_safety_class.py`, `tests/test_workflow.py`,
+  `tests/test_recording_provider.py` and `tests/test_analyze_recording.py`.
+- Defect found: adding PRESS_KEYS to the reversible set without reading `target` would have
+  made a recorded `delete` step reversible. The first smart-replay test asserted the raw
+  exception text, but the retry wrapper legitimately appends "(attempt 1)"; the test now checks
+  the message contains the provider error.
+- Verification:
+  - `pytest -q tests/test_safety_class.py` -> 50 passed, exit 0.
+  - `pytest -q` on the affected workflow/recorder/schema/replay/controller/storage/resolve
+    suites -> 143, 124 and 95 passed batches, 2 real-desktop skips, exit 0.
+  - Full suite -> 1223 passed, 4 skipped in 294.19s, exit 0. The usual pywinauto/pynput
+    `0x8001010d` traceback appears during `tests/test_replay.py` but pytest still passes.
+  - `ruff check .` -> clean; `ruff format --check .` -> 362 files already formatted.
+  - Manual reproduction script: Save click REVERSIBLE, WINDOW_FOCUS READ_ONLY, ctrl+c/ctrl+end
+    REVERSIBLE, delete/shift+delete DESTRUCTIVE, Delete target DESTRUCTIVE, Delete name with OK
+    target REVERSIBLE, middle-click Delete DESTRUCTIVE.
+- Outcome: PASSED (implementation only; not committed, no PR, P0-08 gate still not called)
+- Human review:
+
+## 2026-12-06 - P0-08 safety enforcement completion (F1-F6)   (commit: pending)
+- Task: close the remaining independently audited P0-08 gaps on top of the pending
+  implementation above: deterministic-path safety enforcement (F1B), key blocking for
+  backspace/refused/malformed combinations (F3), application-identity matching for
+  save-before-close (F4), descriptor-clue labels in classification (F5), and persisted
+  failure history for smart-replay errors (F6). (#53/#56/#57/#60)
+- AI contribution: `engine/workflow.py` gains `_safety_refusal` on both deterministic
+  provider branches (DESTRUCTIVE stops before the provider, unknown/missing class fails
+  closed, READ_ONLY on a state-changing kind fails closed; smart replay keeps its
+  existing resolver policy and confirmation). `engine/safety.py` unions target,
+  descriptor and recorded-element labels, checks destructive labels before read-only
+  shortcuts, fails closed on malformed target JSON, and blocks delete/backspace keys,
+  refused system combinations, and malformed key grammar (mirroring the validator, with
+  a test pinning the named-key lists together). `ai/provider.py` matches a recorded save
+  to a close only on a shared executable/process identity with no conflict (title alone
+  never authorises; reopen discards evidence). `scripts/check_mvp.py` derives fixture
+  step classes with `classify_safety`; the fake accept harnesses declare their approved
+  reversible steps explicitly. New regression tests in `test_safety_class.py`,
+  `test_workflow.py`, `test_recording_provider.py`, `test_desktop_controller.py`.
+  Existing fixtures that dispatched mutating steps with no safety declaration now
+  declare REVERSIBLE (they encoded the F1 defect); `test_recording_flow` now expects a
+  recorded close without save to stop — see Defect found.
+- Defect found: (1) the deterministic path never consulted `step.safety`, so a
+  DESTRUCTIVE-labelled click ran after workflow approval; 16 pre-existing tests relied
+  on that and were updated to declare REVERSIBLE, except `test_recording_flow`, whose
+  expectation contradicted PILOT_PLAN section 5.5 (close without save is DESTRUCTIVE)
+  and was rewritten to assert the stop. (2) A refused-combination canonical form
+  (`ctrl+alt+delete`) would never have matched after modifier sorting; stored canonically.
+  (3) `Clue` requires a `group` argument — the first descriptor test draft omitted it.
+- Verification (all with C:\Users\Azer\AppData\Local\Programs\Python\Python312\python.exe,
+  QT_QPA_PLATFORM=offscreen, ONCE_REAL_DESKTOP unset):
+  - Targeted safety/workflow/provider/controller suites -> 214 passed.
+  - Broader related suites after fixture fixes -> 71 passed in the eight affected files.
+  - Full suite -> 1262 passed, 4 skipped in 470.10s (skips are the real-desktop opt-ins;
+    one pre-existing SyntaxWarning in test_desktop_engine.py:180 remains).
+  - `ruff check .` -> All checks passed; `ruff format --check .` -> 362 files already formatted.
+  - No real desktop automation was run; no install, commit, push, merge or branch change.
+- Outcome: PASSED (implementation only; not committed, no PR; G1 not called, no issue closed)
+- Human review:

@@ -21,6 +21,7 @@ if str(REPO / "scripts") not in sys.path:
 
 from accept_common import run_harness  # noqa: E402
 
+from engine.resolve.models import SafetyClass  # noqa: E402
 from engine.workflow import StepKind, Workflow, WorkflowStep  # noqa: E402
 
 SCRIPT_NAME = "accept_notepad"
@@ -34,6 +35,9 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
     executable = (
         str(Path(sys.executable).resolve()) if fake else "C:\\Windows\\System32\\notepad.exe"
     )
+    # Every step declares REVERSIBLE: in fake mode this harness simulates an
+    # already-approved ordinary sequence (including the save before close);
+    # it never touches a real desktop.
     return Workflow(
         "accept-notepad-f0",
         "Notepad F0 control",
@@ -44,6 +48,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.LAUNCH_APPLICATION,
                 "Notepad opened.",
                 target=json.dumps({"executable": executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "type",
@@ -57,6 +62,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                         "text": "Once F0 check",
                     }
                 ),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "save",
@@ -64,6 +70,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.PRESS_SHORTCUT,
                 "The save shortcut was sent.",
                 target=json.dumps({"window": WINDOW, "keys": "ctrl+s"}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "close",
@@ -71,6 +78,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.CLOSE_APPLICATION,
                 "Notepad was closed.",
                 target=json.dumps({"executable": executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )

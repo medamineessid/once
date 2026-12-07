@@ -426,6 +426,25 @@ DESKTOP_PROVIDER_KINDS = frozenset(
     }
 )
 
+#: Provider kinds that change state, so a READ_ONLY safety label on one of them
+#: is inconsistent and must fail closed. SCROLL_UI_ELEMENT and FOCUS_WINDOW are
+#: deliberately absent: their documented class is READ_ONLY.
+_STATE_CHANGING_STEP_KINDS = frozenset(
+    {
+        StepKind.LAUNCH_APPLICATION,
+        StepKind.CLOSE_APPLICATION,
+        StepKind.CLICK_UI_ELEMENT,
+        StepKind.DOUBLE_CLICK_UI_ELEMENT,
+        StepKind.RIGHT_CLICK_UI_ELEMENT,
+        StepKind.TYPE_TEXT,
+        StepKind.PRESS_SHORTCUT,
+        StepKind.PRESS_KEYS,
+        StepKind.LAUNCH_BROWSER,
+        StepKind.NAVIGATE_BROWSER,
+        StepKind.INTERACT_PAGE_ELEMENT,
+    }
+)
+
 
 @dataclass(frozen=True)
 class ApprovedApplication:
@@ -1357,6 +1376,47 @@ class WorkflowRunner:
             )
         raise AssertionError("Retry loop must return a result.")
 
+    @staticmethod
+    def _safety_refusal(step: WorkflowStep) -> StepResult | None:
+        """The action-level safety gate for the deterministic provider paths.
+
+        Smart replay enforces the same classes through the resolver policy
+        (including its existing per-step confirmation), so a DESTRUCTIVE step
+        handled there never reaches this gate. Every other path to a provider
+        passes here: DESTRUCTIVE stops before the provider is called, a
+        missing or unknown class fails closed, and a READ_ONLY label on a
+        state-changing kind is inconsistent and also fails closed. Workflow
+        approval alone therefore cannot bypass the destructive rule by
+        switching execution paths.
+        """
+        safety = step.safety
+        if safety is SafetyClass.DESTRUCTIVE:
+            return StepResult(
+                step.step_id,
+                StepStatus.FAILED,
+                "This step can delete or change data, so Once stopped before "
+                "performing it. Nothing was changed. Confirm the step "
+                "separately or remove it, then run the workflow again.",
+            )
+        if safety is SafetyClass.READ_ONLY:
+            if step.kind in _STATE_CHANGING_STEP_KINDS:
+                return StepResult(
+                    step.step_id,
+                    StepStatus.FAILED,
+                    "This step is marked as changing nothing, but this kind of "
+                    "step changes the desktop, so Once stopped instead of "
+                    "guessing. Nothing was changed.",
+                )
+            return None
+        if safety is SafetyClass.REVERSIBLE:
+            return None
+        return StepResult(
+            step.step_id,
+            StepStatus.FAILED,
+            "This step has no clear safety marking, so Once stopped instead "
+            "of guessing. Nothing was changed.",
+        )
+
     def _run_once(
         self,
         step: WorkflowStep,
@@ -1368,8 +1428,16 @@ class WorkflowRunner:
         smart_replay: SmartReplayProvider | None = None,
         cancel_check: CancelCheck | None = None,
     ) -> StepResult:
-        if smart_replay is not None and smart_replay.handles(step):
-            return smart_replay.run_step(step, cancel_check or (lambda: False))
+        if smart_replay is not None:
+            try:
+                handles_step = smart_replay.handles(step)
+            except (ExecutionError, OSError, RuntimeError, ValueError) as error:
+                return StepResult(step.step_id, StepStatus.FAILED, str(error))
+            if handles_step:
+                try:
+                    return smart_replay.run_step(step, cancel_check or (lambda: False))
+                except (ExecutionError, OSError, RuntimeError, ValueError) as error:
+                    return StepResult(step.step_id, StepStatus.FAILED, str(error))
         if step.kind in (StepKind.INSPECT_PATH, StepKind.VERIFY_PATH_EXISTS):
             return self._run_path_step(step, allowed_root)
         if step.kind is StepKind.VERIFY_FILE_TEXT:
@@ -1407,6 +1475,9 @@ class WorkflowRunner:
                 "No Windows UI Automation element inspector was configured.",
             )
         if step.kind in DESKTOP_PROVIDER_KINDS:
+            refusal = self._safety_refusal(step)
+            if refusal is not None:
+                return refusal
             if desktop_actions is None:
                 return StepResult(
                     step.step_id,
@@ -1419,6 +1490,9 @@ class WorkflowRunner:
             except (ExecutionError, OSError, RuntimeError, ValueError) as error:
                 return StepResult(step.step_id, StepStatus.FAILED, str(error))
         if step.kind in BROWSER_PROVIDER_KINDS:
+            refusal = self._safety_refusal(step)
+            if refusal is not None:
+                return refusal
             if browser_actions is None:
                 return StepResult(
                     step.step_id,

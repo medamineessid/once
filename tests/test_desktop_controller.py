@@ -15,6 +15,7 @@ from engine.desktop import (
     is_desktop_approval,
 )
 from engine.errors import WorkflowValidationError
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepResult,
@@ -52,6 +53,7 @@ def typed_workflow() -> Workflow:
         StepKind.TYPE_TEXT,
         "Text entered.",
         target=json.dumps(TYPE_TARGET),
+        safety=SafetyClass.REVERSIBLE,
     )
     return Workflow("desktop-flow", "Desktop flow", (step,))
 
@@ -242,6 +244,7 @@ def launch_workflow() -> Workflow:
         StepKind.LAUNCH_BROWSER,
         "An isolated browser is running.",
         target=json.dumps({"executable": "C:/Program Files/Google/Chrome/Application/chrome.exe"}),
+        safety=SafetyClass.REVERSIBLE,
     )
     return Workflow("browser-launch", "Browser launch", (launch,))
 
@@ -348,6 +351,34 @@ def test_run_desktop_approved_persists_a_succeeded_run(tmp_path) -> None:
     assert run.results[0].status is StepStatus.SUCCEEDED
     assert ("TYPE_TEXT", json.dumps(TYPE_TARGET)) in actions.calls
     assert service.history()[0].workflow_id == "desktop-flow"
+
+
+def test_a_smart_replay_failure_is_persisted_as_a_failed_run(tmp_path, monkeypatch) -> None:
+    class ExplodingSmartReplay:
+        def handles(self, step: WorkflowStep) -> bool:
+            return True
+
+        def run_step(self, step: WorkflowStep, cancel_check) -> StepResult:
+            raise RuntimeError("provider exploded")
+
+    monkeypatch.setenv("ONCE_SMART_REPLAY", "1")
+    service = WorkflowService(
+        history=ExecutionHistory(connect(tmp_path / "history.db")),
+        workflow_directory=tmp_path / "workflows",
+        desktop_actions=FakeDesktopActions(),
+        smart_replay_provider=ExplodingSmartReplay(),
+    )
+    approval = approve_desktop_workflow(typed_workflow())
+
+    run = service.run_desktop_approved(approval)
+
+    assert run.status is WorkflowStatus.FAILED
+    assert run.results[0].status is StepStatus.FAILED
+    assert "provider exploded" in run.results[0].message
+    history = service.history()
+    assert len(history) == 1
+    assert history[0].workflow_id == "desktop-flow"
+    assert history[0].status is WorkflowStatus.FAILED
 
 
 def test_run_desktop_approved_refuses_unapproved_workflows(tmp_path) -> None:

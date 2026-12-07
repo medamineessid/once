@@ -21,6 +21,7 @@ from engine.replay import (
     READ_ONLY_POLICY,
     ReplayExecutor,
 )
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepStatus,
@@ -101,6 +102,11 @@ def make_result(status, message, evidence=()):
 def desktop_step(
     step_id: str, kind: StepKind, target: str | dict[str, object], **kw
 ) -> tuple[str, WorkflowStep]:
+    # These fixtures exercise ordinary approved actions, so they declare the
+    # REVERSIBLE class explicitly. (They previously relied on the derived
+    # DESTRUCTIVE default being ignored by the deterministic path — the F1
+    # defect the safety gate now refuses.)
+    kw.setdefault("safety", SafetyClass.REVERSIBLE)
     if isinstance(target, dict):
         target = json.dumps(target)
     return (
