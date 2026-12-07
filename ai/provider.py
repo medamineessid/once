@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Protocol
 
 from engine.errors import AIProviderError, WorkflowValidationError
-from engine.safety import classify_safety
+from engine.safety import classify_safety, is_save_action
 from engine.workflow import (
     ALLOWED_KEY_MODIFIERS,
     ALLOWED_KEY_NAMES,
@@ -126,9 +127,20 @@ def deterministic_recording_provider() -> AnalysisProvider:
         def analyze(self, request: AnalysisRequest) -> ProviderDraft:
             steps: list[WorkflowStep] = []
             launched: set[str] = set()
+            saved_applications: list[tuple[str, str, str]] = []
             last_focus: str | None = None
             actions = request.draft.actions
             for index, action in enumerate(actions, start=1):
+                application = _application_identity(action)
+                if action.source_event is RecordedEventKind.WINDOW_OPEN:
+                    # A (re)opened window starts unsaved again: drop its evidence.
+                    saved_applications = [
+                        saved
+                        for saved in saved_applications
+                        if not _same_application(saved, application, strong=False)
+                    ]
+                if is_save_action(action) and any(application):
+                    saved_applications.append(application)
                 if action.source_event is RecordedEventKind.WINDOW_FOCUS:
                     focus_target = _focus_target(action)
                     if focus_target is not None:
@@ -136,7 +148,16 @@ def deterministic_recording_provider() -> AnalysisProvider:
                         if focus_key == last_focus:
                             continue
                         last_focus = focus_key
-                step = _step_for_action(action, index, launched, actions)
+                step = _step_for_action(
+                    action,
+                    index,
+                    launched,
+                    actions,
+                    saved_before_close=any(
+                        _same_application(saved, application, strong=True)
+                        for saved in saved_applications
+                    ),
+                )
                 if step is not None:
                     steps.append(step)
             workflow = Workflow(
@@ -214,7 +235,66 @@ def _recorded_executable(action: RawDraftAction) -> str | None:
     return None
 
 
+def _application_identity(action: RawDraftAction) -> tuple[str, str, str]:
+    """The recorded identity of an action's application: (executable, process, title).
+
+    Every field is normalised the same way; an absent field stays ``""`` so a
+    missing value can never accidentally equal a present one.
+    """
+    executable = _recorded_executable(action) or ""
+    process = getattr(action, "process_name", None)
+    title = getattr(action, "window_title", None)
+    return (
+        executable.strip().casefold(),
+        process.strip().casefold() if isinstance(process, str) else "",
+        title.strip().casefold() if isinstance(title, str) else "",
+    )
+
+
+def _same_application(
+    saved: tuple[str, str, str], action: tuple[str, str, str], *, strong: bool
+) -> bool:
+    """True when both identities provably name the same application.
+
+    Conflicting executable or process values never match. A match needs a
+    shared executable or process value; the window title counts only as a
+    fallback when neither side carries either (``strong=False``, used when
+    discarding evidence on reopen, where failing to match is the unsafe
+    direction). Title changes with the document, so it never identifies an
+    application on its own for authorising a close (``strong=True``).
+    """
+    saved_exe, saved_proc, saved_title = saved
+    action_exe, action_proc, action_title = action
+    if saved_exe and action_exe and saved_exe != action_exe:
+        return False
+    if saved_proc and action_proc and saved_proc != action_proc:
+        return False
+    if (saved_exe and saved_exe == action_exe) or (saved_proc and saved_proc == action_proc):
+        return True
+    if strong:
+        return False
+    return bool(saved_title) and saved_title == action_title
+
+
 def _step_for_action(
+    action: RawDraftAction,
+    index: int,
+    launched: set[str],
+    all_actions: Sequence[RawDraftAction] = (),
+    *,
+    saved_before_close: bool = False,
+) -> WorkflowStep | None:
+    """Build one step and attach the safety class the recorder's evidence supports."""
+    step = _build_step_for_action(action, index, launched, all_actions)
+    if step is None:
+        return None
+    return replace(
+        step,
+        safety=classify_safety(step, saved_before_close=saved_before_close),
+    )
+
+
+def _build_step_for_action(
     action: RawDraftAction,
     index: int,
     launched: set[str],

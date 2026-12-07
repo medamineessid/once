@@ -7,14 +7,17 @@ the workflow is approved. These are the four contracted test names from
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import pytest
 
-from engine.resolve.models import SafetyClass
-from engine.safety import DESTRUCTIVE_LABELS, classify_safety
+from engine.resolve.models import Clue, ClueKind, SafetyClass, Surface
+from engine.safety import DESTRUCTIVE_LABELS, classify_safety, is_save_action
+from engine.workflow import StepDescriptor, StepKind, WorkflowStep
 from recorder.drafts import RawDraftAction
-from recorder.models import MouseButton, RecordedEventKind
+from recorder.models import MouseButton, RecordedEvent, RecordedEventKind, UIElementInfo
 
 
 @dataclass(frozen=True)
@@ -130,6 +133,367 @@ def test_navigation_keystrokes_are_reversible() -> None:
 def test_unknown_actions_fail_closed() -> None:
     assert classify_safety(Action("UNRECOGNISED")) is SafetyClass.DESTRUCTIVE
     assert classify_safety(object()) is SafetyClass.DESTRUCTIVE
+
+
+# ------------------------------------------------- real recorder objects (#57)
+
+
+def _draft_action(
+    source_event: RecordedEventKind,
+    *,
+    description: str = "Recorded action.",
+    **kwargs: object,
+) -> RawDraftAction:
+    return RawDraftAction(1, description, source_event, **kwargs)
+
+
+def test_a_real_draft_save_click_is_reversible() -> None:
+    action = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        description="Click the 'Save' Button.",
+        window_title="Invoice",
+        element=UIElementInfo(name="Save", control_type="Button"),
+        button=MouseButton.LEFT,
+    )
+
+    assert classify_safety(action) is SafetyClass.REVERSIBLE
+
+
+def test_a_real_draft_window_focus_is_read_only() -> None:
+    action = _draft_action(
+        RecordedEventKind.WINDOW_FOCUS,
+        description="Switch to the 'Invoice' window.",
+        window_title="Invoice",
+    )
+
+    assert classify_safety(action) is SafetyClass.READ_ONLY
+
+
+def test_a_real_draft_close_without_save_is_destructive() -> None:
+    action = _draft_action(
+        RecordedEventKind.WINDOW_CLOSE,
+        description="The app window closed.",
+        window_title="Invoice",
+        process_name="invoice.exe",
+    )
+
+    assert classify_safety(action) is SafetyClass.DESTRUCTIVE
+
+
+def test_real_recorded_events_use_the_same_rules() -> None:
+    save = RecordedEvent(
+        1,
+        1_000,
+        RecordedEventKind.MOUSE_CLICK,
+        window_title="Invoice",
+        element=UIElementInfo(name="Save", control_type="Button"),
+        button=MouseButton.LEFT,
+    )
+    focus = RecordedEvent(
+        2,
+        2_000,
+        RecordedEventKind.WINDOW_FOCUS,
+        window_title="Invoice",
+    )
+
+    assert classify_safety(save) is SafetyClass.REVERSIBLE
+    assert classify_safety(focus) is SafetyClass.READ_ONLY
+
+
+def test_an_unknown_source_event_fails_closed() -> None:
+    action = SimpleNamespace(source_event="SOMETHING_NOT_RECORDED")
+
+    assert classify_safety(action) is SafetyClass.DESTRUCTIVE
+
+
+# ------------------------------------------------- PRESS_KEYS target (#60)
+
+
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    (
+        ("ctrl+c", SafetyClass.REVERSIBLE),
+        ("ctrl+end", SafetyClass.REVERSIBLE),
+        ("delete", SafetyClass.DESTRUCTIVE),
+        ("shift+delete", SafetyClass.DESTRUCTIVE),
+        ("ctrl+delete", SafetyClass.DESTRUCTIVE),
+    ),
+)
+def test_workflow_step_press_keys_reads_the_target(keys: str, expected: SafetyClass) -> None:
+    step = WorkflowStep(
+        "press",
+        "Observation 1",
+        StepKind.PRESS_KEYS,
+        "Press the recorded keys.",
+        target=json.dumps({"window": {"title": "Invoice"}, "keys": keys}),
+    )
+
+    assert classify_safety(step) is expected
+
+
+def test_press_keys_without_readable_keys_fails_closed() -> None:
+    step = WorkflowStep(
+        "press",
+        "Press keys",
+        StepKind.PRESS_KEYS,
+        "Press the recorded keys.",
+        target=json.dumps({"window": {"title": "Invoice"}}),
+    )
+
+    assert classify_safety(step) is SafetyClass.DESTRUCTIVE
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    (
+        ({"key": "c", "modifiers": ("ctrl",)}, SafetyClass.REVERSIBLE),
+        ({"key_name": "end", "modifiers": ("ctrl",)}, SafetyClass.REVERSIBLE),
+        ({"key_name": "delete"}, SafetyClass.DESTRUCTIVE),
+        ({"key": "delete", "modifiers": ("shift",)}, SafetyClass.DESTRUCTIVE),
+    ),
+)
+def test_real_draft_key_events_are_key_aware(
+    kwargs: dict[str, object], expected: SafetyClass
+) -> None:
+    action = _draft_action(RecordedEventKind.KEY_PRESS, **kwargs)
+
+    assert classify_safety(action) is expected
+
+
+# --------------------------------------------- WorkflowStep target labels (#53)
+
+
+def test_a_step_target_label_is_stronger_than_its_generic_name() -> None:
+    step = WorkflowStep(
+        "click",
+        "Observation 1",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click the button.",
+        target=json.dumps(
+            {
+                "window": {"title": "Invoice"},
+                "element": {"name": "Delete", "control_type": "Button"},
+            }
+        ),
+    )
+
+    assert classify_safety(step) is SafetyClass.DESTRUCTIVE
+
+
+def test_a_step_name_cannot_override_a_safe_target() -> None:
+    step = WorkflowStep(
+        "click",
+        "Click Delete",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click the button.",
+        target=json.dumps(
+            {
+                "window": {"title": "Invoice"},
+                "element": {"name": "OK", "control_type": "Button"},
+            }
+        ),
+    )
+
+    assert classify_safety(step) is SafetyClass.REVERSIBLE
+
+
+def test_a_step_target_automation_id_is_destructive() -> None:
+    step = WorkflowStep(
+        "click",
+        "Observation 1",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click the button.",
+        target=json.dumps(
+            {
+                "window": {"title": "Invoice"},
+                "element": {"automation_id": "deleteButton", "control_type": "Button"},
+            }
+        ),
+    )
+
+    assert classify_safety(step) is SafetyClass.DESTRUCTIVE
+
+
+@pytest.mark.parametrize("label", ("Delete", "Supprimer"))
+def test_middle_click_on_a_destructive_label_is_still_destructive(label: str) -> None:
+    action = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        description=f"Middle-click the '{label}' Button.",
+        element=UIElementInfo(name=label, control_type="Button"),
+        button=MouseButton.MIDDLE,
+    )
+
+    assert classify_safety(action) is SafetyClass.DESTRUCTIVE
+
+
+# ------------------------------------------------ close-after-save evidence (#53)
+
+
+def test_close_after_a_recorded_save_is_reversible() -> None:
+    close = _draft_action(
+        RecordedEventKind.WINDOW_CLOSE,
+        description="The app window closed.",
+        window_title="Invoice",
+        process_name="invoice.exe",
+    )
+
+    assert classify_safety(close, saved_before_close=True) is SafetyClass.REVERSIBLE
+
+
+def test_explicit_unsaved_state_beats_recorded_save_evidence() -> None:
+    close = SimpleNamespace(kind="WINDOW_CLOSE", has_unsaved_changes=True)
+
+    assert classify_safety(close, saved_before_close=True) is SafetyClass.DESTRUCTIVE
+
+
+def test_is_save_action_uses_recorded_keys_and_labels() -> None:
+    keyboard_save = _draft_action(RecordedEventKind.KEY_PRESS, key="s", modifiers=("ctrl",))
+    clicked_save = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        element=UIElementInfo(name="Save", control_type="Button"),
+        button=MouseButton.LEFT,
+    )
+    delete_click = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        element=UIElementInfo(name="Delete", control_type="Button"),
+        button=MouseButton.LEFT,
+    )
+    save_as_click = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        element=UIElementInfo(
+            name="Save",
+            automation_id="SaveAsButton",
+            control_type="Button",
+        ),
+        button=MouseButton.LEFT,
+    )
+
+    assert is_save_action(keyboard_save) is True
+    assert is_save_action(clicked_save) is True
+    assert is_save_action(delete_click) is False
+    assert is_save_action(save_as_click) is False
+
+
+# ------------------------------------------- key grammar parity (#60, F3)
+
+
+@pytest.mark.parametrize(
+    ("combination", "expected"),
+    (
+        ("ctrl+c", SafetyClass.REVERSIBLE),
+        ("ctrl+end", SafetyClass.REVERSIBLE),
+        ("f5", SafetyClass.REVERSIBLE),
+        ("delete", SafetyClass.DESTRUCTIVE),
+        ("shift+delete", SafetyClass.DESTRUCTIVE),
+        ("ctrl+delete", SafetyClass.DESTRUCTIVE),
+        ("backspace", SafetyClass.DESTRUCTIVE),
+        ("ctrl+backspace", SafetyClass.DESTRUCTIVE),
+        ("alt+f4", SafetyClass.DESTRUCTIVE),
+        ("alt+tab", SafetyClass.DESTRUCTIVE),
+        ("ctrl+shift+escape", SafetyClass.DESTRUCTIVE),
+        ("win+r", SafetyClass.DESTRUCTIVE),
+        ("ctrl+ctrl+s", SafetyClass.DESTRUCTIVE),
+        ("ctrl+banana", SafetyClass.DESTRUCTIVE),
+        ("ctrl+", SafetyClass.DESTRUCTIVE),
+    ),
+)
+def test_key_classification_agrees_for_press_keys_and_key_press(
+    combination: str, expected: SafetyClass
+) -> None:
+    step = WorkflowStep(
+        "press",
+        "Press keys",
+        StepKind.PRESS_KEYS,
+        "Press the recorded keys.",
+        target=json.dumps({"window": {"title": "Invoice"}, "keys": combination}),
+    )
+    recorded = {"kind": "KEY_PRESS", "key_name": combination}
+
+    assert classify_safety(step) is expected
+    assert classify_safety(recorded) is expected
+
+
+def test_the_classifier_named_keys_match_the_workflow_validator() -> None:
+    from engine.safety import _NAMED_KEYS
+    from engine.workflow import ALLOWED_KEY_NAMES
+
+    assert _NAMED_KEYS == ALLOWED_KEY_NAMES
+
+
+# -------------------------------------- target identity over names (F5)
+
+
+def test_a_generic_step_name_cannot_hide_a_delete_target() -> None:
+    step = WorkflowStep(
+        "click",
+        "Click the button",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click.",
+        target=json.dumps(
+            {
+                "window": {"title": "Invoice"},
+                "element": {"name": "Delete", "control_type": "Button"},
+            }
+        ),
+    )
+
+    assert classify_safety(step) is SafetyClass.DESTRUCTIVE
+
+
+def test_a_delete_descriptor_clue_wins_over_a_benign_target_name() -> None:
+    step = WorkflowStep(
+        "click",
+        "Click the button",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click.",
+        target=json.dumps(
+            {
+                "window": {"title": "Invoice"},
+                "element": {"name": "OK", "control_type": "Button"},
+            }
+        ),
+        descriptor=StepDescriptor(
+            Surface.DESKTOP,
+            (Clue(ClueKind.NAME, "Delete file", "name"),),
+        ),
+    )
+
+    assert classify_safety(step) is SafetyClass.DESTRUCTIVE
+
+
+@pytest.mark.parametrize("label", ("OK", "Cancel"))
+def test_ordinary_button_labels_stay_reversible(label: str) -> None:
+    action = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        description=f"Click the '{label}' Button.",
+        element=UIElementInfo(name=label, control_type="Button"),
+        button=MouseButton.LEFT,
+    )
+
+    assert classify_safety(action) is SafetyClass.REVERSIBLE
+
+
+def test_a_right_click_on_a_delete_target_is_destructive() -> None:
+    action = _draft_action(
+        RecordedEventKind.MOUSE_CLICK,
+        description="Right-click the 'Delete' Button.",
+        element=UIElementInfo(name="Delete", control_type="Button"),
+        button=MouseButton.RIGHT,
+    )
+
+    assert classify_safety(action) is SafetyClass.DESTRUCTIVE
+
+
+def test_a_step_with_malformed_target_json_fails_closed() -> None:
+    step = WorkflowStep(
+        "click",
+        "Click Save",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click Save.",
+        target="{not valid json",
+    )
+
+    assert classify_safety(step) is SafetyClass.DESTRUCTIVE
 
 
 def test_raw_draft_action_reads_its_source_event_kind() -> None:
