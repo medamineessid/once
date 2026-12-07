@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-07
-Last verified: 2026-12-07 against `pilot/integration` @ `d63e691` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-07 against `pilot/integration` @ `46366b2` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -20,7 +20,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - PR #81 added the mechanical G1 harness (`scripts/g1_review.py` + guard test) as `ff607e1`;
   post-merge harness exit 0 and full suite `1188 passed, 6 skipped in 654.61s`.
 - PR #82 recorded the harness merge and the release audit as `4d7dcec`.
-- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`), PR #89 (TASK-021 brief, `b5b068be`), PR #90 (release-PR pr-guards exemption, `6709b0f`), PR #85 (U3 #44 mapping + replay integration, `a7f6d75` after a green full-suite CI rerun on head `c142052`), and PR #87 (U3-6 review page, `d63e691` after owner review and approval of User 3's branch).
+- Release PR #86 merged as `c0561d3` (`pilot/integration` -> `main`) on 2026-12-06 after code-owner approval; G1 passed and P0-03 passed. Integration then advanced via PR #88 (P0-05 rerun harness, `a13606a`), PR #89 (TASK-021 brief, `b5b068be`), PR #90 (release-PR pr-guards exemption, `6709b0f`), PR #85 (U3 #44 mapping + replay integration, `a7f6d75` after a green full-suite CI rerun on head `c142052`), and PR #87 (U3-6 review page, `d63e691` after owner review and approval of User 3's branch). Docs for the launch root cause and review merge landed via PR #92 (`d28bd1b`). User 2's completed P0-08 safety gate (PR #91, commits `210ba14`/`a9c5ace`) was integrated through the owner review branch as PR #93 (`46366b2`); P0-08 moves to **Passed at L0**.
 - PR #52 merged User 2's step interfaces (`88b0ea2`) with owner review fixes (`b78a671`).
 - PR #62 integrated User 2's UIA window-target fix and opt-in smart-replay test from draft PR #61.
 - PR #63 integrated User 3's app-wide visible-text token check (U3-12).
@@ -94,9 +94,13 @@ real-desktop G2 tour; the U3 mapping/replay and the review page are in the tree.
    Because the owner is the only code owner, please open the release PR from `pilot/integration` to
    `main` with no extra changes, then leave it for owner review. Do not merge it. A branch at the
    same commit is fine if GitHub will not let you use `pilot/integration` directly.
-2. **Issue #53:** review the owner fixes — `engine/safety.py` table vs `PILOT_PLAN.md` §5.5, the `PRESS_KEYS` grammar, the flat `FOCUS_WINDOW` target, and the fail-closed dispatch. P0-08 stays Partial until this is answered.
-3. **Defects #56, #57 and #60:** #56 is the unguarded smart-replay provider error; #57 is the missing `RawDraftAction.source_event` fallback; #60 is the missing reversible `PRESS_KEYS` class. All three have reproductions.
-4. **Provider methods:** implement `focus_window`, `double_click_element`, `right_click_element`, `scroll_element`, `press_keys` in the desktop provider and dispatch, with tests. Done when the five kinds execute and `accept_f1.py` can leave `NOT_READY` (fake mode still means no gate).
+2. **Issue #53: resolved.** Your P0-08 implementation (PR #91) went beyond the owner fixes and
+   merged via #93 (`46366b2`). Owner L0 verification: four contracted tests pass; targeted suites
+   `187 passed, 1 skipped`; `g1_review.py` exit 0; local full suite `1311 passed, 6 skipped`.
+3. **Defects #56, #57 and #60: fixed and closed** by #91/#93. Regression coverage lives in
+   `tests/test_recording_provider.py`, `tests/test_safety_class.py` and `tests/test_workflow.py`.
+4. **Provider methods: done** in PR #85 (`a7f6d75`); `accept_f1.py --fake` reports PASS with
+   `acceptance_claim: false`. A real G2 tour is still not called.
 5. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. `set ONCE_REAL_DESKTOP=1` then `./.venv/Scripts/python.exe scripts/p0_05_review.py` runs both and refuses to pass if the L2 test was skipped. The change is test-only; P0-05 stays Partial until you or the human owner confirm it.
 6. **PR #61:** closed as superseded on 2026-12-06. Its UIA fix and opt-in test are already on `pilot/integration`; its only unique commit edited the owner-only append-only log. Do not reopen it or merge it to `main`.
 7. **#71:** review the test-only timing fix merged as `5df5127` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
@@ -170,13 +174,18 @@ gh pr list --state open
 - A gate is not called early. No F1 evidence before G2; no repair evidence before G3.
 - Do not weaken, delete or skip a failing test to get green.
 
-## Open defects found while waiting
+## Defects resolved in P0-08 completion (2026-12-07)
 
-- **#56** — an unexpected smart-replay provider error escapes `WorkflowRunner.run`; the desktop/browser branches catch it, the smart-replay branch does not. Reproduction in the issue.
-- **#57** — `classify_safety` reads `kind`, but `RawDraftAction` carries `source_event`, so every real draft action is `DESTRUCTIVE`. A Save click should be `REVERSIBLE` and a focus `READ_ONLY`. This blocks the #44 mapping from using the classifier as intended.
-- **#60** — `classify_safety` has no reversible `PRESS_KEYS` class, so `ctrl+c` and `ctrl+end` are `DESTRUCTIVE`; only `delete`/`shift+delete` should be.
+- **#56** — smart-replay operational errors are now FAILED steps, retry-bounded and persisted
+  (fixed by #91/#93).
+- **#57** — `classify_safety` reads `RawDraftAction.source_event`; Save is `REVERSIBLE`, focus is
+  `READ_ONLY` (fixed by #91/#93).
+- **#60** — `PRESS_KEYS` is key-aware: delete/backspace and refused combinations stop; normal
+  shortcuts stay reversible (fixed by #91/#93).
 
-All three are User 2's lane and all have reproductions. They do not block G1 by themselves, but #57/#60 block P0-08 from being usable with real drafts.
+Follow-up found in owner review: the READ_ONLY-on-a-state-changing-kind refusal covers the
+deterministic paths; smart replay relies on the resolver policy for those steps, so a hand-edited
+workflow that mislabels a click READ_ONLY is not separately rejected there.
 
 ## Known gaps / risks
 
