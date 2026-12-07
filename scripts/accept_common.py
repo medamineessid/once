@@ -194,12 +194,16 @@ def run_harness(
     *,
     absent: Callable[[], list[str]] | None = None,
     absent_reason: str = "Required capabilities not implemented yet: ",
+    launch: Callable[[Path, bool], tuple[Workflow, Callable[[], None]]] | None = None,
 ) -> int:
     """Run one harness end to end and return its process exit code.
 
     ``absent`` names contract features that do not exist yet; when it returns
     anything, the harness reports ``NOT_READY`` instead of building a workflow
-    the validator would reject. Any failure becomes a report, never a traceback.
+    the validator would reject. ``launch`` optionally owns the run's process
+    (only for harnesses that start their own external application); it returns
+    the workflow and a cleanup callable the harness must run before exiting.
+    Any failure becomes a report, never a traceback.
     """
     fake = "--fake" in args
     mode = "fake" if fake else "real"
@@ -218,31 +222,37 @@ def run_harness(
             )
         )
 
+    if launch is None:
+        workflow_object = workflow(data_dir, fake)
+        cleanup: Callable[[], None] | None = None
+    else:
+        workflow_object, cleanup = launch(data_dir, fake)
+
+    status = "FAIL"
+    reason: str | None = None
+    run: dict[str, Any] | None = None
     try:
         service = build_service(data_dir, fake)
-        result = run_approved(service, workflow(data_dir, fake))
+        run = run_approved(service, workflow_object)
         service.close()
+        status = "PASS" if run["status"] == "SUCCEEDED" else "FAIL"
+        if status == "FAIL":
+            reason = f"The run ended as {run['status']}."
     except Exception as error:  # a failure must be a report, never a traceback
-        return emit(
-            build_report(
-                script,
-                mode,
-                data_dir,
-                gate,
-                status="FAIL",
-                reason=f"{type(error).__name__}: {error}",
-            )
-        )
+        status = "FAIL"
+        reason = f"{type(error).__name__}: {error}"
 
-    passed = result["status"] == "SUCCEEDED"
+    if cleanup is not None:
+        cleanup()
+
     return emit(
         build_report(
             script,
             mode,
             data_dir,
             gate,
-            status="PASS" if passed else "FAIL",
-            reason=None if passed else f"The run ended as {result['status']}.",
-            run=result,
+            status=status,
+            reason=reason,
+            run=run,
         )
     )
