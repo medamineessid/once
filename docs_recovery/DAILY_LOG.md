@@ -418,3 +418,16 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   Branch protection requires a code-owner approval; the only code owner is the owner, so a
   collaborator must open the release PR and the owner approves it. No admin merge.
 - User 3 had no new branch, PR, or issue activity in this check.
+
+## 2026-12-06 — U3-6 review page for the new actions
+
+- Every F1 step kind now shows a plain sentence and a "what will happen" line; position-only and
+  observation-only steps carry their honesty marks in the row.
+- Replayable steps have an "Include this step" checkbox. Unchecked steps are filtered out before the
+  existing approval gate, so they never reach the executor; observation-only steps have no checkbox.
+- The 960px shell width was fixed: the clipped display title no longer forces a horizontal
+  scrollbar, and list rows reflow so the include control and titles stay visible.
+- Verification: `tests/test_review_page.py` -> `6 passed`; design/layout/text group -> `39 passed`;
+  Windows CI (`scripts/verify.ps1`) -> `1196 passed, 4 skipped`, including `tests/test_review_page.py`;
+  100%/150% screenshots viewed at 960x900 and 1600x1000, including bottom and skipped states.
+- Live #44 Windows desktop acceptance remains pending; no real-desktop pass is claimed.

@@ -172,6 +172,11 @@ REVIEW_SAVE_ERROR_TITLE = "Approval did not finish"
 REVIEW_APPROVED_TITLE = "Proposal approved"
 REVIEW_APPROVED_BODY = "Saved as {name}. Run it from My automations."
 REVIEW_DELETE_ERROR_TITLE = "Automation not deleted"
+REVIEW_INCLUDE_STEP = "Include this step"
+REVIEW_INCLUDE_STEP_TOOLTIP = "Uncheck to leave this step out when Once saves the task."
+REVIEW_STEP_SKIPPED = "Skipped"
+REVIEW_NOTHING_TO_APPROVE_TITLE = "Nothing to approve"
+REVIEW_NOTHING_TO_APPROVE_BODY = "Keep at least one step before approving this task."
 
 # --- Destructive actions ----------------------------------------------------
 DELETE_ACTION = "Delete"
