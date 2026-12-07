@@ -235,7 +235,18 @@ class FakeApprovals:
         )
 
 
-def provider_with(children, *, windows=None, sleep=None, clock=None, mouse_click=None):
+def provider_with(
+    children,
+    *,
+    windows=None,
+    sleep=None,
+    clock=None,
+    mouse_click=None,
+    mouse_double_click=None,
+    mouse_right_click=None,
+    mouse_scroll=None,
+    process_image=None,
+):
     """Build a provider bound to one fake desktop with fixed time."""
     if windows is None:
         windows = [
@@ -261,6 +272,10 @@ def provider_with(children, *, windows=None, sleep=None, clock=None, mouse_click
         sleep=sleep,
         clock=clock,
         mouse_click=mouse_click,
+        mouse_double_click=mouse_double_click,
+        mouse_right_click=mouse_right_click,
+        mouse_scroll=mouse_scroll,
+        process_image=process_image,
     )
     return provider, clock
 
@@ -1108,3 +1123,207 @@ def test_close_declines_the_save_prompt_of_its_own_window() -> None:
     assert result.status is StepStatus.SUCCEEDED
     assert prompt_buttons[1].clicked is True, "the discard button must be the one clicked"
     assert prompt_buttons[0].clicked is False, "the run must never choose to save"
+
+
+# ---------------------------------------------------------------------------
+# U3 event replay: focus, pointer gestures, scroll, and key combinations.
+# ---------------------------------------------------------------------------
+
+
+def demo_window(
+    *,
+    title: str = WINDOW_IDENTITY["title"],
+    process_id: int = 99,
+    children: list[FakeWrapper] | None = None,
+) -> FakeWindow:
+    return FakeWindow(
+        FakeElementInfo(
+            name=title,
+            class_name="DemoEditor",
+            control_type="Window",
+            process_id=process_id,
+        ),
+        children or [],
+    )
+
+
+def element_payload(**overrides: object) -> str:
+    payload = {
+        "window": WINDOW_IDENTITY,
+        "element": {"automation_id": "okButton", "control_type": "Button"},
+    }
+    payload.update(overrides)
+    return json.dumps(payload)
+
+
+def test_focus_window_focuses_one_matching_window() -> None:
+    window = demo_window()
+    provider, _clock = provider_with(
+        [], windows=[window], process_image=lambda _pid: r"C:\Apps\DemoEditor.exe"
+    )
+
+    result = provider.focus_window(
+        json.dumps({"title": WINDOW_IDENTITY["title"], "process_name": "DemoEditor.exe"})
+    )
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert window.focused_keys == ["focus"]
+    assert "process_id=99" in result.evidence
+
+
+def test_focus_window_refuses_an_ambiguous_title() -> None:
+    first = demo_window(process_id=99)
+    second = demo_window(process_id=100)
+    provider, _clock = provider_with([], windows=[first, second])
+
+    result = provider.focus_window(json.dumps({"title": WINDOW_IDENTITY["title"]}))
+
+    assert result.status is StepStatus.FAILED
+    assert "More than one window" in result.message
+    assert first.focused_keys == []
+    assert second.focused_keys == []
+
+
+def test_focus_window_refuses_a_different_process() -> None:
+    window = demo_window()
+    provider, _clock = provider_with(
+        [], windows=[window], process_image=lambda _pid: r"C:\Other\other.exe"
+    )
+
+    result = provider.focus_window(
+        json.dumps({"title": WINDOW_IDENTITY["title"], "process_name": "DemoEditor.exe"})
+    )
+
+    assert result.status is StepStatus.FAILED
+    assert "not found" in result.message
+    assert window.focused_keys == []
+
+
+def test_double_click_uses_the_element_centre() -> None:
+    button = FakeWrapper(
+        FakeElementInfo(automation_id="okButton", control_type="Button"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    calls: list[tuple[int, int]] = []
+    provider, _clock = provider_with([button], mouse_double_click=lambda x, y: calls.append((x, y)))
+
+    result = provider.double_click_element(element_payload())
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert calls == [(60, 40)]
+    assert "target_verified=true" in result.evidence
+
+
+def test_right_click_uses_the_element_centre_and_the_right_button() -> None:
+    button = FakeWrapper(
+        FakeElementInfo(automation_id="okButton", control_type="Button"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    left_calls: list[tuple[int, int]] = []
+    double_calls: list[tuple[int, int]] = []
+    right_calls: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [button],
+        mouse_click=lambda x, y: left_calls.append((x, y)),
+        mouse_double_click=lambda x, y: double_calls.append((x, y)),
+        mouse_right_click=lambda x, y: right_calls.append((x, y)),
+    )
+
+    result = provider.right_click_element(element_payload())
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert right_calls == [(60, 40)]
+    assert left_calls == []
+    assert double_calls == []
+
+
+@pytest.mark.parametrize(("direction", "expected"), (("up", 3), ("down", -3)))
+def test_scroll_sends_bounded_wheel_notches_at_the_element_centre(
+    direction: str, expected: int
+) -> None:
+    file_list = FakeWrapper(
+        FakeElementInfo(automation_id="fileList", control_type="List"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    calls: list[tuple[int, int, int]] = []
+    provider, _clock = provider_with(
+        [file_list], mouse_scroll=lambda x, y, wheel: calls.append((x, y, wheel))
+    )
+    target = {
+        "window": WINDOW_IDENTITY,
+        "element": {"automation_id": "fileList", "control_type": "List"},
+        "direction": direction,
+        "notches": 3,
+    }
+
+    result = provider.scroll_element(json.dumps(target))
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert calls == [(60, 40, expected)]
+    assert f"direction={direction}" in result.evidence
+    assert "notches=3" in result.evidence
+
+
+@pytest.mark.parametrize("notches", (0, 11, True))
+def test_scroll_refuses_an_out_of_bounds_notch_count(notches: object) -> None:
+    file_list = FakeWrapper(
+        FakeElementInfo(automation_id="fileList", control_type="List"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    calls: list[tuple[int, int, int]] = []
+    provider, _clock = provider_with(
+        [file_list], mouse_scroll=lambda x, y, wheel: calls.append((x, y, wheel))
+    )
+    target = {
+        "window": WINDOW_IDENTITY,
+        "element": {"automation_id": "fileList", "control_type": "List"},
+        "direction": "down",
+        "notches": notches,
+    }
+
+    with pytest.raises(ExecutionError, match="notch count"):
+        provider.scroll_element(json.dumps(target))
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("keys", "code"),
+    (
+        ("ctrl+end", "^{END}"),
+        ("f5", "{F5}"),
+        ("delete", "{DELETE}"),
+        ("shift+tab", "+{TAB}"),
+        ("a", "a"),
+        ("ctrl+shift+s", "^+s"),
+    ),
+)
+def test_press_keys_maps_to_the_engine_key_vocabulary(keys: str, code: str) -> None:
+    window = demo_window()
+    provider, _clock = provider_with([], windows=[window])
+
+    result = provider.press_keys(json.dumps({"window": WINDOW_IDENTITY, "keys": keys}))
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert window.focused_keys == ["focus", code]
+    assert "untargeted_injection=false" in result.evidence
+
+
+@pytest.mark.parametrize("keys", ("alt+f4", "alt+tab", "ctrl+alt+delete", "ctrl+shift+escape"))
+def test_press_keys_refuses_operating_system_combinations(keys: str) -> None:
+    window = demo_window()
+    provider, _clock = provider_with([], windows=[window])
+
+    with pytest.raises(ExecutionError, match="not allowed"):
+        provider.press_keys(json.dumps({"window": WINDOW_IDENTITY, "keys": keys}))
+    assert window.focused_keys == []
+
+
+def test_press_keys_refuses_an_ambiguous_window() -> None:
+    first = demo_window(process_id=99)
+    second = demo_window(process_id=100)
+    provider, _clock = provider_with([], windows=[first, second])
+
+    with pytest.raises(ExecutionError, match="ambiguous"):
+        provider.press_keys(json.dumps({"window": WINDOW_IDENTITY, "keys": "ctrl+end"}))
+    assert first.focused_keys == []
+    assert second.focused_keys == []

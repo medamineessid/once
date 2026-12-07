@@ -80,11 +80,26 @@ class FakeDesktopActions:
     def click_element(self, target_json: str) -> StepResult:
         return self._record("CLICK_UI_ELEMENT", target_json, "element clicked")
 
+    def double_click_element(self, target_json: str) -> StepResult:
+        return self._record("DOUBLE_CLICK_UI_ELEMENT", target_json, "element double-clicked")
+
+    def right_click_element(self, target_json: str) -> StepResult:
+        return self._record("RIGHT_CLICK_UI_ELEMENT", target_json, "element right-clicked")
+
+    def scroll_element(self, target_json: str) -> StepResult:
+        return self._record("SCROLL_UI_ELEMENT", target_json, "element scrolled")
+
     def type_text(self, target_json: str) -> StepResult:
         return self._record("TYPE_TEXT", target_json, "text entered")
 
     def press_shortcut(self, target_json: str) -> StepResult:
         return self._record("PRESS_SHORTCUT", target_json, "shortcut sent")
+
+    def press_keys(self, target_json: str) -> StepResult:
+        return self._record("PRESS_KEYS", target_json, "keys sent")
+
+    def focus_window(self, target_json: str) -> StepResult:
+        return self._record("FOCUS_WINDOW", target_json, "window focused")
 
     def close_launched_applications(self) -> list[str]:
         return []

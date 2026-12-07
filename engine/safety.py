@@ -175,11 +175,18 @@ def _text(value: object) -> str:
 
 
 def _kind(action: object) -> str:
+    """The action's kind, falling back to a raw draft's recorded event kind.
+
+    ``RawDraftAction`` stores the observed kind as ``source_event``; workflow
+    steps and recorded events use ``kind``. Reading both here keeps the one
+    classifier usable at every layer instead of forcing callers to reshape it.
+    """
     value = _get(action, "kind", "")
-    if not _text(value):
-        # RawDraftAction and RecordedEvent carry the observation kind here.
+    resolved = _text(_get(value, "value", value))
+    if not resolved:
         value = _get(action, "source_event", "")
-    return _text(_get(value, "value", value)).upper()
+        resolved = _text(_get(value, "value", value))
+    return resolved.upper()
 
 
 def _button(action: object) -> str:
