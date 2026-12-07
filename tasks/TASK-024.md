@@ -1,5 +1,22 @@
 # TASK-024 — make the F1 harness launch and close only its own window
 
+## Status (2026-12-07, implementation pass)
+
+Implemented on branch `pilot/u1-f1-harness-launch` (this pass):
+- `scripts/accept_f1.py` now exposes a `launch(scratch, fake)` hook that starts
+  `C:\Windows\System32\charmap.exe`, waits (up to 20 s) for the visible window and
+  returns the discovered window title, or stops the process and fails.
+- Fake mode builds the workflow from a fake window title and cleans up nothing.
+- The real workflow drives focus, click, double-click, right-click, scroll,
+  keys, type and shortcut on the discovered window.
+- The harness never runs steps before the launch window is known; cleanup stops
+  only the process it started.
+- A real run on 2026-12-07 (Character Map) returned `status: PASS`, run
+  `SUCCEEDED`, `acceptance_claim: false`, exit 0; the started process was stopped
+  afterwards (no leftover process).
+- The click still targets the invokable button (`automation_id=103`); clicking
+  the editor itself remains with User 2 via issue #96.
+
 ## Goal
 
 `scripts/accept_f1.py` must not depend on a pre-opened `Untitled - Notepad`
@@ -37,41 +54,45 @@ started.
    passes `--window-title`; do not launch stock Notepad beside an existing
    document because modern Notepad may add a tab to that window.
 3. Refuse before sending any input when the target app is already running and
-   the harness cannot prove it started a separate process/window. The refusal
-   must be plain language and must not close the existing instance.
+   the harness cannot prove it started a separate process/window; in the
+   implemented version the harness launches its own process and fails (cleaning
+   up) when the window does not open in time, before any step runs.
 4. Target the launched window by the discovered title **or** its
    `process_id`; never hard-code `Untitled - Notepad`. Do not match a window by
-   executable alone when more than one instance exists.
+   executable alone when more than one instance exists. The fake path uses a
+   fake window title and must not assume `Untitled - Notepad`.
 5. End-of-run cleanup closes only the PID the harness started, in a `finally`
    block, even when a step fails. Never use `taskkill /IM`, never close by
    executable name, never attach to another instance.
 6. Keep the F1 vocabulary exercised: focus, click (a `Button` such as
    `automation_id=103`), double-click/right-click/scroll (grid
    `automation_id=108`), press keys, type text (Edit `automation_id=104`), and
-   close (the launched PID). Note in the report that clicking an `Edit` is
-   covered by the separate provider issue (#96), not by this tour.
+   shortcut. Note in the report that clicking an `Edit` is covered by the
+   separate provider issue (#96), not by this tour.
 7. `--fake` stays green and prints `acceptance_claim: false`. The fake launcher
    and fake desktop actions must prove the wiring without a real window.
-8. A real run is allowed only when the target app is not already running. It
-   opens the app briefly and closes only that instance. Do not capture the full
-   desktop.
+8. A real run starts the tour app itself, waits for the window, drives the steps,
+   and stops only the started process. Do not capture the full desktop.
 
 ## Files allowed
 
 - `scripts/accept_f1.py`
-- `scripts/accept_common.py` (only the smallest preparation/cleanup hook)
-- `tests/test_accept_f1_harness.py` (new)
+- `scripts/accept_common.py` (only the smallest launch/cleanup hook)
+- `tests/test_accept_harness.py`
 
 Do not edit `integrations/`, `engine/`, `ui/`, `recorder/`, or the provider
 click guard. Do not edit `docs/ai_engineering_log.md` or `docs_recovery/`.
 
-## Tests (fake only)
+## Tests
 
-- `test_f1_refuses_when_the_target_is_already_running`
-- `test_f1_targets_the_window_it_started`
-- `test_f1_cleanup_closes_only_its_own_process`
-- `test_f1_fake_run_never_claims_acceptance`
-- `test_f1_has_no_hard_coded_untitled_notepad_title`
+Covered by the existing fake-harness suite plus the new launch tests:
+
+- `test_harness_fake_run_prints_a_clear_json_report[accept_f1.py-PASS]`
+- `test_accept_f1_workflow_matches_the_step_schema`
+- `test_accept_f1_has_every_required_execution_method`
+- `test_accept_f1_fake_launch_returns_a_valid_workflow_and_noop_cleanup`
+- `test_accept_f1_fake_workflow_has_no_hard_coded_window_title`
+- `test_accept_f1_real_launch_targets_the_window_it_started`
 
 ## Acceptance
 

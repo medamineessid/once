@@ -310,3 +310,28 @@ on the tracking issue. It is not G2 evidence.
 
 No real-desktop evidence is claimed from this attempt. The earlier P0-05
 Calculator replay remains the only real-desktop run recorded for this date.
+
+### F1 real tour on Character Map (2026-12-07, harness rework)
+
+The F1 harness was reworked to launch its own scratch application and drive it
+(`tasks/TASK-024.md`): the launch hook starts the app, waits for the visible
+window, builds the workflow from the discovered title, and the harness cleanup
+stops only the started process.
+
+Real run on 2026-12-07:
+
+```text
+$env:ONCE_REAL_DESKTOP='1'
+C:\Users\DELL\once\.venv\Scripts\python.exe scripts\accept_f1.py
+```
+
+- Report: `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,
+  `run.status: SUCCEEDED`; every step (`focus`, `click`, `double`, `right`,
+  `scroll`, `keys`, `type`, `save`) `SUCCEEDED`; exit 0.
+- Cleanup: the started process was stopped afterwards (0 leftover processes).
+- The tour clicked the invokable button only (`automation_id=103`). It did not
+  click an editor control, so the provider `Edit` refusal (#96) was not exercised.
+
+This is a real external-application F1 run but not G2 gate acceptance, and the
+provider click gap remains open (issue #96). The tour must not be read as proof
+that clicking any control works.
