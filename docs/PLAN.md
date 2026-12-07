@@ -4,7 +4,6 @@ Status: current
 Last verified: 2026-12-04 · `5df5127` (`pilot/integration`)
 Owner: owner
 
-
 ## Finish line
 
 The demo is the finish line: record once; change the screen (more tabs, wanted
