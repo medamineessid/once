@@ -47,6 +47,7 @@ from ui.strings import (
     ACTIVITY_SUBTITLE,
     ACTIVITY_TITLE,
     DELETE_ACTION,
+    REPAIR_ACTION,
     RERUN_ACTION,
 )
 from ui.styles import ROW_HEIGHT, SPACING_LG, SPACING_MD, SPACING_SM, SPACING_XL, SPACING_XS
@@ -64,8 +65,10 @@ class RunRow(QWidget):
         *,
         delete_enabled: bool = True,
         rerun_enabled: bool = True,
+        repair_enabled: bool = False,
         on_delete: Callable[[], None] | None = None,
         on_rerun: Callable[[], None] | None = None,
+        on_repair: Callable[[], None] | None = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -80,6 +83,13 @@ class RunRow(QWidget):
         self._name_label = ElidedLabel(title, self)
         self._name_label.setObjectName("rowTitle")
         chip = Chip(status_text, kind=chip_kind, parent=self)
+        self.repair_button = QPushButton(REPAIR_ACTION, self)
+        self.repair_button.setObjectName("linkActionButton")
+        self.repair_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.repair_button.setVisible(repair_enabled)
+        self.repair_button.setEnabled(repair_enabled)
+        if on_repair is not None:
+            self.repair_button.clicked.connect(lambda: on_repair())
         self.rerun_button = QPushButton(RERUN_ACTION, self)
         self.rerun_button.setObjectName("linkActionButton")
         self.rerun_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -96,6 +106,7 @@ class RunRow(QWidget):
         # stretch is given zero width and its name disappears.
         top.addWidget(self._name_label, stretch=1)
         top.addWidget(chip, alignment=Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.repair_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.rerun_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.delete_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addLayout(top)
@@ -113,6 +124,7 @@ class ActivityPage(QWidget):
 
     run_selected = Signal()
     rerun_requested = Signal(str)
+    repair_requested = Signal(object)
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -253,8 +265,11 @@ class ActivityPage(QWidget):
                 delete_enabled=status_value != "RUNNING",
                 # A run cannot be repeated while this one is still going.
                 rerun_enabled=status_value != "RUNNING",
+                # Only a run that actually stopped on a step can be repaired.
+                repair_enabled=self._stopped_on_a_step(run),
                 on_delete=lambda rid=run_id, run_name=name: self._delete_run(rid, run_name),
                 on_rerun=lambda wid=workflow_id: self._rerun(wid),
+                on_repair=lambda r=run: self._repair(r),
                 parent=self._history_list,
             )
             # The row's own hint keeps every row the same height, whatever
@@ -284,9 +299,21 @@ class ActivityPage(QWidget):
             parts.append(f"Stopped: {reason}")
         return " · ".join(parts)
 
+    @staticmethod
+    def _stopped_on_a_step(run: object) -> bool:
+        """True when this run has a failed step the repair panel can replace."""
+        return any(
+            getattr(getattr(result, "status", None), "value", "") == "FAILED"
+            for result in getattr(run, "results", ())
+        )
+
     def _rerun(self, workflow_id: str) -> None:
         """Ask for one more run of the saved automation behind this history row."""
         self.rerun_requested.emit(workflow_id)
+
+    def _repair(self, run: object) -> None:
+        """Open the repair panel for the step this run stopped on."""
+        self.repair_requested.emit(run)
 
     def _delete_run(self, run_id: str, name: str) -> None:
         """Delete one finished run after an explicitly confirmed dialog."""

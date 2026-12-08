@@ -5,6 +5,7 @@ from .create_automation import CreateAutomationPage
 from .editor import EditorPage
 from .home import HomePage
 from .my_automations import MyAutomationsPage
+from .repair import RepairPage
 from .review import ReviewPage
 from .settings import SettingsPage
 
@@ -14,6 +15,7 @@ __all__ = [
     "EditorPage",
     "HomePage",
     "MyAutomationsPage",
+    "RepairPage",
     "ReviewPage",
     "SettingsPage",
 ]

@@ -682,6 +682,7 @@ class WorkflowService:
         failed_run_id: str,
         step_id: str,
         override_id: str,
+        allowed_root: Path | None = None,
     ) -> WorkflowRun:
         """Rerun an approved workflow from the step that failed.
 
@@ -724,6 +725,7 @@ class WorkflowService:
         self._require_failed_run(failed_run_id, workflow.workflow_id, step_id)
         run = self.run_desktop_approved(
             approval,
+            allowed_root=allowed_root,
             start_at_step_id=step_id,
             overrides={step_id: override.descriptor},
         )

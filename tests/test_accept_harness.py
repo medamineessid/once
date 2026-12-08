@@ -36,7 +36,7 @@ def common() -> ModuleType:
     [
         ("accept_notepad.py", "PASS"),
         ("accept_f1.py", "PASS"),
-        ("accept_repair.py", "NOT_READY"),
+        ("accept_repair.py", "PASS"),
         ("accept_second_app.py", "PASS"),
     ],
 )
@@ -66,6 +66,30 @@ def test_harness_fake_run_prints_a_clear_json_report(
         assert isinstance(report["reason"], str)
     else:
         assert report["run"]["steps"], "a completed run must list its steps"
+
+
+def test_accept_repair_fake_mode_exercises_the_repair_contract(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """The fake run must demonstrate the retry, not just that the flow ran."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "real-appdata"))
+    monkeypatch.setenv("TEMP", str(tmp_path / "temp"))
+    module = _load("accept_repair.py")
+
+    exit_code = module.main(["--fake", "--scratch-root", str(tmp_path / "scratch")])
+    report = json.loads(capsys.readouterr().out)
+    repair = report["run"]["repair"]
+
+    assert exit_code == 0
+    assert report["status"] == "PASS"
+    assert report["acceptance_claim"] is False
+    assert repair["first_run_status"] == "FAILED"
+    assert repair["prior_step_status"] == "SKIPPED"
+    assert repair["repairs_recorded"] == 1
+    assert repair["real_pick"] is False
+    assert report["run"]["steps"][0]["message"].startswith("Not repeated")
 
 
 def test_accept_f1_workflow_matches_the_step_schema(tmp_path: Path) -> None:

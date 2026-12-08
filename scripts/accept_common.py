@@ -195,6 +195,7 @@ def run_harness(
     absent: Callable[[], list[str]] | None = None,
     absent_reason: str = "Required capabilities not implemented yet: ",
     launch: Callable[[Path, bool], tuple[Workflow, Callable[[], None]]] | None = None,
+    flow: Callable[[Path, bool], dict[str, Any]] | None = None,
 ) -> int:
     """Run one harness end to end and return its process exit code.
 
@@ -203,6 +204,8 @@ def run_harness(
     the validator would reject. ``launch`` optionally owns the run's process
     (only for harnesses that start their own external application); it returns
     the workflow and a cleanup callable the harness must run before exiting.
+    ``flow`` replaces the single approved run with a harness-owned sequence;
+    it returns the same ``run`` payload and must set its own ``status``.
     Any failure becomes a report, never a traceback.
     """
     fake = "--fake" in args
@@ -232,9 +235,12 @@ def run_harness(
     reason: str | None = None
     run: dict[str, Any] | None = None
     try:
-        service = build_service(data_dir, fake)
-        run = run_approved(service, workflow_object)
-        service.close()
+        if flow is not None:
+            run = flow(data_dir, fake)
+        else:
+            service = build_service(data_dir, fake)
+            run = run_approved(service, workflow_object)
+            service.close()
         status = "PASS" if run["status"] == "SUCCEEDED" else "FAIL"
         if status == "FAIL":
             reason = f"The run ended as {run['status']}."

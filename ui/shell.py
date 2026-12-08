@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 from typing import override
@@ -24,6 +25,7 @@ from controller.recording import RecordingService
 from controller.service import WorkflowService
 from controller.verifier_config import VerifierConfig
 from engine.desktop import DesktopApproval
+from engine.errors import OnceError
 from engine.workflow import Workflow
 from recorder.drafts import build_raw_draft
 from ui.components.banner import Banner
@@ -44,6 +46,7 @@ from ui.pages import (
     EditorPage,
     HomePage,
     MyAutomationsPage,
+    RepairPage,
     ReviewPage,
     SettingsPage,
 )
@@ -73,6 +76,8 @@ from ui.strings import (
 from ui.styles import SIDEBAR_WIDTH, SPACING_LG, SPACING_MD, apply_theme
 from ui.workers import WorkflowWorker, cancel_and_join
 
+logger = logging.getLogger(__name__)
+
 
 class ShellPages:
     HOME = 0
@@ -82,6 +87,7 @@ class ShellPages:
     REVIEW = 4
     CREATE = 5  # stacked page without a sidebar entry; sidebar shows nothing checked
     EDITOR = 6
+    REPAIR = 7  # opened from Activity; the Activity sidebar entry stays highlighted
 
     @classmethod
     def all(cls):
@@ -158,7 +164,7 @@ class Sidebar(QToolBar):
         self._automations_button.setChecked(
             page in (ShellPages.MY_AUTOMATIONS, ShellPages.REVIEW, ShellPages.EDITOR)
         )
-        self._activity_button.setChecked(page == ShellPages.ACTIVITY)
+        self._activity_button.setChecked(page in (ShellPages.ACTIVITY, ShellPages.REPAIR))
         self._settings_button.setChecked(page == ShellPages.SETTINGS)
         for btn in (
             self._home_button,
@@ -217,6 +223,7 @@ class MainWindow(QMainWindow):
         self.review_page = ReviewPage(self)
         self.create_automation_page = CreateAutomationPage(self)
         self.editor_page = EditorPage(self)
+        self.repair_page = RepairPage(self, pick_factory=self._build_pick_service)
         self.workspace.addWidget(self.home_page)
         self.workspace.addWidget(self.my_automations_page)
         self.workspace.addWidget(self.activity_page)
@@ -224,12 +231,14 @@ class MainWindow(QMainWindow):
         self.workspace.addWidget(self.review_page)
         self.workspace.addWidget(self.create_automation_page)
         self.workspace.addWidget(self.editor_page)
+        self.workspace.addWidget(self.repair_page)
         self.home_page.set_service(self._service)
         self.activity_page.set_service(self._service)
         self.my_automations_page.set_service(self._service)
         self.settings_page.set_service(self._service)
         self.editor_page.set_service(self._service)
         self.review_page.set_service(self._service)
+        self.repair_page.set_service(self._service)
         self.settings_page.configure(
             app_data_dir=self._app_data_dir, verifier_config=self._verifier_config
         )
@@ -283,6 +292,9 @@ class MainWindow(QMainWindow):
         self.review_page.run_requested.connect(self._run_from_editor)
         self.review_page.automation_deleted.connect(self._on_automation_deleted)
         self.activity_page.rerun_requested.connect(self._rerun_from_activity)
+        self.activity_page.repair_requested.connect(self._open_repair)
+        self.repair_page.cancelled.connect(self._show_page_activity)
+        self.repair_page.retry_finished.connect(self._repair_retry_finished)
         self.my_automations_page.run_state_changed.connect(self._on_page_run_state)
         self.my_automations_page.run_recorded.connect(self._refresh_history_views)
         self.status_footer.stop_requested.connect(self._stop_active_run)
@@ -366,6 +378,49 @@ class MainWindow(QMainWindow):
             return
         self._show_page_automations()
         self.my_automations_page.run_saved(saved)
+
+    @staticmethod
+    def _build_pick_service(on_pick):
+        """Build the panel-scoped pick mode; imports stay lazy for a light start."""
+        from controller.pick import PickService
+        from integrations.pick_mode import PickMode
+        from integrations.recorder import UIAElementProvider
+
+        return PickService(PickMode(UIAElementProvider(), on_pick=on_pick))
+
+    def _saved_workflow_by_id(self, workflow_id: str) -> Workflow | None:
+        """Find one saved automation by id, skipping files that cannot be read."""
+        for path in self._service.list_saved():
+            try:
+                workflow = self._service.load(path)
+            except (OnceError, OSError) as error:
+                logger.info("Skipping unreadable saved workflow %s: %s", path.name, error)
+                continue
+            if workflow.workflow_id == workflow_id:
+                return workflow
+        return None
+
+    def _open_repair(self, run: object) -> None:
+        """Repair the step a failed run stopped on, never a guessed one."""
+        workflow = self._saved_workflow_by_id(getattr(run, "workflow_id", ""))
+        if workflow is None:
+            self.banner.show_message(
+                "warning",
+                "That automation is gone",
+                "Its saved file was deleted, so its steps cannot be repaired. "
+                "Choose another run in Activity.",
+            )
+            self._show_page_activity()
+            return
+        if not self.repair_page.open_for(workflow, run):
+            self._show_page_activity()
+            return
+        self._show_page(ShellPages.REPAIR)
+
+    def _repair_retry_finished(self, run: object) -> None:
+        """Refresh the history views as soon as a retry is persisted."""
+        self.activity_page.refresh()
+        self.home_page.refresh()
 
     def _finalise_initial_state(self) -> None:
         """Called after all signals are connected so the initial HOME page
@@ -633,6 +688,7 @@ class MainWindow(QMainWindow):
             cancel_and_join(self._editor_thread, self._editor_worker)
             self._on_editor_thread_finished()
         self.my_automations_page.shutdown_worker()
+        self.repair_page.shutdown()
         self._service.close()
         super().closeEvent(event)
 

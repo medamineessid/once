@@ -190,6 +190,53 @@ class WorkflowWorker(QObject):
             self.run_event.emit(event)
 
 
+class RepairRetryWorker(QObject):
+    """Retry one failed desktop step off the Qt GUI thread.
+
+    The approval is the gate-issued object for the workflow that already
+    carries the saved target; the worker never approves anything itself. The
+    controller re-checks the override, the fingerprint and the failed run
+    before the first action.
+    """
+
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def __init__(
+        self,
+        service: WorkflowService,
+        approval: DesktopApproval,
+        *,
+        failed_run_id: str,
+        step_id: str,
+        override_id: str,
+        allowed_root: Path | None = None,
+    ) -> None:
+        super().__init__()
+        self._service = service
+        self._approval = approval
+        self._failed_run_id = failed_run_id
+        self._step_id = step_id
+        self._override_id = override_id
+        self._allowed_root = allowed_root
+
+    @Slot()
+    def run(self) -> None:
+        """Run the retry and publish either the run or a plain reason."""
+        try:
+            run = self._service.retry_from_step(
+                self._approval,
+                failed_run_id=self._failed_run_id,
+                step_id=self._step_id,
+                override_id=self._override_id,
+                allowed_root=self._allowed_root,
+            )
+        except (OnceError, OSError, sqlite3.Error) as error:
+            self.failed.emit(str(error))
+        else:
+            self.finished.emit(run)
+
+
 class VerifyProposalWorker(QObject):
     """Run one pre-merge verification off the GUI thread, cancellable."""
 

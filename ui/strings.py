@@ -210,3 +210,48 @@ DESKTOP_APPROVAL_BINDING_NOTE = (
 DESKTOP_APPROVAL_REJECTED_TITLE = "This automation cannot be approved"
 DESKTOP_APPROVAL_APPROVE = "Approve for this run"
 DESKTOP_APPROVAL_CANCEL = "Do not run"
+
+# --- Repair -----------------------------------------------------------------
+REPAIR_ACTION = "Repair"
+REPAIR_TITLE = "Repair a failed step"
+REPAIR_SUBTITLE = (
+    "Point at the control that changed. Once reads it and replaces that one step, "
+    "then you approve the new target before anything runs again."
+)
+REPAIR_EMPTY_HEADING = "No failed step to repair"
+REPAIR_EMPTY_BODY = "Open Activity and choose Repair on a run that failed at one step."
+REPAIR_EMPTY_ACTION = "Go to Activity"
+REPAIR_STEP_HEADING = "The step that failed"
+REPAIR_TARGET_HEADING = "The control you picked"
+REPAIR_PICK = "Point at the control (Ctrl+Alt+P)"
+REPAIR_PICK_HINT = "Move the pointer over the control, then press Ctrl+Alt+P. Once only reads it."
+REPAIR_PICKING = "Waiting for Ctrl+Alt+P. Nothing is clicked or typed."
+REPAIR_STOP_PICK = "Stop pointing"
+REPAIR_SAVE_TARGET = "Save this target for this step"
+REPAIR_RETRY = "Approve and retry this step"
+REPAIR_RETRYING = "Retrying from the failed step"
+REPAIR_RETRYING_BODY = "Nothing before this step runs again."
+REPAIR_BACK = "Back to Activity"
+REPAIR_NO_TARGET = "No new control has been picked yet."
+REPAIR_NO_STORED_TARGET = "This step has no saved control to replace."
+REPAIR_PICK_READY = "Save the target, then approve the retry; nothing has run yet."
+REPAIR_PICK_READY_TITLE = "Control read"
+REPAIR_TARGET_SAVED = "Target saved for this step"
+REPAIR_TARGET_SAVED_BODY = (
+    "Approve the retry to run this step and the steps after it. Earlier steps are skipped."
+)
+REPAIR_HISTORY_HEADING = "Earlier repairs for this automation"
+REPAIR_HISTORY_EMPTY = "No repair has been recorded for this automation yet."
+REPAIR_PICK_FAILED_TITLE = "That control cannot be used"
+REPAIR_PICK_UNAVAILABLE_TITLE = "Pointing is not available"
+REPAIR_PICK_UNAVAILABLE_BODY = (
+    "Once could not start the pointing shortcut on this computer, so no target can be picked."
+)
+REPAIR_SAVE_FAILED_TITLE = "The target was not saved"
+REPAIR_APPROVAL_FAILED_TITLE = "This retry cannot be approved"
+REPAIR_RETRY_FAILED_TITLE = "The retry did not finish"
+REPAIR_RETRY_DONE_TITLE = "Retry finished"
+REPAIR_NO_FAILURE_TITLE = "This run did not fail at one step"
+REPAIR_NO_FAILURE_BODY = (
+    "Only a run that stopped on a step can be repaired. Choose another run in Activity."
+)
