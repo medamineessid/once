@@ -3082,3 +3082,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   the narrow width. No real pointer, control or click was used; no gate was called.
 - Outcome: PASSED (UI, harness and docs; G2/G3 not called; run sheets prepared, not run)
 - Human review:
+
+## 2026-12-08 — Two repair tests and the topmost-window caveat   (commit: 9c34cf0)
+- Task: close the two gaps left by the repair-panel commit — the Activity → Repair shell path and
+  the new `allowed_root` retry — and record the one #96 behaviour the code review could not settle.
+- AI contribution: `tests/test_repair_panel.py` gained
+  `test_activity_repair_opens_the_panel_for_the_failed_run` and
+  `test_a_run_without_a_failed_step_hides_the_activity_repair_action`;
+  `tests/test_repair.py` gained `test_retry_verifies_a_path_step_inside_the_authorized_folder`
+  (a workflow whose verify step comes after the repaired click). `docs/RUN_SHEET_G2.md` now asks
+  the reviewer to cover the Edit surface's centre with another window.
+- Defect found: reviewing the merged #102 fallback, the code re-resolves the element identity and
+  its bounding box and refuses an ambiguous, vanished, zero-size or disabled target, but it does
+  not check which window is topmost at the click point. A window covering the recorded surface's
+  centre could receive the click. No test in #102 covers this; it is not fixed here, because the
+  product answer (refuse, or verify the topmost window) belongs to a reviewed change, and the G2
+  run is what proves the ordinary case. Also confirmed that #96's menu item is not covered by the
+  fallback at all: only `Edit`/`Document` control types are, and an invokable `MenuItem` takes the
+  pattern path, while a non-invokable one is still refused.
+- Verification: `pytest -q` -> `1369 passed, 6 skipped in 146.40s`. Targeted `tests/test_repair.py
+  tests/test_repair_panel.py` -> `24 passed`; the three repair files collect `32` tests.
+  `ruff check .` -> All checks passed; `ruff format .` applied. No screenshots were needed for a
+  test-only change; the panel captures from `08fc3d7` still describe the current UI.
+- Outcome: PASSED (tests and docs only; G2/G3 not called, no real desktop run)
+- Human review:
