@@ -54,6 +54,7 @@ from ui.components.parameters import (
 from ui.components.scroll_page import ScrollPage
 from ui.strings import (
     DELETE_ACTION,
+    MY_APPROVAL_WAITING,
     MY_BANNER_ERROR_TITLE,
     MY_CLEAR_DRAFTS,
     MY_DELETE_ERROR_TITLE,
@@ -178,9 +179,17 @@ class AutomationRow(QWidget):
         """Captions keep the last-run shape visible next to the name."""
         return self._caption.text()
 
-    def set_running(self, running: bool) -> None:
-        """Disable the row's controls while its run is in flight."""
-        self.run_button.set_running(running, MY_RUN_RUNNING)
+    def set_running(self, running: bool, *, label_running: bool = True) -> None:
+        """Disable the row's controls while its run is in flight.
+
+        `label_running=False` is the approval-pending state: the controls are
+        blocked but the button still says "Run", because no run has started.
+        """
+        if running and not label_running:
+            self.run_button.reset()
+            self.run_button.setEnabled(False)
+        else:
+            self.run_button.set_running(running, MY_RUN_RUNNING)
         self.open_button.setEnabled(not running)
         self.delete_button.setEnabled(not running)
 
@@ -230,10 +239,19 @@ class MyAutomationsPage(QWidget):
         body_layout = QVBoxLayout(body)
         body_layout.setContentsMargins(SPACING_XL, SPACING_LG, SPACING_XL, SPACING_LG)
         body_layout.setSpacing(SPACING_SM)
-        layout.addWidget(ScrollPage(body, self), stretch=1)
+        self._scroll = ScrollPage(body, self)
+        layout.addWidget(self._scroll, stretch=1)
 
         self._banner = Banner(body)
         body_layout.addWidget(self._banner)
+
+        # The approval panel is the gate for a desktop run, so it sits at the
+        # top of the page: the person must see the actions and both buttons
+        # before anything starts, not below the automation list.
+        self._approval_panel = DesktopApprovalPanel(body)
+        self._approval_panel.approved.connect(self._on_run_approved)
+        self._approval_panel.cancelled.connect(self._on_run_cancelled)
+        body_layout.addWidget(self._approval_panel)
 
         # The two list controls live in their own row above the list. Added
         # after the list they floated over its last row at narrow heights.
@@ -263,10 +281,6 @@ class MyAutomationsPage(QWidget):
         self._workflow_list.itemDoubleClicked.connect(lambda _item: self._open_selected())
         body_layout.addWidget(self._workflow_list, stretch=1)
 
-        self._approval_panel = DesktopApprovalPanel(body)
-        self._approval_panel.approved.connect(self._on_run_approved)
-        self._approval_panel.cancelled.connect(self._on_run_cancelled)
-        body_layout.addWidget(self._approval_panel)
         self._details_label = QLabel(MY_EMPTY, body)
         self._details_label.setObjectName("automationDetailsLabel")
         self._details_label.setWordWrap(True)
@@ -299,10 +313,10 @@ class MyAutomationsPage(QWidget):
 
     # ------------------------------------------------------------------ state
 
-    def _set_running(self, running: bool) -> None:
+    def _set_running(self, running: bool, *, label_running: bool = True) -> None:
         self._preview_button.setEnabled(not running)
         for row in self._rows:
-            row.set_running(running)
+            row.set_running(running, label_running=label_running)
 
     def _thread_finished(self) -> None:
         self._worker = None
@@ -522,8 +536,13 @@ class MyAutomationsPage(QWidget):
         if self._approval_panel.show_for(workflow):
             # Mutating desktop automations wait here: the approval panel is
             # the run gate, so the run starts only from the panel's Approve.
+            # No run exists yet, so the rows stay "Run" (disabled) and the page
+            # says it is waiting; "Running" is only ever shown by a real run.
             self._pending_approval_path = saved_path
-            self._set_running(True)
+            self._set_running(True, label_running=False)
+            self._details_label.setVisible(True)
+            self._details_label.setText(MY_APPROVAL_WAITING)
+            self._scroll.ensureWidgetVisible(self._approval_panel, 0, 0)
             return
         self.run_requested.emit(saved_path)
         self._start_run(workflow)
@@ -561,6 +580,7 @@ class MyAutomationsPage(QWidget):
         """The panel was declined: nothing runs and the page stays usable."""
         self._pending_approval_path = None
         self._set_running(False)
+        self._details_label.setVisible(False)
 
     def _start_run(self, workflow: Workflow, approval: object | None = None) -> None:
         if self._thread is not None:

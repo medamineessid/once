@@ -1,7 +1,7 @@
 # Current UI defects — V1 to V10
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-08 · `pilot/integration 582939f`
 Owner: lane B (app experience)
 
 
@@ -24,20 +24,29 @@ the default. Pinned by `tests/test_confirm_dialog.py`; evidence level **tests
 only** — no person has reviewed the after capture yet. Before capture:
 `docs/ui-reference/defects/delete-dialog-960x600.png`.
 
-### V2 — Permission panel overlaps and cuts off actions
-`ui/components/approval_panel.py:82-129` stacks paragraph, action list, footnote
-and both buttons in one `QVBoxLayout` with no scroll area; the panel is added to
-the page at `ui/pages/my_automations.py:257-260`. "Approve for this run" and "Do
-not run" are cut off. Fix: vertical layout inside a scroll area or modal dialog
-with both buttons always visible. See
-`docs/ui-reference/defects/my-automations-960x600.png` and
-`my-automations-1920x1020.png`.
+### V2 — Permission panel overlaps and cuts off actions — **FIXED** (2026-12-08)
+Was: the panel stacked paragraph, action list, footnote and both buttons in one
+`QVBoxLayout`, was added below the automation list, and the unbounded step list
+pushed "Approve for this run" and "Do not run" off the page. Now the panel sits
+directly under the banner at the top of the page (`ui/pages/my_automations.py`),
+its step list is bounded to 96–140 px (`ui/components/approval_panel.py`) so a
+long automation scrolls inside the list, and the page scrolls the panel into
+view when approval opens. Pinned by
+`tests/test_b2_approval_panel.py::test_a_long_approval_list_keeps_both_buttons_inside_the_panel`.
+After captures: `my-automations-approval-after-960x600.png` and
+`my-automations-approval-after-1920x1020.png` in `docs/ui-reference/`,
+both viewed; evidence level **tests + own screen**, no person sign-off yet.
+Before capture: `docs/ui-reference/defects/my-automations-960x600.png`.
 
-### V4 — Rows say "Running..." while waiting for approval
-`ui/pages/my_automations.py:182` calls `set_running`, and `:561-563` sets the
-"Running '…'" text before the worker exists. Fix: keep "Run" (disabled while
-approval is pending); show "Running..." only on the row whose worker started.
-See `docs/ui-reference/defects/my-automations-960x600.png`.
+### V4 — Rows say "Running..." while waiting for approval — **FIXED** (2026-12-08)
+Was: the approval-pending branch called `_set_running(True)`, so every row's
+button said "Running…" before any worker existed. Now
+`AutomationRow.set_running(..., label_running=False)` blocks the row but keeps
+the "Run" label, the page shows
+"Waiting for your approval before this run starts." (`MY_APPROVAL_WAITING`), and
+"Running…" is only set by `_start_run` once the worker thread exists. Pinned by
+`tests/test_b2_approval_panel.py::test_unapproved_mutating_automation_cannot_run`
+(details text and every row's button label are asserted).
 
 ## Layout
 

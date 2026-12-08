@@ -479,6 +479,32 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   window and closes only its own PID). The provider click guard is filed as #96 for User 2.
 - No owner-written engine/UI code. No gate was called.
 
+## 2026-12-08 — Uninterrupted session: four items advanced (record of what was done)
+
+Owner granted a broad, uninterrupted pass on 2026-12-08 and asked for everything to be
+documented. Four branches were cut from `pilot/integration 582939f`; nothing is pushed, no PR is
+open, and no gate was called.
+
+- `pilot/u3-evidence-merge` (`8751880`) — TASK-022: `docs_recovery/evidence/u3-summary.md`,
+  `scripts/capture_u3_evidence.py` and the six `shots/u3-evidence/` captures published; the stale
+  #85/#87 rows corrected. Re-viewing the captures found a real overlap in the cloud-consent
+  dialog (1 px at 100%, 23 px at 150%), recorded there and fixed on the next branch.
+- `pilot/u2-96-edit-click-fallback` (`8b36276`) — issue #96 option A: `Edit`/`Document` use the
+  existing verified centre fallback; every other non-invokable control is still refused. Provider
+  file `69 passed`; full suite `1318 passed, 6 skipped`; Ruff clean. No real-desktop run; G2 not
+  called.
+- `pilot/u1-dialog-fit` (`068f08d`) — `fit_dialog_to_content()` in `ui/motion.py`, called by all
+  four dialog surfaces, so a word-wrapped layout can no longer squeeze its last items. New
+  geometry test; full suite `1315 passed, 6 skipped`; 100%/150% captures regenerated with the real
+  Inter font and viewed (8 px gap at both scales).
+- `pilot/u1-v2-v4-approval` (this branch) — V2/V4: the approval panel sits under the banner, its
+  step list is bounded to 96–140 px, and the page scrolls it into view; the approval-pending state
+  keeps the "Run" label and says "Waiting for your approval before this run starts.". New
+  long-list geometry test plus pending-label assertions. `capture_ui_defects.py --out` captures at
+  960x600 and 1920x1020 were regenerated and viewed; they are stored as
+  `docs/ui-reference/my-automations-approval-after-*.png`.
+
+Not done: nothing pushed, no PRs, no issue comments, no G2/G3 call, no real-desktop automation.
 ## 2026-12-08 — TASK-022 U3 evidence summary and captures landed
 
 - Brought `docs_recovery/evidence/u3-summary.md`, `scripts/capture_u3_evidence.py` and the six
