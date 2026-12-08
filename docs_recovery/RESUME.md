@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-06 against `pilot/integration` @ `4d7dcec` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-08 against `pilot/integration` @ `8732979` (run `git log -1 --oneline` for the live head)
 Owner: owner
 
 
@@ -27,10 +27,16 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-06)
+## Current state (2026-12-08)
 
-- Branch/head when verified: `pilot/integration` @ `4d7dcec` (PR #82 merged; G1 fix at `2411c32`);
-  run `git log -1 --oneline` for the live head.
+- Branch/head when verified: `pilot/integration` @ `8732979` (PR #107 merged); run
+  `git log -1 --oneline` for the live head.
+- The 2026-12-08 review PRs are merged: #101 (U3 evidence), #102 (#96 `Edit` fallback), #103
+  (dialog fit), #104 (V2/V4), #106 (row overflow/Home hero/V3/V7/V9/V11/V12/D5/D6; integrated via
+  #107), and #105 (this docs refresh). CI green; full suite `1328 passed, 6 skipped`. None calls a
+  gate.
+- #96 stays open until an independent real-desktop Notepad `Edit` run confirms the merged #102
+  fallback. V10 was not reproduced. G2 is **not called**.
 - G1: **Passed 2026-12-06**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec`
   tree and recorded PASS on #50 (harness exit 0, both probes green, six named tests, all 13 mutating
   kinds refused, forged approvals rejected). The #74 fix (author `@AzerNaouai`) was independently
@@ -40,8 +46,9 @@ git pull --ff-only
   only the owner is a code owner, so a collaborator must open the release PR; the owner approves it.
   Never admin-merge.
 - User 3 (`@Hedi-Choukeni`): no new branch or PR; `hedi-work` @ `1aa080a` is already an ancestor of
-  integration. Issue #41 checklist is stale (U3-10/U3-12 merged). Remaining #44 mapping is blocked on
-  User 2's five provider methods plus #57/#60.
+  integration. Issue #41 checklist is stale (U3-10/U3-12 merged). The #44 mapping + replay merged via
+  PR #85 and the U3-6 review page via PR #87; U3-8/U3-9 are scoped by TASK-023 and wait on the
+  retry/repair backend.
 - P0-05: Partial (independent rerun pending). P0-13: Passed (L1+L2).
 - Do not claim real-desktop evidence; do not merge to `main` without the collaborator-authored release PR.
 

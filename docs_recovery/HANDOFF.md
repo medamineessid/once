@@ -1,16 +1,25 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-07
-Last verified: 2026-12-07 against `pilot/integration` @ `37bd400` (run `git log -1 --oneline` for the live head)
+Status: current, 2026-12-08
+Last verified: 2026-12-08 against `pilot/integration` @ `8732979` (PR #107 merged; run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #87 (U3-6 review page, merged as `d63e691`);
-  run `git log -1 --oneline` for the live head rather than trusting a hash here. Head when verified:
-  `d63e691`.
+- `pilot/integration` contains the merges through PR #107 (`8732979`); run `git log -1 --oneline`
+  for the live head rather than trusting a hash here. Head when verified: `8732979`.
+- **The 2026-12-08 review PRs are merged** (integration @ `8732979`, PR #107): #101 publishes the
+  U3 evidence summary and captures (`44e328b`), #102 fixes the `Edit` text-surface click for #96
+  (`c53f90a`), #103 fits dialogs to their content (`aa7b13d`), #104 fixes V2/V4 (`5c9ecaa`), and
+  #106 fixes the 960px row overflow (V11), the Home hero overlap (V6), V3/V7/V9, D5/D6 and the
+  Activity list height (V12). #106 was stacked on #104, so it merged there as `efbfc07`; follow-up
+  PR #107 (`8732979`) carried the same 27-file change into integration. #105 is this docs refresh.
+  All PRs were green on CI, SonarCloud and pr-guards; no gate was called.
+- **Independent review is still owed:** #102 is a Codebuff-generated, owner-committed fix; #103/
+  #104/#106 are the same, and their captures were viewed by the author only. Merging them does not
+  call a gate or close #96. #96 closes only after an independent real-desktop `Edit` run.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
@@ -49,6 +58,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 | Check | Observed |
 | --- | --- |
 | `./.venv/Scripts/python.exe -m pytest -q` | `1181 passed, 6 skipped in 327.15s`, exit 0 on merged `5df5127` (three real-desktop, two symlink, one opt-in Calculator skip) |
+| Full suite on the #106 stack (2026-12-08) | `1328 passed, 6 skipped in 625.41s`, exit 0 |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
@@ -71,7 +81,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | Real attempt 2026-12-07 was blocked before any input; after the TASK-024 harness rework, a real F1 tour on Character Map ran green (`status: PASS`, run `SUCCEEDED`, exit 0) but G2 is still not called. Scoped in `tasks/TASK-024.md` and #96; no gate result exists |
+| G2 | Not called | A real F1 tour on Character Map ran green (`status: PASS`, run `SUCCEEDED`, exit 0), but G2 is still not called. The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. No gate result exists |
 | G3 | Not called | Repair loop and linked history |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
@@ -89,8 +99,9 @@ approvals rejected. Owner decision: **G1 PASS**, P0-03 **Passed**. Full detail i
 The first `pilot/integration` -> `main` release merged as `c0561d3` on 2026-12-06 (PR #86, head
 `ec1f214`, owner-approved merge, no admin). Both follow-up PRs are now integrated: #85 (`a7f6d75`)
 after a green full-suite CI rerun, and #87 (`d63e691`) after owner review. The next engine step is
-TASK-023 (retry/repair backend); the G2 harness isolation is TASK-024, and the provider `Edit` click
-gap is filed for User 2. The U3 mapping/replay and the review page are in the tree.
+TASK-023 (retry/repair backend). TASK-024 harness isolation is merged (#99), and the provider `Edit`
+fallback is merged (#102) but still needs an independent real-desktop run. The U3 mapping/replay and
+the review page are in the tree.
 
 ## Who does what next
 
@@ -101,17 +112,18 @@ gap is filed for User 2. The U3 mapping/replay and the review page are in the tr
    `workflow_fingerprint`, `start_at_step_id`/`overrides` in the runner, and
    `repair_step`/`save_override`/`retry_from_step`/`record_repair`. Branch from
    `pilot/integration`, include the named tests, and do not claim G2/G3.
-2. **G2 provider blocker:** `click_element` refuses `invoke` on `Edit`/`Document`, so the F1 tour
-   cannot click Notepad’s editor even with a clean window. The issue asks for the safe choice:
-   allow the existing verified center fallback for a uniquely resolved control, with tests, or
-   scope it out explicitly. Do not edit the harness; TASK-024 is owner-side.
+2. **#96 provider fallback is merged, verification still owed:** #102 (`c53f90a`) allows the
+   existing verified centre fallback for `Edit`/`Document` and keeps the refusal for other
+   non-invokable controls. It has no independent real-desktop run yet, so #96 stays open until a
+   clean Notepad `Edit` click is verified. Do not edit the harness; TASK-024 is owner-side.
 3. **Issue #53: resolved.** Your P0-08 implementation (PR #91) went beyond the owner fixes and
    merged via #93 (`46366b2`). Owner L0 verification: four contracted tests pass; targeted suites
    `187 passed, 1 skipped`; `g1_review.py` exit 0; local full suite `1311 passed, 6 skipped`.
 4. **Defects #56, #57 and #60: fixed and closed** by #91/#93. Regression coverage lives in
    `tests/test_recording_provider.py`, `tests/test_safety_class.py` and `tests/test_workflow.py`.
-5. **Provider methods: done** in PR #85 (`a7f6d75`); `accept_f1.py --fake` reports PASS with
-   `acceptance_claim: false`. A real G2 tour is still not called.
+5. **Provider methods: done** in PR #85 (`a7f6d75`). `accept_f1.py --fake` reports PASS with
+   `acceptance_claim: false`; the real F1 tour on Character Map also passed but is harness evidence
+   only. A real G2 tour is still not called.
 6. **P0-05 (PR #69, merged `6c3cda2`):** independently rerun the two L0 tests and the opt-in Calculator test. The owner reran `scripts/p0_05_review.py` on 2026-12-07 (L0 `2 passed`, L2 `1 passed in 5.60s`, exit 0), but that is still an owner run. P0-05 stays Partial until you or the human owner confirm it on the tracking issue.
 7. **PR #61:** closed as superseded on 2026-12-06. Its UIA fix and opt-in test are already on `pilot/integration`; its only unique commit edited the owner-only append-only log. Do not reopen it or merge it to `main`.
 8. **#71:** review the test-only timing fix merged as `5df5127` (0.5 s -> 2.0 s in the two timed-out-agent tests; assertions unchanged). It removes a Windows flake; no product code changed.
@@ -147,11 +159,10 @@ gap is filed for User 2. The U3 mapping/replay and the review page are in the tr
    viewed 100%/150% captures. This is packaging evidence only; it does not call a gate.
 5. **G2 status:** the 2026-12-07 attempt was blocked before any input; the TASK-024 harness
    rework then ran a real F1 tour on Character Map (`status: PASS`, run `SUCCEEDED`, exit 0), so
-   the tour blocker is fixed. The provider click gap (#96) means the click still targets a `Button`,
-   not an editor. G2 remains **not called**. The owner reviews the new real-run section in
-   `EVIDENCE.md`, User 2 resolves #96, and then the owner may decide on the G2 call — with an
-   independent run or the owner-accepted rerun. Do not kill or close the person's open Notepad to
-   make a title match.
+   the tour blocker is fixed. The #96 fallback is merged (#102), but the click still needs an
+   independent real-desktop Notepad `Edit` run before the issue closes. G2 remains **not called**;
+   the owner may decide on the call only after that run. Do not kill or close the person's open
+   Notepad to make a title match.
 6. After G2, run the independent F1 real-desktop tour and record L3 evidence. Do not record F1
    evidence before G2.
 7. On every merge, rerun the full suite and both probes; do not accept fake-mode output as real-desktop evidence.
@@ -209,7 +220,10 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
 
 ## Known gaps / risks
 
-- The five new step kinds cannot execute until the provider methods land; they fail closed with `INCONCLUSIVE`.
+- The five new step kinds dispatch to real provider methods since `a7f6d75` (PR #85);
+  `engine/workflow.py` maps them to `scroll_element` / `press_keys` / etc. and a missing provider
+  method still fails closed with `INCONCLUSIVE`. What is unproven is the **real-desktop** tour, not
+  the dispatch: no external application has been driven end to end (G2).
 - Repair pick mode and retry approval do not exist, so `accept_repair.py` is `NOT_READY`.
 - The opt-in smart-replay test passes against a controlled local Qt window (A3). No external
   application has been driven, so G2 and F1 remain unproven.
@@ -217,9 +231,8 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
 - #71 (Windows agent-timeout flake) is fixed test-only in `5df5127`; User 2 should review the
   timing change. The product timeout path itself is unchanged.
-- #74 (G1 HIGH finding): a hand-made `DesktopApproval` for a valid workflow still runs on
-  `3fdf534`. User 2 reports a local patch; it must be pushed, reviewed, and the four G1 steps
-  re-run before G1 can be called.
+- #74 is **fixed and closed**: `DesktopApproval` is no longer directly constructible, forged
+  approvals are rejected, and the fix merged as `2411c32` (PR #79) before G1 passed on 2026-12-06.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
 - **Local launch / full-suite hang (root cause found 2026-12-07):** starting Windows Python through
   `cmd.exe /c` from WSL hangs or crashes (exit 9 = `0xC0000409`) at Qt initialisation. The same app

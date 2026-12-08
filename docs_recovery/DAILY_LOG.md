@@ -603,3 +603,51 @@ captured before claiming it: the elision worked, and a second defect showed up u
   at 100% (y=374 vs y=374) and 23 px at 150% (y=334 vs y=312 on a `520x355` dialog), measured with
   a geometry probe. No `ui/` change was made; TASK-022 out of scope. A fix needs its own brief.
 - `ruff check scripts/capture_u3_evidence.py` -> `All checks passed!`. No gate was called.
+
+## 2026-12-08 — Publish the four branches, refresh stale handoff docs
+
+Intent: the four finished branches from the previous pass were only local. Publish them so the
+collaborators can review, then correct the two stale statements the handoff still carried.
+
+- Pushed `pilot/u3-evidence-merge`, `pilot/u2-96-edit-click-fallback`, `pilot/u1-dialog-fit`,
+  `pilot/u1-v2-v4-approval` (each exactly 1 ahead / 0 behind `origin/pilot/integration` `582939f`)
+  and opened PRs #101, #102, #103, #104 into `pilot/integration`. PR bodies state the branch's own
+  test output, what was not verified, and that no gate was called.
+- Corrected `docs_recovery/HANDOFF.md`: head/date, the four open PRs, the "five step kinds cannot
+  execute" claim (they dispatch to provider methods since `a7f6d75`; the *real-desktop* tour is
+  what is unproven), and the #74 line (fixed and merged as `2411c32`).
+- Corrected `docs_recovery/RESUME.md` (current-state block) and `docs/STATE.md` (head, defects
+  list, next steps). `STATE.md` stays at its 80-line governance limit.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_team_plan_docs.py` -> `25 passed in 1.77s`.
+
+## 2026-12-08 — Handoff knows about PR #106 and the later fixes
+
+Intent: #105's handoff was written before #106 existed, so a merged #105 would have hidden the
+newer PR and the D5/D6/V11/V12 fixes.
+
+- `docs_recovery/HANDOFF.md`: added the #105/#106 entries with their branch names and the fact that
+  #106 is stacked on #104.
+- `docs/STATE.md`: the known-defects list now says V3/V6/V7/V9/V11/V12 and D5/D6 are fixed on #106,
+  and V10 was not reproducible. The file stays at its 80-line limit.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_team_plan_docs.py` (rerun below before the push).
+
+## 2026-12-08 — Merge pass: PRs #101–#107 integrated; #105 is the final docs refresh
+
+Intent: the owner authorized "do all necessary checks, fix all the issues and then merge". The
+review PRs were merged into `pilot/integration` after CI and local verification; #105 was refreshed
+to record the final state.
+
+- Merged: #101 (`44e328b`), #102 (`c53f90a`), #103 (`aa7b13d`), #104 (`5c9ecaa`).
+- #106 was opened against the stacked #104 branch, so GitHub merged it there as `efbfc07`; the
+  follow-up PR #107 (`8732979`) carried the same 27-file change into `pilot/integration`.
+- `docs_recovery/DAILY_LOG.md` conflicted on each refresh because every UI PR appends an entry; each
+  conflict was resolved by keeping both entries, with no content dropped.
+- Checks actually run: full `pytest -q` on the #106 stack -> `1328 passed, 6 skipped in 625.41s`;
+  refreshed #104 -> 23 targeted tests passed; refreshed #106 -> 106 targeted tests passed and ruff
+  clean on `ui/`, `controller/`, `tests/`, `scripts/`; docs governance -> 43 passed.
+- CI, SonarCloud and pr-guards were green on #101–#104, #106 and #107. #105 is this docs-only
+  refresh.
+- No gate was called. #96's click fallback is merged but still needs an independent real-desktop
+  run before the issue closes. V10 remains unreproduced. G2 remains not called.
