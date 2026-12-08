@@ -768,3 +768,13 @@ a repair panel, prep G2/G3 runs".
   `pytest -q` -> `1381 passed, 6 skipped in 179.94s`; `ruff check .` clean. Restored-target captures
   were viewed at 100%/150% and 960/1600 logical width; the stale warning at 100%/150%. No real
   desktop action; G2/G3 not called.
+
+## 2026-12-08 — Sonar new-code gate cleared on the repair stack
+
+- Grouped the two over-parameterised constructors instead of suppressing S107: `PointerInput`
+  in `PywinautoDesktopActions` and `RepairStores.for_connection` in `WorkflowService`.
+  `storage/overrides.py` now maps rows through `dict(row)`, and the redundant `JSONDecodeError`
+  catch is gone. Three test-only findings were also fixed.
+- Tests: `pytest -q` -> `1381 passed, 6 skipped in 147.46s`; `ruff check .` clean. PR #109 at
+  `ad40b84` is green on CI, pr-guards and SonarCloud (0 new-code issues, reliability A), merge
+  state CLEAN. Nothing merged. No real desktop action; G2/G3 not called.

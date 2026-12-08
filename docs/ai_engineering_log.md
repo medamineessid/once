@@ -3205,3 +3205,24 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   No real pick, click, or retry was performed; G2/G3 not called.
 - Outcome: PASSED (tests and author-viewed captures only; no real desktop action)
 - Human review:
+
+## 2026-12-08 — Sonar new-code gate cleared on the repair stack   (commit: ad40b84)
+- Task: clear the 20 new-code findings that held PR #109's SonarCloud reliability rating at C
+  (required A) without suppressing a rule or weakening an assertion.
+- AI contribution: `PointerInput` groups the five pointer callables in
+  `PywinautoDesktopActions.__init__` (15 -> 11 parameters); `RepairStores.for_connection` groups
+  `OverrideStore` + `RepairStore` in `WorkflowService.__init__` (14 -> 13). `storage/overrides.py`
+  maps each `sqlite3.Row` through `dict(row)` (S6663 x14) and drops the redundant
+  `json.JSONDecodeError` catch (S5713). Test fixes: fixture returns instead of a bare yield
+  (S9100), the throwing descriptor is built before `pytest.raises` (S5778), and the composite
+  `assert repairs and ...` is split into two assertions (S9073).
+- Defect found: the first publish left the gate red because the constructor seams and the
+  `sqlite3.Row` keyed access were new code; no behaviour was wrong, but the PR could not merge.
+- Verification: `pytest -q` -> `1381 passed, 6 skipped in 147.46s`; focused repair/desktop files ->
+  `144 passed`; `ruff format --check .` -> `384 files already formatted`; `ruff check .` -> All
+  checks passed; `scripts/accept_repair.py --fake` -> `PASS`, `acceptance_claim: false`;
+  `app.py --smoke-test` -> exit 0. PR #109 head `ad40b84`: CI pass (5m30s, run 48178225991),
+  pr-guards pass (8s), SonarCloud pass (31s); Sonar API reports 0 open new-code issues and
+  `new_reliability_rating=1.0`; merge state CLEAN. No real desktop action; G2/G3 not called.
+- Outcome: PASSED (tests and CI only)
+- Human review:
