@@ -1149,6 +1149,23 @@ class WorkflowService:
         """Load one validated workflow through the storage boundary."""
         return load_workflow(path)
 
+    def unreadable_workflows(self) -> tuple[tuple[str, str], ...]:
+        """Saved files that cannot be opened, with a plain reason each.
+
+        Read-only. The My automations banner names the files the user has to
+        fix instead of saying only that *some* file is broken; the reason is
+        the validator's own sentence, with any absolute path removed.
+        """
+        if self._workflow_directory is None:
+            return ()
+        broken: list[tuple[str, str]] = []
+        for path in self.list_saved():
+            try:
+                load_workflow(path)
+            except (WorkflowValidationError, OSError) as error:
+                broken.append((path.name, _unreadable_reason(error, path)))
+        return tuple(broken)
+
     def workflow_name(self, workflow_id: str) -> str | None:
         """Human name for a saved workflow id, or None when not found.
 
@@ -1246,6 +1263,17 @@ class WorkflowService:
         if self._history is not None:
             self._history.close()
             self._history = None
+
+
+def _unreadable_reason(error: Exception, path: Path) -> str:
+    """A plain sentence for a file the user cannot open, without a full path."""
+    cause = error.__cause__
+    if isinstance(cause, json.JSONDecodeError):
+        return "the file is not valid JSON."
+    text = str(error).replace(str(path), path.name).strip()
+    if not text.endswith("."):
+        text = f"{text}."
+    return text
 
 
 class AgentFixProposer:

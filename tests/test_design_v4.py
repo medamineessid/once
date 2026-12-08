@@ -147,7 +147,14 @@ def test_home_hero_is_uppercase_and_the_second_line_is_cropped(qtbot, tmp_path):
         assert first.text() == "AUTOMATE"
         assert second.text() == "ANYTHING."
         assert first.font().pixelSize() == TYPE_HERO_PX == 128
-        assert first.height() == round(TYPE_HERO_PX * 0.85)
+        # The 0.85 box (109px) is shorter than Anton's 110px cap height, so the
+        # second line's ascenders sat in the first line. Since V6 the box is the
+        # taller of 0.85 and cap + 2, which keeps the tight stack without the
+        # two lines touching at 100% or 150%.
+        from ui.components.hero import hero_box_height
+
+        assert first.height() == hero_box_height()
+        assert first.height() >= round(TYPE_HERO_PX * 0.85)
         assert hero.second_line_cropped() is True
         # The two actions live inside the hero: a 128px lemon circle and an
         # outlined Build control. No card row, no full-width button bar.

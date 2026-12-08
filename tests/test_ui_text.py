@@ -48,7 +48,10 @@ _APP_INTERNAL_TOKEN = re.compile(
     r"LAUNCH_APPLICATION|WINDOW_FOCUS|MOUSE_CLICK|KEY_PRESS)\b|__"
 )
 _APP_BRACE_TOKEN = re.compile(r"[{}\[\]]")
-_ALLOWED_PLACEHOLDERS = re.compile(r"\{(?:input|name|action|step_name)\}")
+#: Documented, user-facing placeholder syntax. Adding one here is a deliberate
+#: extension of the copy convention, not a loosening of the brace ban: every
+#: other brace, id and enum name is still rejected.
+_ALLOWED_PLACEHOLDERS = re.compile(r"\{(?:input|name|action|step_name|file|reason|count)\}")
 
 _SHELL_PAGES = (
     "home_page",

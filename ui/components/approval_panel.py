@@ -52,6 +52,12 @@ from ui.strings import (
 )
 from ui.styles import SPACING_LG, SPACING_SM
 
+#: Shortest readable step list, and the ceiling that keeps both buttons on
+#: the page. The list grows with its rows up to the ceiling.
+_STEP_ROW_MIN_PX = 32
+_STEP_LIST_MIN_PX = 140
+
+
 _KIND_NAMES: dict[StepKind, str] = {
     StepKind.LAUNCH_APPLICATION: DESKTOP_APPROVAL_KIND_LAUNCH_APPLICATION,
     StepKind.CLOSE_APPLICATION: DESKTOP_APPROVAL_KIND_CLOSE_APPLICATION,
@@ -102,13 +108,12 @@ class DesktopApprovalPanel(QWidget):
         self._step_list = QListWidget(frame)
         self._step_list.setObjectName("approvalStepList")
         self._step_list.setSelectionMode(QListWidget.SelectionMode.NoSelection)
-        # A fixed minimum keeps the step list readable when the page stacks the
-        # panel under the automation list: the text and both buttons must stay
-        # visible without scrolling inside a clipped box.
-        self._step_list.setMinimumHeight(96)
-        # Bounded, not just minimum: a long automation must not push the two
-        # buttons off the page. Extra steps scroll inside the list instead.
-        self._step_list.setMaximumHeight(140)
+        # Fitted per automation in show_for(): a one-step automation gets one
+        # readable row instead of 96px of empty tan area. The maximum stays
+        # bounded, so a long automation scrolls inside the list instead of
+        # pushing both buttons off the page.
+        self._step_list.setMinimumHeight(_STEP_ROW_MIN_PX)
+        self._step_list.setMaximumHeight(_STEP_LIST_MIN_PX)
         panel_layout.addWidget(self._step_list)
 
         self._binding_note = QLabel(DESKTOP_APPROVAL_BINDING_NOTE, frame)
@@ -164,10 +169,23 @@ class DesktopApprovalPanel(QWidget):
                     step_name=step.name,
                 )
             )
+        self._fit_step_list()
         self.setVisible(True)
         if self._step_list.count() > 0:
             self._approve_button.setEnabled(True)
         return True
+
+    def _fit_step_list(self) -> None:
+        """Grow the list to its rows, bounded by the readable minimum."""
+        count = self._step_list.count()
+        if count == 0:
+            self._step_list.setMinimumHeight(_STEP_ROW_MIN_PX)
+            return
+        row_height = max(self._step_list.sizeHintForRow(0), _STEP_ROW_MIN_PX)
+        content = count * row_height + 2 * self._step_list.frameWidth()
+        # Fixed, not minimum: a QListWidget expands vertically on its own, so a
+        # one-step automation used to leave a tall empty tan box under its row.
+        self._step_list.setFixedHeight(min(content, _STEP_LIST_MIN_PX))
 
     def reset(self) -> None:
         """Discard the shown automation: nothing can be approved any more."""

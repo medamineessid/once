@@ -205,7 +205,6 @@ def capture(out_dir: Path) -> list[tuple[str, int]]:
     from controller.service import WorkflowService
     from ui.components.delete_confirm import DeleteConfirmDialog, automation_delete_message
     from ui.shell import MainWindow, ShellPages
-    from ui.strings import MY_UNREADABLE_BODY, MY_UNREADABLE_TITLE
 
     app = QApplication.instance() or QApplication([sys.argv[0]])
     fixtures = build_fixtures(Path(tempfile.mkdtemp(prefix="once-ui-captures-")))
@@ -227,7 +226,8 @@ def capture(out_dir: Path) -> list[tuple[str, int]]:
             window._show_page(ShellPages.MY_AUTOMATIONS)
             page = window.my_automations_page
             page.refresh()
-            page._banner.show_message("warning", MY_UNREADABLE_TITLE, MY_UNREADABLE_BODY)
+            # The banner is the page's own: refresh() names the unreadable
+            # files from the service, so the capture shows what a user sees.
             page._approval_panel.show_for(_approval_workflow())
             _settle(app, window)
             saved.append(
