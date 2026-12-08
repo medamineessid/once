@@ -69,8 +69,10 @@ def test_delete_removes_only_the_selected_step(tmp_path: Path) -> None:
 def test_an_unknown_source_is_rejected(tmp_path: Path) -> None:
     store = OverrideStore(connect(tmp_path / "once.db"))
 
+    target = descriptor()
+
     with pytest.raises(WorkflowValidationError, match="pick or a manual entry"):
-        store.put("flow", "fp-1", "click", descriptor(), "robot")
+        store.put("flow", "fp-1", "click", target, "robot")
 
 
 def test_a_target_without_clues_is_rejected(tmp_path: Path) -> None:

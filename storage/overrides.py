@@ -87,7 +87,7 @@ def _decode(raw: object) -> StepDescriptor | None:
     try:
         value = json.loads(raw) if isinstance(raw, str) else raw
         descriptor = descriptor_from_dict(value)
-    except (json.JSONDecodeError, TypeError, ValueError, WorkflowValidationError) as error:
+    except (TypeError, ValueError, WorkflowValidationError) as error:
         logger.warning("Ignoring a saved target that cannot be read: %s", error)
         return None
     if descriptor is None or not descriptor.clues:
@@ -198,17 +198,18 @@ class OverrideStore:
     @staticmethod
     def _record(row: sqlite3.Row) -> OverrideRecord | None:
         """Map one row, dropping a descriptor this build cannot read."""
-        descriptor = _decode(row["descriptor_json"])
+        fields = dict(row)
+        descriptor = _decode(fields["descriptor_json"])
         if descriptor is None:
             return None
         return OverrideRecord(
-            override_id=row["override_id"],
-            workflow_id=row["workflow_id"],
-            workflow_fingerprint=row["workflow_fingerprint"],
-            step_id=row["step_id"],
+            override_id=fields["override_id"],
+            workflow_id=fields["workflow_id"],
+            workflow_fingerprint=fields["workflow_fingerprint"],
+            step_id=fields["step_id"],
             descriptor=descriptor,
-            source=row["source"],
-            created_at=datetime.fromisoformat(row["created_at"]),
+            source=fields["source"],
+            created_at=datetime.fromisoformat(fields["created_at"]),
         )
 
 
@@ -290,12 +291,26 @@ class RepairStore:
 
 def _repair_record(row: sqlite3.Row) -> RepairRecord:
     """Map one repairs row to its immutable record."""
+    fields = dict(row)
     return RepairRecord(
-        repair_id=row["repair_id"],
-        workflow_id=row["workflow_id"],
-        failed_run_id=row["failed_run_id"],
-        retry_run_id=row["retry_run_id"],
-        step_id=row["step_id"],
-        override_id=row["override_id"],
-        created_at=datetime.fromisoformat(row["created_at"]),
+        repair_id=fields["repair_id"],
+        workflow_id=fields["workflow_id"],
+        failed_run_id=fields["failed_run_id"],
+        retry_run_id=fields["retry_run_id"],
+        step_id=fields["step_id"],
+        override_id=fields["override_id"],
+        created_at=datetime.fromisoformat(fields["created_at"]),
     )
+
+
+@dataclass(frozen=True)
+class RepairStores:
+    """The two stores the repair loop writes, always built from one connection."""
+
+    overrides: OverrideStore
+    repairs: RepairStore
+
+    @classmethod
+    def for_connection(cls, connection: sqlite3.Connection) -> RepairStores:
+        """Build both stores from the app's single database connection."""
+        return cls(overrides=OverrideStore(connection), repairs=RepairStore(connection))
