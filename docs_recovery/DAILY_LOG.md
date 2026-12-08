@@ -478,3 +478,20 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   repairs, history link) to unblock U3-8/U3-9, and `tasks/TASK-024.md` (F1 harness launches its own
   window and closes only its own PID). The provider click guard is filed as #96 for User 2.
 - No owner-written engine/UI code. No gate was called.
+
+## 2026-12-08 — Publish the four branches, refresh stale handoff docs
+
+Intent: the four finished branches from the previous pass were only local. Publish them so the
+collaborators can review, then correct the two stale statements the handoff still carried.
+
+- Pushed `pilot/u3-evidence-merge`, `pilot/u2-96-edit-click-fallback`, `pilot/u1-dialog-fit`,
+  `pilot/u1-v2-v4-approval` (each exactly 1 ahead / 0 behind `origin/pilot/integration` `582939f`)
+  and opened PRs #101, #102, #103, #104 into `pilot/integration`. PR bodies state the branch's own
+  test output, what was not verified, and that no gate was called.
+- Corrected `docs_recovery/HANDOFF.md`: head/date, the four open PRs, the "five step kinds cannot
+  execute" claim (they dispatch to provider methods since `a7f6d75`; the *real-desktop* tour is
+  what is unproven), and the #74 line (fixed and merged as `2411c32`).
+- Corrected `docs_recovery/RESUME.md` (current-state block) and `docs/STATE.md` (head, defects
+  list, next steps). `STATE.md` stays at its 80-line governance limit.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_team_plan_docs.py` -> `25 passed in 1.77s`.

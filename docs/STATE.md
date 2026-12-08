@@ -1,14 +1,17 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-06 · `4d7dcec` (`pilot/integration`; PR #82 merged)
+Last verified: 2026-12-08 · `582939f` (`pilot/integration`; PR #100 merged)
 Owner: owner
-
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
 session can continue from the repo alone.
 
 ## Last updated
+
+2026-12-08 — four review PRs are open against `pilot/integration` (`582939f`): #101 U3 evidence
+summary and captures, #102 the #96 `Edit` click, #103 dialog content fit, #104 V2/V4. No gate was
+called.
 
 2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50: harness exit 0, both probes green, six named tests passed, all 13 mutating kinds refused, forged approvals rejected. The #74 fix (author User 2, integrated by owner PR #79 as `2411c32`) was independently reviewed by User 1. P0-03 is Passed. PR #81 added the mechanical G1 harness, PR #82 recorded the release audit. The first `pilot/integration` -> `main` release is allowed and needs a collaborator-authored PR because the owner is the only code owner; live head is tracked in `docs_recovery/HANDOFF.md`
 
@@ -31,7 +34,8 @@ session can continue from the repo alone.
 
 ## Known defects
 
-- V2, V3, V4, V6, V7, V9, V10 are open in `docs/UI_DEFECTS.md`.
+- V3, V6, V7, V9, V10 are open in `docs/UI_DEFECTS.md`; V2 and V4 are fixed on PR #104 (awaiting
+  review). The dialog-fit fix for the consent dialog is on PR #103.
 - Smart replay's approval → rerun loop is proven on a real desktop against a
   controlled local Qt window, and P0-05's narrow Calculator Standard → Scientific
   replay passes (L2). A full external-application changed-screen tour is still
@@ -50,18 +54,15 @@ G1 is **passed**, and the first `pilot/integration` -> `main` release **merged a
 2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
 merge, no admin; post-merge CI run `47676673792` -> success; P0-03 **Passed**).
 
-Post-release integration state (2026-12-06): PR #88 (P0-05 rerun harness) merged as `a13606a`;
-PR #89 (TASK-021 brief) merged as `b5b068be`; PR #90 (release-PR pr-guards exemption) merged as
-`6709b0f`. PR #85 (U3 #44 mapping + replay integration, head `c142052`) **merged as `a7f6d75`** after
-a green full-suite CI rerun (`47687623344`: `1196 passed, 4 skipped, 1 warning`); it is no longer
-held. PR #87 (U3-6 review page) **merged as `d63e691`** after owner review and approval (all three
-checks green on `ed9e0ff`; screenshots reviewed at 960px, including the skipped state).
+Post-release (2026-12-06): PRs #88/#89/#90 merged, then PR #85 (U3 mapping + replay) as `a7f6d75`
+after a green full-suite rerun, PR #87 (U3-6 review page) as `d63e691` after owner review. Details in
+`docs_recovery/HANDOFF.md`.
 
 ## Next five steps
 
 1. Land the UI audit harness (draft PR #12) so the remaining V-defects can be
    enumerated and checked.
-2. Close V2 and V3 on My automations (approval panel, toolbar row).
+2. Close V3 and the remaining V6/V7/V9/V10 polish items on My automations, Home and Review.
 3. Run the real external-application G2 tour. The controlled window and the
    narrow Calculator P0-05 replay pass, and the five F1 provider methods now
    execute in fake mode; the real tour is the next proof.

@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-06 against `pilot/integration` @ `4d7dcec` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-08 against `pilot/integration` @ `582939f` (run `git log -1 --oneline` for the live head)
 Owner: owner
 
 
@@ -27,10 +27,12 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-06)
+## Current state (2026-12-08)
 
-- Branch/head when verified: `pilot/integration` @ `4d7dcec` (PR #82 merged; G1 fix at `2411c32`);
+- Branch/head when verified: `pilot/integration` @ `582939f` (PR #100 merged);
   run `git log -1 --oneline` for the live head.
+- Four review PRs are open against integration: #101 (U3 evidence summary + captures), #102 (#96
+  `Edit` click), #103 (dialog fit), #104 (V2/V4 approval panel). None calls a gate.
 - G1: **Passed 2026-12-06**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec`
   tree and recorded PASS on #50 (harness exit 0, both probes green, six named tests, all 13 mutating
   kinds refused, forged approvals rejected). The #74 fix (author `@AzerNaouai`) was independently

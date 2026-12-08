@@ -1,16 +1,22 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-07
-Last verified: 2026-12-07 against `pilot/integration` @ `37bd400` (run `git log -1 --oneline` for the live head)
+Status: current, 2026-12-08
+Last verified: 2026-12-08 against `pilot/integration` @ `582939f` (run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #87 (U3-6 review page, merged as `d63e691`);
+- `pilot/integration` contains the merges through PR #100 (handoff head refresh, `582939f`);
   run `git log -1 --oneline` for the live head rather than trusting a hash here. Head when verified:
-  `d63e691`.
+  `582939f`.
+- **Four review PRs are open against `pilot/integration`** (2026-12-08): #101 publishes the U3
+  evidence summary and captures (`pilot/u3-evidence-merge`, `8751880`), #102 fixes the `Edit` text
+  surface click for #96 (`pilot/u2-96-edit-click-fallback`, `8b36276`), #103 fits dialogs to their
+  content before fading in (`pilot/u1-dialog-fit`, `068f08d`), #104 fixes V2/V4 on My automations
+  (`pilot/u1-v2-v4-approval`, `9e1276f`). All four are one commit ahead of `582939f`, tests green on
+  their own branch; none calls a gate.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit
@@ -209,7 +215,10 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
 
 ## Known gaps / risks
 
-- The five new step kinds cannot execute until the provider methods land; they fail closed with `INCONCLUSIVE`.
+- The five new step kinds dispatch to real provider methods since `a7f6d75` (PR #85);
+  `engine/workflow.py` maps them to `scroll_element` / `press_keys` / etc. and a missing provider
+  method still fails closed with `INCONCLUSIVE`. What is unproven is the **real-desktop** tour, not
+  the dispatch: no external application has been driven end to end (G2).
 - Repair pick mode and retry approval do not exist, so `accept_repair.py` is `NOT_READY`.
 - The opt-in smart-replay test passes against a controlled local Qt window (A3). No external
   application has been driven, so G2 and F1 remain unproven.
@@ -217,9 +226,8 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
 - `tests/test_desktop_engine.py:174` emits a pre-existing `SyntaxWarning`; it is not a PR #52 regression.
 - #71 (Windows agent-timeout flake) is fixed test-only in `5df5127`; User 2 should review the
   timing change. The product timeout path itself is unchanged.
-- #74 (G1 HIGH finding): a hand-made `DesktopApproval` for a valid workflow still runs on
-  `3fdf534`. User 2 reports a local patch; it must be pushed, reviewed, and the four G1 steps
-  re-run before G1 can be called.
+- #74 is **fixed and closed**: `DesktopApproval` is no longer directly constructible, forged
+  approvals are rejected, and the fix merged as `2411c32` (PR #79) before G1 passed on 2026-12-06.
 - Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
 - **Local launch / full-suite hang (root cause found 2026-12-07):** starting Windows Python through
   `cmd.exe /c` from WSL hangs or crashes (exit 9 = `0xC0000409`) at Qt initialisation. The same app
