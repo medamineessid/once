@@ -651,3 +651,14 @@ to record the final state.
   refresh.
 - No gate was called. #96's click fallback is merged but still needs an independent real-desktop
   run before the issue closes. V10 remains unreproduced. G2 remains not called.
+
+## 2026-12-08 — Post-merge verification at 32b35a7
+
+- Confirmed the final integration head after #105 merged: `32b35a7`.
+- `pytest -q` -> `1333 passed, 6 skipped in 240.53s` (exit 0).
+- `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0; `scripts/g1_review.py` -> PASS, exit 0 (its manual
+  reviewer steps remain the reviewer's job).
+- `ruff check` / `format --check` on `app.py engine storage controller ui integrations tests scripts
+  recorder` -> clean; the only `ruff check .` errors are untracked `tmp/` and `qtcheck.py` scratch.
+- No gate was called. #96 and #18 stay open for independent real-desktop/visual verification.

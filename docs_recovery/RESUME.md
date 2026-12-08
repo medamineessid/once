@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-08 against `pilot/integration` @ `8732979` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-08 against `pilot/integration` @ `32b35a7` (run `git log -1 --oneline` for the live head)
 Owner: owner
 
 
@@ -29,11 +29,11 @@ git pull --ff-only
 
 ## Current state (2026-12-08)
 
-- Branch/head when verified: `pilot/integration` @ `8732979` (PR #107 merged); run
+- Branch/head when verified: `pilot/integration` @ `32b35a7` (PRs #101–#107 merged); run
   `git log -1 --oneline` for the live head.
 - The 2026-12-08 review PRs are merged: #101 (U3 evidence), #102 (#96 `Edit` fallback), #103
   (dialog fit), #104 (V2/V4), #106 (row overflow/Home hero/V3/V7/V9/V11/V12/D5/D6; integrated via
-  #107), and #105 (this docs refresh). CI green; full suite `1328 passed, 6 skipped`. None calls a
+  #107), and #105 (docs refresh). Final-head full suite `1333 passed, 6 skipped`. None calls a
   gate.
 - #96 stays open until an independent real-desktop Notepad `Edit` run confirms the merged #102
   fallback. V10 was not reproduced. G2 is **not called**.

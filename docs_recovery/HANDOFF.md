@@ -1,15 +1,16 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-08
-Last verified: 2026-12-08 against `pilot/integration` @ `8732979` (PR #107 merged; run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-08 against `pilot/integration` @ `32b35a7` (PRs #101–#107 merged; run `git log -1 --oneline` for the live head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `pilot/integration` contains the merges through PR #107 (`8732979`); run `git log -1 --oneline`
-  for the live head rather than trusting a hash here. Head when verified: `8732979`.
+- `pilot/integration` contains the merges through PR #107 and the #105 docs refresh (`32b35a7`);
+  run `git log -1 --oneline` for the live head rather than trusting a hash here. Head when
+  verified: `32b35a7`.
 - **The 2026-12-08 review PRs are merged** (integration @ `8732979`, PR #107): #101 publishes the
   U3 evidence summary and captures (`44e328b`), #102 fixes the `Edit` text-surface click for #96
   (`c53f90a`), #103 fits dialogs to their content (`aa7b13d`), #104 fixes V2/V4 (`5c9ecaa`), and
@@ -59,6 +60,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 | --- | --- |
 | `./.venv/Scripts/python.exe -m pytest -q` | `1181 passed, 6 skipped in 327.15s`, exit 0 on merged `5df5127` (three real-desktop, two symlink, one opt-in Calculator skip) |
 | Full suite on the #106 stack (2026-12-08) | `1328 passed, 6 skipped in 625.41s`, exit 0 |
+| Final head after #105 (2026-12-08) | `1333 passed, 6 skipped in 240.53s`; policy probe `REFUSED`; consent `0 network calls / 1 network call`; `g1_review.py` exit 0 |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |

@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-08 · `8732979` (`pilot/integration`; PR #107 merged)
+Last verified: 2026-12-08 · `32b35a7` (`pilot/integration`; PRs #101–#107 merged)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -11,7 +11,8 @@ session can continue from the repo alone.
 
 2026-12-08 — the 2026-12-08 review PRs are merged: #101 U3 evidence, #102 #96 click fallback,
 #103 dialog fit, #104 V2/V4, #106 V3/V6/V7/V9/V11/V12/D5/D6 (stacked on #104, integrated via
-#107), and #105 docs refresh. CI green; full suite `1328 passed, 6 skipped`. No gate was called.
+#107), and #105 docs refresh. Final head `32b35a7`: full suite `1333 passed, 6 skipped`; both
+probes and the G1 harness exit 0. No gate was called.
 
 2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50: harness exit 0, both probes green, six named tests passed, all 13 mutating kinds refused, forged approvals rejected. The #74 fix (author User 2, integrated by owner PR #79 as `2411c32`) was independently reviewed by User 1. P0-03 is Passed. PR #81 added the mechanical G1 harness, PR #82 recorded the release audit. The first `pilot/integration` -> `main` release is allowed and needs a collaborator-authored PR because the owner is the only code owner; live head is tracked in `docs_recovery/HANDOFF.md`
 
