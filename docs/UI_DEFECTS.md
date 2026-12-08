@@ -144,6 +144,16 @@ Before:
 `docs/ui-reference/defects/my-automations-960x600.png` (chip cut at the edge,
 buttons absent).
 
+### V12 — Activity list leaves a tall empty box under its runs — **FIXED** (2026-12-08)
+Was: `ui/pages/activity.py` sized the history list as
+`12 + runs * (ROW_HEIGHT + 12)` while a one-line caption row is shorter than
+`ROW_HEIGHT`, so three runs left about 150px of empty list box and pushed the
+details card to the bottom of the page. The list now sums its measured
+`sizeHintForRow` values, floored at one `ROW_HEIGHT` and capped at 520px.
+Pinned by `tests/test_activity_page.py::test_the_run_list_is_as_tall_as_the_rows_it_holds`.
+After captures: `docs/ui-reference/activity-runs-after-960x600.png` and
+`docs/ui-reference/activity-runs-after-1920x1020.png`, both viewed.
+
 ## Old D1–D10 status (code inspection, not a visual check)
 
 | old item | status | evidence |

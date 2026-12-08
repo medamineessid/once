@@ -262,9 +262,14 @@ class ActivityPage(QWidget):
             item.setSizeHint(row.sizeHint())
             self._history_list.addItem(item)
             self._history_list.setItemWidget(item, row)
-        self._history_list.setFixedHeight(
-            max(ROW_HEIGHT, min(520, 12 + len(self._runs) * (ROW_HEIGHT + 12)))
+        # Measure the rows instead of assuming ROW_HEIGHT: a one-line caption
+        # row is shorter than that constant, and the fixed formula left a tall
+        # empty box under the last run and pushed the details card down.
+        rows_height = sum(
+            self._history_list.sizeHintForRow(i) for i in range(self._history_list.count())
         )
+        rows_height += 2 * self._history_list.frameWidth()
+        self._history_list.setFixedHeight(max(ROW_HEIGHT, min(520, rows_height)))
         self._details_label.setText(ACTIVITY_DETAILS_EMPTY)
         self._apply_empty_state()
 

@@ -572,3 +572,19 @@ verifiable, so they went into the same branch instead of a new one.
   `tests/test_shell.py` (both pages refreshed). `tests/test_shell.py` -> `34 passed in 21.63s`;
   `tests/test_my_automations_page.py` -> `24 passed in 1.30s`; `ruff check` clean on all four files.
 - No gate called; no real-desktop run. Branch stays stacked on PR #104.
+
+## 2026-12-08 — Activity list measured its rows instead of assuming ROW_HEIGHT (V12)
+
+Intent: V11 fixed the Activity row layout, but that page had never been captured at 960, so it was
+captured before claiming it: the elision worked, and a second defect showed up under it.
+
+- `ui/pages/activity.py` set `_history_list` to `12 + runs * (ROW_HEIGHT + 12)`. A one-line caption
+  row is shorter than `ROW_HEIGHT`, so three runs left ~150px of empty list box and pushed `Select a
+  run to see details.` to the bottom of the page. The list now sums its real
+  `sizeHintForRow(i)` values (capped at 520px, floored at one `ROW_HEIGHT`).
+- Test: `tests/test_activity_page.py::test_the_run_list_is_as_tall_as_the_rows_it_holds`;
+  `tests/test_activity_page.py` -> `10 passed in 1.73s`.
+- Captures viewed: `docs/ui-reference/activity-runs-after-960x600.png` and
+  `docs/ui-reference/activity-runs-after-1920x1020.png`; the details card now sits directly under the
+  last run at 960.
+- No gate called; no real-desktop run.
