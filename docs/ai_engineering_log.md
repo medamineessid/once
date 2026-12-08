@@ -3106,3 +3106,24 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   test-only change; the panel captures from `08fc3d7` still describe the current UI.
 - Outcome: PASSED (tests and docs only; G2/G3 not called, no real desktop run)
 - Human review:
+
+## 2026-12-08 — Centre click verifies the window under the point   (commit: 32be044)
+- Task: close the gap recorded in the previous entry — the #102 centre-click fallback clicked a
+  coordinate without checking whether another window covered it.
+- AI contribution: `integrations/windows_desktop.py` gained `window_at_point` (injectable, default
+  `Desktop(backend="uia").from_point(...).top_level_parent()`), `_same_top_level_window` (same
+  title, class and process as the resolved window), and three refusal paths in
+  `_click_element_center_fallback`; success evidence now says `topmost=verified`, refusals say
+  `topmost=covered` or `topmost=unreadable`. Tests: covering window, unreadable point, and the
+  default reader returning None when UI Automation fails; `provider_with` injects a z-order stub.
+  The G2 sheet, STATE, HANDOFF and DAILY_LOG record the new behaviour as tests-only.
+- Defect found: the first draft of the test helper did not pass the injected `window_at_point` to
+  the provider, so the new tests silently used the real `pywinauto` reader on this Windows machine
+  and failed with "another window is in front" — which also showed the check working against a
+  real desktop, but was not a test. Passing the stub fixed it. A second draft assigned a lambda,
+  which `ruff` rejects (E731); it is now a small function.
+- Verification: `pytest -q` -> `1372 passed, 6 skipped in 200.86s`. `tests/test_windows_desktop.py`
+  -> `72 passed`. `ruff check .` -> All checks passed; `ruff format .` applied. No real click was
+  performed by any test; the G2 run is still what confirms an ordinary `Edit` click lands.
+- Outcome: PASSED (tests only; G2/G3 not called)
+- Human review:
