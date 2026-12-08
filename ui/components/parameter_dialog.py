@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ui.motion import fade_dialog
+from ui.motion import fade_dialog, fit_dialog_to_content
 from ui.styles import SPACING_LG, SPACING_MD, SPACING_SM
 
 
@@ -57,6 +57,7 @@ class ParameterDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addSpacing(SPACING_MD)
         layout.addWidget(buttons)
+        fit_dialog_to_content(self)
         fade_dialog(self)
         first = next(iter(self._fields.values()), None)
         if first is not None:
