@@ -704,3 +704,17 @@ a repair panel, prep G2/G3 runs".
   failed step), and `retry_from_step(allowed_root=...)` verifying a path step that comes after the
   repaired step. The G2 sheet also records the one behaviour the code review could not settle:
   the centre-click fallback does not check which window is topmost at the click point.
+
+## 2026-12-08 — Centre click now checks the window under the point
+
+- `integrations/windows_desktop.py`: the coordinate fallback for `Edit`/`Document` and patternless
+  controls re-resolves the element, then reads the top-level window under the computed centre
+  (`Desktop.from_point(...).top_level_parent()`). It clicks only when that window has the same
+  title, class and process as the window the element was resolved in; a covered point is refused
+  with "another window is in front", and an unreadable point is refused rather than clicked.
+  Success evidence now carries `topmost=verified`; refusals carry `topmost=covered` or
+  `topmost=unreadable`.
+- Tests: two new named tests (covering window, unreadable point) plus `topmost=verified` in the
+  existing `Edit` success test; `tests/test_windows_desktop.py` -> `71 passed`.
+- This is tests-only evidence until the G2 run confirms an ordinary `Edit` click still lands;
+  `docs/RUN_SHEET_G2.md` step 3 now asks for exactly that.

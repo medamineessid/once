@@ -240,6 +240,9 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
 - The repair loop is proven with tests and inert adapters only. The pick mode has never read a
   real control through the panel, and no retry has run on a real desktop: G3 needs
   `docs/RUN_SHEET_G3.md` run by someone who did not write the panel.
+- The #102 centre-click fallback now verifies the window under the computed point and refuses a
+  covered or unreadable point (`integrations/windows_desktop.py`, tests only). G2 should confirm it
+  does not refuse an ordinary `Edit` click; a false refusal would be a regression.
 - The opt-in smart-replay test passes against a controlled local Qt window (A3). No external
   application has been driven, so G2 and F1 remain unproven.
 - No gate acceptance, packaged-build check or demand interview has been done.

@@ -86,11 +86,13 @@ surface, not an invokable control).
 - Close Notepad before the run. **Expected:** the step fails with a plain
   reason; nothing else is clicked.
 - Put another window over the centre of the recorded `Edit` surface (a dialog or
-  an Explorer window), then run. **Expected:** the click still goes to the
-  identified window's control, or the step fails. The centre-click fallback
-  re-resolves the element's identity and bounding box but does **not** check
-  which window is topmost at that point, so this is the one behaviour the code
-  review could not settle: record what actually happened, in words.
+  an Explorer window), then run. **Expected:** the step is refused with a plain
+  "another window is in front at (x, y)" style message, and nothing is clicked.
+  The centre-click fallback re-resolves the element, reads the window under the
+  computed point, and only clicks when it is the same window; if that point
+  cannot be read it refuses instead. This is new since the #102 merge, so
+  confirm it on a real screen — and confirm the ordinary case in step 2 still
+  clicks instead of being refused, since a false refusal would be a regression.
 - Open a second Notepad with an identical title and run. **Expected:** the step
   refuses because the window is ambiguous; nothing is clicked.
 

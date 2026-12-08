@@ -238,6 +238,22 @@ def _window_label(window: object) -> str | None:
     return title.strip() if isinstance(title, str) and title.strip() else None
 
 
+def _same_top_level_window(candidate: Any, resolved: Any) -> bool:
+    """True when both wrappers describe the same title, class and process."""
+    resolved_info = getattr(resolved, "element_info", None)
+    if resolved_info is None or getattr(candidate, "element_info", None) is None:
+        return False
+    identity = {
+        "title": getattr(resolved_info, "name", None),
+        "class_name": getattr(resolved_info, "class_name", None),
+        "process_id": getattr(resolved_info, "process_id", None),
+    }
+    # A window with no readable title cannot be verified, so it is not clicked.
+    if not isinstance(identity["title"], str) or not identity["title"]:
+        return False
+    return window_matches(candidate, identity)
+
+
 def _load_parsed(target_json: str, what: str) -> dict:
     try:
         parsed = json.loads(target_json)
@@ -264,6 +280,7 @@ class PywinautoDesktopActions:
         process_alive: Callable[[int], bool] | None = None,
         process_image: Callable[[int], str | None] | None = None,
         mouse_click: Callable[[int, int], None] | None = None,
+        window_at_point: Callable[[int, int], Any | None] | None = None,
         mouse_double_click: Callable[[int, int], None] | None = None,
         mouse_right_click: Callable[[int, int], None] | None = None,
         mouse_scroll: Callable[[int, int, int], None] | None = None,
@@ -280,6 +297,7 @@ class PywinautoDesktopActions:
         self._process_alive = process_alive or _default_process_alive
         self._process_image = process_image or _default_process_image
         self._mouse_click = mouse_click or self._default_mouse_click
+        self._window_at_point = window_at_point or self._default_window_at_point
         self._mouse_double_click = mouse_double_click or self._default_mouse_double_click
         self._mouse_right_click = mouse_right_click or self._default_mouse_right_click
         self._mouse_scroll = mouse_scroll or self._default_mouse_scroll
@@ -303,6 +321,25 @@ class PywinautoDesktopActions:
         from pywinauto import mouse
 
         mouse.click(coords=(x, y))
+
+    @staticmethod
+    def _default_window_at_point(x: int, y: int) -> Any | None:
+        """The top-level window under a screen point, or None when unreadable.
+
+        This is what makes a centre click safe: a coordinate is only clicked
+        when the window under it is the window the target was resolved in. A
+        modal dialog or another application covering that point returns a
+        different window, and the click is refused.
+        """
+        from pywinauto import Desktop
+
+        try:
+            wrapper = Desktop(backend="uia").from_point(x, y)
+            if wrapper is None:
+                return None
+            return wrapper.top_level_parent()
+        except (AttributeError, OSError, RuntimeError, ValueError):
+            return None
 
     @staticmethod
     def _default_mouse_double_click(x: int, y: int) -> None:
@@ -925,8 +962,14 @@ class PywinautoDesktopActions:
         self, target_json: str, element_type: Any, interaction: str
     ) -> StepResult:
         """Fallback for clickable controls without InvokePattern (e.g. StartButton):
-        re-verify window and element presence, then click the center of its bounding box."""
-        element = self._resolve_element(target_json, "click")
+        re-verify window and element presence, then click the center of its bounding box.
+
+        A coordinate is not an identity, so before clicking this re-checks that
+        the top-level window under the computed point is the window the element
+        was resolved in. If that cannot be read, the click is refused rather
+        than risk landing in a window that covers the target.
+        """
+        element, resolved_window = self._resolve_element_and_window(target_json, "click")
         try:
             rect = element.rectangle()
             width = rect.right - rect.left
@@ -947,6 +990,37 @@ class PywinautoDesktopActions:
             )
         cx = (rect.left + rect.right) // 2
         cy = (rect.top + rect.bottom) // 2
+        window_under_point = self._window_at_point(cx, cy)
+        if window_under_point is None:
+            return StepResult(
+                step_id="",
+                status=StepStatus.FAILED,
+                message=(
+                    "Fallback click refused: Once could not confirm which window is under "
+                    f"({cx}, {cy}), so nothing was clicked."
+                ),
+                evidence=(
+                    f"interaction={interaction}",
+                    "click_method=coordinate_fallback",
+                    f"coords={cx},{cy}",
+                    "topmost=unreadable",
+                ),
+            )
+        if not _same_top_level_window(window_under_point, resolved_window):
+            return StepResult(
+                step_id="",
+                status=StepStatus.FAILED,
+                message=(
+                    "Fallback click refused: another window is in front at "
+                    f"({cx}, {cy}), so nothing was clicked."
+                ),
+                evidence=(
+                    f"interaction={interaction}",
+                    "click_method=coordinate_fallback",
+                    f"coords={cx},{cy}",
+                    "topmost=covered",
+                ),
+            )
         try:
             self._mouse_click(cx, cy)
         except (AttributeError, OSError, RuntimeError, ValueError) as error:
@@ -970,6 +1044,7 @@ class PywinautoDesktopActions:
                 "click_method=coordinate_fallback",
                 f"coords={cx},{cy}",
                 "target_verified=true",
+                "topmost=verified",
             ),
         )
 

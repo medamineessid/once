@@ -43,8 +43,8 @@ probes and the G1 harness exit 0. No gate was called.
 ## Known defects
 
 - V2, V3, V4, V6, V7, V9, V11 and V12 are fixed and merged (#103/#104/#106); D5/D6 are merged
-  too. V10 was not reproducible. #96's click fallback is merged (#102) but still needs an
-  independent real-desktop run; the issue stays open.
+  too. V10 was not reproducible. #96's click fallback is merged (#102) and now refuses a covered
+  point, but still needs an independent real-desktop run; the issue stays open.
 - Smart replay's approval → rerun loop is proven against a controlled local Qt window, and P0-05's
   narrow Calculator Standard → Scientific replay passes (L2); the full external tour is unproven (G2).
 - Remaining `QMessageBox` call sites are not yet on the tokenised dialog.

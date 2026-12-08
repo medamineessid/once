@@ -242,6 +242,7 @@ def provider_with(
     sleep=None,
     clock=None,
     mouse_click=None,
+    window_at_point=None,
     mouse_double_click=None,
     mouse_right_click=None,
     mouse_scroll=None,
@@ -261,6 +262,13 @@ def provider_with(
             )
         ]
     desktop = FakeDesktop(windows)
+    if window_at_point is None:
+        # The fake desktop has no z-order; the first window is under any point
+        # unless a test injects a covering window.
+        def first_window_at_point(_x, _y):
+            return windows[0]
+
+        window_at_point = first_window_at_point
     if clock is None:
         clock = Clock()
     if sleep is None:
@@ -272,6 +280,7 @@ def provider_with(
         sleep=sleep,
         clock=clock,
         mouse_click=mouse_click,
+        window_at_point=window_at_point,
         mouse_double_click=mouse_double_click,
         mouse_right_click=mouse_right_click,
         mouse_scroll=mouse_scroll,
@@ -626,7 +635,80 @@ def test_click_edit_falls_back_to_verified_center() -> None:
     assert clicks == [(170, 230)]
     assert "click_method=coordinate_fallback" in result.evidence
     assert "target_verified=true" in result.evidence
+    assert "topmost=verified" in result.evidence
     assert "control_type=Edit" in result.evidence
+
+
+def test_the_default_point_reader_returns_none_when_uia_cannot_read_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unreadable point must refuse the click, never fall back to a blind one."""
+    from integrations.windows_desktop import PywinautoDesktopActions
+
+    class BrokenDesktop:
+        def __init__(self, backend=None) -> None:
+            raise RuntimeError(f"no {backend} backend")
+
+    module = types.ModuleType("pywinauto")
+    module.Desktop = BrokenDesktop
+    monkeypatch.setitem(sys.modules, "pywinauto", module)
+
+    assert PywinautoDesktopActions._default_window_at_point(10, 20) is None
+
+
+def test_click_edit_fallback_refuses_when_another_window_covers_the_point() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 240, 260),
+    )
+    covering = FakeWindow(
+        FakeElementInfo(name="Something else", class_name="Dialog", process_id=7), []
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [edit],
+        mouse_click=lambda x, y: clicks.append((x, y)),
+        window_at_point=lambda _x, _y: covering,
+    )
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.FAILED
+    assert "another window is in front" in result.message
+    assert "topmost=covered" in result.evidence
+    assert clicks == []
+
+
+def test_click_edit_fallback_refuses_when_the_point_cannot_be_inspected() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 240, 260),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [edit],
+        mouse_click=lambda x, y: clicks.append((x, y)),
+        window_at_point=lambda _x, _y: None,
+    )
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.FAILED
+    assert "could not confirm which window is under" in result.message
+    assert "topmost=unreadable" in result.evidence
+    assert clicks == []
 
 
 def test_click_document_falls_back_to_verified_center() -> None:
