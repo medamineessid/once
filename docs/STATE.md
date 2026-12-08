@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-08 · `582939f` (`pilot/integration`; PR #100 merged)
+Last verified: 2026-12-08 · `8732979` (`pilot/integration`; PR #107 merged)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -9,9 +9,9 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-08 — four review PRs are open against `pilot/integration` (`582939f`): #101 U3 evidence
-summary and captures, #102 the #96 `Edit` click, #103 dialog content fit, #104 V2/V4. No gate was
-called.
+2026-12-08 — the 2026-12-08 review PRs are merged: #101 U3 evidence, #102 #96 click fallback,
+#103 dialog fit, #104 V2/V4, #106 V3/V6/V7/V9/V11/V12/D5/D6 (stacked on #104, integrated via
+#107), and #105 docs refresh. CI green; full suite `1328 passed, 6 skipped`. No gate was called.
 
 2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50: harness exit 0, both probes green, six named tests passed, all 13 mutating kinds refused, forged approvals rejected. The #74 fix (author User 2, integrated by owner PR #79 as `2411c32`) was independently reviewed by User 1. P0-03 is Passed. PR #81 added the mechanical G1 harness, PR #82 recorded the release audit. The first `pilot/integration` -> `main` release is allowed and needs a collaborator-authored PR because the owner is the only code owner; live head is tracked in `docs_recovery/HANDOFF.md`
 
@@ -34,8 +34,9 @@ called.
 
 ## Known defects
 
-- V3, V6, V7, V9, V11 and V12 are fixed on PR #106, which also fixes D5 and D6; V10 was not
-  reproducible. V2/V4 are on PR #104 and the consent-dialog fit is on PR #103.
+- V2, V3, V4, V6, V7, V9, V11 and V12 are fixed and merged (#103/#104/#106); D5/D6 are merged
+  too. V10 was not reproducible. #96's click fallback is merged (#102) but still needs an
+  independent real-desktop run; the issue stays open.
 - Smart replay's approval → rerun loop is proven on a real desktop against a
   controlled local Qt window, and P0-05's narrow Calculator Standard → Scientific
   replay passes (L2). A full external-application changed-screen tour is still
@@ -60,13 +61,11 @@ after a green full-suite rerun, PR #87 (U3-6 review page) as `d63e691` after own
 
 ## Next five steps
 
-1. Land the UI audit harness (draft PR #12) so the remaining V-defects can be
-   enumerated and checked.
-2. Close V3 and the remaining V6/V7/V9/V10 polish items on My automations, Home and Review.
-3. Run the real external-application G2 tour. The controlled window and the
-   narrow Calculator P0-05 replay pass, and the five F1 provider methods now
-   execute in fake mode; the real tour is the next proof.
-4. Take the Chrome tab case (A5) or record why it slips.
+1. Independently verify the #96 `Edit` click fallback on a real desktop; close #96 only after it.
+2. Run the real external-application G2 tour. The F1 tour on Character Map passed, but G2 is not
+   called.
+3. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
+4. Land or retire the UI audit harness draft PR #12.
 5. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record the result in
    `docs/evidence/TEMPLATE.md`.
 

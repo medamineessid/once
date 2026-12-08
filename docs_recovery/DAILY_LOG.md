@@ -479,6 +479,131 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   window and closes only its own PID). The provider click guard is filed as #96 for User 2.
 - No owner-written engine/UI code. No gate was called.
 
+## 2026-12-08 — Uninterrupted session: four items advanced (record of what was done)
+
+Owner granted a broad, uninterrupted pass on 2026-12-08 and asked for everything to be
+documented. Four branches were cut from `pilot/integration 582939f`; nothing is pushed, no PR is
+open, and no gate was called.
+
+- `pilot/u3-evidence-merge` (`8751880`) — TASK-022: `docs_recovery/evidence/u3-summary.md`,
+  `scripts/capture_u3_evidence.py` and the six `shots/u3-evidence/` captures published; the stale
+  #85/#87 rows corrected. Re-viewing the captures found a real overlap in the cloud-consent
+  dialog (1 px at 100%, 23 px at 150%), recorded there and fixed on the next branch.
+- `pilot/u2-96-edit-click-fallback` (`8b36276`) — issue #96 option A: `Edit`/`Document` use the
+  existing verified centre fallback; every other non-invokable control is still refused. Provider
+  file `69 passed`; full suite `1318 passed, 6 skipped`; Ruff clean. No real-desktop run; G2 not
+  called.
+- `pilot/u1-dialog-fit` (`068f08d`) — `fit_dialog_to_content()` in `ui/motion.py`, called by all
+  four dialog surfaces, so a word-wrapped layout can no longer squeeze its last items. New
+  geometry test; full suite `1315 passed, 6 skipped`; 100%/150% captures regenerated with the real
+  Inter font and viewed (8 px gap at both scales).
+- `pilot/u1-v2-v4-approval` (this branch) — V2/V4: the approval panel sits under the banner, its
+  step list is bounded to 96–140 px, and the page scrolls it into view; the approval-pending state
+  keeps the "Run" label and says "Waiting for your approval before this run starts.". New
+  long-list geometry test plus pending-label assertions. `capture_ui_defects.py --out` captures at
+  960x600 and 1920x1020 were regenerated and viewed; they are stored as
+  `docs/ui-reference/my-automations-approval-after-*.png`.
+
+Not done: nothing pushed, no PRs, no issue comments, no G2/G3 call, no real-desktop automation.
+
+## 2026-12-08 — Row overflow, hero height, band rhythm, V9 detail, V3 toolbar (stacked on PR #104)
+
+Intent: the four review PRs were published; next unblocked work was the UI polish the fresh
+captures exposed. Branch `pilot/u1-row-overflow` is stacked on `pilot/u1-v2-v4-approval` (`9e1276f`)
+because PR #104 edits `ui/pages/my_automations.py`; it is stacked rather than conflicting.
+
+What the regenerated captures showed (before):
+- 960x600 Home: the hero was squeezed below its own height, so the 128px display lines painted over
+  the subtitle and both buttons; the one-line subtitle was also cut mid-word.
+- 960x600 My automations: a long automation name pushed the status chip past the row edge and the
+  Run / Open / Delete buttons out of the page entirely, so the actions were unreachable. Activity
+  and Home had the same pattern (see V11 in `docs/UI_DEFECTS.md`).
+- 960x600 My automations: the banner said only that some files could not be read (V9), the toolbar
+  was present with nothing saved, and a one-step approval left 96px of empty tan area.
+- Header bands: 4px between the micro label and the 72px title (V7).
+
+Changes, in the order they were made:
+1. `ui/components/labels.py` (new): `ElidedLabel` keeps the full text for data/tooltips, paints it
+   elided, reports a zero minimum width, and owns the row's leftover width. Used by Home recent
+   runs, Activity run rows and My automations rows (title and caption).
+2. Home scrolls (`ScrollPage`) and the hero holds `sizeHint` height, so a short window scrolls
+   instead of compressing the display type; the hero subtitle elides with a tooltip.
+3. `hero_box_height()` returns max(0.85 line box, Anton cap height + 2): the 0.85 box is 109px
+   against a 110px cap, which made the two display lines touch at 150%. The design test now pins
+   the new invariant instead of the literal 109.
+4. `band.py` uses one 12px rhythm (SPACING_MD) between micro, title and subtitle.
+5. V9: `WorkflowService.unreadable_workflows()` returns (file name, plain reason), stripping
+   absolute paths and naming invalid JSON; the banner lists up to four, then "…and N more.".
+6. Approval panel fits the step list to its rows (fixed height, capped at 140px), so one step no
+   longer leaves 96px empty.
+7. The My automations toolbar hides while nothing is saved.
+
+Defect found in my own first attempt, and fixed: with an `Ignored` size policy the title label has
+no width when it sits next to a stretch, so all row names rendered blank at 1920. The title now
+takes `stretch=1` in all three rows and `tests/test_row_overflow.py` asserts the painted text is
+non-empty, so the blank-name regression cannot come back silently.
+
+Verification actually run:
+- `pytest -q` -> `1324 passed, 6 skipped in 212.41s` (exit 0), after a first run caught the design
+  constant and a doc citation and both were corrected.
+- `ruff check` on every changed file -> clean.
+- Regenerated `scripts/capture_ui_defects.py` at 960x600 and 1920x1020, plus `QT_SCALE_FACTOR=1.5`,
+  and viewed: `docs/ui-reference/home-hero-after-960x600.png`,
+  `home-hero-after-1920x1020.png`, `home-hero-after-960x600-scale1-5.png`,
+  `my-automations-rows-after-960x600.png`, `my-automations-rows-after-1920x1020.png`.
+- `app.py --screenshot ... --page home` and `--page automations` exit 0; the Home capture was
+  viewed and renders the hero at the real 1280x820 default without overlap.
+- V10 (chip over the title) could not be reproduced at 960, 1920 or 150%; no code changed and the
+  doc says so.
+Not done: no gate called, no real-desktop run, nothing pushed yet at the time of writing.
+
+## 2026-12-08 — D5 and D6 closed (same branch, PR #106)
+
+Intent: after the V-items, the only open UI rows were the two PARTIAL D-items; both were small and
+verifiable, so they went into the same branch instead of a new one.
+
+- D5: the details line prefixed every message with `Error:` (`_show_page_error`, the delete failure
+  and `_on_run_failed`), so it read like a log line next to a banner that already carried the
+  severity. The prefix is gone; the plain sentence stays.
+- D6: a run started on My automations wrote history but only that page refreshed, so Activity and
+  Home kept the pre-run list until the user switched pages. The page now emits `run_recorded` from
+  `_on_run_finished`; the shell refreshes `activity_page` and `home_page` from it.
+- Tests: `tests/test_my_automations_page.py` (signal emitted, plain message) and
+  `tests/test_shell.py` (both pages refreshed). `tests/test_shell.py` -> `34 passed in 21.63s`;
+  `tests/test_my_automations_page.py` -> `24 passed in 1.30s`; `ruff check` clean on all four files.
+- No gate called; no real-desktop run. Branch stays stacked on PR #104.
+
+## 2026-12-08 — Activity list measured its rows instead of assuming ROW_HEIGHT (V12)
+
+Intent: V11 fixed the Activity row layout, but that page had never been captured at 960, so it was
+captured before claiming it: the elision worked, and a second defect showed up under it.
+
+- `ui/pages/activity.py` set `_history_list` to `12 + runs * (ROW_HEIGHT + 12)`. A one-line caption
+  row is shorter than `ROW_HEIGHT`, so three runs left ~150px of empty list box and pushed `Select a
+  run to see details.` to the bottom of the page. The list now sums its real
+  `sizeHintForRow(i)` values (capped at 520px, floored at one `ROW_HEIGHT`).
+- Test: `tests/test_activity_page.py::test_the_run_list_is_as_tall_as_the_rows_it_holds`;
+  `tests/test_activity_page.py` -> `10 passed in 1.73s`.
+- Captures viewed: `docs/ui-reference/activity-runs-after-960x600.png` and
+  `docs/ui-reference/activity-runs-after-1920x1020.png`; the details card now sits directly under the
+  last run at 960.
+- No gate called; no real-desktop run.
+## 2026-12-08 — TASK-022 U3 evidence summary and captures landed
+
+- Brought `docs_recovery/evidence/u3-summary.md`, `scripts/capture_u3_evidence.py` and the six
+  `shots/u3-evidence/*.png` from `pilot/u3-evidence` onto a fresh `pilot/u3-evidence-merge` branch
+  from `pilot/integration` `582939f` (PR #100 merge).
+- Corrected the stale statements: U3-5 part 2 merged via PR #85 (`a7f6d75`), U3-6 merged via
+  PR #87 (`d63e691`). U3-8, U3-9 and U3-11 stay **not done** with the same reasons.
+- Every capture is app-window only and under 140 KB; all six were opened again.
+- Re-ran the 100% capture script on the merged tree: exit 0, three files at `960x900`,
+  `1600x1000` and `520x470`. The 150% regeneration run was stopped before it finished, so the
+  committed 150% captures remain the 2026-12-06 originals; that is recorded in the summary.
+- Found and recorded a real layout defect: the cloud-consent dialog's two buttons overlap, by 1 px
+  at 100% (y=374 vs y=374) and 23 px at 150% (y=334 vs y=312 on a `520x355` dialog), measured with
+  a geometry probe. No `ui/` change was made; TASK-022 out of scope. A fix needs its own brief.
+- `ruff check scripts/capture_u3_evidence.py` -> `All checks passed!`. No gate was called.
+
 ## 2026-12-08 — Publish the four branches, refresh stale handoff docs
 
 Intent: the four finished branches from the previous pass were only local. Publish them so the
@@ -507,3 +632,22 @@ newer PR and the D5/D6/V11/V12 fixes.
   and V10 was not reproducible. The file stays at its 80-line limit.
 - Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
   tests/test_team_plan_docs.py` (rerun below before the push).
+
+## 2026-12-08 — Merge pass: PRs #101–#107 integrated; #105 is the final docs refresh
+
+Intent: the owner authorized "do all necessary checks, fix all the issues and then merge". The
+review PRs were merged into `pilot/integration` after CI and local verification; #105 was refreshed
+to record the final state.
+
+- Merged: #101 (`44e328b`), #102 (`c53f90a`), #103 (`aa7b13d`), #104 (`5c9ecaa`).
+- #106 was opened against the stacked #104 branch, so GitHub merged it there as `efbfc07`; the
+  follow-up PR #107 (`8732979`) carried the same 27-file change into `pilot/integration`.
+- `docs_recovery/DAILY_LOG.md` conflicted on each refresh because every UI PR appends an entry; each
+  conflict was resolved by keeping both entries, with no content dropped.
+- Checks actually run: full `pytest -q` on the #106 stack -> `1328 passed, 6 skipped in 625.41s`;
+  refreshed #104 -> 23 targeted tests passed; refreshed #106 -> 106 targeted tests passed and ruff
+  clean on `ui/`, `controller/`, `tests/`, `scripts/`; docs governance -> 43 passed.
+- CI, SonarCloud and pr-guards were green on #101–#104, #106 and #107. #105 is this docs-only
+  refresh.
+- No gate was called. #96's click fallback is merged but still needs an independent real-desktop
+  run before the issue closes. V10 remains unreproduced. G2 remains not called.

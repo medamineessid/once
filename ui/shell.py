@@ -284,6 +284,7 @@ class MainWindow(QMainWindow):
         self.review_page.automation_deleted.connect(self._on_automation_deleted)
         self.activity_page.rerun_requested.connect(self._rerun_from_activity)
         self.my_automations_page.run_state_changed.connect(self._on_page_run_state)
+        self.my_automations_page.run_recorded.connect(self._refresh_history_views)
         self.status_footer.stop_requested.connect(self._stop_active_run)
         self._finalise_initial_state()
         self._show_page(ShellPages.HOME)
@@ -333,6 +334,11 @@ class MainWindow(QMainWindow):
     def _on_page_run_state(self, running: bool) -> None:
         """Mirror an automation page run in the always-visible footer."""
         self.status_footer.set_state(FOOTER_RUNNING if running else FOOTER_READY)
+
+    def _refresh_history_views(self) -> None:
+        """Activity and Home read the same history as a My automations run (D6)."""
+        self.activity_page.refresh()
+        self.home_page.refresh()
 
     def _stop_active_run(self) -> None:
         """Stop whichever run is live, from the footer or Ctrl+Alt+Q.
