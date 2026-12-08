@@ -17,6 +17,11 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   content before fading in (`pilot/u1-dialog-fit`, `068f08d`), #104 fixes V2/V4 on My automations
   (`pilot/u1-v2-v4-approval`, `9e1276f`). All four are one commit ahead of `582939f`, tests green on
   their own branch; none calls a gate.
+- **Two more PRs on 2026-12-08:** #105 is this handoff refresh (`pilot/u1-polish-v6-v10`,
+  `062a06b`). #106 fixes the 960px row overflow (V11), the Home hero overlap (V6), V3/V7/V9, D5/D6,
+  and the Activity list height (V12); it is stacked on #104 because both edit
+  `ui/pages/my_automations.py`. #106 was green on CI, `pr-guards` and SonarCloud before this line
+  was written.
 - PR #76 merged P0-13 packaging evidence and the `once.spec` fonts fix (`b4331ed`).
 - PR #78 merged the stable resume handoff (`docs_recovery/RESUME.md`) as `3cf2e26`.
 - **PR #79 merged** User 2's #74 fix (`20c1921`) via an owner review branch as `2411c32`. Commit

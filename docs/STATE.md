@@ -34,8 +34,8 @@ called.
 
 ## Known defects
 
-- V3, V6, V7, V9, V10 are open in `docs/UI_DEFECTS.md`; V2 and V4 are fixed on PR #104 (awaiting
-  review). The dialog-fit fix for the consent dialog is on PR #103.
+- V3, V6, V7, V9, V11 and V12 are fixed on PR #106, which also fixes D5 and D6; V10 was not
+  reproducible. V2/V4 are on PR #104 and the consent-dialog fit is on PR #103.
 - Smart replay's approval → rerun loop is proven on a real desktop against a
   controlled local Qt window, and P0-05's narrow Calculator Standard → Scientific
   replay passes (L2). A full external-application changed-screen tour is still

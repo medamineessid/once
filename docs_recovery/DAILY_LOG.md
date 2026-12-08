@@ -495,3 +495,15 @@ collaborators can review, then correct the two stale statements the handoff stil
   list, next steps). `STATE.md` stays at its 80-line governance limit.
 - Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
   tests/test_team_plan_docs.py` -> `25 passed in 1.77s`.
+
+## 2026-12-08 — Handoff knows about PR #106 and the later fixes
+
+Intent: #105's handoff was written before #106 existed, so a merged #105 would have hidden the
+newer PR and the D5/D6/V11/V12 fixes.
+
+- `docs_recovery/HANDOFF.md`: added the #105/#106 entries with their branch names and the fact that
+  #106 is stacked on #104.
+- `docs/STATE.md`: the known-defects list now says V3/V6/V7/V9/V11/V12 and D5/D6 are fixed on #106,
+  and V10 was not reproducible. The file stays at its 80-line limit.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_team_plan_docs.py` (rerun below before the push).
