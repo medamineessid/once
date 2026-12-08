@@ -208,6 +208,9 @@ class MyAutomationsPage(QWidget):
     created_automation = Signal()
     #: True while this page owns the live run thread, so the shell can show Stop.
     run_state_changed = Signal(bool)
+    #: A run from this page was written to history; the shell refreshes
+    #: Activity and Home so they do not show the pre-run list.
+    run_recorded = Signal()
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -309,7 +312,9 @@ class MyAutomationsPage(QWidget):
     def _show_page_error(self, message: str) -> None:
         """Surface a failed load/run on the page banner, never as a modal."""
         self._details_label.setVisible(True)
-        self._details_label.setText(f"Error: {message}")
+        # No "Error:" prefix: the banner's severity colour already says it, and
+        # the raw label read like a log line (D5).
+        self._details_label.setText(message)
         self._banner.show_message("error", MY_BANNER_ERROR_TITLE, message)
 
     def _show_run_hint(self) -> None:
@@ -456,7 +461,7 @@ class MyAutomationsPage(QWidget):
         try:
             self._service.delete_automation(workflow_id, delete_runs=choice.delete_runs)
         except OnceError as error:
-            self._details_label.setText(f"Error: {error}")
+            self._details_label.setText(str(error))
             self._banner.show_message("error", MY_DELETE_ERROR_TITLE, str(error))
             return
         self._approval_panel.reset()
@@ -640,9 +645,12 @@ class MyAutomationsPage(QWidget):
         self._details_label.setText(
             f"Run {label}: {len(run.results)} steps recorded."  # type: ignore[attr-defined]
         )
+        # Activity and Home read the same history; without this they kept the
+        # pre-run list until the user switched pages (D6).
+        self.run_recorded.emit()
 
     def _on_run_failed(self, message: str) -> None:
-        self._details_label.setText(f"Error: {message}")
+        self._details_label.setText(message)
         self._banner.show_message("error", MY_BANNER_ERROR_TITLE, message)
 
     # ---------------------------------------------------------------- refresh

@@ -556,3 +556,19 @@ Verification actually run:
 - V10 (chip over the title) could not be reproduced at 960, 1920 or 150%; no code changed and the
   doc says so.
 Not done: no gate called, no real-desktop run, nothing pushed yet at the time of writing.
+
+## 2026-12-08 — D5 and D6 closed (same branch, PR #106)
+
+Intent: after the V-items, the only open UI rows were the two PARTIAL D-items; both were small and
+verifiable, so they went into the same branch instead of a new one.
+
+- D5: the details line prefixed every message with `Error:` (`_show_page_error`, the delete failure
+  and `_on_run_failed`), so it read like a log line next to a banner that already carried the
+  severity. The prefix is gone; the plain sentence stays.
+- D6: a run started on My automations wrote history but only that page refreshed, so Activity and
+  Home kept the pre-run list until the user switched pages. The page now emits `run_recorded` from
+  `_on_run_finished`; the shell refreshes `activity_page` and `home_page` from it.
+- Tests: `tests/test_my_automations_page.py` (signal emitted, plain message) and
+  `tests/test_shell.py` (both pages refreshed). `tests/test_shell.py` -> `34 passed in 21.63s`;
+  `tests/test_my_automations_page.py` -> `24 passed in 1.30s`; `ruff check` clean on all four files.
+- No gate called; no real-desktop run. Branch stays stacked on PR #104.

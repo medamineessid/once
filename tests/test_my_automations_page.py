@@ -534,3 +534,25 @@ def test_the_toolbar_hides_while_nothing_is_saved(qtbot) -> None:
 
     filled = make_page(qtbot, FakeService(two_saved_workflows()))
     assert filled._toolbar.isHidden() is False
+
+
+def test_a_finished_run_announces_that_history_changed(qtbot) -> None:
+    """D6: Activity and Home must hear about a run started from this page."""
+    service = FakeService(two_saved_workflows())
+    page = make_page(qtbot, service)
+    run = make_run(two_saved_workflows()[Path("alpha-workflow.json")])
+
+    with qtbot.waitSignal(page.run_recorded, timeout=1000):
+        page._on_run_finished(run)
+
+
+def test_a_failed_run_shows_the_plain_message_not_an_error_prefix(qtbot) -> None:
+    """D5: the details line read like a log line with a raw Error: prefix."""
+    service = FakeService(two_saved_workflows())
+    page = make_page(qtbot, service)
+
+    page._on_run_failed("The automation file could not be read.")
+
+    text = page._details_label.text()
+    assert text == "The automation file could not be read."
+    assert not text.startswith("Error:")

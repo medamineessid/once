@@ -152,12 +152,11 @@ buttons absent).
 | D2 raw ids on Home | FIXED | `ui/pages/home.py:186` uses `friendly_run_name` |
 | D3 centred 260px actions column | FIXED | `ui/pages/home.py:66-73`, `ui/components/hero.py:123-159` |
 | D4 modal Run confirmation | FIXED | `ui/pages/my_automations.py:136-146` uses `InlineConfirm` |
-| D5 raw validation error text | PARTIAL | banner at `ui/pages/my_automations.py:613`; details still `Error: …` at `:612` |
-| D6 Activity not refreshed after run | PARTIAL | editor path refreshes at `ui/shell.py:520`; My automations path only at `ui/pages/my_automations.py:606` |
+| D5 raw validation error text | FIXED (2026-12-08) | the details line no longer prefixes `Error:`; it shows the plain sentence (`_show_page_error`, `_on_run_failed`, delete failure). Pinned by `tests/test_my_automations_page.py::test_a_failed_run_shows_the_plain_message_not_an_error_prefix` |
+| D6 Activity not refreshed after run | FIXED (2026-12-08) | My automations now emits `run_recorded` when a run is written to history and the shell refreshes Activity and Home from it. Pinned by `tests/test_my_automations_page.py::test_a_finished_run_announces_that_history_changed` and `tests/test_shell.py::test_a_run_from_my_automations_refreshes_activity_and_home` |
 | D7 raw ids on Activity | FIXED | `ui/pages/activity.py:184-187` |
 | D8 no timestamps / empty state | FIXED | `ui/pages/activity.py:171-177,187` |
 | D9 Create dead-end modal | FIXED | `ui/pages/create_automation.py:64-65`, `ui/shell.py:540-543` |
 | D10 modal information/exec in Settings | FIXED | `ui/pages/settings.py:79,137,149` use `Banner`; no `QMessageBox`/`exec` in current Settings (grep) |
 
-D5 and D6 remain as follow-ups; they are not V-items and are not in a brief in
-this PR.
+D5 and D6 are fixed on this branch (2026-12-08); see their rows above.
