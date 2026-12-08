@@ -219,6 +219,11 @@ class RepairRetryWorker(QObject):
         self._step_id = step_id
         self._override_id = override_id
         self._allowed_root = allowed_root
+        self._cancel_requested = Event()
+
+    def cancel(self) -> None:
+        """Request cancellation before the next engine step starts."""
+        self._cancel_requested.set()
 
     @Slot()
     def run(self) -> None:
@@ -230,6 +235,7 @@ class RepairRetryWorker(QObject):
                 step_id=self._step_id,
                 override_id=self._override_id,
                 allowed_root=self._allowed_root,
+                cancel_check=self._cancel_requested.is_set,
             )
         except (OnceError, OSError, sqlite3.Error) as error:
             self.failed.emit(str(error))

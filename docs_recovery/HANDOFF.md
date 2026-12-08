@@ -55,8 +55,10 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   controller, and `ui/pages/repair.py` (commit `08fc3d7`). A failed run in Activity offers
   **Repair**; the panel reads the control under the pointer with Ctrl+Alt+P, saves that target for
   one step, approves the updated workflow through the existing gate, and retries off the GUI
-  thread. `retry_from_step` gained `allowed_root` so a path check after the repaired step can be
-  verified. No gate, no real-desktop run.
+  thread. `retry_from_step` gained `allowed_root` (a path check after the repaired step can be
+  verified) and `cancel_check`, so the footer **Stop** and `Ctrl+Alt+Q` stop a retry like any
+  other run; a cancelled retry is reported `CANCELLED` and still linked. No gate, no
+  real-desktop run.
 - **G2/G3 run sheets are prepared:** `docs/RUN_SHEET_G2.md` and `docs/RUN_SHEET_G3.md`. They are
   instructions for an independent reviewer, not evidence. `scripts/accept_repair.py --fake` now
   drives the whole repair loop with inert adapters (`PASS`, `acceptance_claim: false`); it proves

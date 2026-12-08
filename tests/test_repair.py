@@ -19,6 +19,7 @@ from engine.workflow import (
     StepResult,
     StepStatus,
     Workflow,
+    WorkflowStatus,
     WorkflowStep,
     workflow_fingerprint,
 )
@@ -265,6 +266,31 @@ def test_retry_verifies_a_path_step_inside_the_authorized_folder(tmp_path: Path)
 
     assert retry.results[1].status is StepStatus.VERIFIED
     assert f"path={marker}" in retry.results[1].evidence
+
+
+def test_a_cancelled_retry_is_reported_and_still_linked(tmp_path: Path) -> None:
+    """Stopping a retry is a real outcome, not a silent success or a lost link."""
+    service, _, actions, flow, failed = failed_once(tmp_path)
+    override_id = service.save_override(flow, "click", new_descriptor())
+    approval = approve_desktop_workflow(service.repair_step(flow, "click", new_descriptor()))
+    actions.fail_click = False
+    calls_before = len(actions.calls)
+
+    run = service.retry_from_step(
+        approval,
+        failed_run_id=failed.run_id,
+        step_id="click",
+        override_id=override_id,
+        cancel_check=lambda: True,
+    )
+
+    assert run.status is WorkflowStatus.CANCELLED
+    assert run.results[1].status is StepStatus.SKIPPED
+    assert "cancelled" in run.results[1].message.casefold()
+    assert len(actions.calls) == calls_before, "a cancelled retry must not act"
+    repairs = service.list_repairs(flow.workflow_id)
+    assert len(repairs) == 1
+    assert repairs[0].retry_run_id == run.run_id
 
 
 def test_history_links_failed_repair_and_retry(tmp_path: Path) -> None:

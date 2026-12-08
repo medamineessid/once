@@ -718,3 +718,18 @@ a repair panel, prep G2/G3 runs".
   existing `Edit` success test; `tests/test_windows_desktop.py` -> `71 passed`.
 - This is tests-only evidence until the G2 run confirms an ordinary `Edit` click still lands;
   `docs/RUN_SHEET_G2.md` step 3 now asks for exactly that.
+
+## 2026-12-08 — A repair retry can be stopped, and the plan is current again
+
+- `retry_from_step` accepts `cancel_check` and passes it to `run_desktop_approved`, so the footer
+  **Stop** and `Ctrl+Alt+Q` now stop a repair retry like every other run. `RepairRetryWorker` owns
+  the cancel event, `RepairPage.worker` exposes the live worker, and `MainWindow._stop_active_run`
+  includes it. A cancelled retry is reported `CANCELLED` (the pending step is `SKIPPED` with
+  "Skipped because the workflow was cancelled."), performs no action, and is still linked in
+  `repairs`.
+- Tests: `test_a_cancelled_retry_is_reported_and_still_linked` (service),
+  `test_the_repair_worker_carries_a_cancel_check` and
+  `test_the_shell_stop_reaches_a_live_repair_retry` (wiring). Repair files now collect 35 tests.
+- `docs/PLAN.md` head and status paragraph refreshed to `32be044`: the repair loop is implemented
+  and tests-only, G2/G3 are not called, and the run sheets are waiting for a reviewer. No task
+  checkbox was ticked.

@@ -32,6 +32,7 @@ from storage.history import ExecutionHistory
 from storage.overrides import OverrideStore, RepairStore
 from ui.pages.repair import RepairPage
 from ui.shell import MainWindow, ShellPages
+from ui.workers import RepairRetryWorker
 
 
 @pytest.fixture(autouse=True)
@@ -331,6 +332,51 @@ def test_a_run_without_a_failed_step_hides_the_activity_repair_action(
     row = window.activity_page._history_list.itemWidget(window.activity_page._history_list.item(0))
 
     assert row.repair_button.isVisible() is False
+
+
+def test_the_repair_worker_carries_a_cancel_check() -> None:
+    """Stopping a retry must reach the engine, not just the button."""
+    seen: dict[str, object] = {}
+
+    class RecordingService:
+        def retry_from_step(self, _approval, **kwargs):
+            seen.update(kwargs)
+            seen["cancelled_now"] = kwargs["cancel_check"]()
+            return object()
+
+    worker = RepairRetryWorker(
+        RecordingService(),
+        object(),
+        failed_run_id="run-1",
+        step_id="click",
+        override_id="override-1",
+    )
+    worker.cancel()
+    worker.run()
+
+    assert seen["cancelled_now"] is True
+    assert seen["step_id"] == "click"
+
+
+def test_the_shell_stop_reaches_a_live_repair_retry(qtbot) -> None:
+    """The footer Stop must include the repair retry, like every other run."""
+
+    class StubWorker:
+        def __init__(self) -> None:
+            self.cancelled = 0
+
+        def cancel(self) -> None:
+            self.cancelled += 1
+
+    window = MainWindow()
+    qtbot.addWidget(window)
+    stub = StubWorker()
+    window.repair_page._worker = stub
+
+    window._stop_active_run()
+
+    assert stub.cancelled == 1
+    window.close()
 
 
 def test_the_repair_page_keeps_activity_highlighted(qtbot) -> None:

@@ -96,7 +96,9 @@ Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
 
 1. Click **Save this target for this step**.
 2. Click **Approve and retry this step**.
-3. Watch the run; press `Ctrl+Alt+Q` if it goes wrong and record that.
+3. Watch the run. If it goes wrong, press the footer **Stop** or `Ctrl+Alt+Q` and
+   record what you saw: a cancelled retry is reported **Cancelled**, nothing after
+   the current step runs, and the repair is still linked in history.
 
 - **Expected:** the click lands on the renamed file, then the verify step
   passes.
@@ -139,6 +141,7 @@ Picked target line shown (verbatim):
 Own-window refusal (verbatim):
 Password-field refusal (verbatim):
 Retry run id / status:
+Stopped a retry (yes/no, status):
 Step 1 status and message in the retry:
 override_applied present (yes/no):
 History link visible (yes/no):

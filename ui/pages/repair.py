@@ -292,6 +292,11 @@ class RepairPage(QWidget):
         """The persisted target id, once the user saved one."""
         return self._override_id
 
+    @property
+    def worker(self) -> RepairRetryWorker | None:
+        """The live retry worker, so the shell's Stop control can cancel it."""
+        return self._worker
+
     def show_closed(self) -> None:
         """Show the empty state: nothing is selected or running."""
         self._band.set_micro("no step selected")

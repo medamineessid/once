@@ -358,7 +358,12 @@ class MainWindow(QMainWindow):
         Cancellation is cooperative: the engine checks the flag before every
         step, so the current step finishes instead of being torn off mid-way.
         """
-        workers = (self._editor_worker, self._demo_worker, self.my_automations_page.worker)
+        workers = (
+            self._editor_worker,
+            self._demo_worker,
+            self.my_automations_page.worker,
+            self.repair_page.worker,
+        )
         for worker in workers:
             if worker is not None:
                 worker.cancel()
