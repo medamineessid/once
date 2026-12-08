@@ -1,13 +1,15 @@
 # Current UI defects — V1 to V10
 
 Status: current
-Last verified: 2026-12-08 · `pilot/integration 582939f`
+Last verified: 2026-12-08 · `pilot/u1-row-overflow` (stacked on `pilot/u1-v2-v4-approval` `9e1276f`)
 Owner: lane B (app experience)
 
 
-Checked against `603a326` on 2026-11-26. `docs/archive/UX_AUDIT.md` is historical; do
-not use its D1–D10 numbers for new work. V1, V5 and V8 are fixed (PR #29 and
-PR #27); V2, V3, V4, V6, V7, V9 and V10 are unchanged. Reference captures are in
+Checked against `603a326` on 2026-11-26 and refreshed on 2026-12-08.
+`docs/archive/UX_AUDIT.md` is historical; do not use its D1–D10 numbers for new
+work. V1, V5 and V8 are fixed (PR #29 and PR #27); V2/V3/V4/V6/V7/V9 and the
+new V11 are fixed (V2/V4 on PR #104, the rest on this branch); V10 could not be
+reproduced. Reference captures are in
 `docs/ui-reference/defects/` (app window only, never a full desktop; generated
 by `scripts/capture_ui_defects.py` from synthetic fixtures at 960x600 and
 1920x1020, and not yet reviewed by a person — see that folder's README).
@@ -44,17 +46,23 @@ button said "Running…" before any worker existed. Now
 `AutomationRow.set_running(..., label_running=False)` blocks the row but keeps
 the "Run" label, the page shows
 "Waiting for your approval before this run starts." (`MY_APPROVAL_WAITING`), and
+a one-step automation keeps one readable row instead of 96px of empty tan area;
+a multi-step list still stops at 140px so both buttons stay visible.
 "Running…" is only set by `_start_run` once the worker thread exists. Pinned by
 `tests/test_b2_approval_panel.py::test_unapproved_mutating_automation_cannot_run`
 (details text and every row's button label are asserted).
 
 ## Layout
 
-### V3 — Preview / Clear drafts floats over a row
-`ui/pages/my_automations.py:238-255` adds the list first and the two controls
-after it, with styling that lets the controls overlap a row. Fix: put them in an
-explicit toolbar row above `workflowList`. See
-`docs/ui-reference/defects/my-automations-960x600.png`.
+### V3 — Preview / Clear drafts floats over a row — **FIXED** (2026-12-08)
+Was: `ui/pages/my_automations.py` added the list first and the two controls after
+it, so at a narrow height the controls floated over a row. The two controls now
+live in their own `myAutomationsToolbar` row above `workflowList`, and the row
+hides itself while nothing is saved (Preview and Clear drafts only produced a
+hint banner on an empty page). Pinned by `tests/test_my_automations_layout.py`
+and `tests/test_my_automations_page.py::test_the_toolbar_hides_while_nothing_is_saved`.
+After capture: `docs/ui-reference/my-automations-rows-after-960x600.png`,
+viewed. Before capture: `docs/ui-reference/defects/my-automations-960x600.png`.
 
 ### V5 — Hover/press animation escapes the button rectangle — **FIXED** (PR #27)
 Was: the button painted itself scaled about its centre, so the border left the
@@ -76,29 +84,65 @@ only**. Before capture: `docs/ui-reference/defects/home-960x600.png`.
 
 ## Polish
 
-### V6 — Home hero spacing and alignment
-`ui/components/hero.py:76-84` positions the two display lines with absolute
-`move()`, so they are not a stacked, left-aligned pair; the micro label at
-`:127-131` touches the text, and Record/Build spacing at `:146-159` is uneven.
-See `docs/ui-reference/defects/home-960x600.png` and `home-1920x1020.png`.
+### V6 — Home hero spacing and alignment — **FIXED** (2026-12-08)
+Was: at 960x600 the page did not have the height the hero needs, so Qt squeezed
+the layout and the 128px display lines painted over the subtitle and over both
+actions; the one-line subtitle was also wider than the panel and was cut
+mid-word. Now the hero holds its real minimum height, Home scrolls inside a
+`ScrollPage` instead of compressing it, the display line box is never shorter
+than Anton's cap height (the 0.85 box was 109px against a 110px cap, so the two
+lines touched at 150%), the micro label sits 12px above the title, and the
+subtitle elides with a tooltip instead of clipping. Pinned by
+`tests/test_row_overflow.py::test_home_page_scrolls_instead_of_squeezing_the_hero`
+and `::test_hero_holds_enough_height_for_both_display_lines`.
+After captures: `docs/ui-reference/home-hero-after-960x600.png`,
+`home-hero-after-1920x1020.png` and `home-hero-after-960x600-scale1-5.png`, all
+viewed. Before: `docs/ui-reference/defects/home-960x600.png`.
 
-### V7 — Page header band gaps are 8px
-`ui/components/band.py:68-105` uses `SPACING_XS`/`SPACING_SM` between micro,
-title and subtitle, giving 8–12px gaps. Fix: one 12px rhythm. See
-`docs/ui-reference/defects/home-960x600.png` and
-`docs/ui-reference/defects/my-automations-1920x1020.png`.
+### V7 — Page header band gaps are 8px — **FIXED** (2026-12-08)
+Was: `ui/components/band.py` used `SPACING_XS` between micro, title and
+subtitle, so the micro label looked glued to the 72px title. The column now uses
+one 12px rhythm (`SPACING_MD`), measured from the laid-out widgets by
+`tests/test_row_overflow.py::test_page_band_uses_one_twelve_pixel_rhythm`.
+Seen in the after captures above and in
+`docs/ui-reference/my-automations-rows-after-960x600.png`.
 
-### V9 — "Files need attention" has no detail
-`ui/pages/my_automations.py:679` shows the generic body from
-`ui/strings.py:71-75`; it names no file, no reason and offers no "Reveal in
-folder" action. Expected example: "vscode-session.json: unknown launch fields:
-application". See `docs/ui-reference/defects/my-automations-960x600.png` and
-`my-automations-1920x1020.png`.
+### V9 — "Files need attention" has no detail — **FIXED** (2026-12-08)
+Was: the banner showed one generic sentence, so the user knew a file was broken
+but not which one or why. `WorkflowService.unreadable_workflows()` now returns
+the file name and the validator's plain reason for each unreadable file
+(absolute paths removed, invalid JSON named as such), and the banner lists up to
+four of them, then `…and N more.`. Pinned by
+`tests/test_my_automations_page.py::test_the_unreadable_banner_names_each_file_and_its_reason`.
+After: `docs/ui-reference/my-automations-rows-after-960x600.png` (viewed) —
+`broken-notes.json: the file is not valid JSON.` and
+`vscode-session.json: A workflow step has unknown or missing fields.`
+The banner still offers no Reveal action; that remains future work.
 
-### V10 — Step-card chip overlaps the title
-`ui/pages/review.py:227-250` adds the kind chip and the editable title to the
-same horizontal row with no reserved width, so the chip covers the title. See
-`docs/ui-reference/defects/details-960x600.png` and `details-1920x1020.png`.
+### V10 — Step-card chip overlaps the title — **NOT REPRODUCED** (2026-12-08)
+At 960x600, 1920x1020 and 150% the kind chip and the editable title keep their
+own space in `ui/pages/review.py`; the chip is left of the title column and
+there is no overlap in `docs/ui-reference/defects/details-960x600.png` or the
+fresh regeneration of it. No code changed. If it reappears, capture the window
+state that shows it on issue #18 before touching the layout.
+
+### V11 — Long row titles push chips and actions off-screen — **FIXED** (2026-12-08)
+Was: in Home's recent runs, Activity's run rows and My automations' rows, the
+title was a plain `QLabel`. A `QLabel` reports its whole text as its minimum
+width, so one long automation name (or the saved/last-run caption under it) made
+the row wider than the page: at 960x600 the status chip was cut at the right
+edge and Activity/My automations lost the Rerun and Run/Open/Delete buttons
+entirely, which made the run actions unreachable. Now `ui/components/labels.py`
+provides `ElidedLabel`, which keeps the full text for data and tooltips, paints
+it elided with `…`, reports a zero minimum width, and takes the row's leftover
+width; the caption line uses it too. Pinned by `tests/test_row_overflow.py`
+(automation row, activity row, elided label, and the blank-name regression the
+first version caused).
+After captures: `docs/ui-reference/my-automations-rows-after-960x600.png`
+and `docs/ui-reference/my-automations-rows-after-1920x1020.png`, both viewed.
+Before:
+`docs/ui-reference/defects/my-automations-960x600.png` (chip cut at the edge,
+buttons absent).
 
 ## Old D1–D10 status (code inspection, not a visual check)
 

@@ -505,3 +505,54 @@ open, and no gate was called.
   `docs/ui-reference/my-automations-approval-after-*.png`.
 
 Not done: nothing pushed, no PRs, no issue comments, no G2/G3 call, no real-desktop automation.
+
+## 2026-12-08 — Row overflow, hero height, band rhythm, V9 detail, V3 toolbar (stacked on PR #104)
+
+Intent: the four review PRs were published; next unblocked work was the UI polish the fresh
+captures exposed. Branch `pilot/u1-row-overflow` is stacked on `pilot/u1-v2-v4-approval` (`9e1276f`)
+because PR #104 edits `ui/pages/my_automations.py`; it is stacked rather than conflicting.
+
+What the regenerated captures showed (before):
+- 960x600 Home: the hero was squeezed below its own height, so the 128px display lines painted over
+  the subtitle and both buttons; the one-line subtitle was also cut mid-word.
+- 960x600 My automations: a long automation name pushed the status chip past the row edge and the
+  Run / Open / Delete buttons out of the page entirely, so the actions were unreachable. Activity
+  and Home had the same pattern (see V11 in `docs/UI_DEFECTS.md`).
+- 960x600 My automations: the banner said only that some files could not be read (V9), the toolbar
+  was present with nothing saved, and a one-step approval left 96px of empty tan area.
+- Header bands: 4px between the micro label and the 72px title (V7).
+
+Changes, in the order they were made:
+1. `ui/components/labels.py` (new): `ElidedLabel` keeps the full text for data/tooltips, paints it
+   elided, reports a zero minimum width, and owns the row's leftover width. Used by Home recent
+   runs, Activity run rows and My automations rows (title and caption).
+2. Home scrolls (`ScrollPage`) and the hero holds `sizeHint` height, so a short window scrolls
+   instead of compressing the display type; the hero subtitle elides with a tooltip.
+3. `hero_box_height()` returns max(0.85 line box, Anton cap height + 2): the 0.85 box is 109px
+   against a 110px cap, which made the two display lines touch at 150%. The design test now pins
+   the new invariant instead of the literal 109.
+4. `band.py` uses one 12px rhythm (SPACING_MD) between micro, title and subtitle.
+5. V9: `WorkflowService.unreadable_workflows()` returns (file name, plain reason), stripping
+   absolute paths and naming invalid JSON; the banner lists up to four, then "…and N more.".
+6. Approval panel fits the step list to its rows (fixed height, capped at 140px), so one step no
+   longer leaves 96px empty.
+7. The My automations toolbar hides while nothing is saved.
+
+Defect found in my own first attempt, and fixed: with an `Ignored` size policy the title label has
+no width when it sits next to a stretch, so all row names rendered blank at 1920. The title now
+takes `stretch=1` in all three rows and `tests/test_row_overflow.py` asserts the painted text is
+non-empty, so the blank-name regression cannot come back silently.
+
+Verification actually run:
+- `pytest -q` -> `1324 passed, 6 skipped in 212.41s` (exit 0), after a first run caught the design
+  constant and a doc citation and both were corrected.
+- `ruff check` on every changed file -> clean.
+- Regenerated `scripts/capture_ui_defects.py` at 960x600 and 1920x1020, plus `QT_SCALE_FACTOR=1.5`,
+  and viewed: `docs/ui-reference/home-hero-after-960x600.png`,
+  `home-hero-after-1920x1020.png`, `home-hero-after-960x600-scale1-5.png`,
+  `my-automations-rows-after-960x600.png`, `my-automations-rows-after-1920x1020.png`.
+- `app.py --screenshot ... --page home` and `--page automations` exit 0; the Home capture was
+  viewed and renders the hero at the real 1280x820 default without overlap.
+- V10 (chip over the title) could not be reproduced at 960, 1920 or 150%; no code changed and the
+  doc says so.
+Not done: no gate called, no real-desktop run, nothing pushed yet at the time of writing.

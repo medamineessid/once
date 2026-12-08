@@ -37,6 +37,7 @@ from ui.components.formatting import (
     human_timestamp,
     status_display,
 )
+from ui.components.labels import ElidedLabel
 from ui.components.scroll_page import ScrollPage
 from ui.strings import (
     ACTIVITY_CLEAR_ALL,
@@ -76,7 +77,7 @@ class RunRow(QWidget):
         row.setSpacing(SPACING_XS)
         top = QHBoxLayout()
         top.setSpacing(SPACING_SM)
-        self._name_label = QLabel(title, self)
+        self._name_label = ElidedLabel(title, self)
         self._name_label.setObjectName("rowTitle")
         chip = Chip(status_text, kind=chip_kind, parent=self)
         self.rerun_button = QPushButton(RERUN_ACTION, self)
@@ -91,13 +92,14 @@ class RunRow(QWidget):
         self.delete_button.setEnabled(delete_enabled)
         if on_delete is not None:
             self.delete_button.clicked.connect(lambda: on_delete())
-        top.addWidget(self._name_label)
-        top.addStretch(1)
+        # The title owns the leftover width: an Ignored-policy label beside a
+        # stretch is given zero width and its name disappears.
+        top.addWidget(self._name_label, stretch=1)
         top.addWidget(chip, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.rerun_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.delete_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addLayout(top)
-        self._caption = QLabel(when, self)
+        self._caption = ElidedLabel(when, self)
         self._caption.setObjectName("rowCaption")
         row.addWidget(self._caption)
 

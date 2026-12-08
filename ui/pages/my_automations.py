@@ -45,6 +45,7 @@ from ui.components.formatting import (
     is_generic_automation_name,
     status_display,
 )
+from ui.components.labels import ElidedLabel
 from ui.components.parameter_dialog import ParameterDialog
 from ui.components.parameters import (
     apply_parameter_values,
@@ -76,6 +77,8 @@ from ui.strings import (
     MY_SUBTITLE,
     MY_TITLE,
     MY_UNREADABLE_BODY,
+    MY_UNREADABLE_LINE,
+    MY_UNREADABLE_MORE,
     MY_UNREADABLE_TITLE,
 )
 from ui.styles import SPACING_LG, SPACING_SM, SPACING_XL
@@ -124,14 +127,15 @@ class AutomationRow(QWidget):
 
         top = QHBoxLayout()
         top.setSpacing(SPACING_SM)
-        self._name_label = QLabel(title, self)
+        self._name_label = ElidedLabel(title, self)
         self._name_label.setObjectName("rowTitle")
         if status_text is None:
             chip: QWidget | None = None
         else:
             chip = Chip(status_text, kind=chip_kind, parent=self)
-        top.addWidget(self._name_label)
-        top.addStretch(1)
+        # The title takes the leftover width; an Ignored-policy label beside a
+        # stretch is given zero width and the automation name disappears.
+        top.addWidget(self._name_label, stretch=1)
         if chip is not None:
             top.addWidget(chip, alignment=Qt.AlignmentFlag.AlignVCenter)
 
@@ -165,7 +169,7 @@ class AutomationRow(QWidget):
         else:
             caption_parts.append(f"{MY_LAST_RUN_PREFIX} · {status_text}")
         caption_text = " · ".join(caption_parts)
-        self._caption = QLabel(caption_text, self)
+        self._caption = ElidedLabel(caption_text, self)
         self._caption.setObjectName("rowCaption")
         row.addWidget(self._caption)
 
@@ -667,15 +671,18 @@ class MyAutomationsPage(QWidget):
             self._micro_label.setText("0 saved automations")
             self._details_label.setText(MY_EMPTY)
             self._workflow_list.setVisible(False)
+            self._toolbar.setVisible(False)
             return
         saved_paths = tuple(self._service.list_saved())
         count = len(saved_paths)
         self._micro_label.setText(f"{count} saved automation{'s' if count != 1 else ''}")
-        unreadable = 0
+        # Preview and Clear drafts act on the list; with nothing saved they only
+        # offered an error banner, so they stay hidden until a row exists.
+        self._toolbar.setVisible(bool(saved_paths))
+        unreadable_names: list[str] = []
         for index, path in enumerate(saved_paths):
-            saved_name = self._service.workflow_name(path.stem)
-            if saved_name is None:
-                unreadable += 1
+            if self._service.workflow_name(path.stem) is None:
+                unreadable_names.append(path.name)
             item = QListWidgetItem("")
             item.setData(Qt.UserRole, path)
             run = self._last_run_for(path.stem)
@@ -702,16 +709,44 @@ class MyAutomationsPage(QWidget):
         self._workflow_list.setVisible(bool(saved_paths))
         self._empty_state.setVisible(not saved_paths)
         self._fit_rows()
-        if unreadable:
+        if unreadable_names:
             # An icon carries the severity; the banner never prints the word
-            # "Warning" as plain text.
-            self._banner.show_message("warning", MY_UNREADABLE_TITLE, MY_UNREADABLE_BODY)
+            # "Warning" as plain text. The body names the files, because "some
+            # files could not be read" left the user nothing to act on.
+            self._banner.show_message(
+                "warning",
+                MY_UNREADABLE_TITLE,
+                self._unreadable_body(unreadable_names),
+            )
         if not saved_paths:
             self._details_label.setVisible(False)
             return
         self._details_label.setVisible(True)
         self._details_label.setText(MY_DETAILS_EMPTY)
         del blocked
+
+    def _unreadable_body(self, names: list[str]) -> str:
+        """Name each unreadable file and, when the service knows it, the reason.
+
+        Capped at four lines: the banner is a notice, not a file manager.
+        """
+        reasons: dict[str, str] = {}
+        find_broken = getattr(self._service, "unreadable_workflows", None)
+        if callable(find_broken):
+            reasons = dict(find_broken())
+        shown = names[:4]
+        lines = [MY_UNREADABLE_BODY]
+        for name in shown:
+            reason = reasons.get(name, "")
+            lines.append(
+                MY_UNREADABLE_LINE.format(file=name, reason=reason)
+                if reason
+                else MY_UNREADABLE_LINE.format(file=name, reason="cannot be opened.")
+            )
+        hidden = len(names) - len(shown)
+        if hidden > 0:
+            lines.append(MY_UNREADABLE_MORE.format(count=hidden))
+        return "\n".join(lines)
 
     def _fit_rows(self) -> None:
         """Size the list to the rows it holds.
