@@ -37,6 +37,7 @@ from ui.components.formatting import (
     human_timestamp,
     status_display,
 )
+from ui.components.labels import ElidedLabel
 from ui.components.scroll_page import ScrollPage
 from ui.strings import (
     ACTIVITY_CLEAR_ALL,
@@ -76,7 +77,7 @@ class RunRow(QWidget):
         row.setSpacing(SPACING_XS)
         top = QHBoxLayout()
         top.setSpacing(SPACING_SM)
-        self._name_label = QLabel(title, self)
+        self._name_label = ElidedLabel(title, self)
         self._name_label.setObjectName("rowTitle")
         chip = Chip(status_text, kind=chip_kind, parent=self)
         self.rerun_button = QPushButton(RERUN_ACTION, self)
@@ -91,13 +92,14 @@ class RunRow(QWidget):
         self.delete_button.setEnabled(delete_enabled)
         if on_delete is not None:
             self.delete_button.clicked.connect(lambda: on_delete())
-        top.addWidget(self._name_label)
-        top.addStretch(1)
+        # The title owns the leftover width: an Ignored-policy label beside a
+        # stretch is given zero width and its name disappears.
+        top.addWidget(self._name_label, stretch=1)
         top.addWidget(chip, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.rerun_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.delete_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addLayout(top)
-        self._caption = QLabel(when, self)
+        self._caption = ElidedLabel(when, self)
         self._caption.setObjectName("rowCaption")
         row.addWidget(self._caption)
 
@@ -260,9 +262,14 @@ class ActivityPage(QWidget):
             item.setSizeHint(row.sizeHint())
             self._history_list.addItem(item)
             self._history_list.setItemWidget(item, row)
-        self._history_list.setFixedHeight(
-            max(ROW_HEIGHT, min(520, 12 + len(self._runs) * (ROW_HEIGHT + 12)))
+        # Measure the rows instead of assuming ROW_HEIGHT: a one-line caption
+        # row is shorter than that constant, and the fixed formula left a tall
+        # empty box under the last run and pushed the details card down.
+        rows_height = sum(
+            self._history_list.sizeHintForRow(i) for i in range(self._history_list.count())
         )
+        rows_height += 2 * self._history_list.frameWidth()
+        self._history_list.setFixedHeight(max(ROW_HEIGHT, min(520, rows_height)))
         self._details_label.setText(ACTIVITY_DETAILS_EMPTY)
         self._apply_empty_state()
 

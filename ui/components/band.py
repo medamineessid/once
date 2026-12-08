@@ -80,7 +80,9 @@ class PageBand(QFrame):
         header_row.setSpacing(SPACING_SM)
         text_column = QVBoxLayout()
         text_column.setContentsMargins(0, 0, 0, 0)
-        text_column.setSpacing(SPACING_XS)
+        # One 12px rhythm between micro, title and subtitle. Mixed 4/8px gaps
+        # made the micro label look glued to the 72px title.
+        text_column.setSpacing(SPACING_MD)
 
         self._micro = QLabel(micro.upper(), self)
         self._micro.setObjectName("pageMicro")
@@ -127,7 +129,6 @@ class PageBand(QFrame):
             self._primary = ActionButton(primary_label, variant="primary", parent=self)
             header_row.addWidget(self._primary, alignment=Qt.AlignmentFlag.AlignBottom)
         layout.addLayout(header_row)
-        _ = SPACING_MD
 
     # ------------------------------------------------------------------ API
     @property
