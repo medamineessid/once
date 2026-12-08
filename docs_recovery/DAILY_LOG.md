@@ -699,3 +699,8 @@ a repair panel, prep G2/G3 runs".
   picked/retried states at 100%, 150% and 728px were captured and viewed.
 - No gate was called. G2 and G3 remain not called; `docs/RUN_SHEET_G2.md` and
   `docs/RUN_SHEET_G3.md` are prepared for an independent reviewer.
+- Follow-up commit: added the two tests that were missing from the first pass — Activity's
+  **Repair** action opening the panel through the shell (and staying hidden on a run with no
+  failed step), and `retry_from_step(allowed_root=...)` verifying a path step that comes after the
+  repaired step. The G2 sheet also records the one behaviour the code review could not settle:
+  the centre-click fallback does not check which window is topmost at the click point.

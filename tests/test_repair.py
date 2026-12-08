@@ -223,6 +223,50 @@ def test_override_evidence_names_the_step(tmp_path: Path) -> None:
     assert workflow_fingerprint(updated) != workflow_fingerprint(workflow(tmp_path / "marker.txt"))
 
 
+def test_retry_verifies_a_path_step_inside_the_authorized_folder(tmp_path: Path) -> None:
+    """A retry after the repaired step needs the authorized folder, and uses it."""
+    service, _, actions = setup(tmp_path)
+    marker = tmp_path / "marker.txt"
+    marker.write_text("marker", encoding="utf-8")
+    flow = Workflow(
+        "verify-after-repair",
+        "Click, then verify",
+        (
+            WorkflowStep(
+                "click",
+                "Open the saved file",
+                StepKind.CLICK_UI_ELEMENT,
+                "The element was clicked.",
+                target=json.dumps(CLICK_TARGET),
+                descriptor=new_descriptor("Old"),
+                safety=SafetyClass.REVERSIBLE,
+            ),
+            WorkflowStep(
+                "verify",
+                "Check the marker file",
+                StepKind.VERIFY_PATH_EXISTS,
+                "The marker file exists.",
+                target=str(marker),
+            ),
+        ),
+    )
+    failed = service.run_desktop_approved(approve_desktop_workflow(flow), allowed_root=tmp_path)
+    override_id = service.save_override(flow, "click", new_descriptor())
+    approval = approve_desktop_workflow(service.repair_step(flow, "click", new_descriptor()))
+    actions.fail_click = False
+
+    retry = service.retry_from_step(
+        approval,
+        failed_run_id=failed.run_id,
+        step_id="click",
+        override_id=override_id,
+        allowed_root=tmp_path,
+    )
+
+    assert retry.results[1].status is StepStatus.VERIFIED
+    assert f"path={marker}" in retry.results[1].evidence
+
+
 def test_history_links_failed_repair_and_retry(tmp_path: Path) -> None:
     _, connection, _, updated, run, override_id = repaired(tmp_path)
     service = WorkflowService(

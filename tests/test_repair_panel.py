@@ -12,6 +12,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
 
 from controller.pick import PickResult
 from controller.service import WorkflowService
@@ -296,6 +297,40 @@ def test_the_retry_marks_prior_steps_not_repeated(tmp_path: Path, qtbot) -> None
     assert "Not repeated" in page._results_label.text()
     assert "Open the saved file" in page._history_label.text()
     qtbot.waitUntil(lambda: page._thread is None, timeout=5000)
+
+
+def test_activity_repair_opens_the_panel_for_the_failed_run(tmp_path: Path, qtbot) -> None:
+    """The Activity action reaches the page through the shell, not by hand."""
+    service, _connection, _actions, flow, run = service_with_history(tmp_path)
+    service.save(flow)
+    window = MainWindow(service=service)
+    qtbot.addWidget(window)
+    window.activity_page.refresh()
+
+    row = window.activity_page._history_list.itemWidget(window.activity_page._history_list.item(0))
+    assert row.repair_button.isVisibleTo(window.activity_page) is True
+    qtbot.mouseClick(row.repair_button, Qt.MouseButton.LeftButton)
+
+    assert window.workspace.currentWidget() is window.repair_page
+    assert window.repair_page.selected_step_id == "click"
+    assert window.repair_page.failed_run_id == run.run_id
+
+
+def test_a_run_without_a_failed_step_hides_the_activity_repair_action(
+    tmp_path: Path, qtbot
+) -> None:
+    """Repair is only offered where there is a step to replace."""
+    service, _connection, actions, flow, _failed = service_with_history(tmp_path)
+    actions.fail_click = False
+    service.run_desktop_approved(approve_desktop_workflow(flow), allowed_root=tmp_path)
+    service.save(flow)
+    window = MainWindow(service=service)
+    qtbot.addWidget(window)
+    window.activity_page.refresh()
+
+    row = window.activity_page._history_list.itemWidget(window.activity_page._history_list.item(0))
+
+    assert row.repair_button.isVisible() is False
 
 
 def test_the_repair_page_keeps_activity_highlighted(qtbot) -> None:

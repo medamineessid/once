@@ -85,6 +85,14 @@ surface, not an invokable control).
   that now belongs to another control.
 - Close Notepad before the run. **Expected:** the step fails with a plain
   reason; nothing else is clicked.
+- Put another window over the centre of the recorded `Edit` surface (a dialog or
+  an Explorer window), then run. **Expected:** the click still goes to the
+  identified window's control, or the step fails. The centre-click fallback
+  re-resolves the element's identity and bounding box but does **not** check
+  which window is topmost at that point, so this is the one behaviour the code
+  review could not settle: record what actually happened, in words.
+- Open a second Notepad with an identical title and run. **Expected:** the step
+  refuses because the window is ambiguous; nothing is clicked.
 
 ### 4. 150% display scaling
 
