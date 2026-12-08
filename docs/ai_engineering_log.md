@@ -3127,3 +3127,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   performed by any test; the G2 run is still what confirms an ordinary `Edit` click lands.
 - Outcome: PASSED (tests only; G2/G3 not called)
 - Human review:
+
+## 2026-12-08 — A repair retry can be cancelled   (commit: 7d46884)
+- Task: give the repair retry the same cooperative cancellation every other run has; before this
+  it was the only live run the footer Stop and Ctrl+Alt+Q could not reach.
+- AI contribution: `retry_from_step` accepts `cancel_check` and passes it to
+  `run_desktop_approved`; `RepairRetryWorker` owns an `Event` and a `cancel()`;
+  `RepairPage.worker` exposes the live worker; `MainWindow._stop_active_run` includes it. Tests:
+  `test_a_cancelled_retry_is_reported_and_still_linked`,
+  `test_the_repair_worker_carries_a_cancel_check`,
+  `test_the_shell_stop_reaches_a_live_repair_retry`. The G3 sheet now asks the reviewer to stop a
+  retry and record the status; PLAN, STATE, HANDOFF and DAILY_LOG were refreshed.
+- Defect found: the first version of the cancellation test asserted a `StepStatus.CANCELLED`, which
+  does not exist — a cancelled run marks the pending step `SKIPPED` with "Skipped because the
+  workflow was cancelled." and the run itself `CANCELLED`. It also asserted `actions.calls == []`,
+  forgetting the earlier failing run had already recorded one call; the test now compares against
+  the count before the retry. The PLAN refresh first pushed `docs/PLAN.md` to 122 lines and broke
+  `test_plan_exists_and_is_under_120_lines`; the status clause is inline again and the file is at
+  exactly 120.
+- Verification: `pytest -q` -> `1374 passed, 6 skipped in 255.81s` with the single PLAN line-cap
+  failure; after the fix `tests/test_team_plan_docs.py tests/test_governance_docs.py` -> `20
+  passed`, and `tests/test_repair.py tests/test_repair_panel.py` -> `27 passed`. `ruff check .` ->
+  All checks passed; `ruff format .` applied. No real desktop action; G2/G3 still not called.
+- Outcome: PASSED (tests and docs; the full suite was not repeated for the docs-only line fix)
+- Human review:
