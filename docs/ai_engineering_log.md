@@ -3047,3 +3047,38 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   screenshots captured (no UI change).
 - Outcome: PASSED (backend and docs only; G3 not called; repair panel not built)
 - Human review:
+
+## 2026-12-08 — Repair panel, Activity repair entry, honest G3 harness   (commit: 08fc3d7)
+- Task: let a person repair one failed desktop step from the app — point at the control that
+  changed, save that target for that step, approve the updated workflow, and retry from that step
+  — and make the G3 harness exercise that contract instead of only checking module names.
+- AI contribution: `ui/pages/repair.py` (state, pick handling, saved target, approval call,
+  retry thread, results and linked history); `RepairRetryWorker` in `ui/workers.py`; an Activity
+  **Repair** action (`ui/pages/activity.py`); shell and `app.py` page wiring; repair strings;
+  `Retry from step` now accepts `allowed_root` and passes it to `run_desktop_approved`;
+  `scripts/accept_repair.py` gained `fake_repair_flow` (and `run_harness` an optional `flow`
+  hook); `tests/test_repair_panel.py`; `tests/test_accept_harness.py` updated for the real status
+  plus one contract test; `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md`; STATE, HANDOFF,
+  DAILY_LOG and the real-desktop checklist path correction.
+- Defect found: (1) the existing `accept_repair.py` workflow could never have run: its click
+  target used `path` instead of `window`/`element`, its verify target was a JSON object instead of
+  an absolute path, and neither mutating step carried a safety class, so the engine stopped on the
+  focus step. All three were invisible while the harness returned NOT_READY first. (2) A relative
+  `--scratch-root` produced a relative data dir, which the validator rejects for path steps; the
+  harness now resolves it. (3) At 728px the banner's unwrapped title pushed Dismiss past the page
+  edge; the title now wraps and the panel keeps banner titles short. (4) The panel re-enabled
+  **Save** after a retry and kept an old override when a new control was picked, so a saved target
+  could differ from the one just picked; a new pick now clears the saved state. (5) `Banner`
+  rejects `{message}`/`{when}` placeholders by design, so those two lines are built as f-strings.
+- Verification: `pytest -q` -> `1366 passed, 6 skipped in 148.53s`. Targeted `pytest -q
+  tests/test_ui_text.py tests/test_repair_panel.py tests/test_accept_harness.py` -> `25 passed`;
+  `tests/test_repair_panel.py` alone -> `10 passed`. `ruff check .` -> All checks passed;
+  `ruff format .` applied. `scripts/accept_repair.py --fake` -> `status: PASS`,
+  `acceptance_claim: false`, first run `FAILED`, prior step `SKIPPED` ("Not repeated: completed in
+  an earlier run."), `override_applied=click`, `repairs_recorded: 1`. `python app.py --shell
+  --smoke-test` -> exit 0. `app.py --screenshot --page repair` at 100% and 150% -> exit 0; the
+  empty, picked and retried states were captured (`shots/repair/`) at 100%, 150% and 728px and
+  viewed: no clipped or overlapping text, Anton/Inter as expected, banner and buttons reachable at
+  the narrow width. No real pointer, control or click was used; no gate was called.
+- Outcome: PASSED (UI, harness and docs; G2/G3 not called; run sheets prepared, not run)
+- Human review:

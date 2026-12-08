@@ -662,3 +662,40 @@ to record the final state.
 - `ruff check` / `format --check` on `app.py engine storage controller ui integrations tests scripts
   recorder` -> clean; the only `ruff check .` errors are untracked `tmp/` and `qtcheck.py` scratch.
 - No gate was called. #96 and #18 stay open for independent real-desktop/visual verification.
+
+## 2026-12-08 — Repair backend, repair panel, and honest G3 harness
+
+Intent: "fix everything, then advance as much as possible" and then "document everything, build
+a repair panel, prep G2/G3 runs".
+
+- Backend (committed earlier as `d753fbb`, docs `2c73592`): migration 2 (`target_overrides`,
+  `repairs`), `storage/overrides.py`, `workflow_fingerprint`, `start_at_step_id`/`overrides` in
+  the runner, and `repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs`
+  in the controller. `retry_from_step` later gained `allowed_root` so a path check after the
+  repaired step can be verified instead of returning INCONCLUSIVE.
+- Panel (`08fc3d7`): `ui/pages/repair.py` plus an Activity **Repair** action on a run that has a
+  failed step. The panel shows the failed step and its reason, reads the control under the pointer
+  with Ctrl+Alt+P through `controller/pick.py` (never clicks it), saves the target for one step,
+  approves the updated workflow through `engine.desktop.approve_desktop_workflow`, and retries
+  off the GUI thread through a new `RepairRetryWorker`. A new pick supersedes a saved target, so
+  the target that runs is always the one just picked and saved.
+- Harness: `scripts/accept_repair.py --fake` now drives the real contract end to end with inert
+  adapters: fail at the click, save an override, approve the updated workflow, retry from that
+  step, and report `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
+  `repairs_recorded: 1`, `real_pick: false`, `real_click: false`. It still carries
+  `acceptance_claim: false` and calls no gate.
+- Defects found: (1) the old harness workflow was invalid twice — its click target used `path`
+  instead of `window`/`element`, and its verify target was a JSON object instead of an absolute
+  path; it had never run because the harness returned NOT_READY first. (2) Both mutating harness
+  steps lacked a safety class, so the run stopped on the focus step. (3) `--scratch-root` produced
+  a relative data dir, which the validator rejects for path steps. (4) At 728px the banner's
+  unwrapped title pushed Dismiss off the page; the title now wraps and the panel keeps titles
+  short. (5) The panel re-enabled **Save** after a retry and kept a stale override when a new
+  control was picked; both are fixed.
+- Checks actually run: targeted suites green (`tests/test_repair_panel.py` 10 passed; panel +
+  harness + repair 33 passed; `tests/test_ui_text.py` + panel + harness 25 passed); `ruff check .`
+  clean; `ruff format .` applied; full suite recorded in the PR/commit; `app.py --shell
+  --smoke-test` exit 0; `app.py --screenshot --page repair` at 100% and 150% and the panel's
+  picked/retried states at 100%, 150% and 728px were captured and viewed.
+- No gate was called. G2 and G3 remain not called; `docs/RUN_SHEET_G2.md` and
+  `docs/RUN_SHEET_G3.md` are prepared for an independent reviewer.

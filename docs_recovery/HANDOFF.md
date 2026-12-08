@@ -49,11 +49,18 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   `ae83abd`.
 - PR #99 (`37bd400`) implemented the TASK-024 F1 harness rework and recorded the real F1 tour on
   Character Map; the G2 status line above is current.
-- **Repair backend (TASK-023) is implemented on `pilot/u1-postmerge-docs`, tests only:** migration 2
+- **Repair loop (TASK-023 + panel) is implemented on `pilot/integration`, tests only:** migration 2
   (`target_overrides`, `repairs`), `workflow_fingerprint`, `start_at_step_id`/`overrides` in the
-  runner, and `repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs` in the
-  controller. Retries go through `run_desktop_approved`. No repair panel, no gate, no real-desktop
-  run. `scripts/accept_repair.py` now probes the real homes of the pick and retry contracts.
+  runner, `repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs` in the
+  controller, and `ui/pages/repair.py` (commit `08fc3d7`). A failed run in Activity offers
+  **Repair**; the panel reads the control under the pointer with Ctrl+Alt+P, saves that target for
+  one step, approves the updated workflow through the existing gate, and retries off the GUI
+  thread. `retry_from_step` gained `allowed_root` so a path check after the repaired step can be
+  verified. No gate, no real-desktop run.
+- **G2/G3 run sheets are prepared:** `docs/RUN_SHEET_G2.md` and `docs/RUN_SHEET_G3.md`. They are
+  instructions for an independent reviewer, not evidence. `scripts/accept_repair.py --fake` now
+  drives the whole repair loop with inert adapters (`PASS`, `acceptance_claim: false`); it proves
+  no real pick and no real click.
 - Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
   `evidence/integration-be9b6dd.log`, `evidence/full-suite-6c3cda2.log`,
   `evidence/post-merge-6c3cda2-probes.log`, `evidence/p0-13-build.log`,
@@ -71,7 +78,8 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
 | `scripts/accept_second_app.py --fake` | `PASS`, `acceptance_claim: false` |
 | `scripts/accept_f1.py --fake` | On the rebuilt #85 head: `PASS`, `acceptance_claim: false` (five kinds now execute in fake mode); no real-desktop acceptance claimed |
-| `scripts/accept_repair.py --fake` | `NOT_READY`: the pick mode (`integrations/pick_mode.py`), the pick service (`controller/pick.py`) and the retry backend exist; the only missing capability is the repair panel (`ui/pages/repair.py`) |
+| `scripts/accept_repair.py --fake` | `PASS`, `acceptance_claim: false`: one run fails at the click, a target is saved, the updated workflow is approved through the real gate, and the retry reports the prior step `SKIPPED` with `override_applied=click`; `repairs_recorded: 1` |
+| Repair panel captures (2026-12-08) | `shots/repair/`: empty, picked and retried at 100% and 150%, plus a 728px narrow pass; viewed, no clipping, Anton/Inter correct, banner wraps at narrow width |
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
 | P0-05 L0 + L2 (PR #69, merged `6c3cda2`) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7; independent rerun still pending |
@@ -89,7 +97,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
 | G2 | Not called | A real F1 tour on Character Map ran green (`status: PASS`, run `SUCCEEDED`, exit 0), but G2 is still not called. The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. No gate result exists |
-| G3 | Not called | Repair loop and linked history |
+| G3 | Not called | The repair loop and linked history are implemented and tested; `docs/RUN_SHEET_G3.md` is prepared for an independent reviewer. No gate result exists |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
 
@@ -114,11 +122,10 @@ the review page are in the tree.
 
 ### User 2 (`@AzerNaouai`)
 
-1. **TASK-023 — retry/repair backend (next, unblocks U3-8/U3-9):** implement `PILOT_PLAN.md` §5.7
-   exactly as scoped in `tasks/TASK-023.md`: migration 2 (`target_overrides`, `repairs`),
-   `workflow_fingerprint`, `start_at_step_id`/`overrides` in the runner, and
-   `repair_step`/`save_override`/`retry_from_step`/`record_repair`. Branch from
-   `pilot/integration`, include the named tests, and do not claim G2/G3.
+1. **Repair loop — review, then run G3:** `08fc3d7` adds `ui/pages/repair.py` on top of the
+   retry backend. Review `retry_from_step`'s refusal order, the panel's approval call, and the
+   new `allowed_root` passthrough; then run `docs/RUN_SHEET_G3.md` on your own desktop. Do not
+   call G3 from the fake harness output.
 2. **#96 provider fallback is merged, verification still owed:** #102 (`c53f90a`) allows the
    existing verified centre fallback for `Edit`/`Document` and keeps the refusal for other
    non-invokable controls. It has no independent real-desktop run yet, so #96 stays open until a
@@ -143,12 +150,11 @@ the review page are in the tree.
 2. **U3-12 evidence branch:** the extra activity/consent captures and U3 summary are preserved on
    `pilot/u3-evidence` and need their own task brief before they can merge; do not mix them into
    U3-6.
-3. **U3-8/U3-9 are scoped, not blocked by ambiguity:** `tasks/TASK-023.md` defines the retry/repair
-   backend User 2 is implementing (overrides, start-at-step, fresh approval, repairs table). Start
-   the repair panel and linked-history work against those interfaces; if a signature is missing,
-   write the mismatch on #41 instead of faking a retry. Branch from `pilot/integration`.
-   `recorder/` is owner-only for `pr-guards`; the owner integrates it through a review branch.
-   Update the stale #41 checklist.
+3. **U3-8/U3-9 are implemented; the independent run is what is missing:** `08fc3d7` adds the
+   repair panel (`ui/pages/repair.py`) and the Activity entry point; linked history is shown in the
+   panel. Review the panel's copy and states against `docs/RUN_SHEET_G3.md`; if a signature is
+   missing, write the mismatch on #41 instead of faking a retry. `recorder/` is owner-only for
+   `pr-guards`. Update the stale #41 checklist.
 
 ### User 1 / owner
 
@@ -231,7 +237,9 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
   `engine/workflow.py` maps them to `scroll_element` / `press_keys` / etc. and a missing provider
   method still fails closed with `INCONCLUSIVE`. What is unproven is the **real-desktop** tour, not
   the dispatch: no external application has been driven end to end (G2).
-- Repair pick mode and retry approval do not exist, so `accept_repair.py` is `NOT_READY`.
+- The repair loop is proven with tests and inert adapters only. The pick mode has never read a
+  real control through the panel, and no retry has run on a real desktop: G3 needs
+  `docs/RUN_SHEET_G3.md` run by someone who did not write the panel.
 - The opt-in smart-replay test passes against a controlled local Qt window (A3). No external
   application has been driven, so G2 and F1 remain unproven.
 - No gate acceptance, packaged-build check or demand interview has been done.

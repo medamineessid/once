@@ -88,10 +88,12 @@ Start a run and press `Ctrl+Alt+Q` without touching the Once window.
 
 ## Where the result goes
 
-Fill `docs/evidence/TEMPLATE.md` (created by TASK-015). One file per run, one
-sentence per step, plus the path of any capture. Then set the capability's
-evidence level in `docs/STATE.md` to `real desktop` — only if every step above
-was actually run.
+Record the run in `docs_recovery/EVIDENCE.md` (one section per run: date,
+machine, Windows build, what you did, what happened, the run id). One sentence
+per step, plus the path of any capture. For the G2 tour use
+`docs/RUN_SHEET_G2.md`; for the repair loop use `docs/RUN_SHEET_G3.md`. Then set
+the capability's evidence level in `docs/STATE.md` to `real desktop` — only if
+every step above was actually run.
 
 ## What this does not prove
 

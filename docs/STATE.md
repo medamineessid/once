@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-08 · `32b35a7` (`pilot/integration`; PRs #101–#107 merged)
+Last verified: 2026-12-08 · `08fc3d7` (`pilot/integration`; repair panel, G3 not called)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -9,10 +9,11 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-08 — repair backend implemented (tests only, no UI, no gate): migration 2 adds
-`target_overrides`/`repairs`, `workflow_fingerprint`, `start_at_step_id`/`overrides`, and
-`repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs`. 24 named tests;
-G3 not called; `accept_repair.py --fake` still `NOT_READY`, naming only the missing repair panel.
+2026-12-08 — the repair loop is complete in the app: migration 2, saved targets,
+`workflow_fingerprint`, retry from the failed step, linked repairs, and `ui/pages/repair.py`
+(Activity → Repair → point → save → approve → retry). `accept_repair.py --fake` drives the loop
+with inert adapters (`PASS`, `acceptance_claim: false`); captures at 100%/150%/728px viewed.
+G3 not called; G2/G3 run sheets prepared (`docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md`).
 
 2026-12-08 — the 2026-12-08 review PRs are merged: #101 U3 evidence, #102 #96 click fallback,
 #103 dialog fit, #104 V2/V4, #106 V3/V6/V7/V9/V11/V12/D5/D6 (stacked on #104, integrated via
@@ -32,7 +33,7 @@ probes and the G1 harness exit 0. No gate was called.
 | Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
 | Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
 | Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). A full external-application changed-screen tour remains open |
-| Repair backend: saved targets, retry from the failed step, linked repairs | Done | tests only | `storage/overrides.py`, `engine/workflow.py` (`workflow_fingerprint`, `start_at_step_id`, `overrides`), `controller/service.py`; 24 named tests; no repair UI, G3 not called |
+| Repair loop: saved targets, retry from the failed step, linked repairs, repair panel | Done | tests only | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; 34 named tests; captures viewed; G3 not called |
 | P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
 | P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `once.spec` now collects `assets/fonts`; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100%/150% captures viewed, fonts correct (2026-12-04). Packaging evidence only; no gate |
 | UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
@@ -62,8 +63,7 @@ Post-release: PRs #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged. Detai
 
 ## Next five steps
 
-1. Build the repair panel on the landed backend: `PickService` lifecycle, show the picked target,
-   save the override, fresh approval, retry from the failed step.
+1. Run `docs/RUN_SHEET_G3.md` on a real desktop with a reviewer who did not write the panel.
 2. Independently verify the #96 `Edit` click fallback on a real desktop; close #96 only after it.
 3. Run the real external-application G2 tour (the Character Map F1 tour passed; G2 is not called).
 4. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
