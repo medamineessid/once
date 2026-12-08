@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-08
-Last verified: 2026-12-08 against local `pilot/integration` @ `56d0b19` (remote @ `5008f39`; repair stack unpushed)
+Last verified: 2026-12-08 against local `pilot/integration` @ `57bf7cf` (remote @ `5008f39`; repair stack unpushed)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -9,10 +9,10 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 ## Where the code is
 
 - `origin/pilot/integration` is `5008f39` (PRs #101–#108 merged). The local branch additionally
-  carries 11 unpushed repair commits ending `56d0b19`: migration 2, saved targets, retry from the
-  failed step, repair panel, covered-point click refusal, cancellable retry, and live-retry
-  ownership at close/navigation. No PR exists for that stack; run `git log -1 --oneline` for the
-  live head rather than trusting a hash here.
+  carries 14 unpushed commits whose last code change is `57bf7cf`: migration 2, saved targets,
+  retry from the failed step, repair panel, covered-point click refusal, cancellable retry,
+  live-retry ownership at close/navigation, and saved-target restore after restart. No PR exists
+  for that stack; run `git log -1 --oneline` for the live head rather than trusting a hash here.
 - **The 2026-12-08 review PRs are merged** (integration @ `8732979`, PR #107): #101 publishes the
   U3 evidence summary and captures (`44e328b`), #102 fixes the `Edit` text-surface click for #96
   (`c53f90a`), #103 fits dialogs to their content (`aa7b13d`), #104 fixes V2/V4 (`5c9ecaa`), and
@@ -59,8 +59,10 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   one step, approves the updated workflow through the existing gate, and retries off the GUI
   thread. `retry_from_step` gained `allowed_root` (a path check after the repaired step can be
   verified) and `cancel_check`, so the footer **Stop** and `Ctrl+Alt+Q` stop a retry like any
-  other run; a cancelled retry is reported `CANCELLED` and still linked. No gate, no
-  real-desktop run.
+  other run; a cancelled retry is reported `CANCELLED` and still linked. Leaving the panel or
+  restarting Once restores a saved target only when applying it to the workflow file reproduces
+  the fingerprint it was stored with; an edited workflow shows "The saved target is out of date"
+  and leaves retry disabled. No gate, no real-desktop run.
 - **G2/G3 run sheets are prepared:** `docs/RUN_SHEET_G2.md` and `docs/RUN_SHEET_G3.md`. They are
   instructions for an independent reviewer, not evidence. `scripts/accept_repair.py --fake` now
   drives the whole repair loop with inert adapters (`PASS`, `acceptance_claim: false`); it proves
@@ -129,7 +131,7 @@ the review page are in the tree.
 1. **Repair loop — review, then run G3:** `08fc3d7` adds `ui/pages/repair.py` on top of the
    retry backend. Review `retry_from_step`'s refusal order, the panel's approval call, and the
    new `allowed_root` passthrough and the close/navigation ownership fix; then run
-   `docs/RUN_SHEET_G3.md` on your own desktop. The stack is local-only (`56d0b19`, 11 commits
+   `docs/RUN_SHEET_G3.md` on your own desktop. The stack is local-only (`57bf7cf`, 14 commits
    ahead of `origin`), so the owner must publish it before this can be reviewed. Do not call G3
    from the fake harness output.
 2. **#96 provider fallback is merged, verification still owed:** #102 (`c53f90a`) allows the
@@ -246,7 +248,8 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
 - The repair loop is proven with tests and inert adapters only. The pick mode has never read a
   real control through the panel, and no retry has run on a real desktop: G3 needs
   `docs/RUN_SHEET_G3.md` run by someone who did not write the panel. Closing the window now cancels
-  and joins a live retry (`56d0b19`), but that is tests-only too.
+  and joins a live retry (`56d0b19`), and a saved target is restored after restart only while its
+  fingerprint matches (`57bf7cf`), but both are tests-only too.
 - The #102 centre-click fallback now verifies the window under the computed point and refuses a
   covered or unreadable point (`integrations/windows_desktop.py`, tests only). G2 should confirm it
   does not refuse an ordinary `Edit` click; a false refusal would be a regression.

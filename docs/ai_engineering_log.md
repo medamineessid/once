@@ -3176,3 +3176,32 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   below the fold and the page scrolls; no text overlap or horizontal scrollbar was seen.
 - Outcome: PASSED (tests and author-viewed captures only; no real desktop action, G2/G3 not called)
 - Human review:
+
+## 2026-12-08 — A saved repair target survives a restart   (commit: 57bf7cf)
+- Task: reopening the repair panel for the same failed run offers the target already saved for that
+  step without a second pick; a workflow edited since the target was saved must refuse it.
+- AI contribution: `WorkflowService.saved_override_for_step` returns a stored target only when
+  applying it to the current steps reproduces its stored `workflow_fingerprint`;
+  `RepairPage._restore_saved_target` restores the descriptor, override id, and repaired workflow,
+  enables retry, and shows "Saved target restored". A stale record shows "The saved target is out
+  of date" and leaves retry disabled. `show_closed` now clears the panel banner, and the
+  no-failure warning is shown after the empty state so it cannot be cleared unread. Tests:
+  `test_a_saved_target_is_found_after_a_restart` (loads the workflow from disk),
+  `test_a_saved_target_is_not_found_after_the_workflow_changes`,
+  `test_a_saved_target_is_restored_when_the_panel_reopens`,
+  `test_a_saved_target_is_not_restored_after_the_workflow_changes`, and the banner assertion in
+  `test_a_run_that_did_not_fail_offers_nothing_to_repair`.
+- Defect found: after leaving the panel or restarting Once, the picked target existed only in
+  SQLite and the panel re-offered the workflow file's stale descriptor, so the person had to pick
+  again. `open_for` showed the no-failure warning before `show_closed`, which cleared it before it
+  could be read.
+- Verification: `pytest -q` -> `1381 passed, 6 skipped in 179.94s`; `tests/test_repair.py
+  tests/test_repair_panel.py` -> `33 passed`; repair/override files collect 41 tests. `ruff format
+  .` -> 384 files left unchanged; `ruff check .` -> All checks passed. `scripts/accept_repair.py
+  --fake` -> `PASS`, `acceptance_claim: false`, `real_pick: false`, `real_click: false`;
+  `app.py --smoke-test --data-dir tmp/appdata-smoke` -> exit 0. Captures through PowerShell:
+  restored-target panel at 100% and 150% and at 960/1600 logical width, stale warning at 100% and
+  150%, repair empty page at 100%/150%; all viewed. `--diagnose` reports Anton/Inter at dpr 1.25.
+  No real pick, click, or retry was performed; G2/G3 not called.
+- Outcome: PASSED (tests and author-viewed captures only; no real desktop action)
+- Human review:

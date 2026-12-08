@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-08 · `56d0b19` (`pilot/integration`; repair stack, G3 not called)
+Last verified: 2026-12-08 · `57bf7cf` (`pilot/integration`; repair stack, G3 not called)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -13,7 +13,7 @@ session can continue from the repo alone.
 `workflow_fingerprint`, retry from the failed step, linked repairs, and `ui/pages/repair.py`
 (Activity → Repair → point → save → approve → retry). `accept_repair.py --fake` drives the loop
 with inert adapters (`PASS`, `acceptance_claim: false`); captures at 100%/150%/728px viewed.
-A live retry cancels and joins on close; G3 not called; run sheets prepared (`docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md`).
+A live retry cancels and joins on close; a saved target is restored on restart only while its fingerprint matches. G3 not called; run sheets prepared (`docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md`).
 
 2026-12-08 — the 2026-12-08 review PRs are merged: #101 U3 evidence, #102 #96 click fallback,
 #103 dialog fit, #104 V2/V4, #106 V3/V6/V7/V9/V11/V12/D5/D6 (stacked on #104, integrated via
@@ -33,7 +33,7 @@ probes and the G1 harness exit 0. No gate was called.
 | Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
 | Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
 | Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). A full external-application changed-screen tour remains open |
-| Repair loop: saved targets, cancellable retry from the failed step, linked repairs, repair panel | Done | tests only | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; 37 named tests; close cancels a live retry; G3 not called |
+| Repair loop: saved targets, cancellable retry from the failed step, linked repairs, repair panel | Done | tests only | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; 41 named tests; close cancels a live retry; restore follows the fingerprint; G3 not called |
 | P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
 | P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `once.spec` now collects `assets/fonts`; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100%/150% captures viewed, fonts correct (2026-12-04). Packaging evidence only; no gate |
 | UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |

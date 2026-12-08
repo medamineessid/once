@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-08 against `pilot/integration` @ `08fc3d7` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-08 against local `pilot/integration` @ `57bf7cf` (run `git log -1 --oneline` for the live head)
 Owner: owner
 
 
@@ -29,14 +29,15 @@ git pull --ff-only
 
 ## Current state (2026-12-08)
 
-- Branch/head when verified: local `pilot/integration` @ `56d0b19` (`origin` @ `5008f39`; the
-  repair stack is 11 commits ahead and has no PR); run `git log -1 --oneline` for the live head.
-  Full suite on that head: `1377 passed, 6 skipped`.
+- Branch/head when verified: local `pilot/integration` @ `57bf7cf` (`origin` @ `5008f39`; the
+  repair stack is 14 commits ahead and has no PR); run `git log -1 --oneline` for the live head.
+  Full suite on that head: `1381 passed, 6 skipped`.
 - **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
-  covered-point click refusal (`32be044`), cancellable retry (`7d46884`), and live-retry ownership
-  at close/navigation (`56d0b19`). A failed run in Activity offers **Repair**; the panel reads the
-  control with Ctrl+Alt+P, saves the target for that step, approves the updated workflow and retries
-  from that step. Tests and inert-adapter runs only; `accept_repair.py --fake` is `PASS` with
+  covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
+  close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning
+  (`57bf7cf`). A failed run in Activity offers **Repair**; the panel reads the control with
+  Ctrl+Alt+P, saves the target for that step, approves the updated workflow and retries from that
+  step. Tests and inert-adapter runs only; `accept_repair.py --fake` is `PASS` with
   `acceptance_claim: false`. G3 is **not called**; `docs/RUN_SHEET_G3.md` is the prepared run. G2
   likewise has `docs/RUN_SHEET_G2.md` and is **not called**.
 - The 2026-12-08 review PRs are merged: #101 (U3 evidence), #102 (#96 `Edit` fallback), #103

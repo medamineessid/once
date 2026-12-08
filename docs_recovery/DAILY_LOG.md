@@ -748,3 +748,23 @@ a repair panel, prep G2/G3 runs".
   `pytest -q` -> `1377 passed, 6 skipped in 193.10s`; `ruff check .` clean. Captures of the busy
   shell were viewed at 960/1280/1600 logical width and at `QT_SCALE_FACTOR=1.5`, plus the repair
   page at 100%/150%. No real desktop action; G2/G3 not called.
+
+## 2026-12-08 — A saved repair target survives a restart
+
+- `WorkflowService.saved_override_for_step` returns a stored target only when applying it to the
+  current workflow reproduces its stored `workflow_fingerprint`. Reopening the panel after leaving
+  it, or after restarting Once, now restores the descriptor, saved-override id and repaired
+  workflow, enables retry, and shows "Saved target restored". The restart test loads the workflow
+  from its JSON file, because the picked descriptor exists only in SQLite.
+- An edited workflow no longer offers the old target: the panel shows "The saved target is out of
+  date", leaves retry disabled, and runs nothing. The panel banner is cleared when the empty state
+  is shown, and the no-failure warning is now shown after that reset so it stays visible.
+- `docs/RUN_SHEET_G3.md` step 6 now expects the restored-target and out-of-date messages.
+- Tests: `test_a_saved_target_is_found_after_a_restart`,
+  `test_a_saved_target_is_not_found_after_the_workflow_changes`,
+  `test_a_saved_target_is_restored_when_the_panel_reopens`,
+  `test_a_saved_target_is_not_restored_after_the_workflow_changes`, plus the banner assertion in
+  `test_a_run_that_did_not_fail_offers_nothing_to_repair`. Repair/override files collect 41 tests;
+  `pytest -q` -> `1381 passed, 6 skipped in 179.94s`; `ruff check .` clean. Restored-target captures
+  were viewed at 100%/150% and 960/1600 logical width; the stale warning at 100%/150%. No real
+  desktop action; G2/G3 not called.
