@@ -28,7 +28,7 @@ from engine.desktop import DesktopApproval
 from engine.errors import OnceError
 from engine.workflow import Workflow
 from recorder.drafts import build_raw_draft
-from ui.components.banner import Banner
+from ui.components.banner import SEVERITY_WARNING, Banner
 from ui.components.footer import (
     FOOTER_ATTENTION,
     FOOTER_READY,
@@ -67,6 +67,8 @@ from ui.strings import (
     EDITOR_RUN_STARTED,
     EDITOR_RUN_SUCCEEDED,
     RECORDING_SAVED_NEXT,
+    REPAIR_BUSY_BODY,
+    REPAIR_BUSY_TITLE,
     RUN_CANCELLED_MESSAGE,
     SIDEBAR_ACTIVITY,
     SIDEBAR_AUTOMATIONS,
@@ -407,6 +409,13 @@ class MainWindow(QMainWindow):
 
     def _open_repair(self, run: object) -> None:
         """Repair the step a failed run stopped on, never a guessed one."""
+        if self.repair_page.worker is not None:
+            # Opening another run now would replace the panel under the live
+            # results, so the retry is reported against the wrong step. Keep
+            # the running repair visible and say why nothing changed.
+            self.banner.show_message(SEVERITY_WARNING, REPAIR_BUSY_TITLE, REPAIR_BUSY_BODY)
+            self._show_page(ShellPages.REPAIR)
+            return
         workflow = self._saved_workflow_by_id(getattr(run, "workflow_id", ""))
         if workflow is None:
             self.banner.show_message(

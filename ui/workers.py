@@ -20,7 +20,9 @@ from engine.workflow import Workflow
 logger = logging.getLogger(__name__)
 
 
-def cancel_and_join(thread: QThread | None, worker: WorkflowWorker | None) -> bool:
+def cancel_and_join(
+    thread: QThread | None, worker: WorkflowWorker | RepairRetryWorker | None
+) -> bool:
     """Cooperatively cancel the worker, then join the thread with a bound.
 
     Closing a window during a demo or an automation run must (1) ask the

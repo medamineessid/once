@@ -84,12 +84,9 @@ from ui.strings import (
     REPAIR_TITLE,
 )
 from ui.styles import SPACING_LG, SPACING_MD, SPACING_SM, SPACING_XL, SPACING_XS
-from ui.workers import RepairRetryWorker
+from ui.workers import RepairRetryWorker, cancel_and_join
 
 logger = logging.getLogger(__name__)
-
-#: How long the panel waits for a retry thread before detaching it on close.
-RETRY_JOIN_TIMEOUT_MS = 5000
 
 #: Plain words for the clue kinds a pick can produce; never the enum name.
 _CLUE_LABELS: dict[ClueKind, str] = {
@@ -364,19 +361,19 @@ class RepairPage(QWidget):
         self._target_label.setText(REPAIR_NO_TARGET)
 
     def shutdown(self) -> None:
-        """Stop pointing and join the retry thread before the window closes."""
+        """Cancel and join a live retry before the window closes.
+
+        The retry is a desktop-mutating run, so closing the window must stop it
+        at the next step boundary instead of leaving it to act while the
+        service and its database are closing. ``cancel_and_join`` also keeps a
+        detached thread owned until the process can join it safely.
+        """
         self._end_pick()
-        thread = self._thread
-        if thread is None or not thread.isRunning():
+        if self._thread is None:
             return
-        thread.quit()
-        if not thread.wait(RETRY_JOIN_TIMEOUT_MS):
-            logger.warning(
-                "Repair retry still running after %s ms; detaching it so window "
-                "destruction cannot kill a running QThread.",
-                RETRY_JOIN_TIMEOUT_MS,
-            )
-            thread.setParent(None)
+        cancel_and_join(self._thread, self._worker)
+        self._worker = None
+        self._thread = None
 
     # ------------------------------------------------------------------ pointing
 

@@ -251,6 +251,8 @@ REPAIR_SAVE_FAILED_TITLE = "The target was not saved"
 REPAIR_APPROVAL_FAILED_TITLE = "This retry cannot be approved"
 REPAIR_RETRY_FAILED_TITLE = "The retry did not finish"
 REPAIR_RETRY_DONE_TITLE = "Retry finished"
+REPAIR_BUSY_TITLE = "A repair is still running"
+REPAIR_BUSY_BODY = "Press Stop or wait for this retry to finish before repairing another run."
 REPAIR_NO_FAILURE_TITLE = "This run did not fail at one step"
 REPAIR_NO_FAILURE_BODY = (
     "Only a run that stopped on a step can be repaired. Choose another run in Activity."

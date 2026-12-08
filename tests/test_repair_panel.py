@@ -10,9 +10,10 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
+from threading import Event
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread
 
 from controller.pick import PickResult
 from controller.service import WorkflowService
@@ -32,6 +33,7 @@ from storage.history import ExecutionHistory
 from storage.overrides import OverrideStore, RepairStore
 from ui.pages.repair import RepairPage
 from ui.shell import MainWindow, ShellPages
+from ui.strings import REPAIR_BUSY_TITLE
 from ui.workers import RepairRetryWorker
 
 
@@ -317,6 +319,28 @@ def test_activity_repair_opens_the_panel_for_the_failed_run(tmp_path: Path, qtbo
     assert window.repair_page.failed_run_id == run.run_id
 
 
+def test_activity_repair_does_not_replace_a_running_retry(tmp_path: Path, qtbot) -> None:
+    """A live retry owns the panel until it finishes or is stopped."""
+    service, _connection, _actions, flow, run = service_with_history(tmp_path)
+    service.save(flow)
+    window = MainWindow(service=service)
+    qtbot.addWidget(window)
+    window._open_repair(run)
+    selected = window.repair_page.selected_step_id
+
+    class RunningWorker:
+        def cancel(self) -> None:
+            pass
+
+    window.repair_page._worker = RunningWorker()
+    window._open_repair(run)
+
+    assert window.workspace.currentWidget() is window.repair_page
+    assert window.repair_page.selected_step_id == selected
+    assert window.banner.title_text == REPAIR_BUSY_TITLE
+    window.repair_page._worker = None
+
+
 def test_a_run_without_a_failed_step_hides_the_activity_repair_action(
     tmp_path: Path, qtbot
 ) -> None:
@@ -356,6 +380,36 @@ def test_the_repair_worker_carries_a_cancel_check() -> None:
 
     assert seen["cancelled_now"] is True
     assert seen["step_id"] == "click"
+
+
+def test_closing_the_window_cancels_and_joins_a_live_retry(qtbot) -> None:
+    """A retry still running at window close must be stopped, then joined."""
+    stopped = Event()
+
+    class BlockingWorker:
+        def cancel(self) -> None:
+            stopped.set()
+
+    class BlockingThread(QThread):
+        def run(self) -> None:
+            stopped.wait(5)
+
+    page = RepairPage()
+    qtbot.addWidget(page)
+    thread = BlockingThread()
+    page._worker = BlockingWorker()
+    page._thread = thread
+    thread.start()
+    qtbot.waitUntil(thread.isRunning, timeout=2000)
+
+    page.shutdown()
+    cancelled = stopped.is_set()
+    stopped.set()
+    thread.wait(2000)
+
+    assert cancelled is True
+    assert thread.isRunning() is False
+    assert page.worker is None
 
 
 def test_the_shell_stop_reaches_a_live_repair_retry(qtbot) -> None:
