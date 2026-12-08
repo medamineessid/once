@@ -505,3 +505,18 @@ open, and no gate was called.
   `docs/ui-reference/my-automations-approval-after-*.png`.
 
 Not done: nothing pushed, no PRs, no issue comments, no G2/G3 call, no real-desktop automation.
+## 2026-12-08 — TASK-022 U3 evidence summary and captures landed
+
+- Brought `docs_recovery/evidence/u3-summary.md`, `scripts/capture_u3_evidence.py` and the six
+  `shots/u3-evidence/*.png` from `pilot/u3-evidence` onto a fresh `pilot/u3-evidence-merge` branch
+  from `pilot/integration` `582939f` (PR #100 merge).
+- Corrected the stale statements: U3-5 part 2 merged via PR #85 (`a7f6d75`), U3-6 merged via
+  PR #87 (`d63e691`). U3-8, U3-9 and U3-11 stay **not done** with the same reasons.
+- Every capture is app-window only and under 140 KB; all six were opened again.
+- Re-ran the 100% capture script on the merged tree: exit 0, three files at `960x900`,
+  `1600x1000` and `520x470`. The 150% regeneration run was stopped before it finished, so the
+  committed 150% captures remain the 2026-12-06 originals; that is recorded in the summary.
+- Found and recorded a real layout defect: the cloud-consent dialog's two buttons overlap, by 1 px
+  at 100% (y=374 vs y=374) and 23 px at 150% (y=334 vs y=312 on a `520x355` dialog), measured with
+  a geometry probe. No `ui/` change was made; TASK-022 out of scope. A fix needs its own brief.
+- `ruff check scripts/capture_u3_evidence.py` -> `All checks passed!`. No gate was called.

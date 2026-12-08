@@ -16,7 +16,7 @@ from typing import override
 from PySide6.QtWidgets import QCheckBox, QDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ui.components.buttons import ActionButton
-from ui.motion import fade_dialog
+from ui.motion import fade_dialog, fit_dialog_to_content
 from ui.styles import SPACING_LG, SPACING_SM, SPACING_XL, apply_theme
 
 #: Object name of the filled-destructive style in ui/styles.
@@ -106,6 +106,7 @@ class TokenDialog(QDialog):
     def showEvent(self, event) -> None:
         """Fade the dialog in when it appears, unless motion is off."""
         super().showEvent(event)
+        fit_dialog_to_content(self)
         fade_dialog(self)
 
 
