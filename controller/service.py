@@ -9,8 +9,8 @@ import logging
 import os
 import sqlite3
 import tempfile
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -47,6 +47,7 @@ from engine.verifier import (
 from engine.workflow import (
     BrowserActions,
     DesktopActions,
+    StepDescriptor,
     StepKind,
     StepResult,
     StepStatus,
@@ -57,6 +58,7 @@ from engine.workflow import (
     WorkflowRunner,
     WorkflowStatus,
     WorkflowStep,
+    workflow_fingerprint,
 )
 from integrations.coding_agent import GitRepository, WorktreeCheckout, run_agent_for_proposal
 from recorder.models import RecordedEvent
@@ -68,6 +70,7 @@ from storage.history import (
     WorktreeRecord,
 )
 from storage.layouts import LayoutLoadResult, delete_layout, load_layout, save_layout
+from storage.overrides import OverrideRecord, OverrideStore, RepairRecord, RepairStore
 from storage.workflows import load_workflow, save_workflow
 
 logger = logging.getLogger(__name__)
@@ -181,6 +184,8 @@ class WorkflowService:
         kill_switch: object | None = None,
         app_data_dir: Path | None = None,
         smart_replay_provider: object | None = None,
+        overrides: OverrideStore | None = None,
+        repairs: RepairStore | None = None,
     ) -> None:
         self._runner = runner or WorkflowRunner()
         self._replay = ReplayExecutor()
@@ -233,6 +238,8 @@ class WorkflowService:
         else:
             self._browser_actions = browser_actions
         self._history = history
+        self._overrides = overrides
+        self._repairs = repairs
         self._layout_connection = layout_connection
         self._workflow_directory = workflow_directory
         self._approval_store = approval_store
@@ -357,6 +364,8 @@ class WorkflowService:
             layout_connection=connection,
             approval_store=DatabaseApplicationApprovalStore(app_data_dir / "once.db"),
             app_data_dir=app_data_dir,
+            overrides=OverrideStore(connection),
+            repairs=RepairStore(connection),
         )
 
     # ------------------------------------------------- application approvals
@@ -572,6 +581,8 @@ class WorkflowService:
         cancel_check: Callable[[], bool] | None = None,
         progress_callback: Callable[[StepResult], None] | None = None,
         keep_browsers_after_run: bool = False,
+        start_at_step_id: str | None = None,
+        overrides: Mapping[str, StepDescriptor] | None = None,
     ) -> WorkflowRun:
         """Execute only a desktop workflow that passed the explicit approval gate.
 
@@ -612,6 +623,8 @@ class WorkflowService:
                 desktop_actions=self._desktop_actions,
                 browser_actions=self._browser_actions,
                 smart_replay=self._active_smart_replay(),
+                start_at_step_id=start_at_step_id,
+                overrides=overrides,
             )
         finally:
             self._stop_kill_switch(kill_switch)
@@ -625,6 +638,162 @@ class WorkflowService:
         if self._history is not None:
             self._history.record(run)
         return run
+
+    def repair_step(self, workflow: Workflow, step_id: str, descriptor: StepDescriptor) -> Workflow:
+        """Return a new workflow with one step's target replaced, never mutated."""
+        if not isinstance(descriptor, StepDescriptor):
+            raise WorkflowValidationError("A repair needs a control descriptor.")
+        steps = list(workflow.steps)
+        for index, step in enumerate(steps):
+            if step.step_id != step_id:
+                continue
+            steps[index] = replace(step, descriptor=descriptor)
+            updated = Workflow(workflow.workflow_id, workflow.name, tuple(steps))
+            self._runner.validate(updated)
+            return updated
+        raise WorkflowValidationError(f"Step {step_id} is not part of this workflow.")
+
+    def save_override(
+        self,
+        workflow: Workflow,
+        step_id: str,
+        descriptor: StepDescriptor,
+        source: str = "pick",
+    ) -> str:
+        """Persist the target the user approved for one step of this workflow.
+
+        The fingerprint is computed over the workflow *after* the descriptor is
+        applied, because that is the workflow the retry will approve and run.
+        """
+        store = self._require_overrides()
+        updated = self.repair_step(workflow, step_id, descriptor)
+        return store.put(
+            updated.workflow_id,
+            workflow_fingerprint(updated),
+            step_id,
+            descriptor,
+            source,
+        )
+
+    def retry_from_step(
+        self,
+        approval: object,
+        *,
+        failed_run_id: str,
+        step_id: str,
+        override_id: str,
+    ) -> WorkflowRun:
+        """Rerun an approved workflow from the step that failed.
+
+        Every check runs before the first action: the approval must be gate
+        issued and freshly obtained for the workflow that carries the new
+        target, the saved target must still match that workflow, and the named
+        run must really have failed at this step. The retry then goes through
+        ``run_desktop_approved`` so the kill switch, approval re-check, cleanup,
+        and history persistence stay in one path.
+        """
+        workflow = workflow_for_desktop_execution(approval)
+        fingerprint = workflow_fingerprint(workflow)
+        override = self._require_overrides().get_by_id(override_id)
+        if override is None:
+            raise WorkflowValidationError(
+                "That saved target is no longer stored, so the retry was refused. "
+                "Pick the target again."
+            )
+        if override.workflow_id != workflow.workflow_id:
+            raise WorkflowValidationError(
+                "That saved target belongs to a different workflow, so the retry was refused."
+            )
+        if override.workflow_fingerprint != fingerprint:
+            raise WorkflowValidationError(
+                "This workflow changed after the target was saved, so the saved target is "
+                "out of date. Pick the target again, then approve and retry."
+            )
+        if override.step_id != step_id:
+            raise WorkflowValidationError(
+                "The saved target is for a different step, so the retry was refused."
+            )
+        approved_step = next((step for step in workflow.steps if step.step_id == step_id), None)
+        if approved_step is None:
+            raise WorkflowValidationError(f"Step {step_id} is not part of this workflow.")
+        if approved_step.descriptor != override.descriptor:
+            raise WorkflowValidationError(
+                "The approved workflow does not carry this saved target, so the retry was "
+                "refused. Approve the updated target first."
+            )
+        self._require_failed_run(failed_run_id, workflow.workflow_id, step_id)
+        run = self.run_desktop_approved(
+            approval,
+            start_at_step_id=step_id,
+            overrides={step_id: override.descriptor},
+        )
+        self._require_repairs().create(
+            workflow_id=workflow.workflow_id,
+            failed_run_id=failed_run_id,
+            retry_run_id=run.run_id,
+            step_id=step_id,
+            override_id=override.override_id,
+        )
+        return run
+
+    def record_repair(
+        self,
+        *,
+        workflow_id: str,
+        failed_run_id: str,
+        retry_run_id: str,
+        step_id: str,
+        override_id: str,
+    ) -> str:
+        """Link a failed run to the retry that repaired it."""
+        if self._history is None or self._history.get_run(retry_run_id) is None:
+            raise WorkflowValidationError(
+                "That retry run is not in the history, so the repair was not recorded."
+            )
+        return self._require_repairs().create(
+            workflow_id=workflow_id,
+            failed_run_id=failed_run_id,
+            retry_run_id=retry_run_id,
+            step_id=step_id,
+            override_id=override_id,
+        )
+
+    def list_repairs(self, workflow_id: str) -> tuple[RepairRecord, ...]:
+        """Return every repair recorded for one workflow, oldest first."""
+        return self._require_repairs().list_for_workflow(workflow_id)
+
+    def list_overrides(self, workflow_id: str) -> tuple[OverrideRecord, ...]:
+        """Return every saved target for one workflow, oldest first."""
+        return self._require_overrides().list_for_workflow(workflow_id)
+
+    def _require_failed_run(self, failed_run_id: str, workflow_id: str, step_id: str) -> None:
+        """Refuse a retry whose earlier run did not fail at this step."""
+        record = None if self._history is None else self._history.get_run(failed_run_id)
+        if record is None:
+            raise WorkflowValidationError(
+                "That earlier run is not in the history, so the retry was refused."
+            )
+        if record.run.workflow_id != workflow_id:
+            raise WorkflowValidationError(
+                "That earlier run belongs to a different workflow, so the retry was refused."
+            )
+        failed = next((step for step in record.run.results if step.step_id == step_id), None)
+        if failed is None or failed.status is not StepStatus.FAILED:
+            raise WorkflowValidationError(
+                "That step did not fail in the earlier run, so there is nothing to repair."
+            )
+
+    def _require_overrides(self) -> OverrideStore:
+        """Return the saved-target store or refuse with a plain reason."""
+        if self._overrides is None:
+            raise WorkflowValidationError("Saved repair targets are not configured.")
+        return self._overrides
+
+    def _require_repairs(self) -> RepairStore:
+        """Return the repair-link store or refuse with a plain reason."""
+        if self._repairs is None:
+            raise WorkflowValidationError("Repair history is not configured.")
+        return self._repairs
 
     def _cleanup_launched_applications(self) -> None:
         """Close only applications launched by a failed or cancelled run."""

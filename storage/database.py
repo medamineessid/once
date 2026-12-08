@@ -139,8 +139,35 @@ def _migration_1(connection: sqlite3.Connection) -> None:
         )
 
 
+def _migration_2(connection: sqlite3.Connection) -> None:
+    """Add saved repair targets and the failed-run -> retry link."""
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS target_overrides (
+            override_id          TEXT PRIMARY KEY,
+            workflow_id          TEXT NOT NULL,
+            workflow_fingerprint TEXT NOT NULL,
+            step_id              TEXT NOT NULL,
+            descriptor_json      TEXT NOT NULL,
+            source               TEXT NOT NULL,
+            created_at           TEXT NOT NULL,
+            UNIQUE (workflow_id, step_id)
+        );
+        CREATE TABLE IF NOT EXISTS repairs (
+            repair_id      TEXT PRIMARY KEY,
+            workflow_id    TEXT NOT NULL,
+            failed_run_id  TEXT NOT NULL,
+            retry_run_id   TEXT,
+            step_id        TEXT NOT NULL,
+            override_id    TEXT NOT NULL,
+            created_at     TEXT NOT NULL
+        );
+        """
+    )
+
+
 #: Ordered schema migrations. Append new migrations; never edit an old one.
-MIGRATIONS: tuple[tuple[int, Migration], ...] = ((1, _migration_1),)
+MIGRATIONS: tuple[tuple[int, Migration], ...] = ((1, _migration_1), (2, _migration_2))
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 
 
@@ -180,7 +207,10 @@ def _upgrade(connection: sqlite3.Connection, path: Path, current: int) -> None:
             migrate(connection)
             connection.execute(f"PRAGMA user_version = {int(version)}")
         connection.commit()
-    except (sqlite3.Error, OSError) as error:
+    except Exception as error:
+        # A migration bug (not only a SQLite error) must roll back the same way:
+        # the transaction is undone and the user gets one plain sentence instead
+        # of a traceback. KeyboardInterrupt and other BaseExceptions still pass.
         connection.rollback()
         raise StorageError(
             f"Once could not upgrade its history database. The original data was "

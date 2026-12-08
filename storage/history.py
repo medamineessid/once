@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from threading import RLock
@@ -599,21 +600,51 @@ class ExecutionHistory:
                     """,
                     (row["run_id"],),
                 ).fetchall()
-                run = WorkflowRun(
-                    run_id=row["run_id"],
-                    workflow_id=row["workflow_id"],
-                    status=WorkflowStatus(row["status"]),
-                    results=tuple(
-                        StepResult(
-                            step_id=step_row["step_id"],
-                            status=StepStatus(step_row["status"]),
-                            message=step_row["message"],
-                            evidence=tuple(json.loads(step_row["evidence"])),
-                        )
-                        for step_row in step_rows
-                    ),
-                    started_at=datetime.fromisoformat(row["started_at"]),
-                    finished_at=datetime.fromisoformat(row["finished_at"]),
-                )
-                records.append(HistoryRecord(run=run))
+                records.append(self._record(row, step_rows))
         return tuple(records)
+
+    def get_run(self, run_id: str) -> HistoryRecord | None:
+        """Return one persisted run with its steps, or None when it is absent."""
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT run_id, workflow_id, status, started_at, finished_at
+                FROM workflow_runs
+                WHERE run_id = ?
+                """,
+                (run_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            step_rows = self._connection.execute(
+                """
+                SELECT step_id, status, message, evidence
+                FROM workflow_step_results
+                WHERE run_id = ?
+                ORDER BY position
+                """,
+                (run_id,),
+            ).fetchall()
+        return self._record(row, step_rows)
+
+    @staticmethod
+    def _record(row: sqlite3.Row, step_rows: Sequence[sqlite3.Row]) -> HistoryRecord:
+        """Map one run row and its ordered step rows to the recorded snapshot."""
+        return HistoryRecord(
+            run=WorkflowRun(
+                run_id=row["run_id"],
+                workflow_id=row["workflow_id"],
+                status=WorkflowStatus(row["status"]),
+                results=tuple(
+                    StepResult(
+                        step_id=step_row["step_id"],
+                        status=StepStatus(step_row["status"]),
+                        message=step_row["message"],
+                        evidence=tuple(json.loads(step_row["evidence"])),
+                    )
+                    for step_row in step_rows
+                ),
+                started_at=datetime.fromisoformat(row["started_at"]),
+                finished_at=datetime.fromisoformat(row["finished_at"]),
+            )
+        )

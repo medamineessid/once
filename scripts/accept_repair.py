@@ -4,10 +4,11 @@ Run from the repository root:
 
     ./.venv/Scripts/python.exe scripts/accept_repair.py --fake
 
-The repair gate (G3) needs a pick mode that reads without clicking and a fresh
-approval for the retry. Neither contract exists in this checkout, so the
-harness reports ``NOT_READY`` with the missing capabilities instead of
-pretending a repair happened.
+The repair gate (G3) needs a pick mode that reads without clicking, a saved
+target, and a fresh approval for the retry. The harness reports ``NOT_READY``
+with the capabilities this checkout is missing instead of pretending a repair
+happened, and it checks the real homes of those contracts (``integrations``
+and ``controller``), not a module path that never existed.
 """
 
 from __future__ import annotations
@@ -23,7 +24,6 @@ if str(REPO / "scripts") not in sys.path:
 
 from accept_common import missing_kinds, run_harness  # noqa: E402
 
-from engine import desktop as desktop_gate  # noqa: E402
 from engine.workflow import StepKind, Workflow, WorkflowStep  # noqa: E402
 
 SCRIPT_NAME = "accept_repair"
@@ -32,13 +32,35 @@ WINDOW = {"title": "File Explorer"}
 SCRATCH_FILE = "once-repair-target.txt"
 
 
+def _controller_service() -> object | None:
+    """Import the controller lazily so a missing dependency is a capability gap."""
+    try:
+        import controller.service as service_module
+    except (ImportError, OSError, RuntimeError):
+        return None
+    return service_module
+
+
 def required_capabilities() -> list[str]:
-    """Capabilities the G3 repair flow cannot run without."""
+    """Capabilities the G3 repair flow cannot run without.
+
+    Each probe names the module that actually owns the contract. The pick mode
+    lives in ``integrations.pick_mode`` with its controller service in
+    ``controller.pick``; the retry backend lives in the controller service.
+    """
     absent = missing_kinds(("CLICK_UI_ELEMENT", "FOCUS_WINDOW", "VERIFY_PATH_EXISTS"))
-    if importlib.util.find_spec("ui.pick_mode") is None:
+    if importlib.util.find_spec("integrations.pick_mode") is None:
         absent.append("Ctrl+Alt+P pick mode (reads the element, never clicks it)")
-    if not hasattr(desktop_gate, "approve_desktop_retry"):
-        absent.append("fresh approval for a retry from the failed step")
+    if importlib.util.find_spec("controller.pick") is None:
+        absent.append("Panel-scoped pick service for the repair panel")
+    if importlib.util.find_spec("ui.pages.repair") is None:
+        absent.append("Repair panel that shows the failed step and the picked target")
+    service_module = _controller_service()
+    service_class = getattr(service_module, "WorkflowService", None)
+    if not callable(getattr(service_class, "save_override", None)):
+        absent.append("Saved target for the failed step")
+    if not callable(getattr(service_class, "retry_from_step", None)):
+        absent.append("Retry from the failed step behind a fresh approval")
     return absent
 
 

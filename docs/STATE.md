@@ -9,6 +9,11 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-08 — repair backend implemented (tests only, no UI, no gate): migration 2 adds
+`target_overrides`/`repairs`, `workflow_fingerprint`, `start_at_step_id`/`overrides`, and
+`repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs`. 24 named tests;
+G3 not called; `accept_repair.py --fake` still `NOT_READY`, naming only the missing repair panel.
+
 2026-12-08 — the 2026-12-08 review PRs are merged: #101 U3 evidence, #102 #96 click fallback,
 #103 dialog fit, #104 V2/V4, #106 V3/V6/V7/V9/V11/V12/D5/D6 (stacked on #104, integrated via
 #107), and #105 docs refresh. Final head `32b35a7`: full suite `1333 passed, 6 skipped`; both
@@ -27,6 +32,7 @@ probes and the G1 harness exit 0. No gate was called.
 | Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
 | Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
 | Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). A full external-application changed-screen tour remains open |
+| Repair backend: saved targets, retry from the failed step, linked repairs | Done | tests only | `storage/overrides.py`, `engine/workflow.py` (`workflow_fingerprint`, `start_at_step_id`, `overrides`), `controller/service.py`; 24 named tests; no repair UI, G3 not called |
 | P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
 | P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `once.spec` now collects `assets/fonts`; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100%/150% captures viewed, fonts correct (2026-12-04). Packaging evidence only; no gate |
 | UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
@@ -38,37 +44,31 @@ probes and the G1 harness exit 0. No gate was called.
 - V2, V3, V4, V6, V7, V9, V11 and V12 are fixed and merged (#103/#104/#106); D5/D6 are merged
   too. V10 was not reproducible. #96's click fallback is merged (#102) but still needs an
   independent real-desktop run; the issue stays open.
-- Smart replay's approval → rerun loop is proven on a real desktop against a
-  controlled local Qt window, and P0-05's narrow Calculator Standard → Scientific
-  replay passes (L2). A full external-application changed-screen tour is still
-  unproven (G2).
+- Smart replay's approval → rerun loop is proven against a controlled local Qt window, and P0-05's
+  narrow Calculator Standard → Scientific replay passes (L2); the full external tour is unproven (G2).
 - Remaining `QMessageBox` call sites are not yet on the tokenised dialog.
-- #74 is fixed: `DesktopApproval` is no longer directly constructible, forged approvals are
-  rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
-  2026-12-06 after User 2's independent review on `4d7dcec`.
-- Full suite reliability (root-caused 2026-12-07): the local full `pytest -q` hung and PR #85's CI
-  run ended with a fatal crash. Cause: launching Windows Python through `cmd.exe /c` from WSL
-  hangs/crashes at Qt init. From PowerShell the suite is `1196 passed, 6 skipped in 178.23s`
-  (exit 0) on `d63e691`, and `--smoke-test` / `--diagnose` / `--screenshot` succeed; #85 merged as
-  `a7f6d75`. Use PowerShell for local runs; CI remains the gate evidence.
+- #74 is fixed: `DesktopApproval` is no longer directly constructible and forged approvals are
+  rejected; merged at `2411c32` (PR #79) and G1 **passed** 2026-12-06 after User 2's review on
+  `4d7dcec`.
+- Full suite reliability (2026-12-07): the local `pytest -q` hang and PR #85's CI crash came from
+  launching Windows Python through `cmd.exe /c` from WSL at Qt init. Use PowerShell locally; CI is
+  the gate evidence.
 
-G1 is **passed**, and the first `pilot/integration` -> `main` release **merged as `c0561d3`** on
-2026-12-06 after code-owner approval (collaborator release PR #86, head `ec1f214`; owner-approved
-merge, no admin; post-merge CI run `47676673792` -> success; P0-03 **Passed**).
+G1 **passed**; the first `pilot/integration` -> `main` release **merged as `c0561d3`**
+(2026-12-06, collaborator PR #86, owner-approved, post-merge CI green; P0-03 Passed).
 
-Post-release (2026-12-06): PRs #88/#89/#90 merged, then PR #85 (U3 mapping + replay) as `a7f6d75`
-after a green full-suite rerun, PR #87 (U3-6 review page) as `d63e691` after owner review. Details in
+Post-release: PRs #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged. Details in
 `docs_recovery/HANDOFF.md`.
 
 ## Next five steps
 
-1. Independently verify the #96 `Edit` click fallback on a real desktop; close #96 only after it.
-2. Run the real external-application G2 tour. The F1 tour on Character Map passed, but G2 is not
-   called.
-3. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
-4. Land or retire the UI audit harness draft PR #12.
-5. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record the result in
-   `docs/evidence/TEMPLATE.md`.
+1. Build the repair panel on the landed backend: `PickService` lifecycle, show the picked target,
+   save the override, fresh approval, retry from the failed step.
+2. Independently verify the #96 `Edit` click fallback on a real desktop; close #96 only after it.
+3. Run the real external-application G2 tour (the Character Map F1 tour passed; G2 is not called).
+4. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
+5. Land or retire the UI audit harness draft PR #12.
+6. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record it in `docs/TEMPLATE.md`.
 
 ## How to read an evidence level
 
@@ -76,5 +76,5 @@ after a green full-suite rerun, PR #87 (U3-6 review page) as `d63e691` after own
 - **tests + own real screen** — tests green **and** captures from the real
   `app.py` path that a person has looked at.
 - **real desktop** — an approved, repeated run on a real Windows desktop with a
-  completed `docs/evidence/TEMPLATE.md`.
+  completed `docs/TEMPLATE.md`.
 - **not verified** — not done; claim only if you are prepared to run it.

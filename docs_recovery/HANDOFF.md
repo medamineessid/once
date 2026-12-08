@@ -49,6 +49,11 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   `ae83abd`.
 - PR #99 (`37bd400`) implemented the TASK-024 F1 harness rework and recorded the real F1 tour on
   Character Map; the G2 status line above is current.
+- **Repair backend (TASK-023) is implemented on `pilot/u1-postmerge-docs`, tests only:** migration 2
+  (`target_overrides`, `repairs`), `workflow_fingerprint`, `start_at_step_id`/`overrides` in the
+  runner, and `repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs` in the
+  controller. Retries go through `run_desktop_approved`. No repair panel, no gate, no real-desktop
+  run. `scripts/accept_repair.py` now probes the real homes of the pick and retry contracts.
 - Evidence: `docs_recovery/EVIDENCE.md`, `DAILY_LOG.md`, `evidence/integration-0c6f3f3.log`,
   `evidence/integration-be9b6dd.log`, `evidence/full-suite-6c3cda2.log`,
   `evidence/post-merge-6c3cda2-probes.log`, `evidence/p0-13-build.log`,
@@ -66,7 +71,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
 | `scripts/accept_second_app.py --fake` | `PASS`, `acceptance_claim: false` |
 | `scripts/accept_f1.py --fake` | On the rebuilt #85 head: `PASS`, `acceptance_claim: false` (five kinds now execute in fake mode); no real-desktop acceptance claimed |
-| `scripts/accept_repair.py --fake` | `NOT_READY`: no `Ctrl+Alt+P` pick mode, no fresh approval for retry |
+| `scripts/accept_repair.py --fake` | `NOT_READY`: the pick mode (`integrations/pick_mode.py`), the pick service (`controller/pick.py`) and the retry backend exist; the only missing capability is the repair panel (`ui/pages/repair.py`) |
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
 | P0-05 L0 + L2 (PR #69, merged `6c3cda2`) | L0 `2 passed in 0.09s`; Calculator Standard → Scientific `1 passed in 3.48s`; Windows 11 build 10.0.26300.10075; resolution `RESOLVED` by `AUTOMATION_ID`, display 0 → 7; independent rerun still pending |

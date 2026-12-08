@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -237,6 +238,83 @@ class Workflow:
     workflow_id: str
     name: str
     steps: tuple[WorkflowStep, ...]
+
+
+#: Exact wording for a step an earlier run already completed.
+NOT_REPEATED_MESSAGE = "Not repeated: completed in an earlier run."
+
+#: Step fields a repair target depends on. Changing any of them makes a saved
+#: target stale, so the fingerprint covers exactly these and nothing else.
+_FINGERPRINT_STEP_FIELDS = (
+    "step_id",
+    "name",
+    "kind",
+    "message",
+    "target",
+    "max_attempts",
+    "postcondition",
+    "timeout_seconds",
+    "descriptor",
+    "expected",
+    "safety",
+    "wait",
+)
+
+
+def _descriptor_payload(descriptor: StepDescriptor | None) -> dict[str, object] | None:
+    """Return the canonical, JSON-ready form of a step descriptor."""
+    if descriptor is None:
+        return None
+    return {
+        "surface": descriptor.surface.value,
+        "clues": [
+            {"kind": clue.kind.value, "value": clue.value, "group": clue.group}
+            for clue in descriptor.clues
+        ],
+        "position_hint": list(descriptor.position_hint) if descriptor.position_hint else None,
+    }
+
+
+def _fingerprint_payload(step: WorkflowStep) -> dict[str, object]:
+    """Return the executed fields of one step, in a stable JSON-ready shape."""
+    return {
+        "step_id": step.step_id,
+        "name": step.name,
+        "kind": step.kind.value,
+        "message": step.message,
+        "target": step.target,
+        "max_attempts": step.max_attempts,
+        "postcondition": None if step.postcondition is None else step.postcondition.value,
+        "timeout_seconds": step.timeout_seconds,
+        "descriptor": _descriptor_payload(step.descriptor),
+        "expected": (
+            None
+            if step.expected is None
+            else {"kind": step.expected.kind.value, "value": step.expected.value}
+        ),
+        "safety": None if step.safety is None else step.safety.value,
+        "wait": (
+            None
+            if step.wait is None
+            else {
+                "condition": step.wait.condition.value,
+                "timeout_seconds": step.wait.timeout_seconds,
+                "poll_interval_seconds": step.wait.poll_interval_seconds,
+            }
+        ),
+    }
+
+
+def workflow_fingerprint(workflow: Workflow) -> str:
+    """Return the identity of a workflow's executed steps.
+
+    A saved repair target is only valid for the exact steps it was picked
+    against. Any change to a step order or an executed field produces a
+    different fingerprint, so a stale target is refused instead of applied.
+    """
+    payload = [_fingerprint_payload(step) for step in workflow.steps]
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -1245,11 +1323,23 @@ class WorkflowRunner:
         desktop_actions: DesktopActions | None = None,
         browser_actions: BrowserActions | None = None,
         smart_replay: SmartReplayProvider | None = None,
+        start_at_step_id: str | None = None,
+        overrides: Mapping[str, StepDescriptor] | None = None,
     ) -> WorkflowRun:
-        """Run a workflow until completion, failure, or cancellation."""
+        """Run a workflow until completion, failure, or cancellation.
+
+        A retry passes ``start_at_step_id`` and the target ``overrides`` the
+        user just approved. Steps before that point are recorded SKIPPED with
+        NOT_REPEATED_MESSAGE: they are never re-run and never reported as
+        succeeded, so the report cannot claim work the retry did not do.
+        """
         self.validate(workflow)
+        start_index, applied = self._resolve_start(workflow, start_at_step_id, overrides)
         started_at = datetime.now(UTC)
-        results: list[StepResult] = []
+        results: list[StepResult] = [
+            StepResult(step.step_id, StepStatus.SKIPPED, NOT_REPEATED_MESSAGE)
+            for step in workflow.steps[:start_index]
+        ]
         performed_any = False
         is_cancelled = cancel_check or (lambda: False)
 
@@ -1264,6 +1354,8 @@ class WorkflowRunner:
             )
 
         for index, step in enumerate(workflow.steps):
+            if index < start_index:
+                continue
             if is_cancelled():
                 results.extend(
                     StepResult(
@@ -1275,8 +1367,9 @@ class WorkflowRunner:
                 )
                 return completed(WorkflowStatus.CANCELLED)
 
+            effective = applied.get(step.step_id, step)
             result = self._run_with_retries(
-                step,
+                effective,
                 allowed_root,
                 is_cancelled,
                 window_inspector,
@@ -1285,6 +1378,13 @@ class WorkflowRunner:
                 browser_actions,
                 smart_replay,
             )
+            if step.step_id in applied:
+                # The evidence names the step whose target was replaced, so a
+                # reviewer can see which target actually ran.
+                result = replace(
+                    result,
+                    evidence=(*result.evidence, f"override_applied={step.step_id}"),
+                )
             results.append(result)
             if progress_callback is not None:
                 progress_callback(result)
@@ -1316,6 +1416,43 @@ class WorkflowRunner:
                 )
 
         return completed(_final_status(results, performed_any=performed_any))
+
+    @staticmethod
+    def _resolve_start(
+        workflow: Workflow,
+        start_at_step_id: str | None,
+        overrides: Mapping[str, StepDescriptor] | None,
+    ) -> tuple[int, dict[str, WorkflowStep]]:
+        """Validate a retry's start point and apply its approved targets.
+
+        Every refusal happens before the first action runs: an unknown start
+        step, a target for a step this workflow does not contain, and a target
+        for a step the retry will not reach would all be silently ignored
+        otherwise.
+        """
+        positions = {step.step_id: index for index, step in enumerate(workflow.steps)}
+        if start_at_step_id is not None and start_at_step_id not in positions:
+            raise WorkflowValidationError(
+                f"Step {start_at_step_id} is not part of this workflow, so the retry was refused."
+            )
+        start_index = 0 if start_at_step_id is None else positions[start_at_step_id]
+        applied: dict[str, WorkflowStep] = {}
+        for step_id, descriptor in (overrides or {}).items():
+            if step_id not in positions:
+                raise WorkflowValidationError(
+                    f"Step {step_id} is not part of this workflow, so its saved target was refused."
+                )
+            if positions[step_id] < start_index:
+                raise WorkflowValidationError(
+                    f"Step {step_id} runs before the retry's start step, so its saved target "
+                    "would be ignored. Remove the saved target, or start the retry at that step."
+                )
+            if not isinstance(descriptor, StepDescriptor):
+                raise WorkflowValidationError(
+                    f"Step {step_id} has a saved target Once cannot read, so it was refused."
+                )
+            applied[step_id] = replace(workflow.steps[positions[step_id]], descriptor=descriptor)
+        return start_index, applied
 
     def _run_with_retries(
         self,
