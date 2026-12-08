@@ -106,6 +106,9 @@ class DesktopApprovalPanel(QWidget):
         # panel under the automation list: the text and both buttons must stay
         # visible without scrolling inside a clipped box.
         self._step_list.setMinimumHeight(96)
+        # Bounded, not just minimum: a long automation must not push the two
+        # buttons off the page. Extra steps scroll inside the list instead.
+        self._step_list.setMaximumHeight(140)
         panel_layout.addWidget(self._step_list)
 
         self._binding_note = QLabel(DESKTOP_APPROVAL_BINDING_NOTE, frame)
