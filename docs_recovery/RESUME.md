@@ -29,15 +29,16 @@ git pull --ff-only
 
 ## Current state (2026-12-08)
 
-- Branch/head when verified: `pilot/integration` @ `08fc3d7` (PRs #101–#108 merged, then the
-  repair panel); run `git log -1 --oneline` for the live head. Full suite on that head:
-  `1366 passed, 6 skipped`.
-- **Repair loop is implemented:** backend (`d753fbb`) plus `ui/pages/repair.py` (`08fc3d7`).
-  A failed run in Activity offers **Repair**; the panel reads the control with Ctrl+Alt+P, saves
-  the target for that step, approves the updated workflow and retries from that step. Tests and
-  inert-adapter runs only; `accept_repair.py --fake` is `PASS` with `acceptance_claim: false`.
-  G3 is **not called**; `docs/RUN_SHEET_G3.md` is the prepared run. G2 likewise has
-  `docs/RUN_SHEET_G2.md` and is **not called**.
+- Branch/head when verified: local `pilot/integration` @ `56d0b19` (`origin` @ `5008f39`; the
+  repair stack is 11 commits ahead and has no PR); run `git log -1 --oneline` for the live head.
+  Full suite on that head: `1377 passed, 6 skipped`.
+- **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
+  covered-point click refusal (`32be044`), cancellable retry (`7d46884`), and live-retry ownership
+  at close/navigation (`56d0b19`). A failed run in Activity offers **Repair**; the panel reads the
+  control with Ctrl+Alt+P, saves the target for that step, approves the updated workflow and retries
+  from that step. Tests and inert-adapter runs only; `accept_repair.py --fake` is `PASS` with
+  `acceptance_claim: false`. G3 is **not called**; `docs/RUN_SHEET_G3.md` is the prepared run. G2
+  likewise has `docs/RUN_SHEET_G2.md` and is **not called**.
 - The 2026-12-08 review PRs are merged: #101 (U3 evidence), #102 (#96 `Edit` fallback), #103
   (dialog fit), #104 (V2/V4), #106 (row overflow/Home hero/V3/V7/V9/V11/V12/D5/D6; integrated via
   #107), and #105 (docs refresh). Final-head full suite `1333 passed, 6 skipped`. None calls a

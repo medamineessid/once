@@ -733,3 +733,18 @@ a repair panel, prep G2/G3 runs".
 - `docs/PLAN.md` head and status paragraph refreshed to `32be044`: the repair loop is implemented
   and tests-only, G2/G3 are not called, and the run sheets are waiting for a reviewer. No task
   checkbox was ticked.
+
+## 2026-12-08 — A live repair retry is owned at close and navigation
+
+- `RepairPage.shutdown` now calls `cancel_and_join`, which sets the retry's cooperative cancel flag
+  and joins the thread (or registers it for a safe exit) instead of only quitting its event loop.
+  Closing the window during a retry can no longer leave the engine acting while the database closes
+  or detach an uncancelled `QThread`.
+- `MainWindow._open_repair` refuses to open another run while `repair_page.worker` is live and shows
+  "A repair is still running", so finished results are never displayed under a different failed
+  step.
+- Tests: `test_closing_the_window_cancels_and_joins_a_live_retry`,
+  `test_activity_repair_does_not_replace_a_running_retry`. Repair files now collect 37 tests;
+  `pytest -q` -> `1377 passed, 6 skipped in 193.10s`; `ruff check .` clean. Captures of the busy
+  shell were viewed at 960/1280/1600 logical width and at `QT_SCALE_FACTOR=1.5`, plus the repair
+  page at 100%/150%. No real desktop action; G2/G3 not called.

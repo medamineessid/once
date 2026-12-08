@@ -3151,3 +3151,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   All checks passed; `ruff format .` applied. No real desktop action; G2/G3 still not called.
 - Outcome: PASSED (tests and docs; the full suite was not repeated for the docs-only line fix)
 - Human review:
+
+## 2026-12-08 — A live repair retry is owned at close and on navigation   (commit: 56d0b19)
+- Task: make the repair retry behave like every other live run when the window closes, and stop
+  Activity from replacing a panel whose retry is still running.
+- AI contribution: `RepairPage.shutdown` now calls `cancel_and_join`, so the engine sees the
+  cooperative cancel flag before its next step and the thread is joined or registered for a safe
+  exit; `cancel_and_join` accepts `RepairRetryWorker` as well as `WorkflowWorker`.
+  `MainWindow._open_repair` refuses to open another run while `repair_page.worker` is non-None and
+  shows a warning banner. Tests: `test_closing_the_window_cancels_and_joins_a_live_retry`,
+  `test_activity_repair_does_not_replace_a_running_retry`.
+- Defect found: `RepairPage.shutdown` only called `thread.quit()`; it did not set the worker's
+  cancel event, so the engine could take more desktop actions while `service.close()` was running.
+  On a 5 s timeout it detached the thread without the exit-hook registry used by
+  `cancel_and_join`, leaving a busy `QThread` able to abort the process at interpreter exit. A
+  second gap: `_open_repair` cleared the panel's step and workflow while the old worker was still
+  live, so the finished results would be shown under a different failed step.
+- Verification: `tests/test_repair.py tests/test_repair_panel.py` -> `29 passed`; `pytest -q` ->
+  `1377 passed, 6 skipped in 193.10s`. `ruff format .` -> 384 files left unchanged; `ruff check .`
+  -> All checks passed. Captures taken through PowerShell (WSL does not pass inline env vars to
+  Windows Python): busy-panel shell at 960/1280/1600 logical width and at `QT_SCALE_FACTOR=1.5`,
+  plus `app.py --screenshot --page repair` at 100% and 150%; all viewed. `--diagnose` reports
+  Anton/Inter with dpr 1.25 at 100%. At 150% on this 1080p screen the lower repair controls are
+  below the fold and the page scrolls; no text overlap or horizontal scrollbar was seen.
+- Outcome: PASSED (tests and author-viewed captures only; no real desktop action, G2/G3 not called)
+- Human review:
