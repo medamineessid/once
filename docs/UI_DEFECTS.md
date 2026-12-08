@@ -1,7 +1,7 @@
 # Current UI defects — V1 to V10
 
 Status: current
-Last verified: 2026-12-08 · `pilot/u1-row-overflow` (stacked on `pilot/u1-v2-v4-approval` `9e1276f`)
+Last verified: 2026-12-08 · `pilot/integration` @ `32b35a7` (PRs #103/#104/#106 merged)
 Owner: lane B (app experience)
 
 
