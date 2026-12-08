@@ -3019,3 +3019,31 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - No real desktop automation was run; no install, commit, push, merge or branch change.
 - Outcome: PASSED (implementation only; not committed, no PR; G1 not called, no issue closed)
 - Human review:
+
+## 2026-12-08 — TASK-023 repair backend, honest G3 probe, AGENTS.md rewrite   (commit: d753fbb)
+- Task: implement retry-from-the-failed-step (saved target, workflow fingerprint, runner
+  start/overrides, controller refusals, linked repairs), make the G3 harness name only real gaps,
+  and replace the obsolete file-management contract in AGENTS.md with the pilot that exists.
+- AI contribution: migration 2 (`target_overrides`, `repairs`); `storage/overrides.py`
+  (`OverrideStore`, `RepairStore`, `OverrideRecord`, `RepairRecord`); `engine/workflow.py`
+  (`workflow_fingerprint`, `NOT_REPEATED_MESSAGE`, `_resolve_start`, `start_at_step_id`/`overrides`);
+  `engine/replay.py` passthrough; `controller/service.py` (`repair_step`, `save_override`,
+  `retry_from_step`, `record_repair`, `list_repairs`, `list_overrides`, `for_app_data` stores);
+  `storage/history.py` (`get_run`); `tests/test_overrides.py`, `tests/test_repair.py`,
+  `tests/test_migrations.py`; AGENTS.md; STATE.md/HANDOFF.md corrections.
+- Defect found: (1) the G3 harness probed `ui.pick_mode`, a module that never existed, so its
+  NOT_READY named a picker already implemented in `integrations/` and `controller/`; the three
+  step kinds it checked are all present in `StepKind`, so that probe was inert. (2) The first
+  retry test run failed because the marker step needs an `allowed_root`; the fixture now passes
+  `allowed_root=tmp_path`. (3) `_upgrade` caught only `sqlite3.Error`/`OSError`, so a migration
+  *bug* escaped without the plain rollback message; it now rolls back on any `Exception` and still
+  raises `StorageError`. (4) STATE.md was already exactly at the 80-line governance limit, so the
+  new entry required condensing older ones instead of appending.
+- Verification: `.venv/Scripts/python.exe -m pytest -q` -> `1355 passed, 6 skipped in 142.16s`
+  (six skips are the real-desktop opt-ins and symlink tests). `ruff check .` -> All checks passed;
+  `ruff format .` -> 479 files unchanged. `app.py --smoke-test` and `app.py --shell --smoke-test`
+  -> exit 0. `scripts/accept_repair.py --fake` -> `NOT_READY` with the single reason "Repair panel
+  that shows the failed step and the picked target". No real-desktop run, no gate called, and no
+  screenshots captured (no UI change).
+- Outcome: PASSED (backend and docs only; G3 not called; repair panel not built)
+- Human review:
