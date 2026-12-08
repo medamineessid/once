@@ -874,12 +874,21 @@ class PywinautoDesktopActions:
         }
     )
 
+    #: Text surfaces people click to place a caret. They have no meaningful
+    #: Invoke pattern, so the verified centre click is used instead of refusing.
+    _CENTER_CLICK_CONTROL_TYPES = frozenset({"Edit", "Document"})
+
     def click_element(self, target_json: str) -> StepResult:
         """Invoke/toggle/select one unique, enabled element by its UIA pattern."""
         target = _load_parsed(target_json, "click")
         interaction = target.get("interaction", "invoke")
         element = self._resolve_element(target_json, "click")
         element_type = getattr(element.element_info, "control_type", None)
+        if interaction == "invoke" and element_type in self._CENTER_CLICK_CONTROL_TYPES:
+            # A text surface is clicked by coordinate, never by Invoke. The
+            # fallback re-resolves the same identity and refuses an ambiguous,
+            # vanished or zero-size element instead of clicking a neighbour.
+            return self._click_element_center_fallback(target_json, element_type, interaction)
         self._guard_clickable(element, interaction, element_type)
         try:
             if interaction == "invoke":

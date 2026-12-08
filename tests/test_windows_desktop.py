@@ -492,20 +492,24 @@ def test_click_invoke_performs_and_records_pattern() -> None:
 
 
 def test_click_refuses_controls_without_pattern_support() -> None:
-    text = FakeWrapper(
-        FakeElementInfo(class_name="DemoEditClass", control_type="Document"),
+    # Text surfaces (Edit/Document) now use the verified centre fallback; every
+    # other control that cannot be invoked is still refused rather than clicked.
+    pane = FakeWrapper(
+        FakeElementInfo(class_name="DemoPaneClass", control_type="Pane"),
         has_invoke=False,
     )
-    provider, _clock = provider_with([text])
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([pane], mouse_click=lambda x, y: clicks.append((x, y)))
     with pytest.raises(Exception, match="does not support invoke"):
         provider.click_element(
             json.dumps(
                 {
                     "window": WINDOW_IDENTITY,
-                    "element": TEXT_ELEMENT,
+                    "element": {"class_name": "DemoPaneClass", "control_type": "Pane"},
                 }
             )
         )
+    assert clicks == []
 
 
 def test_click_toggle_refused_on_a_button() -> None:
@@ -600,6 +604,87 @@ def test_click_falls_back_to_center_coordinates_when_invoke_pattern_unsupported(
     assert clicks == [(120, 220)]
     assert "click_method=coordinate_fallback" in result.evidence
     assert "coords=120,220" in result.evidence
+
+
+def test_click_edit_falls_back_to_verified_center() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 240, 260),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([edit], mouse_click=lambda x, y: clicks.append((x, y)))
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.SUCCEEDED
+    assert clicks == [(170, 230)]
+    assert "click_method=coordinate_fallback" in result.evidence
+    assert "target_verified=true" in result.evidence
+    assert "control_type=Edit" in result.evidence
+
+
+def test_click_document_falls_back_to_verified_center() -> None:
+    document = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Document"),
+        has_invoke=False,
+        rect=FakeRect(40, 80, 140, 160),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([document], mouse_click=lambda x, y: clicks.append((x, y)))
+    result = provider.click_element(
+        json.dumps({"window": WINDOW_IDENTITY, "element": TEXT_ELEMENT})
+    )
+    assert result.status is StepStatus.SUCCEEDED
+    assert clicks == [(90, 120)]
+    assert "click_method=coordinate_fallback" in result.evidence
+    assert "target_verified=true" in result.evidence
+    assert "control_type=Document" in result.evidence
+
+
+def test_click_edit_fallback_refuses_when_identity_is_ambiguous() -> None:
+    first = FakeWrapper(FakeElementInfo(class_name="DemoEditClass", control_type="Edit"))
+    second = FakeWrapper(FakeElementInfo(class_name="DemoEditClass", control_type="Edit"))
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [first, second], mouse_click=lambda x, y: clicks.append((x, y))
+    )
+    with pytest.raises(ExecutionError, match="More than one"):
+        provider.click_element(
+            json.dumps(
+                {
+                    "window": WINDOW_IDENTITY,
+                    "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+                }
+            )
+        )
+    assert clicks == []
+
+
+def test_click_edit_fallback_refuses_zero_size() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 100, 200),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([edit], mouse_click=lambda x, y: clicks.append((x, y)))
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.FAILED
+    assert "zero or negative size" in result.message
+    assert clicks == []
 
 
 def test_click_fallback_refuses_zero_size_rectangle() -> None:
