@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from engine.workflow import (
 from storage.database import connect
 from storage.history import ExecutionHistory
 from storage.overrides import OverrideStore, RepairStore
+from storage.workflows import load_workflow
 
 WINDOW = {"title": "Once demo"}
 CLICK_TARGET = {
@@ -309,6 +311,41 @@ def test_history_links_failed_repair_and_retry(tmp_path: Path) -> None:
     assert repairs[0].failed_run_id != run.run_id
     assert repairs[0].retry_run_id == run.run_id
     assert ExecutionHistory(connection).get_run(repairs[0].failed_run_id) is not None
+
+
+def test_a_saved_target_is_found_after_a_restart(tmp_path: Path) -> None:
+    service, connection, _actions, flow, _failed = failed_once(tmp_path)
+    descriptor = new_descriptor("Saved")
+    override_id = service.save_override(flow, "click", descriptor)
+    service.save(flow)
+    connection.close()
+
+    reopened = connect(tmp_path / "once.db")
+    restarted = WorkflowService(
+        history=ExecutionHistory(reopened),
+        overrides=OverrideStore(reopened),
+        repairs=RepairStore(reopened),
+    )
+    # Activity reloads the workflow from disk after a restart; the descriptor
+    # that was picked is not in that file, only in SQLite.
+    reloaded = load_workflow(tmp_path / "workflows" / "repair-flow.json")
+    found = restarted.saved_override_for_step(reloaded, "click")
+
+    assert found is not None
+    assert found.override_id == override_id
+    assert found.descriptor == descriptor
+    reopened.close()
+
+
+def test_a_saved_target_is_not_found_after_the_workflow_changes(tmp_path: Path) -> None:
+    service, _connection, _actions, flow, _failed = failed_once(tmp_path)
+    service.save_override(flow, "click", new_descriptor("Saved"))
+    changed = replace(
+        flow,
+        steps=(replace(flow.steps[0], name="Check again"), flow.steps[1]),
+    )
+
+    assert service.saved_override_for_step(changed, "click") is None
 
 
 def test_the_real_app_data_service_exposes_repair_storage(tmp_path: Path) -> None:

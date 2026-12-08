@@ -675,6 +675,27 @@ class WorkflowService:
             source,
         )
 
+    def saved_override_for_step(self, workflow: Workflow, step_id: str) -> OverrideRecord | None:
+        """Return the saved target that still belongs to this workflow version.
+
+        A restart reloads the workflow file, which does not carry the repaired
+        descriptor, so the panel cannot look the target up by the file's
+        fingerprint. It is valid only when applying it to the current steps
+        reproduces the fingerprint it was saved with; any other edit leaves it
+        stale and it is not offered.
+        """
+        store = self._require_overrides()
+        for record in store.list_for_workflow(workflow.workflow_id):
+            if record.step_id != step_id:
+                continue
+            try:
+                candidate = self.repair_step(workflow, step_id, record.descriptor)
+            except WorkflowValidationError:
+                continue
+            if workflow_fingerprint(candidate) == record.workflow_fingerprint:
+                return record
+        return None
+
     def retry_from_step(
         self,
         approval: object,

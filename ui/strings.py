@@ -236,6 +236,18 @@ REPAIR_NO_TARGET = "No new control has been picked yet."
 REPAIR_NO_STORED_TARGET = "This step has no saved control to replace."
 REPAIR_PICK_READY = "Save the target, then approve the retry; nothing has run yet."
 REPAIR_PICK_READY_TITLE = "Control read"
+REPAIR_SAVED_TARGET_HINT = (
+    "The target you saved for this step is restored. Point again to replace it."
+)
+REPAIR_SAVED_TARGET_TITLE = "Saved target restored"
+REPAIR_SAVED_TARGET_BODY = (
+    "Approve the retry to run this step and the steps after it, or point at a new control first."
+)
+REPAIR_STALE_TARGET_TITLE = "The saved target is out of date"
+REPAIR_STALE_TARGET_BODY = (
+    "This automation changed after the target was saved. Point at the control again; "
+    "nothing will run."
+)
 REPAIR_TARGET_SAVED = "Target saved for this step"
 REPAIR_TARGET_SAVED_BODY = (
     "Approve the retry to run this step and the steps after it. Earlier steps are skipped."

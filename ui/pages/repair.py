@@ -31,7 +31,7 @@ from controller.service import WorkflowService
 from engine.desktop import approve_desktop_workflow
 from engine.errors import OnceError
 from engine.resolve.models import ClueKind
-from engine.workflow import StepDescriptor, StepStatus, Workflow
+from engine.workflow import StepDescriptor, StepStatus, Workflow, WorkflowStep
 from ui.components.band import PageBand
 from ui.components.banner import (
     SEVERITY_ERROR,
@@ -75,6 +75,11 @@ from ui.strings import (
     REPAIR_RETRYING_BODY,
     REPAIR_SAVE_FAILED_TITLE,
     REPAIR_SAVE_TARGET,
+    REPAIR_SAVED_TARGET_BODY,
+    REPAIR_SAVED_TARGET_HINT,
+    REPAIR_SAVED_TARGET_TITLE,
+    REPAIR_STALE_TARGET_BODY,
+    REPAIR_STALE_TARGET_TITLE,
     REPAIR_STEP_HEADING,
     REPAIR_STOP_PICK,
     REPAIR_SUBTITLE,
@@ -323,26 +328,74 @@ class RepairPage(QWidget):
             None,
         )
         if failed is None:
+            # Show the empty panel first: show_closed clears the banner, so a
+            # warning shown before it would disappear without being read.
+            self.show_closed()
             self._banner.show_message(
                 SEVERITY_WARNING,
                 REPAIR_NO_FAILURE_TITLE,
                 REPAIR_NO_FAILURE_BODY,
             )
-            self.show_closed()
             return False
         step = next(step for step in workflow.steps if step.step_id == failed.step_id)
         self._step_id = step.step_id
         self._band.set_micro(workflow.name)
         reason = clean_step_message(getattr(failed, "message", ""))
         self._step_label.setText(f'Step "{step.name}" stopped: {reason}')
-        self._target_label.setText(describe_descriptor(step.descriptor))
         self._empty_state.setVisible(False)
         self._content.setVisible(True)
         self._history_heading.setVisible(True)
         self._history_label.setVisible(True)
-        self._pick_hint.setText(REPAIR_PICK_HINT)
+        self._restore_saved_target(step)
         self._refresh_history()
         return True
+
+    def _restore_saved_target(self, step: WorkflowStep) -> None:
+        """Offer a target saved for this exact workflow version, if one exists.
+
+        A target from an older edit is stale and is not offered: the service
+        only returns one when applying it reproduces its stored fingerprint.
+        """
+        service = self._service
+        workflow = self._workflow
+        if service is None or workflow is None:
+            self._target_label.setText(describe_descriptor(step.descriptor))
+            self._pick_hint.setText(REPAIR_PICK_HINT)
+            return
+        try:
+            saved = service.saved_override_for_step(workflow, step.step_id)
+        except OnceError as error:
+            logger.info("A saved target could not be read: %s", error)
+            saved = None
+        if saved is None:
+            self._target_label.setText(describe_descriptor(step.descriptor))
+            self._pick_hint.setText(REPAIR_PICK_HINT)
+            try:
+                stale = any(
+                    record.step_id == step.step_id
+                    for record in service.list_overrides(workflow.workflow_id)
+                )
+            except OnceError:
+                stale = False
+            if stale:
+                self._banner.show_message(
+                    SEVERITY_WARNING,
+                    REPAIR_STALE_TARGET_TITLE,
+                    REPAIR_STALE_TARGET_BODY,
+                )
+            return
+        self._descriptor = saved.descriptor
+        self._override_id = saved.override_id
+        self._updated_workflow = service.repair_step(workflow, step.step_id, saved.descriptor)
+        self._target_label.setText(describe_descriptor(saved.descriptor))
+        self._pick_hint.setText(REPAIR_SAVED_TARGET_HINT)
+        self._save_button.setEnabled(False)
+        self._retry_button.setEnabled(True)
+        self._banner.show_message(
+            SEVERITY_INFO,
+            REPAIR_SAVED_TARGET_TITLE,
+            REPAIR_SAVED_TARGET_BODY,
+        )
 
     def close_panel(self) -> None:
         """Stop pointing and drop every unsaved target for the previous step."""
@@ -359,6 +412,7 @@ class RepairPage(QWidget):
         self._results_label.hide()
         self._step_label.clear()
         self._target_label.setText(REPAIR_NO_TARGET)
+        self._banner.clear()
 
     def shutdown(self) -> None:
         """Cancel and join a live retry before the window closes.

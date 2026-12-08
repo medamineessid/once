@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from threading import Event
 
@@ -33,7 +34,12 @@ from storage.history import ExecutionHistory
 from storage.overrides import OverrideStore, RepairStore
 from ui.pages.repair import RepairPage
 from ui.shell import MainWindow, ShellPages
-from ui.strings import REPAIR_BUSY_TITLE
+from ui.strings import (
+    REPAIR_BUSY_TITLE,
+    REPAIR_NO_FAILURE_TITLE,
+    REPAIR_SAVED_TARGET_TITLE,
+    REPAIR_STALE_TARGET_TITLE,
+)
 from ui.workers import RepairRetryWorker
 
 
@@ -208,6 +214,8 @@ def test_a_run_that_did_not_fail_offers_nothing_to_repair(tmp_path: Path) -> Non
     assert page.open_for(flow, succeeded) is False
     assert page.selected_step_id is None
     assert page._content.isHidden() is True
+    assert page._banner.title_text == REPAIR_NO_FAILURE_TITLE
+    assert page._banner.isHidden() is False
 
 
 def test_a_picked_control_is_shown_before_it_is_saved(tmp_path: Path) -> None:
@@ -239,6 +247,45 @@ def test_saving_the_target_persists_it_for_that_step_only(tmp_path: Path) -> Non
     assert page.saved_override_id == records[0].override_id
     assert page._retry_button.isEnabled() is True
     assert page._save_button.isEnabled() is False
+
+
+def test_a_saved_target_is_restored_when_the_panel_reopens(tmp_path: Path) -> None:
+    """A saved target survives leaving the panel and is offered without a re-pick."""
+    service, _connection, _actions, flow, run = service_with_history(tmp_path)
+    factory = PickFactory(PickResult(new_descriptor("Save")))
+    first = open_panel(service, flow, run, factory)
+    first._start_pick()
+    factory.pick()
+    first._save_target()
+    saved_id = first.saved_override_id
+
+    second = open_panel(service, flow, run, PickFactory(PickResult(new_descriptor("Other"))))
+
+    assert second.saved_override_id == saved_id
+    assert second._retry_button.isEnabled() is True
+    assert second._save_button.isEnabled() is False
+    assert "Name: Save" in second._target_label.text()
+    assert second._banner.title_text == REPAIR_SAVED_TARGET_TITLE
+
+
+def test_a_saved_target_is_not_restored_after_the_workflow_changes(tmp_path: Path) -> None:
+    service, _connection, _actions, flow, run = service_with_history(tmp_path)
+    factory = PickFactory(PickResult(new_descriptor("Save")))
+    first = open_panel(service, flow, run, factory)
+    first._start_pick()
+    factory.pick()
+    first._save_target()
+    changed = replace(
+        flow,
+        steps=(replace(flow.steps[0], name="Check again"), flow.steps[1]),
+    )
+
+    assert first.open_for(changed, run) is True
+
+    assert first.saved_override_id is None
+    assert first._retry_button.isEnabled() is False
+    assert "Name: Old" in first._target_label.text()
+    assert first._banner.title_text == REPAIR_STALE_TARGET_TITLE
 
 
 def test_a_refused_pick_is_shown_and_saves_nothing(tmp_path: Path) -> None:

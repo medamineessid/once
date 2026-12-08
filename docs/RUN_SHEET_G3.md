@@ -112,10 +112,11 @@ Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
 
 - In **Activity**, the failed run and the retry run are both present.
 - Restart Once, open the same failed run's repair panel. **Expected:** the
-  saved target and the earlier repair are still shown (they live in SQLite).
+  panel says **Saved target restored**, shows the target line you picked, and
+  keeps the earlier repair line (both live in SQLite).
 - Edit the saved automation (rename any step), save it, then open the repair
-  panel for the old failed run and try to retry. **Expected:** a plain refusal
-  that the saved target is out of date. Nothing runs.
+  panel for the old failed run. **Expected:** the panel says **The saved target
+  is out of date**, the retry stays disabled, and nothing runs.
 
 ### 7. Evidence of the override
 
