@@ -856,3 +856,24 @@ Acting on S1 found four more stale claims, all corrected:
   integration-push CI row.
 
 No behaviour changed; no gate was called.
+
+## 2026-12-09 — Release readiness, architecture drift, and an honest checker card
+
+Three fronts advanced after the plan landed:
+
+- **S6 readiness is now measured, not assumed:** local full suite `1381 passed, 6 skipped in
+  170.55s` (exit 0); `probe_policy_bypass.py` -> `REFUSED`; `probe_consent.py` -> `0 network calls /
+  1 network call`; integration is 91 ahead, `134 files, +10691/-859`, zero deleted files, no
+  dependency change. It *does* add migration 2, so RESUME's "no storage changes" was wrong and the
+  release note must mention the schema upgrade.
+- **Architecture drift:** `docs_recovery/ARCHITECTURE.md` still titled §5.5 "implemented, not wired
+  into the app" and claimed `app.py`/`controller/`/`ui/` never read the flag. The controller does
+  (`smart_replay_enabled`, `_active_smart_replay`). `CURRENT_SCOPE.md` (2026-11-27) now carries a
+  historical-snapshot banner so nobody reads "smart replay not wired" as current.
+- **S3 copy:** the Settings card said "The checker reruns acceptance cases…" while it runs a command
+  the person configures. It now says so. Captures at 100% and 150% were generated and viewed: one
+  line at 100%, clean two-line wrap at 150%, no clipped or overlapping text; `--diagnose` reports
+  Anton/Inter and 24x24 icons. Whether the feature ships at all remains the owner's call, and it is
+  recorded that way in `docs/gaps-and-risks.md`.
+
+Nothing ran on a real desktop; G2/G3 are still not called.

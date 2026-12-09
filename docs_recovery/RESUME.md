@@ -55,10 +55,12 @@ git pull --ff-only
   kinds refused, forged approvals rejected). The #74 fix (author `@AzerNaouai`) was independently
   reviewed by User 1 before integration. P0-03 is **Passed**.
 - `main` was released once as `c0561d3` (PR #86). A further `pilot/integration` -> `main` release
-  needs a new reviewed PR; integration is 91 commits ahead with no deletions or dependency/storage
-  changes, and branch protection requires a code-owner approval that only the owner has, so a
-  collaborator must author the PR and the owner approves it. Never admin-merge. The ordered plan
-  from here is `docs/repair-loop-next-plan.md`.
+  needs a new reviewed PR. Measured 2026-12-09: integration is 91 commits ahead, 134 files,
+  `+10691/-859`, zero deleted files and no dependency changes — but it does add migration 2
+  (`storage/overrides.py` and the overrides/repairs tables), so a release PR must say so. Branch
+  protection requires a code-owner approval that only the owner has, so a collaborator must author
+  the PR and the owner approves it. Never admin-merge. The ordered plan from here is
+  `docs/repair-loop-next-plan.md`.
 - User 3 (`@Hedi-Choukeni`): no new branch or PR; `hedi-work` @ `1aa080a` is already an ancestor of
   integration. Issue #41 checklist is stale (U3-10/U3-12 merged). The #44 mapping + replay merged via
   PR #85 and the U3-6 review page via PR #87; U3-8/U3-9 are implemented (`08fc3d7`) and wait on the

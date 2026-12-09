@@ -17,7 +17,6 @@ failure or safety problem that must have a mitigation.
 | The real-desktop acceptance checklist is not executed | Not verified | Run the person-owned checklist on a clean Windows 11 PC and complete `docs/evidence/TEMPLATE.md` for each scenario. | Every checklist row has a dated, machine-specific result and any app-window captures. |
 | Chrome/tab replay is not built | Not verified | Add one explicit Chrome integration flow using DevTools tab APIs, bind target identity to the expected page, and test changing tab and result order. | The Chrome scenario passes tests and a real-PC checklist without ambiguous or wrong-tab actions. |
 | Smart replay is switched globally, not per application | Tests only (`controller/service.py:smart_replay_enabled`, `ui/pages/settings.py`) | Owner ruling: either state the global switch as the policy in `AGENTS.md`, or add a per-application gate with a test for an application Once has never seen | The policy in `AGENTS.md` and the behaviour agree with what the Settings switch does |
-| The Settings "Acceptance checker" runs a command the person configures, and the card does not say so | Tests only (`ui/pages/settings.py`, `ui/verifier_dialog.py`) | Owner ruling: describe the command on the card, or remove the card from the shipped UI | The card's copy matches what pressing it does, confirmed by an app-window capture |
 | My-automations and run-history refresh has follow-up gaps | Tests only | Audit the save/run/delete refresh paths, use one refresh/reconcile function after each worker result, and ensure unreadable validation text includes an exact reason. | Every mutation updates the visible list, detail, and Activity state with no stale row or raw id. |
 | Packaging is stale | Not verified | Rebuild with the pinned environment, run `Once.exe --smoke-test`, and test from a clean Windows account and temporary data directory. | A fresh build opens, saves, runs, and closes without repository or developer-machine paths. |
 | Remaining modal `QMessageBox` call sites have not all been migrated | Tests only | Replace each remaining call with the tokenised dialog/banner component and add focused tests for default action and keyboard focus. | No modal call remains outside startup-failure handling unless an explicit acceptance test permits it. |
@@ -25,8 +24,10 @@ failure or safety problem that must have a mitigation.
 | No license file is present | Verified | Ask the owner which license policy is intended, add a conventional `LICENSE`, and update package and notice metadata consistently. | A standard license text and its SPDX identifier, if applicable, are present. |
 
 Closed since 2026-12-04: V2/V4 were fixed by PR #104, V6/V7/V9 by PR #106, and V10 was not
-reproduced. Those two rows were removed on 2026-12-09 instead of being left to look open; the
-repair-loop plan is `docs/repair-loop-next-plan.md`.
+reproduced. Those two rows were removed on 2026-12-09 instead of being left to look open. The
+Settings "Acceptance checker" card now says it runs the command the person configures, and the
+100%/150% captures were viewed on 2026-12-09; whether that feature ships at all remains the owner's
+call. The repair-loop plan is `docs/repair-loop-next-plan.md`.
 
 ## Risks and mitigations
 

@@ -86,6 +86,7 @@ branch. Run `git log -1 --oneline` for the live head rather than trusting a hash
 | Full suite on the #106 stack (2026-12-08) | `1328 passed, 6 skipped in 625.41s`, exit 0 |
 | Final head after #105 (2026-12-08) | `1333 passed, 6 skipped in 240.53s`; policy probe `REFUSED`; consent `0 network calls / 1 network call`; `g1_review.py` exit 0 |
 | CI on a `pilot/integration` push (2026-12-09) | `56d732a`: run `48351938919` green; `verify.ps1` ran `pytest -q`, `ruff check`, `ruff format --check`, both smoke tests and the log gate |
+| Local full suite (2026-12-09) | `1381 passed, 6 skipped in 170.55s`, exit 0; probes `REFUSED` and `0 network calls / 1 network call`, both exit 0 |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |

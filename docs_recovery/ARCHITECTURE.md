@@ -173,13 +173,15 @@ Create automation, Editor. Navigation is a painted sidebar (`ui/components/sideb
    (`controller/service.py:872-905`, `integrations/coding_agent.py:150`). No push exists anywhere in
    the codebase (verified by grep for `push`).
 
-### 5.5 Smart replay (implemented, not wired into the app)
+### 5.5 Smart replay (implemented, default-off)
 
 `engine/resolve` scores candidate elements against recorded clues and returns one of
-`RESOLVED / ASK_USER / STOP` (`engine/resolve/policy.py:71-160`). `SmartReplay` bridges that to a
-UI adapter (`engine/smart_replay.py:121`), consulted only when enabled and the step carries a
-descriptor (`engine/smart_replay.py:1-10`). The flag is read only in `engine/smart_replay.py:89-101`;
-`app.py`, `controller/` and `ui/` never call it, so the shipped run path cannot use it.
+`RESOLVED / ASK_USER / STOP` (`engine/resolve/policy.py`). `SmartReplay` bridges that to a UI
+adapter (`engine/smart_replay.py`), consulted only when enabled and the step carries a descriptor.
+The switch is `ONCE_SMART_REPLAY=1` or the persisted `smart-replay.json` toggled from Settings;
+`controller/service.py:smart_replay_enabled` resolves it and `_active_smart_replay` hands the
+provider to the run, so the shipped path does use it once a person enables it. The default is off,
+and `docs/known_limits.md` records what is still unproven.
 
 ## 6. Component diagram
 
@@ -333,7 +335,9 @@ These are observations, not recommendations.
    it (grep finds only a string inside `tests/test_check_pr_guards.py`).
 3. **`docs/STATE.md:28` already says file management is "Archived / historical"**, which matches
    the code; `docs/CONTEXT.md` is the stale one.
-4. **`docs/STATE.md:25` says smart replay is not wired**; that matches the code (§5.5).
+4. **`docs/STATE.md` now records smart replay as implemented behind a default-off switch**, which
+   matches §5.5. An earlier STATE revision said it was not wired, and this section used to agree;
+   the controller switch (`controller/service.py:smart_replay_enabled`) is what changed.
 5. **Unreachable duplicate code** in `engine/workflow.py`: the `postcondition` rejection constructs
    the same error twice (`:1014-1023`, the second `raise` can never run), and
    `step_ids.add(step.step_id)` appears twice (`:1062-1063`). This is dead code, not a live defect.

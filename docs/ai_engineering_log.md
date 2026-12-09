@@ -3324,3 +3324,26 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   capture was needed or taken.
 - Outcome: PASSED (S1 done; S2-S6 are owner decisions or real-desktop work, recorded not claimed)
 - Human review:
+
+## 2026-12-09 — Release readiness, architecture drift, honest checker card   (commit: 8b2a906)
+- Task: advance every front that does not need a person or an owner ruling: measure release
+  readiness (S6), fix architecture docs that describe the pre-switch code, and make the Settings
+  acceptance-checker card describe what it does (S3 copy half).
+- AI contribution: `ui/pages/settings.py` card body; `docs_recovery/ARCHITECTURE.md` §5.5 and §11.4;
+  `docs_recovery/CURRENT_SCOPE.md` historical banner; `docs/repair-loop-next-plan.md` S3/S6 rows and
+  an "S6 readiness" section; `docs_recovery/RESUME.md` and `HANDOFF.md` measured facts;
+  `docs/gaps-and-risks.md` closure note.
+- Defect found: RESUME claimed the release diff had "no storage changes" while it adds migration 2
+  and `storage/overrides.py`; ARCHITECTURE described smart replay as unreachable from the shipped
+  path after the controller switch landed; the Settings card omitted that it runs a configured
+  command. A 2026-11-27 scope snapshot still read as current.
+- Verification: `pytest -q` -> `1381 passed, 6 skipped in 170.55s`, exit 0.
+  `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0. `git rev-list --left-right --count` -> `0 91`;
+  `git diff --stat origin/main...origin/pilot/integration` -> `134 files changed, 10691 insertions,
+  859 deletions`; `git diff --name-status | grep -c '^D'` -> `0`. Captures
+  `shots/tmp/settings-100.png` and `-150.png` generated with `app.py --screenshot ... --page
+  settings` and viewed: no clipping or overlap, copy wraps cleanly at 150%; `app.py --diagnose`
+  reports Anton/Inter and 24x24 icons. Not real-desktop evidence; no gate called.
+- Outcome: PASSED
+- Human review:

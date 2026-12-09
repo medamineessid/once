@@ -121,7 +121,8 @@ class SettingsPage(QWidget):
 
         self._verifier_card = SectionCard(
             "Acceptance checker",
-            "The checker reruns acceptance cases against a proposed change before you approve it.",
+            "The checker runs the command you configure to rerun acceptance cases before you "
+            "approve a change.",
             parent=scroll_widget,
         )
         self._verifier_panel = VerifierEditorPanel(None, parent=self._verifier_card)
