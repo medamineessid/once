@@ -134,7 +134,7 @@ carry no objectName of their own.
 ```powershell
 python scripts/ui_audit.py                 # real Windows platform, all scales and sizes
 python scripts/ui_audit.py --offscreen     # the same checks without real windows
-python scripts/ui_audit.py --scale 100 --offscreen --out shots/tmp/audit
+python scripts/ui_audit.py --scale 100 --offscreen
 ```
 
 It writes app-window PNGs and `audit-report.json` to a temp folder, prints a

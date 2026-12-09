@@ -33,8 +33,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 @pytest.fixture(scope="module")
 def qt_app():
-    application = QApplication.instance() or QApplication([])
-    yield application
+    return QApplication.instance() or QApplication([])
 
 
 def _window(qt_app, width: int = 400, height: int = 300) -> QWidget:

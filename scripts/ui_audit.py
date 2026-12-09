@@ -279,6 +279,36 @@ def edge_has_border(widget, edge: str, background, tolerance: int = 8, image=Non
 # ----------------------------------------------------------------- checks
 
 
+def _widget_name(widget) -> str:
+    """The widget label for a finding: objectName, else the class name."""
+    return widget.objectName() or type(widget).__name__
+
+
+def _finding(code: str, context: tuple, name: str, detail: str) -> Finding:
+    """Build one Finding; ``context`` is ``(page, state, scale, size)``."""
+    page, state, scale, size = context
+    return Finding(code, page, state, scale, size, name, detail)
+
+
+def _containment_detail(widget, window, window_rect) -> str | None:
+    """The one containment problem for ``widget``, or None."""
+    rect = rect_in_window(widget, window)
+    viewport = _viewport_of(widget)
+    if viewport is not None:
+        bounds = rect_in_window(viewport, window)
+        if rect.left() < bounds.left() - 1 or rect.right() > bounds.right() + 1:
+            return f"rect {rect.getRect()} leaves {bounds.getRect()} horizontally"
+        return None
+    parent = widget.parentWidget()
+    if parent is not None and parent is not window:
+        parent_rect = rect_in_window(parent, window)
+        if not parent_rect.contains(rect):
+            return f"rect {rect.getRect()} leaves parent {parent_rect.getRect()}"
+    if not window_rect.contains(rect):
+        return f"rect {rect.getRect()} leaves window {window_rect.getRect()}"
+    return None
+
+
 def check_containment(window, page, state, scale, size, findings) -> None:
     """(a) nothing visible may leave its parent or the window.
 
@@ -290,54 +320,13 @@ def check_containment(window, page, state, scale, size, findings) -> None:
     from PySide6.QtWidgets import QWidget
 
     window_rect = QRect(0, 0, window.width(), window.height())
+    context = (page, state, scale, size)
     for widget in window.findChildren(QWidget):
-        if not _in_window(widget, window) or not is_visible(widget) or not _labelled(widget):
+        if not (_in_window(widget, window) and is_visible(widget) and _labelled(widget)):
             continue
-        rect = rect_in_window(widget, window)
-        viewport = _viewport_of(widget)
-        if viewport is not None:
-            bounds = rect_in_window(viewport, window)
-            if rect.left() < bounds.left() - 1 or rect.right() > bounds.right() + 1:
-                findings.append(
-                    Finding(
-                        "a-contains",
-                        page,
-                        state,
-                        scale,
-                        size,
-                        widget.objectName() or type(widget).__name__,
-                        f"rect {rect.getRect()} leaves {bounds.getRect()} horizontally",
-                    )
-                )
-            continue
-        parent = widget.parentWidget()
-        if parent is not None and parent is not window:
-            parent_rect = rect_in_window(parent, window)
-            if not parent_rect.contains(rect):
-                findings.append(
-                    Finding(
-                        "a-contains",
-                        page,
-                        state,
-                        scale,
-                        size,
-                        widget.objectName() or type(widget).__name__,
-                        f"rect {rect.getRect()} leaves parent {parent_rect.getRect()}",
-                    )
-                )
-                continue
-        if not window_rect.contains(rect):
-            findings.append(
-                Finding(
-                    "a-contains",
-                    page,
-                    state,
-                    scale,
-                    size,
-                    widget.objectName() or type(widget).__name__,
-                    f"rect {rect.getRect()} leaves {window_rect.getRect()}",
-                )
-            )
+        detail = _containment_detail(widget, window, window_rect)
+        if detail is not None:
+            findings.append(_finding("a-contains", context, _widget_name(widget), detail))
 
 
 def _visible_rect(widget, window):
@@ -387,6 +376,7 @@ def check_overlap(window, page, state, scale, size, findings, allowlist=frozense
     """(b) two visible leaf widgets must not overlap unless related."""
     from PySide6.QtWidgets import QWidget
 
+    context = (page, state, scale, size)
     candidates = [
         widget
         for widget in window.findChildren(QWidget)
@@ -404,16 +394,42 @@ def check_overlap(window, page, state, scale, size, findings, allowlist=frozense
         if key in allowlist or key[::-1] in allowlist:
             continue
         findings.append(
-            Finding(
+            _finding(
                 "b-overlap",
-                page,
-                state,
-                scale,
-                size,
+                context,
                 f"{key[0]}|{key[1]}",
                 f"overlap {shared.width()}x{shared.height()}",
             )
         )
+
+
+def _label_clip_detail(widget) -> str | None:
+    """The text-clip problem for one labelled QLabel, or None."""
+    from PySide6.QtCore import QRect, Qt
+
+    metrics = widget.fontMetrics()
+    if widget.wordWrap():
+        flags = int(widget.alignment()) | int(Qt.TextFlag.TextWordWrap)
+        bounds = metrics.boundingRect(QRect(0, 0, widget.width(), 10000), flags, widget.text())
+        if bounds.height() > widget.height() + 2:
+            return f"wrapped text needs {bounds.height()}px in {widget.height()}px"
+        return None
+    needed = metrics.horizontalAdvance(widget.text())
+    if needed > widget.width() + 2:
+        return f"text needs {needed}px in {widget.width()}px"
+    if metrics.capHeight() > widget.height() + 2:
+        return f"caps need {metrics.capHeight()}px in {widget.height()}px"
+    return None
+
+
+def _button_clip_detail(widget) -> str | None:
+    """The text-clip problem for one labelled button, or None."""
+    metrics = widget.fontMetrics()
+    needed = metrics.boundingRect(widget.text()).width()
+    room = widget.contentsRect().width()
+    if needed > room + 2:
+        return f"text needs {needed}px, button offers {room}px"
+    return None
 
 
 def check_text_clipped(window, page, state, scale, size, findings, allowlist=frozenset()) -> None:
@@ -424,9 +440,9 @@ def check_text_clipped(window, page, state, scale, size, findings, allowlist=fro
     width and cap height, not by the font's line box, because the hero's 0.85
     line box is a deliberate crop of the space above the caps.
     """
-    from PySide6.QtCore import QRect, Qt
     from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
 
+    context = (page, state, scale, size)
     for widget in window.findChildren(QWidget):
         if not _in_window(widget, window) or not is_visible(widget):
             continue
@@ -434,120 +450,55 @@ def check_text_clipped(window, page, state, scale, size, findings, allowlist=fro
             continue
         if type(widget).__name__ == "ElidedLabel":
             continue
+        detail = None
         if isinstance(widget, QLabel) and widget.text():
-            metrics = widget.fontMetrics()
-            if widget.wordWrap():
-                flags = int(widget.alignment()) | int(Qt.TextFlag.TextWordWrap)
-                bounds = metrics.boundingRect(
-                    QRect(0, 0, widget.width(), 10000), flags, widget.text()
-                )
-                if bounds.height() > widget.height() + 2:
-                    findings.append(
-                        Finding(
-                            "c-clipped",
-                            page,
-                            state,
-                            scale,
-                            size,
-                            widget.objectName() or "QLabel",
-                            f"wrapped text needs {bounds.height()}px in {widget.height()}px",
-                        )
-                    )
-                continue
-            needed = metrics.horizontalAdvance(widget.text())
-            if needed > widget.width() + 2:
-                findings.append(
-                    Finding(
-                        "c-clipped",
-                        page,
-                        state,
-                        scale,
-                        size,
-                        widget.objectName() or "QLabel",
-                        f"text needs {needed}px in {widget.width()}px",
-                    )
-                )
-            elif metrics.capHeight() > widget.height() + 2:
-                findings.append(
-                    Finding(
-                        "c-clipped",
-                        page,
-                        state,
-                        scale,
-                        size,
-                        widget.objectName() or "QLabel",
-                        f"caps need {metrics.capHeight()}px in {widget.height()}px",
-                    )
-                )
+            detail = _label_clip_detail(widget)
         elif isinstance(widget, QAbstractButton) and widget.text():
-            metrics = widget.fontMetrics()
-            needed = metrics.boundingRect(widget.text()).width()
-            room = widget.contentsRect().width()
-            if needed > room + 2:
-                findings.append(
-                    Finding(
-                        "c-clipped",
-                        page,
-                        state,
-                        scale,
-                        size,
-                        widget.objectName() or type(widget).__name__,
-                        f"text needs {needed}px, button offers {room}px",
-                    )
-                )
+            detail = _button_clip_detail(widget)
+        if detail is not None:
+            findings.append(_finding("c-clipped", context, _widget_name(widget), detail))
+
+
+def _button_problems(widget, window, image) -> list[tuple[str, str]]:
+    """The d-contrast / d-border problems for one button, or []."""
+    from PySide6.QtWidgets import QAbstractButton
+
+    if not _in_window(widget, window):
+        return []
+    if not isinstance(widget, QAbstractButton) or not is_visible(widget):
+        return []
+    if not widget.text() or not widget.isEnabled():
+        # WCAG exempts disabled controls from contrast; their text is meant
+        # to read as unavailable.
+        return []
+    if _visible_rect(widget, window) != rect_in_window(widget, window):
+        # A control clipped by a viewport or the window edge cannot be
+        # judged: the text may be the part that is cut away.
+        return []
+    measurements = button_measurements(widget, image)
+    if measurements is None:
+        return []
+    background, _text, ratio = measurements
+    problems: list[tuple[str, str]] = []
+    if ratio < 3.0:
+        problems.append(("d-contrast", f"contrast {ratio:.2f}:1 against its own background"))
+    variant = str(widget.property("variant") or "")
+    if variant in {"secondary", "outline", "ghost"}:
+        for edge in ("top", "bottom", "left", "right"):
+            if not edge_has_border(widget, edge, background, image=image):
+                problems.append(("d-border", f"no visible border on the {edge} edge"))
+    return problems
 
 
 def check_buttons(window, page, state, scale, size, findings) -> None:
     """(d) every button must read clearly and keep its border."""
-    from PySide6.QtWidgets import QAbstractButton, QWidget
+    from PySide6.QtWidgets import QWidget
 
-    outlined = {"secondary", "outline", "ghost"}
     image = window.grab().toImage()
+    context = (page, state, scale, size)
     for widget in window.findChildren(QWidget):
-        if not _in_window(widget, window):
-            continue
-        if not isinstance(widget, QAbstractButton) or not is_visible(widget):
-            continue
-        if not widget.text() or not widget.isEnabled():
-            # WCAG exempts disabled controls from contrast; their text is meant
-            # to read as unavailable.
-            continue
-        if _visible_rect(widget, window) != rect_in_window(widget, window):
-            # A control clipped by a viewport or the window edge cannot be
-            # judged: the text may be the part that is cut away.
-            continue
-        name = widget.objectName() or type(widget).__name__
-        measurements = button_measurements(widget, image)
-        if measurements is None:
-            continue
-        background, _text, ratio = measurements
-        if ratio < 3.0:
-            findings.append(
-                Finding(
-                    "d-contrast",
-                    page,
-                    state,
-                    scale,
-                    size,
-                    name,
-                    f"contrast {ratio:.2f}:1 against its own background",
-                )
-            )
-        variant = str(widget.property("variant") or "")
-        if variant in outlined:
-            for edge in ("top", "bottom", "left", "right"):
-                if not edge_has_border(widget, edge, background, image=image):
-                    findings.append(
-                        Finding(
-                            "d-border",
-                            page,
-                            state,
-                            scale,
-                            size,
-                            name,
-                            f"no visible border on the {edge} edge",
-                        )
-                    )
+        for code, detail in _button_problems(widget, window, image):
+            findings.append(_finding(code, context, _widget_name(widget), detail))
 
 
 def check_required(root, page, state, scale, size, findings) -> None:
@@ -556,37 +507,30 @@ def check_required(root, page, state, scale, size, findings) -> None:
     from PySide6.QtWidgets import QWidget
     from ui_spec import REQUIRED
 
+    context = (page, state, scale, size)
     window_rect = QRect(0, 0, root.width(), root.height())
     for name in REQUIRED.get(page, ()):
         matches = root.findChildren(QWidget, name)
         if root.objectName() == name:
             matches = [root, *matches]
         if not matches:
-            findings.append(Finding("e-required", page, state, scale, size, name, "missing"))
+            findings.append(_finding("e-required", context, name, "missing"))
             continue
         # Several pages carry a band or a panel with the same objectName; the
         # hidden stacked page must not stand in for the visible one.
         widget = next((match for match in matches if is_visible(match)), matches[0])
         if _explicitly_hidden(widget):
-            findings.append(Finding("e-required", page, state, scale, size, name, "hidden"))
+            findings.append(_finding("e-required", context, name, "hidden"))
             continue
         if widget.width() <= 0 or widget.height() <= 0:
-            findings.append(Finding("e-required", page, state, scale, size, name, "zero-size"))
+            findings.append(_finding("e-required", context, name, "zero-size"))
             continue
         rect = rect_in_window(widget, root)
         viewport = _viewport_of(widget)
         bounds = rect_in_window(viewport, root) if viewport is not None else window_rect
         if rect.left() < bounds.left() - 1 or rect.right() > bounds.right() + 1:
             findings.append(
-                Finding(
-                    "e-required",
-                    page,
-                    state,
-                    scale,
-                    size,
-                    name,
-                    f"rect {rect.getRect()} is off-screen",
-                )
+                _finding("e-required", context, name, f"rect {rect.getRect()} is off-screen")
             )
 
 
@@ -603,7 +547,7 @@ def check_animation(window, page, state, scale, size, findings, app) -> None:
             continue
         if not widget.isEnabled():
             continue
-        name = widget.objectName() or type(widget).__name__
+        name = _widget_name(widget)
         base = rect_in_window(widget, window)
         QApplication.sendEvent(widget, QEvent(QEvent.Type.Enter))
         app.processEvents()
@@ -623,12 +567,9 @@ def check_animation(window, page, state, scale, size, findings, app) -> None:
         for label, rect in (("hover-50%", early), ("hover-100%", late), ("press", pressed)):
             if rect != base:
                 findings.append(
-                    Finding(
+                    _finding(
                         "f-animation",
-                        page,
-                        state,
-                        scale,
-                        size,
+                        (page, state, scale, size),
                         name,
                         f"{label} moved/resized {base.getRect()} -> {rect.getRect()}",
                     )
@@ -647,7 +588,7 @@ def _gap(upper, lower) -> float:
     return float(lower.top() - upper.bottom())
 
 
-def rule_header_gaps(window, page) -> list[tuple[str, str]]:
+def rule_header_gaps(window) -> list[tuple[str, str]]:
     """D7: 8-12px between micro label, title and subtitle."""
     from PySide6.QtWidgets import QLabel
     from ui_spec import HEADER_GAP
@@ -673,7 +614,7 @@ def _label_class():
     return QLabel
 
 
-def rule_sidebar_equal_width(window, page) -> list[tuple[str, str]]:
+def rule_sidebar_equal_width(window) -> list[tuple[str, str]]:
     """D8: all four sidebar items share one width and one left edge."""
     from ui_spec import REQUIRED
 
@@ -693,7 +634,7 @@ def rule_sidebar_equal_width(window, page) -> list[tuple[str, str]]:
     return problems
 
 
-def rule_sidebar_focus_not_pill(window, page) -> list[tuple[str, str]]:
+def rule_sidebar_focus_not_pill(window) -> list[tuple[str, str]]:
     """D8: keyboard focus may draw an outline, never the active pill fill."""
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QWidget
@@ -729,7 +670,7 @@ def rule_sidebar_focus_not_pill(window, page) -> list[tuple[str, str]]:
     return problems
 
 
-def rule_hero_lines_stacked(window, page) -> list[tuple[str, str]]:
+def rule_hero_lines_stacked(window) -> list[tuple[str, str]]:
     """D6: the display lines stack, and the accent line is right-hung.
 
     The second line is deliberately pushed to the host's right edge and cropped
@@ -757,7 +698,7 @@ def rule_hero_lines_stacked(window, page) -> list[tuple[str, str]]:
     return problems
 
 
-def rule_hero_micro_gap(window, page) -> list[tuple[str, str]]:
+def rule_hero_micro_gap(window) -> list[tuple[str, str]]:
     """D6: 10-14px between the micro label and the first display line."""
     from PySide6.QtWidgets import QWidget
     from ui_spec import HERO_MICRO_GAP
@@ -772,7 +713,7 @@ def rule_hero_micro_gap(window, page) -> list[tuple[str, str]]:
     return []
 
 
-def rule_record_circle_padding(window, page) -> list[tuple[str, str]]:
+def rule_record_circle_padding(window) -> list[tuple[str, str]]:
     """D6: the Record circle is a large target with a comfortably small icon."""
     from PySide6.QtWidgets import QAbstractButton
     from ui_spec import CIRCLE_ICON_MAX_PX, CIRCLE_MIN_PX
@@ -789,7 +730,7 @@ def rule_record_circle_padding(window, page) -> list[tuple[str, str]]:
     return problems
 
 
-def rule_build_label_centred(window, page) -> list[tuple[str, str]]:
+def rule_build_label_centred(window) -> list[tuple[str, str]]:
     """D6: the Build label sits centred in its button, arrow included."""
     from PySide6.QtWidgets import QAbstractButton
 
@@ -804,7 +745,7 @@ def rule_build_label_centred(window, page) -> list[tuple[str, str]]:
     return []
 
 
-def rule_row_run_label(window, page, *, running: bool) -> list[tuple[str, str]]:
+def rule_row_run_label(window, *, running: bool) -> list[tuple[str, str]]:
     """D4: only a running row says Running; a waiting row keeps Run (disabled)."""
     from PySide6.QtWidgets import QAbstractButton, QWidget
 
@@ -823,7 +764,7 @@ def rule_row_run_label(window, page, *, running: bool) -> list[tuple[str, str]]:
     return problems
 
 
-def rule_settings_checker_border(window, page) -> list[tuple[str, str]]:
+def rule_settings_checker_border(window) -> list[tuple[str, str]]:
     """D5: the Configure checker control is drawn with a complete border."""
     from PySide6.QtWidgets import QAbstractButton, QWidget
 
@@ -893,7 +834,7 @@ def audit_state(window, app, page, state, scale, size, out_dir, findings, *, roo
     check_required(target, page, state, scale, size, findings)
     check_animation(target, page, state, scale, size, findings, app)
     for rule, detail in _run_rules(window, page, state):
-        findings.append(Finding("f-rule", page, state, scale, size, rule, detail))
+        findings.append(_finding("f-rule", (page, state, scale, size), rule, detail))
     _save(window, out_dir, scale, size, f"{page}-{state}")
 
 
@@ -902,19 +843,13 @@ def _run_rules(window, page, state) -> list[tuple[str, str]]:
 
     problems: list[tuple[str, str]] = []
     for rule in RULES.get(page, ()) + RULES.get("all", ()):
+        handler = globals().get(f"rule_{rule}")
+        if handler is None:
+            continue
         if rule == "row_run_label":
-            problems.extend(rule_row_run_label(window, page, running=state == "running"))
-        elif rule == "sidebar_focus_not_pill":
-            problems.extend(rule_sidebar_focus_not_pill(window, page))
-        elif rule == "settings_checker_border":
-            problems.extend(rule_settings_checker_border(window, page))
+            problems.extend(handler(window, running=state == "running"))
         else:
-            handler = globals().get(f"rule_{rule}")
-            if handler is not None:
-                try:
-                    problems.extend(handler(window, page))
-                except TypeError:
-                    problems.extend(handler(window, page, state=state))
+            problems.extend(handler(window))
     return problems
 
 
@@ -1061,11 +996,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scale", type=int, choices=SCALES, help="audit one scale only")
     parser.add_argument("--offscreen", action="store_true", help="use the offscreen platform")
-    parser.add_argument("--out", default=None, help="folder for PNGs and the JSON report")
     args = parser.parse_args(argv)
 
-    out_root = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="once-ui-audit-"))
-    out_root.mkdir(parents=True, exist_ok=True)
+    # Always a fresh temp folder: the report path never comes from the command
+    # line, so a mistyped argument cannot write over a real folder.
+    out_root = Path(tempfile.mkdtemp(prefix="once-ui-audit-"))
 
     if args.scale is None:
         reports = []
@@ -1078,19 +1013,27 @@ def main(argv: list[str] | None = None) -> int:
                 str(Path(__file__).resolve()),
                 "--scale",
                 str(scale),
-                "--out",
-                str(out_root),
             ]
             if args.offscreen:
                 command.append("--offscreen")
-            completed = subprocess.run(  # noqa: S603 - fixed argv built here, no shell
+            completed = subprocess.run(  # noqa: S603
                 command, env=environment, capture_output=True, text=True
             )
             if completed.returncode != 0:
                 print(completed.stdout[-4000:])
                 print(completed.stderr[-4000:], file=sys.stderr)
                 return completed.returncode
-            report_path = out_root / str(scale) / "report.json"
+            # The child owns its temp folder and prints where it wrote the
+            # report, so no path is passed between processes.
+            report_path = None
+            for line in reversed(completed.stdout.splitlines()):
+                if line.startswith("{"):
+                    report_path = Path(json.loads(line)["report"])
+                    break
+            if report_path is None:
+                print(completed.stdout[-4000:])
+                print("the audit child did not report where it wrote its findings", file=sys.stderr)
+                return 1
             reports.append(json.loads(report_path.read_text(encoding="utf-8")))
         summary = summarise(reports)
         (out_root / "audit-report.json").write_text(
@@ -1104,7 +1047,11 @@ def main(argv: list[str] | None = None) -> int:
     target = out_root / str(args.scale) / "report.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(json.dumps({"scale": args.scale, "findings": len(report["findings"])}))
+    print(
+        json.dumps(
+            {"scale": args.scale, "findings": len(report["findings"]), "report": str(target)}
+        )
+    )
     return 0
 
 

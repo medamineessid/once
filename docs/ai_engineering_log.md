@@ -3386,3 +3386,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   (OK/Cancel white on light).
 - Outcome: FAILED (the harness is trustworthy; the shell does not pass, so TASK-007 is not done)
 - Human review:
+
+## 2026-12-09 — UI audit harness: clear the SonarCloud new-code debt   (commit: a52eebf)
+- Task: clear the SonarCloud new-code issues on the UI audit harness PR #111 and record them:
+  unused rule parameters, the `--out` CLI path, suppression syntax, fixture teardown,
+  cognitive complexity and duplicated Finding construction.
+- AI contribution: `scripts/ui_audit.py` (rule signatures drop the unused `page`; the
+  `--out` option is removed and the audit child owns its temp folder; the `# noqa: S603`
+  syntax is fixed; `check_containment`, `check_text_clipped` and `check_buttons` are split
+  into `_containment_detail`, `_label_clip_detail`, `_button_clip_detail` and
+  `_button_problems`; every `Finding(...)` construction collapses into `_finding` /
+  `_widget_name`); `tests/test_ui_audit.py` (fixture teardown uses `return`);
+  `docs/UI_SPEC.md` (`--out` example removed).
+- Defect found: SonarCloud reported 20 open new-code issues on PR #111: S3776 cognitive
+  complexity 21/31/26 in check_containment/check_text_clipped/check_buttons, nine S1172
+  unused `page` rule parameters, S8705/S8707 path traversal and command argument injection
+  via `--out`, S7632 invalid suppression syntax, S9100 yield-based fixture, and a
+  duplicated-lines density of 5.2% > 3%.
+- Verification: `ruff format --check .` -> `393 files already formatted`; `ruff check .`
+  -> `All checks passed!`; `pytest -q` -> `1391 passed, 6 skipped in 153.21s`;
+  `pytest -q tests/test_ui_audit.py` -> `10 passed in 0.32s`;
+  `python scripts/ui_audit.py --scale 100 --offscreen` -> 9 findings (same as before the
+  refactor).
+- Outcome: UNRESOLVED (code fixes in; the Sonar re-analysis after push must confirm)
+- Human review:

@@ -915,3 +915,19 @@ findings that are real defects: parameter-dialog OK/Cancel contrast (1.08:1, 1.8
 title cut mid-word at 960px, the workflow list overlapping the details label at 1280x800, and a
 running row's button at 1.69:1. Captures were viewed. TASK-007's "pass on the real shell" is not met;
 fixing those three defects is UI work outside the brief.
+
+## 2026-12-09 — UI audit harness: SonarCloud new-code debt cleared in code
+
+SonarCloud listed 20 open new-code issues on PR #111: S3776 cognitive complexity in
+`check_containment`, `check_text_clipped` and `check_buttons`; S1172 unused `page` rule
+parameters; S8705/S8707 via the removed `--out` CLI path; S7632 bad suppression syntax;
+S9100 yield-based fixture; duplicated-lines density 5.2% > 3%. Code now: rule signatures
+drop the unused `page`, `--out` is gone (the audit child owns its temp folder and prints
+its report path), the noqa comment is `# noqa: S603`, the `qt_app` fixture returns, and
+every `Finding(...)` construction goes through `_finding` / `_widget_name`.
+
+Verification: `ruff format --check .` -> `393 files already formatted`; `ruff check .` ->
+`All checks passed!`; `pytest -q` -> `1391 passed, 6 skipped`; `pytest -q
+tests/test_ui_audit.py` -> `10 passed`; `python scripts/ui_audit.py --scale 100
+--offscreen` -> 9 findings (unchanged). The Sonar re-analysis after push is the open
+question.
