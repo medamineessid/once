@@ -3366,3 +3366,20 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   refusal. Docs/CI tests -> `18 passed`; no code changed, so no new test was added.
 - Outcome: PASSED (prepared; the PR itself remains unopened and unauthored)
 - Human review:
+
+## 2026-12-09 — Pilot closeout plan and feasibility   (commit: 7a2152e)
+- Task: correct stale product claims and prepare an evidence-based 8–10 working-day pilot
+  closeout plan without calling gates, inventing task estimates, or upgrading evidence.
+- AI contribution: `docs/PLAN.md`, `docs/feasibility-study.md`,
+  `docs/repair-loop-next-plan.md`, `docs/run-sheet-g4.md`, `docs/pilot-review.md`,
+  `docs/demo_checklist.md`, `docs/product_vision.md`, `docs/known_limits.md`,
+  `docs/gaps-and-risks.md`, `docs/README.md`, `README.md`, and `tasks/TASK-025.md`.
+- Defect found: the previous proposal gave A5 an unsupported 3–5 person-day estimate,
+  confused TASK-014 scenario fixtures with the owner-only A5 implementation, and assigned
+  the owner to independent G2/G3 runs despite owner authorship of PRs #102 and #109.
+- Verification: `git diff --check` passed; the five assertion functions in
+  `tests/test_docs_index.py` were run directly with Python and passed. `pytest -q
+  tests/test_docs_index.py` could not run because pytest is not installed. No product
+  tests, real-desktop run, gate, or release was performed.
+- Outcome: PASSED (documentation assertions passed; pytest and desktop acceptance not run)
+- Human review:
