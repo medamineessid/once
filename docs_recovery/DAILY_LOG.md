@@ -793,7 +793,10 @@ a repair panel, prep G2/G3 runs".
 - Verified after the push: `origin/pilot/integration` is `43c0a40` (branch API), local and remote
   agree (`0 0`), `pilot/repair-loop` is 2 ahead (`ad40b84`, `3e9ad63`), integration is 83 ahead of
   `main`. PR #109 stayed open and CLEAN; GitHub still showed its cached base `5008f39` right after
-  the push, while `compare/43c0a40...3e9ad63` already reported `ahead_by: 2, files: 12`.
+  the push, while `compare/43c0a40...3e9ad63` already reported `ahead_by: 2, files: 12`. The cache
+  did not clear within ~10 minutes, through a second push (`2184fa8`, CI `48241472592` pass) and a
+  PR-body edit: the PR page still listed 17 commits and 45 files. The PR body now states the real
+  3-commit delta and how to read it; `docs/integration-publish-plan.md` keeps the full record.
 - Gap left open: `.github/workflows/tests.yml` triggers on `push` to `main` and on pull requests,
   so a push to `pilot/integration` runs no CI; the tree's evidence is PR #109's green run
   `48179437654` and the local `1381 passed, 6 skipped`. No real desktop action; G2/G3 not called.

@@ -44,8 +44,8 @@ force-pushing, changing any code, and any real-desktop action.
 1. `git push origin pilot/integration` — plain fast-forward, no `--force`, no `--force-with-lease`.
 2. Verify the remote: `git fetch origin`, remote head equals `43c0a40`, and
    `git rev-list --left-right --count origin/pilot/integration...pilot/integration` is `0	0`.
-3. Verify the PR that was unaffected: `gh pr view 109` — the diff must shrink to the 2 repair-loop
-   commits (`ad40b84`, `3e9ad63`) and stay open.
+3. Verify the PR that was unaffected: `gh pr view 109` — it must stay open and green, and its
+   delta must shrink to its own commits (`ad40b84`, `3e9ad63`, plus this record).
 4. Record the result: this file, `docs/ai_engineering_log.md` (append-only entry),
    `docs_recovery/DAILY_LOG.md`, and the heads in `docs_recovery/HANDOFF.md` +
    `docs_recovery/RESUME.md`.
@@ -55,7 +55,7 @@ force-pushing, changing any code, and any real-desktop action.
 - `origin/pilot/integration` is `43c0a40` and a fresh `git switch pilot/integration && git pull
   --ff-only` contains `ui/pages/repair.py` and migration 2.
 - No commit is lost on either side: the remote had no commit that the local branch lacked.
-- PR #109 is still open, still green, and now shows only its own 2 commits.
+- PR #109 is still open, still green, and its real delta is only its own commits.
 - Docs name the real head; `pytest tests/test_governance_docs.py tests/test_docs_index.py` stays
   green and `docs/STATE.md` stays within its 80-line limit.
 
@@ -126,23 +126,35 @@ $ gh api repos/medamineessid/once/compare/43c0a40...3e9ad63 --jq '{status,ahead_
 ### 3. Effect on PR #109
 
 ```
-$ gh pr view 109 --json state,mergeStateStatus,commits
-{"state":"OPEN","mergeStateStatus":"CLEAN","commits":16,...}
+$ gh pr view 109 --json state,mergeStateStatus
+{"state":"OPEN","mergeStateStatus":"CLEAN"}
+$ git log --oneline origin/pilot/integration..origin/pilot/repair-loop
+2184fa8 docs: record publishing the 14 integration commits
+3e9ad63 docs: record the Sonar remediation and PR #109 state
+ad40b84 refactor: group repair stores and pointer input to clear Sonar S107
+$ git diff --stat origin/pilot/integration...origin/pilot/repair-loop | tail -1
+14 files changed, 344 insertions(+), 66 deletions(-)
+$ gh api repos/medamineessid/once/compare/43c0a40...2184fa8 --jq '{ahead_by,total_commits,files:(.files|length)}'
+{"ahead_by":3,"behind_by":0,"files":14,"status":"ahead","total_commits":3}
 ```
 
-The PR is still open and mergeable, as intended. At the time of writing its **cached** view still
-reported base `5008f39`, 16 commits and 43 files, while the branch and compare APIs above already
-report the new base and a 2-commit delta. That is GitHub recomputing the pull request lazily; the
-next push to `pilot/repair-loop` (this documentation commit) refreshes it. Measured locally, the
-delta is `12 files changed, 124 insertions(+), 64 deletions(-)` for `43c0a40...3e9ad63`.
+The PR stayed open, green and mergeable, as intended, and its real delta is now three commits.
+GitHub's **cached** PR view, however, kept reporting base `5008f39`, 17 commits and 45 files —
+after the push, after a second push to the PR branch (`3e9ad63..2184fa8`, CI run `48241472592`
+pass in 4m58s, SonarCloud pass, pr-guards pass) and after editing the PR body. It had not
+recomputed ~10 minutes after the base moved, while the branch API and both the server-side and
+local compares agreed. The stale display does not affect the merge: `43c0a40` is an ancestor of
+`2184fa8`. Closing and reopening the PR is the usual way to force the recompute; that was not
+done, because it is a visible action on a PR that is waiting for a code-owner review.
 
 ### 4. What the push did not run
 
 `gh run list --branch pilot/integration` shows no new run: the last one on that branch is
 `47663149538` (`ec1f214`, 2026-12-06). `.github/workflows/tests.yml` triggers on `push` to `main`
 and on `pull_request` only, so a push to `pilot/integration` runs no CI. The evidence for this tree
-is therefore PR #109's green checks on `3e9ad63` (CI run `48179437654`, pr-guards, SonarCloud) and
-the local full suite (`1381 passed, 6 skipped`), not a run on the integration branch.
+is therefore PR #109's green checks — on `3e9ad63` (CI run `48179437654`) and on the documentation
+head `2184fa8` (CI run `48241472592`, 4m58s; SonarCloud pass 38s; pr-guards pass 13s) — plus the
+local full suite (`1381 passed, 6 skipped`), not a run on the integration branch itself.
 
 ## Outcome
 
