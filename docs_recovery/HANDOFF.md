@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-09
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI now runs on pushes to the branch)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `6f71c22` (release PR prepared; UI audit harness on `feat/ui-audit-harness`)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -69,6 +69,15 @@ branch. Run `git log -1 --oneline` for the live head rather than trusting a hash
   restarting Once restores a saved target only when applying it to the workflow file reproduces
   the fingerprint it was stored with; an edited workflow shows "The saved target is out of date"
   and leaves retry disabled. No gate, no real-desktop run.
+- **UI audit harness (TASK-007) is on `feat/ui-audit-harness`, not merged:** the six checks now
+  measure what a person sees (explicit-hide chain, every scroll viewport, rendered button colours,
+  elided labels, text-rect overlaps, dialogs in their own coordinates). Its 10 tests pass and it
+  fails on the deliberately broken fixtures. On the real shell at 100% it reports **9 findings**,
+  which are real defects, not harness noise: the parameter dialog's OK/Cancel are white on a light
+  background (1.08:1 and 1.89:1), the details page title is cut mid-word at 960px ("REVIEW RECORDED
+  DRA…"), the workflow list overlaps the details label at 1280x800, and a running row's button is
+  1.69:1. Captures were viewed. TASK-007's "pass on the real shell" is therefore **not met**; the
+  harness is trustworthy and the shell needs three UI fixes, which the brief puts out of scope.
 - **G2/G3 run sheets are prepared:** `docs/RUN_SHEET_G2.md` and `docs/RUN_SHEET_G3.md`. They are
   instructions for an independent reviewer, not evidence. `scripts/accept_repair.py --fake` now
   drives the whole repair loop with inert adapters (`PASS`, `acceptance_claim: false`); it proves
