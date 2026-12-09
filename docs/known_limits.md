@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-09 · `pilot/integration` `8b847ac`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;
@@ -70,7 +70,10 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 
 ## Files and history
 
-- No permanent deletion and no silent overwrite anywhere in the app.
+- Deleting a saved automation removes its JSON file; choosing to delete its runs
+  removes those rows and their step results. Both happen only after the
+  confirmation dialog, a running automation refuses deletion, and nothing is
+  deleted automatically.
 - Run history and approvals live in `%LOCALAPPDATA%\Once`; deleting that folder
   loses them, and nothing is synced.
 

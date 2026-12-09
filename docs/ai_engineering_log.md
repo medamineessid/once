@@ -3278,3 +3278,30 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (merged into the integration branch with its push check green; not merged to
   `main`)
 - Human review:
+
+## 2026-12-09 — Documentation audit: stale scope claims   (commit: 8b847ac)
+- Task: audit the documentation and the UI against the current scope, and correct contradictions;
+  no behaviour change was intended or made.
+- AI contribution: corrected `AGENTS.md`'s known-limitation line, `docs/known_limits.md`'s deletion
+  claim and stale header, four `docs_recovery/EVIDENCE.md` rows (P0-06/07/10/11) plus their cited
+  tests, `ui/strings.py`'s module comment, the head lines in `docs/STATE.md`, `docs/PLAN.md` and
+  `docs/README.md`, and the cached-PR-count line in `docs/integration-publish-plan.md`.
+- Defect found: four documents described the product as smaller than it is. AGENTS said the repair
+  UI was unbuilt; known_limits denied permanent deletion while `delete_automation` unlinks the JSON
+  and deletes run rows; EVIDENCE marked implemented, tested features "Not started"; the strings
+  module described typing and smart replay as unimplemented. A stale header in known_limits
+  (`main f2e6ca3`, 2026-11-26) and a 17-vs-18 commit count in the plan record were also wrong.
+- Verification: `pytest tests/test_pick_mode.py tests/test_repair.py::test_history_links_failed_repair_and_retry
+  tests/test_repair.py::test_retry_requires_a_fresh_approval
+  tests/test_repair.py::test_a_saved_target_is_found_after_a_restart
+  tests/test_repair.py::test_retry_survives_a_restart
+  tests/test_overrides.py::test_override_round_trips_across_a_restart
+  tests/test_workflow.py::test_workflow_runner_cancels_before_remaining_steps
+  tests/test_kill_switch_run.py::test_cancel_during_a_wait_returns_cancelled_not_failed -q` ->
+  `16 passed`. `ruff format --check .` -> 385 files already formatted; `ruff check .` -> All checks
+  passed. Docs tests -> 18 passed. Audited by reading `ui/pages/repair.py` (the failed-step lookup is
+  guarded by `step_ids`), `controller/service.py::delete_automation`, and `engine/resolve/policy.py`
+  (ambiguous/destructive targets ask or stop, never pick). The UI was not captured this session;
+  only a module comment changed, not a rendered string.
+- Outcome: PASSED (documentation corrections only; no gate called, G2/G3 still not called)
+- Human review:

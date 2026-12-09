@@ -3,9 +3,10 @@
 Editor and shell pages must not hard-code their own sentence strings; this is
 the single place that a later French translation touches.
 
-Context: smart replay is still observation-only in the app (2026-11-23). Until
-the flag is wired and the adapter ships, "typing" is a concept in the
-spec and the lab only; it is not implemented in the desktop.
+Context: smart replay is implemented but default-off, behind the Settings switch
+(2026-12-09), and typing runs as the `TYPE_TEXT` step kind on a named window with
+a non-password text control. `docs/known_limits.md` lists what still does not
+work.
 """
 
 from __future__ import annotations

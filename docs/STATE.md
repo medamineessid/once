@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-08 · `57bf7cf` (`pilot/integration`; repair stack, G3 not called)
+Last verified: 2026-12-09 · `8b847ac` (`pilot/integration`; repair stack, G3 not called)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh

@@ -139,7 +139,7 @@ $ gh api repos/medamineessid/once/compare/43c0a40...2184fa8 --jq '{ahead_by,tota
 ```
 
 The PR stayed open, green and mergeable, as intended, and its real delta is now three commits.
-GitHub's **cached** PR view, however, kept reporting base `5008f39`, 17 commits and 45 files —
+GitHub's **cached** PR view, however, kept reporting base `5008f39`, 18 commits and 45 files —
 after the push, after a second push to the PR branch (`3e9ad63..2184fa8`, CI run `48241472592`
 pass in 4m58s, SonarCloud pass, pr-guards pass) and after editing the PR body. It had not
 recomputed ~10 minutes after the base moved, while the branch API and both the server-side and

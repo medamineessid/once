@@ -815,3 +815,24 @@ a repair panel, prep G2/G3 runs".
   ("Merge pull request #109 from medamineessid/pilot/repair-loop"). `main` is untouched at
   `c0561d3`; a release PR still needs an independent code-owner review. No gate was called and no
   real desktop action was performed; G2/G3 remain not called.
+
+## 2026-12-09 — Audit: stale scope claims in the docs and one UI comment
+
+Read-only audit after the merge, with four contradictions corrected (no behaviour change):
+
+- `AGENTS.md` said "the repair UI is not built yet"; `ui/pages/repair.py` exists, is routed from
+  Activity, and has a test file. It now says the loop is tested only with no real-desktop run.
+- `docs/known_limits.md` said "No permanent deletion ... anywhere in the app", while
+  `WorkflowService.delete_automation` unlinks the workflow JSON and `delete_runs` deletes run rows
+  after the confirmation dialog. The page now describes what the code does; its header was also
+  five weeks stale (`main f2e6ca3`, 2026-11-26).
+- `docs_recovery/EVIDENCE.md` listed P0-06, P0-07, P0-10 and P0-11 as "Not started" although pick
+  mode, the repair loop, restart persistence and cancellation are implemented and tested. Their
+  rows now link the owner-run tests (16 passed on 2026-12-09) as Partial; none claims L3 or an
+  independent check.
+- `ui/strings.py`'s module comment still described smart replay as observation-only and typing as
+  "spec and lab only" (2026-11-23). Typing is the `TYPE_TEXT` step kind and smart replay is behind
+  its Settings switch.
+
+Also updated: `docs/STATE.md`, `docs/README.md`, `docs/PLAN.md` heads, and the plan doc's cached PR
+count (17 -> 18 commits, matching the GitHub observation).

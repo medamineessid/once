@@ -215,5 +215,7 @@ reports, dialogs, Activity):
 
 See `docs/known_limits.md`, `docs/gaps-and-risks.md`, `docs_recovery/HANDOFF.md` and
 `docs_recovery/EVIDENCE.md`. The current ones that matter most: G2–G5 are
-uncalled, the repair UI is not built yet, and packaging is verified for the
-one-folder build only, with no public distribution decision.
+uncalled, the repair loop is tested only (the panel exists in
+`ui/pages/repair.py`, but no real-desktop repair run has been done), and
+packaging is verified for the one-folder build only, with no public distribution
+decision.
