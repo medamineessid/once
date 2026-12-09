@@ -1,18 +1,23 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-08
-Last verified: 2026-12-08 against local `pilot/integration` @ `57bf7cf` (remote @ `5008f39`; repair stack unpushed)
+Status: current, 2026-12-09
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `43c0a40` (repair stack published; PR #109 open on its 2 review commits)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `origin/pilot/integration` is `5008f39` (PRs #101–#108 merged). The local branch additionally
-  carries 14 unpushed commits whose last code change is `57bf7cf`: migration 2, saved targets,
-  retry from the failed step, repair panel, covered-point click refusal, cancellable retry,
-  live-retry ownership at close/navigation, and saved-target restore after restart. No PR exists
-  for that stack; run `git log -1 --oneline` for the live head rather than trusting a hash here.
+- `origin/pilot/integration` is `43c0a40` (PRs #101–#108 merged, then the 14 repair commits pushed
+directly on 2026-12-09 as a fast-forward from `5008f39`): migration 2, saved targets, retry from
+the failed step, repair panel, covered-point click refusal, cancellable retry, live-retry ownership
+at close/navigation, and saved-target restore after restart. The push and its pre-flight checks are
+recorded in `docs/integration-publish-plan.md`. **PR #109** (`pilot/repair-loop` ->
+`pilot/integration`) now carries only two commits on top: `ad40b84` (Sonar constructor grouping)
+and `3e9ad63` (the Sonar remediation record). CI, pr-guards and SonarCloud pass and the merge
+state is CLEAN; the PR is deliberately **not merged** (owner-authored PR cannot satisfy the
+independent code-owner review). Run `git log -1 --oneline` for the live head rather than trusting a
+hash here.
 - **The 2026-12-08 review PRs are merged** (integration @ `8732979`, PR #107): #101 publishes the
   U3 evidence summary and captures (`44e328b`), #102 fixes the `Edit` text-surface click for #96
   (`c53f90a`), #103 fits dialogs to their content (`aa7b13d`), #104 fixes V2/V4 (`5c9ecaa`), and

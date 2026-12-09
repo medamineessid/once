@@ -26,7 +26,7 @@ from engine.workflow import (
 )
 from storage.database import connect
 from storage.history import ExecutionHistory
-from storage.overrides import OverrideStore, RepairStore
+from storage.overrides import OverrideStore, RepairStore, RepairStores
 from storage.workflows import load_workflow
 
 WINDOW = {"title": "Once demo"}
@@ -95,8 +95,7 @@ def setup(tmp_path: Path) -> tuple[WorkflowService, sqlite3.Connection, FakeDesk
         desktop_actions=actions,
         window_inspector=lambda target: ("title=demo",),
         ui_element_inspector=lambda target: ("automation_id=x",),
-        overrides=OverrideStore(connection),
-        repairs=RepairStore(connection),
+        repair_stores=RepairStores.for_connection(connection),
     )
     return service, connection, actions
 
@@ -299,8 +298,7 @@ def test_history_links_failed_repair_and_retry(tmp_path: Path) -> None:
     _, connection, _, updated, run, override_id = repaired(tmp_path)
     service = WorkflowService(
         history=ExecutionHistory(connection),
-        overrides=OverrideStore(connection),
-        repairs=RepairStore(connection),
+        repair_stores=RepairStores.for_connection(connection),
     )
 
     repairs = service.list_repairs(updated.workflow_id)
@@ -323,8 +321,7 @@ def test_a_saved_target_is_found_after_a_restart(tmp_path: Path) -> None:
     reopened = connect(tmp_path / "once.db")
     restarted = WorkflowService(
         history=ExecutionHistory(reopened),
-        overrides=OverrideStore(reopened),
-        repairs=RepairStore(reopened),
+        repair_stores=RepairStores.for_connection(reopened),
     )
     # Activity reloads the workflow from disk after a restart; the descriptor
     # that was picked is not in that file, only in SQLite.
@@ -369,6 +366,7 @@ def test_retry_survives_a_restart(tmp_path: Path) -> None:
 
     assert record is not None
     assert record.override_id == override_id
-    assert repairs and repairs[0].retry_run_id == run.run_id
+    assert repairs
+    assert repairs[0].retry_run_id == run.run_id
     assert ExecutionHistory(reopened).get_run(run.run_id) is not None
     reopened.close()

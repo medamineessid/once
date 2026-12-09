@@ -768,3 +768,35 @@ a repair panel, prep G2/G3 runs".
   `pytest -q` -> `1381 passed, 6 skipped in 179.94s`; `ruff check .` clean. Restored-target captures
   were viewed at 100%/150% and 960/1600 logical width; the stale warning at 100%/150%. No real
   desktop action; G2/G3 not called.
+
+## 2026-12-08 — Sonar new-code gate cleared on the repair stack
+
+- Grouped the two over-parameterised constructors instead of suppressing S107: `PointerInput`
+  in `PywinautoDesktopActions` and `RepairStores.for_connection` in `WorkflowService`.
+  `storage/overrides.py` now maps rows through `dict(row)`, and the redundant `JSONDecodeError`
+  catch is gone. Three test-only findings were also fixed.
+- Tests: `pytest -q` -> `1381 passed, 6 skipped in 147.46s`; `ruff check .` clean. PR #109 at
+  `ad40b84` is green on CI, pr-guards and SonarCloud (0 new-code issues, reliability A), merge
+  state CLEAN. Nothing merged. No real desktop action; G2/G3 not called.
+
+## 2026-12-09 — The integration branch now carries the repair stack
+
+- Found while measuring the branch lead: the 14 repair commits existed only on the local
+  `pilot/integration` and on the pushed `pilot/repair-loop`. `origin/pilot/integration` was still
+  `5008f39` (PR #108), so the documented resume command
+  `git switch pilot/integration && git pull --ff-only` produced a tree with no migration 2, no
+  `ui/pages/repair.py`, no `storage/overrides.py` and no fingerprint/`start_at_step_id` runner.
+- Fix: `git push origin pilot/integration` fast-forwarded the remote `5008f39..43c0a40`. Pre-flight
+  and the verified result are in `docs/integration-publish-plan.md`: ancestor check exit 0, remote
+  had no commit the local branch lacked (`0 14`), branch not protected, no `*.db`/`*.env`/binary in
+  the diff, all 8 captures under 300 KB.
+- Verified after the push: `origin/pilot/integration` is `43c0a40` (branch API), local and remote
+  agree (`0 0`), `pilot/repair-loop` is 2 ahead (`ad40b84`, `3e9ad63`), integration is 83 ahead of
+  `main`. PR #109 stayed open and CLEAN; GitHub still showed its cached base `5008f39` right after
+  the push, while `compare/43c0a40...3e9ad63` already reported `ahead_by: 2, files: 12`. The cache
+  did not clear within ~10 minutes, through a second push (`2184fa8`, CI `48241472592` pass) and a
+  PR-body edit: the PR page still listed 17 commits and 45 files. The PR body now states the real
+  3-commit delta and how to read it; `docs/integration-publish-plan.md` keeps the full record.
+- Gap left open: `.github/workflows/tests.yml` triggers on `push` to `main` and on pull requests,
+  so a push to `pilot/integration` runs no CI; the tree's evidence is PR #109's green run
+  `48179437654` and the local `1381 passed, 6 skipped`. No real desktop action; G2/G3 not called.

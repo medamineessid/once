@@ -45,7 +45,7 @@ from engine.workflow import (  # noqa: E402
 )
 from storage.database import connect  # noqa: E402
 from storage.history import ExecutionHistory  # noqa: E402
-from storage.overrides import OverrideStore, RepairStore  # noqa: E402
+from storage.overrides import RepairStores  # noqa: E402
 
 SCRIPT_NAME = "accept_repair"
 GATE = "G3"
@@ -168,8 +168,7 @@ def fake_repair_flow(data_dir: Path, fake: bool) -> dict[str, object]:
         desktop_actions=actions,
         window_inspector=lambda _target: ("title=File Explorer",),
         ui_element_inspector=lambda _target: ("automation_id=once-repair-target",),
-        overrides=OverrideStore(connection),
-        repairs=RepairStore(connection),
+        repair_stores=RepairStores.for_connection(connection),
     )
     flow = workflow(data_dir, fake)
     first = service.run_desktop_approved(

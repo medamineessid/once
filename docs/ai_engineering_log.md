@@ -3205,3 +3205,52 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   No real pick, click, or retry was performed; G2/G3 not called.
 - Outcome: PASSED (tests and author-viewed captures only; no real desktop action)
 - Human review:
+
+## 2026-12-08 — Sonar new-code gate cleared on the repair stack   (commit: ad40b84)
+- Task: clear the 20 new-code findings that held PR #109's SonarCloud reliability rating at C
+  (required A) without suppressing a rule or weakening an assertion.
+- AI contribution: `PointerInput` groups the five pointer callables in
+  `PywinautoDesktopActions.__init__` (15 -> 11 parameters); `RepairStores.for_connection` groups
+  `OverrideStore` + `RepairStore` in `WorkflowService.__init__` (14 -> 13). `storage/overrides.py`
+  maps each `sqlite3.Row` through `dict(row)` (S6663 x14) and drops the redundant
+  `json.JSONDecodeError` catch (S5713). Test fixes: fixture returns instead of a bare yield
+  (S9100), the throwing descriptor is built before `pytest.raises` (S5778), and the composite
+  `assert repairs and ...` is split into two assertions (S9073).
+- Defect found: the first publish left the gate red because the constructor seams and the
+  `sqlite3.Row` keyed access were new code; no behaviour was wrong, but the PR could not merge.
+- Verification: `pytest -q` -> `1381 passed, 6 skipped in 147.46s`; focused repair/desktop files ->
+  `144 passed`; `ruff format --check .` -> `384 files already formatted`; `ruff check .` -> All
+  checks passed; `scripts/accept_repair.py --fake` -> `PASS`, `acceptance_claim: false`;
+  `app.py --smoke-test` -> exit 0. PR #109 head `ad40b84`: CI pass (5m30s, run 48178225991),
+  pr-guards pass (8s), SonarCloud pass (31s); Sonar API reports 0 open new-code issues and
+  `new_reliability_rating=1.0`; merge state CLEAN. No real desktop action; G2/G3 not called.
+- Outcome: PASSED (tests and CI only)
+- Human review:
+
+## 2026-12-09 — Publish the 14 unpushed integration commits   (commit: 43c0a40)
+- Task: make `origin/pilot/integration` carry the repair stack that only existed on the local
+  integration branch and on the unmerged `pilot/repair-loop`, then record the plan and the result.
+- AI contribution: `docs/integration-publish-plan.md` (defect, pre-flight table, steps, acceptance
+  criteria, risks, rejected alternatives, execution record, outcome), one appended entry here, one
+  in `docs_recovery/DAILY_LOG.md`, the heads in `docs_recovery/HANDOFF.md` and
+  `docs_recovery/RESUME.md`, and a row in `docs/README.md`. The fix itself was one command:
+  `git push origin pilot/integration`.
+- Defect found: `origin/pilot/integration` was `5008f39` while the local branch was `43c0a40`, so
+  the resume command in `RESUME.md` (`git switch pilot/integration && git pull --ff-only`) gave a
+  tree without migration 2, `ui/pages/repair.py`, `storage/overrides.py`, or the runner's
+  `workflow_fingerprint`/`start_at_step_id`. Every other check was green because the same commits
+  were already on the pushed PR branch.
+- Verification: `git merge-base --is-ancestor origin/pilot/integration pilot/integration` -> exit 0
+  (fast-forward); `git rev-list --left-right --count origin/pilot/integration...pilot/integration`
+  -> `0 14` before; `gh api .../branches/pilot/integration/protection` -> "Branch not protected",
+  rulesets `[]`; the 14-commit diff contains no `*.db`/`*.env`/binary and all 8 `shots/repair`
+  captures are 39,593-102,098 bytes; added lines contain no credential material. Push output:
+  `5008f39..43c0a40 pilot/integration -> pilot/integration`. After: branch API head `43c0a40`,
+  `git rev-list --left-right --count origin/pilot/integration...pilot/integration` -> `0 0`,
+  `...pilot/repair-loop` -> `0 2`, `origin/main...origin/pilot/integration` -> `0 83`,
+  `gh api .../compare/43c0a40...3e9ad63` -> `ahead_by: 2, files: 12`, PR #109 still OPEN and
+  `mergeStateStatus: CLEAN` (its cached view still showed base `5008f39` until the next push).
+  `gh run list --branch pilot/integration` shows no new run: the workflow triggers on `push` to
+  `main` and on pull requests only. No real desktop action; G2/G3 not called.
+- Outcome: PASSED (published and verified through the GitHub API; no product behaviour changed)
+- Human review:

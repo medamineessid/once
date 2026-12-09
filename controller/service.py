@@ -70,7 +70,7 @@ from storage.history import (
     WorktreeRecord,
 )
 from storage.layouts import LayoutLoadResult, delete_layout, load_layout, save_layout
-from storage.overrides import OverrideRecord, OverrideStore, RepairRecord, RepairStore
+from storage.overrides import OverrideRecord, OverrideStore, RepairRecord, RepairStore, RepairStores
 from storage.workflows import load_workflow, save_workflow
 
 logger = logging.getLogger(__name__)
@@ -184,8 +184,7 @@ class WorkflowService:
         kill_switch: object | None = None,
         app_data_dir: Path | None = None,
         smart_replay_provider: object | None = None,
-        overrides: OverrideStore | None = None,
-        repairs: RepairStore | None = None,
+        repair_stores: RepairStores | None = None,
     ) -> None:
         self._runner = runner or WorkflowRunner()
         self._replay = ReplayExecutor()
@@ -238,8 +237,8 @@ class WorkflowService:
         else:
             self._browser_actions = browser_actions
         self._history = history
-        self._overrides = overrides
-        self._repairs = repairs
+        self._overrides = repair_stores.overrides if repair_stores is not None else None
+        self._repairs = repair_stores.repairs if repair_stores is not None else None
         self._layout_connection = layout_connection
         self._workflow_directory = workflow_directory
         self._approval_store = approval_store
@@ -364,8 +363,7 @@ class WorkflowService:
             layout_connection=connection,
             approval_store=DatabaseApplicationApprovalStore(app_data_dir / "once.db"),
             app_data_dir=app_data_dir,
-            overrides=OverrideStore(connection),
-            repairs=RepairStore(connection),
+            repair_stores=RepairStores.for_connection(connection),
         )
 
     # ------------------------------------------------- application approvals

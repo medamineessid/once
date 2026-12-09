@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
@@ -264,6 +265,21 @@ def _load_parsed(target_json: str, what: str) -> dict:
     return parsed
 
 
+@dataclass(frozen=True)
+class PointerInput:
+    """Pointer actions, plus the window check that guards a coordinate click.
+
+    All fields are optional so a caller can replace one action in a test and
+    keep the real provider for the others.
+    """
+
+    click: Callable[[int, int], None] | None = None
+    double_click: Callable[[int, int], None] | None = None
+    right_click: Callable[[int, int], None] | None = None
+    scroll: Callable[[int, int, int], None] | None = None
+    window_at_point: Callable[[int, int], Any | None] | None = None
+
+
 class PywinautoDesktopActions:
     """Real Windows actions via pywinauto UI Automation (pattern based)."""
 
@@ -279,11 +295,7 @@ class PywinautoDesktopActions:
         has_owner: Callable[[Any], bool] | None = None,
         process_alive: Callable[[int], bool] | None = None,
         process_image: Callable[[int], str | None] | None = None,
-        mouse_click: Callable[[int, int], None] | None = None,
-        window_at_point: Callable[[int, int], Any | None] | None = None,
-        mouse_double_click: Callable[[int, int], None] | None = None,
-        mouse_right_click: Callable[[int, int], None] | None = None,
-        mouse_scroll: Callable[[int, int, int], None] | None = None,
+        pointer: PointerInput | None = None,
     ) -> None:
         self._desktop_factory = desktop_factory or self._default_desktop
         #: Approved applications, injected by the caller (storage-backed).
@@ -296,11 +308,12 @@ class PywinautoDesktopActions:
         self._has_owner = has_owner or _default_has_owner
         self._process_alive = process_alive or _default_process_alive
         self._process_image = process_image or _default_process_image
-        self._mouse_click = mouse_click or self._default_mouse_click
-        self._window_at_point = window_at_point or self._default_window_at_point
-        self._mouse_double_click = mouse_double_click or self._default_mouse_double_click
-        self._mouse_right_click = mouse_right_click or self._default_mouse_right_click
-        self._mouse_scroll = mouse_scroll or self._default_mouse_scroll
+        pointer = pointer or PointerInput()
+        self._mouse_click = pointer.click or self._default_mouse_click
+        self._window_at_point = pointer.window_at_point or self._default_window_at_point
+        self._mouse_double_click = pointer.double_click or self._default_mouse_double_click
+        self._mouse_right_click = pointer.right_click or self._default_mouse_right_click
+        self._mouse_scroll = pointer.scroll or self._default_mouse_scroll
         #: executable path -> (pid, close_supported) of exactly what this run launched.
         self._launched: dict[str, tuple[int, bool]] = {}
         #: window tokens that already existed before each launch, so close never

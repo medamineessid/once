@@ -19,7 +19,7 @@ import pytest
 
 from engine.errors import ExecutionError
 from engine.workflow import ApprovedApplication, StepStatus
-from integrations.windows_desktop import PywinautoDesktopActions, _window_token
+from integrations.windows_desktop import PointerInput, PywinautoDesktopActions, _window_token
 from integrations.windows_desktop import _executable_key as provider_launch_key
 
 # ---------------------------------------------------------------------------
@@ -279,11 +279,13 @@ def provider_with(
         popen=lambda argv: FakeProcess(),
         sleep=sleep,
         clock=clock,
-        mouse_click=mouse_click,
-        window_at_point=window_at_point,
-        mouse_double_click=mouse_double_click,
-        mouse_right_click=mouse_right_click,
-        mouse_scroll=mouse_scroll,
+        pointer=PointerInput(
+            click=mouse_click,
+            window_at_point=window_at_point,
+            double_click=mouse_double_click,
+            right_click=mouse_right_click,
+            scroll=mouse_scroll,
+        ),
         process_image=process_image,
     )
     return provider, clock

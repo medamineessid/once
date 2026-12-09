@@ -31,7 +31,7 @@ from engine.workflow import (
 )
 from storage.database import connect
 from storage.history import ExecutionHistory
-from storage.overrides import OverrideStore, RepairStore
+from storage.overrides import RepairStores
 from ui.pages.repair import RepairPage
 from ui.shell import MainWindow, ShellPages
 from ui.strings import (
@@ -46,7 +46,7 @@ from ui.workers import RepairRetryWorker
 @pytest.fixture(autouse=True)
 def _qt_application(qapp):
     """Every page needs a live QApplication, not only the tests that use qtbot."""
-    yield qapp
+    return qapp
 
 
 WINDOW = {"title": "Once demo"}
@@ -163,8 +163,7 @@ def service_with_history(
         desktop_actions=actions,
         window_inspector=lambda target: ("title=demo",),
         ui_element_inspector=lambda target: ("automation_id=x",),
-        overrides=OverrideStore(connection),
-        repairs=RepairStore(connection),
+        repair_stores=RepairStores.for_connection(connection),
     )
     (tmp_path / "marker.txt").write_text("marker", encoding="utf-8")
     flow = workflow(tmp_path / "marker.txt")
