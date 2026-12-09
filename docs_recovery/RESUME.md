@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `43c0a40` (PR #109 open on its 2 review commits; run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `31d5b75` (PR #109 merged; CI runs on pushes to the branch)
 Owner: owner
 
 
@@ -27,15 +27,15 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-08)
+## Current state (2026-12-09)
 
-- Branch/head when verified: `origin/pilot/integration` @ `43c0a40` — the 14 repair commits were
-  pushed on 2026-12-09 as a fast-forward of `5008f39` (plan and checks in
-  `docs/integration-publish-plan.md`). **PR #109** (`pilot/repair-loop` -> `pilot/integration`) now
-  adds only `ad40b84` and `3e9ad63`; run `git log -1 --oneline` for the live head. Full suite on
-  `3e9ad63`: `1381 passed, 6 skipped`. CI, pr-guards and SonarCloud are green (0 open new-code
-  issues, reliability A) and the merge state is CLEAN, but the PR is **not merged**. A push to
-  `pilot/integration` runs no CI: the workflow triggers on `push` to `main` and on pull requests.
+- Branch/head when verified: `origin/pilot/integration` @ `31d5b75`. The 14 repair commits were
+  pushed on 2026-12-09 as a fast-forward of `5008f39`, and **PR #109 merged** as `31d5b75` (review
+  commits `ad40b84`, `3e9ad63`, `2184fa8`, `1062d7b`, `8ce8d6d`); plan and checks in
+  `docs/integration-publish-plan.md`. Run `git log -1 --oneline` for the live head.
+  `pytest -q` on this stack: `1381 passed, 6 skipped`. SonarCloud reports 0 open new-code issues and
+  `new_reliability_rating=1.0` (A). **CI now runs on pushes to `pilot/integration`** as well as
+  `main` and pull requests; the merge commit's push run `48245596926` passed in 6m18s.
 - **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
   covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
   close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning

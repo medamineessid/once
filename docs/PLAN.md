@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-08 · `57bf7cf` (`pilot/integration`; repair loop implemented, G2/G3 not called)
+Last verified: 2026-12-09 · `31d5b75` (`pilot/integration`; PR #109 merged, CI runs on the branch, G2/G3 not called)
 Owner: owner
 
 ## Finish line

@@ -3254,3 +3254,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `main` and on pull requests only. No real desktop action; G2/G3 not called.
 - Outcome: PASSED (published and verified through the GitHub API; no product behaviour changed)
 - Human review:
+
+## 2026-12-09 — CI on integration, PR recompute, and #109 merged   (commit: 31d5b75)
+- Task: (1) run CI on pushes to `pilot/integration` so the branch head is checked directly, (2)
+  make GitHub recompute PR #109's stale base, (3) merge PR #109 into `pilot/integration`.
+- AI contribution: `.github/workflows/tests.yml` lists `branches: [ main, pilot/integration ]`;
+  `tests/test_ci.py` pins both branch names and records why; the PR was closed/reopened to force the
+  recompute; `gh pr merge 109 --merge` created the merge commit. Docs: this entry, `DAILY_LOG.md`,
+  the heads in `HANDOFF.md`/`RESUME.md`, `docs/PLAN.md`, and a follow-up section in
+  `docs/integration-publish-plan.md`.
+- Defect found: the integration branch had no CI of its own — the workflow only triggered on `push`
+  to `main` and on pull requests — so the repair stack could sit on `pilot/integration` unverified.
+  Separately, GitHub's PR object kept base `5008f39` (18 commits, 45 files) after the base moved;
+  three pushes and a body edit did not refresh it, while `compare` and the branch API were correct.
+- Verification: `tests/test_ci.py` -> `8 passed`; `ruff check tests/test_ci.py` -> All checks
+  passed. PR #109 head `8ce8d6d`: CI pass 5m36s (run 48243722996), SonarCloud pass 37s, pr-guards
+  pass 8s. After close/reopen: `gh api .../pulls/109` -> base `43c0a40`, `commits: 5`,
+  `changed_files: 16`, `additions: 366`, `deletions: 68`; run `48244558890` pass (CI 7m26s).
+  Merge: `gh pr merge 109 --merge` -> `{"state":"MERGED","mergeCommit":"31d5b75","mergedAt":
+  "2026-12-09T06:40:21Z"}`. Post-merge: `origin/pilot/integration` is `31d5b75`; push run
+  `48245596926` -> `{"event":"push","head":"31d5b75","conclusion":"success"}`. `main` untouched at
+  `c0561d3`. No real desktop action; G2/G3 not called.
+- Outcome: PASSED (merged into the integration branch with its push check green; not merged to
+  `main`)
+- Human review:

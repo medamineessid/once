@@ -800,3 +800,18 @@ a repair panel, prep G2/G3 runs".
 - Gap left open: `.github/workflows/tests.yml` triggers on `push` to `main` and on pull requests,
   so a push to `pilot/integration` runs no CI; the tree's evidence is PR #109's green run
   `48179437654` and the local `1381 passed, 6 skipped`. No real desktop action; G2/G3 not called.
+
+## 2026-12-09 — CI on the integration branch, a recomputed PR, and #109 merged
+
+- `pilot/integration` had no check of its own head: `.github/workflows/tests.yml` triggered on
+  `push` to `main` and on pull requests only. `8ce8d6d` adds `pilot/integration` to the push
+  branches, and `tests/test_ci.py` now pins both names instead of `main` alone. Verified after the
+  merge: push run `48245596926` on `31d5b75` -> `success` in 6m18s.
+- PR #109's page kept a stale base (`5008f39`, 18 commits, 45 files) through three pushes and a body
+  edit. Closing and reopening the PR recomputed it: base `43c0a40`, 5 commits, 16 files, `+366/-68`.
+  Reopening also started pull-request run `48244558890` -> `success` (CI 7m26s, SonarCloud,
+  pr-guards).
+- `gh pr merge 109 --merge` merged the review commits into `pilot/integration` as `31d5b75`
+  ("Merge pull request #109 from medamineessid/pilot/repair-loop"). `main` is untouched at
+  `c0561d3`; a release PR still needs an independent code-owner review. No gate was called and no
+  real desktop action was performed; G2/G3 remain not called.

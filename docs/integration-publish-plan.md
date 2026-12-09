@@ -169,6 +169,25 @@ Gap left open, deliberately: a push to `pilot/integration` still runs no CI, so 
 head is not independently checked. Changing `.github/workflows/tests.yml` is a separate change with
 its own review, and is not part of this fix.
 
+## Follow-up, later the same day (2026-12-09)
+
+Three follow-ups were requested after the push and are done:
+
+1. **CI now runs on this branch.** `.github/workflows/tests.yml` lists `branches: [ main,
+   pilot/integration ]` under `push` (`8ce8d6d`), and `tests/test_ci.py` pins both names instead of
+   `main` alone. Verified by the merge commit's own push run: `48245596926` on `31d5b75`, event
+   `push`, conclusion `success` (6m18s).
+2. **PR #109's diff was recomputed.** Closing and reopening the PR moved its base from `5008f39` to
+   `43c0a40`: `commits: 5`, `changed_files: 16`, `+366/-68` — the stale base had survived three
+   pushes and a body edit. Reopening also started a fresh pull-request run `48244558890`, which
+   passed (CI 7m26s, SonarCloud, pr-guards).
+3. **PR #109 is merged.** `gh pr merge 109 --merge` created `31d5b75` ("Merge pull request #109
+   from medamineessid/pilot/repair-loop"). It merged into `pilot/integration` only: `main` is
+   untouched at `c0561d3`, and a release PR still needs an independent code-owner review.
+
+This supersedes two lines above, which described the original scope: "Out: merging PR #109", and the
+"Gap left open" note about CI, which is now closed.
+
 ## What this does not prove
 
 Publishing commits proves nothing about the product. The repair loop remains **tests only**:
