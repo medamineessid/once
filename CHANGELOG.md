@@ -1,11 +1,40 @@
 # Changelog
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-09 · `pilot/integration bfb9ff3`
 Owner: owner
 
 
 All notable changes to Once. Dates are the day the work landed on this branch.
+
+## 2026-12-09
+
+### Repair loop landed
+
+- The repair loop is on `pilot/integration` and merged through PR #109 (`31d5b75`): migration 2 with
+  saved targets, `workflow_fingerprint`, retry from the failed step, linked repairs, the panel in
+  `ui/pages/repair.py`, close/navigation ownership of a live retry, and saved-target restore with a
+  stale-target warning. Evidence is **tests only**; G3 is not called.
+- The 14 repair commits that existed only locally were published as a fast-forward `5008f39` ->
+  `43c0a40`; the record and its pre-flight checks are in `docs/integration-publish-plan.md`.
+
+### CI and pull requests
+
+- CI now runs on pushes to `pilot/integration`, not only `main` and pull requests
+  (`.github/workflows/tests.yml`, pinned by `tests/test_ci.py`). The merge commit's own push run
+  passed.
+- PR #109's page kept a stale base (`5008f39`, 45 files) through three pushes; closing and reopening
+  it recomputed the diff (5 commits, 16 files, `+366/-68`).
+
+### Corrected claims
+
+- `AGENTS.md` said the repair UI was not built; `docs/known_limits.md` denied permanent deletion that
+  `delete_automation` performs; `docs_recovery/EVIDENCE.md` marked P0-06/07/10/11 "Not started"; the
+  Settings acceptance-checker card did not say it runs a command the person configures. Each was
+  corrected with the tests or app-window captures cited alongside it.
+- This entry deliberately covers only what was verified on 2026-12-09. Earlier December changes are
+  recorded per-change in `docs/ai_engineering_log.md` and `docs_recovery/DAILY_LOG.md` rather than
+  reconstructed here.
 
 ## 2026-11-26
 

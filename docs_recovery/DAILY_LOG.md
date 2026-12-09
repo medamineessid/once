@@ -877,3 +877,11 @@ Three fronts advanced after the plan landed:
   recorded that way in `docs/gaps-and-risks.md`.
 
 Nothing ran on a real desktop; G2/G3 are still not called.
+
+## 2026-12-09 — Changelog caught up to the merged state
+
+`CHANGELOG.md` still ended at 2026-11-26. It gains a 2026-12-09 section for the repair loop landing
+(PR #109, `31d5b75`), the publish fast-forward, the CI trigger on `pilot/integration`, the
+recomputed PR base, and the corrected claims (repair UI, deletion, evidence rows, checker copy). It
+states that earlier December changes are in the engineering log rather than reconstructed, and its
+header hash is `bfb9ff3`.
