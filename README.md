@@ -7,7 +7,7 @@ what to click: when a recorded step cannot be resolved safely it asks you or
 stops, instead of guessing.
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-09 · `pilot/integration` `6f71c22`
 Owner: owner (all lanes)
 
 ## Start here
@@ -18,7 +18,7 @@ Owner: owner (all lanes)
 - `AGENTS.md` — boundaries and the non-negotiable rules.
 - `docs/WORKFLOW.md` — branch, pull-request and append-only log rules.
 - `docs/COLLABORATOR.md` — how your work reaches `main`.
-- `docs/PLAN.md` — the three-lane plan and the task status table.
+- `docs/PLAN.md` — the proposed 10-day pilot closeout plan and gate status.
 
 ## Status and evidence
 
@@ -35,11 +35,12 @@ switch `Ctrl+Alt+Q` stopped a live run (`shots/after/kill-switch.json`).
 shell and its pages, run outcomes, the file-verification primitives, and the
 button, sidebar and dialog fixes in PR #27 and #29.
 
-**Not wired yet.** Smart replay resolves a recorded step by its clues and is
-covered by tests, but the flag `ONCE_SMART_REPLAY` is read only in
-`engine/smart_replay.py` — nothing in `app.py`, `controller/` or `ui/` reads it,
-so the app path does not use it yet. The Chrome tab case is not built. The UI
-audit harness is an open draft (PR #12).
+**Integrated; acceptance remains incomplete.** Smart replay is wired into the
+approved desktop path behind the Settings switch. Its controlled-window
+approval/rerun test and narrow Calculator/Character Map runs are recorded, but
+the independent G2 external-app tour, G3 repair loop, and G4 second-app
+acceptance are not called. A5 Chrome tab/result selection is not built; the
+open UI audit draft (#12) is not part of the pilot closeout critical path.
 
 ## What it does
 
@@ -87,6 +88,11 @@ pytest's `tmp_path`. Two opt-in groups need a real desktop:
 - [`docs/README.md`](docs/README.md) — the index of every living document.
 - [`docs/STATE.md`](docs/STATE.md) — capabilities and their evidence level.
 - [`docs/PLAN.md`](docs/PLAN.md) — the three lanes, the tasks and their status.
+- [`docs/feasibility-study.md`](docs/feasibility-study.md) — conditional pilot
+  schedule and feasibility limits.
+- [`docs/run-sheet-g4.md`](docs/run-sheet-g4.md) and
+  [`docs/pilot-review.md`](docs/pilot-review.md) — second-app acceptance and
+  the blank go/no-go record.
 - [`docs/REAL_DESKTOP_CHECKLIST.md`](docs/REAL_DESKTOP_CHECKLIST.md) — the
   person-run checklist.
 - [`CHANGELOG.md`](CHANGELOG.md) — what changed, including defects found while

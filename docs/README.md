@@ -1,7 +1,7 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-12-09 · `origin/pilot/integration 8b847ac`
+Last verified: 2026-12-09 · `pilot/integration` `6f71c22`
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
@@ -29,9 +29,12 @@ notices).
 | `DESIGN.md` | Native Qt design system, tokens and typography | current | lane B (app experience) |
 | `docs/CONTEXT.md` | One page: what Once is, folder map, glossary, legacy modules | current | owner |
 | `docs/STATE.md` | Capabilities with an evidence level, known defects, next steps | current | owner |
-| `docs/PLAN.md` | Lanes, tasks, the status table and evidence levels | current | owner |
+| `docs/PLAN.md` | Proposed 10-day pilot closeout plan, gate status and scope cuts | proposed | owner |
+| `docs/feasibility-study.md` | Conditional schedule, evidence gaps and feasibility unknowns for pilot closeout | proposed | owner |
 | `docs/integration-publish-plan.md` | Plan and verified record for publishing the 14 integration commits, plus the CI-on-integration trigger and the merge of PR #109 | current | owner |
-| `docs/repair-loop-next-plan.md` | Ordered next steps after the merge: evidence runs, owner scope rulings, release PR | current | owner |
+| `docs/repair-loop-next-plan.md` | Ordered closeout steps: scope decisions, independent evidence runs, release PR, A5 | current | owner |
+| `docs/run-sheet-g4.md` | Real-desktop Calculator acceptance and independent repeat | prepared, not run | owner |
+| `docs/pilot-review.md` | Blank gate, interview and go/no-go record template | template, not completed | owner |
 | `docs/release-pr-pilot-integration.md` | Prepared `pilot/integration` -> `main` release PR: body, migration-2 note, collaborator checks | current | owner |
 | `docs/WORKFLOW.md` | Branch, pull-request and append-only log notes and exceptions | current | owner |
 | `docs/WORKING_AGREEMENT.md` | Hard rules, evidence rules, stop protocol | current | owner |

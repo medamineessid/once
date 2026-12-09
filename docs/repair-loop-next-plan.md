@@ -1,13 +1,14 @@
-# Repair loop: what comes next
+# Pilot closeout: what comes next
 
 Status: current
-Last verified: 2026-12-09 · `origin/pilot/integration` @ `56d732a`
+Last verified: 2026-12-09 · `pilot/integration` @ `6f71c22`
 Owner: owner
 
 PR #109 is merged and the repair stack is on `pilot/integration` with CI on its
-own pushes. That changes what is left: no repair code is owed, only evidence and
-two scope rulings. This page is the ordered plan from here, so the next person
-does not have to reconstruct it from the log.
+own pushes. The remaining work is evidence, owner decisions, a release PR, and
+the unresolved A5 scope—not more repair-loop implementation. The 8–10
+working-day proposal is in `docs/PLAN.md`; it is conditional on reviewer and
+Windows-desktop availability.
 
 ## Where it stands (measured, not remembered)
 
@@ -20,19 +21,30 @@ does not have to reconstruct it from the log.
 - CI runs on pushes to `pilot/integration` (`.github/workflows/tests.yml`,
   `8ce8d6d`); the push run for `56d732a` passed.
 
-## Steps
+## Ordered steps
 
 | # | Step | Needs | Done when | State |
 | --- | --- | --- | --- | --- |
 | S1 | Keep the published state honest: heads, next actions and the evidence rows match the merged tree | nothing beyond this repository | Header dates and "what next" text on this branch agree with `git log`, and no page says the stack is local-only or unmerged | **Done 2026-12-09** |
 | S2 | Owner ruling: is the smart-replay switch allowed to stay global? | Owner decision (scope) | Either the switch stays global and `AGENTS.md` says so, or it becomes per-application with a test for a never-seen app | **Open** — needs the owner |
 | S3 | How the Settings "Acceptance checker" is described | Nothing more for the copy; removal still an owner ruling | The card names that it runs a command the person configures, and a person has looked at the capture | **Copy done 2026-12-09** (`ui/pages/settings.py`, 100%/150% captures viewed); whether the feature ships at all is still the owner's call |
-| S4 | G3: the repair loop on a real desktop | A person, a Windows PC, `docs/RUN_SHEET_G3.md` | A failed step is repaired, freshly approved and retried with linked history, and `docs/evidence/TEMPLATE.md` is completed with captures | **Not started** — tests only |
-| S5 | An independent Notepad `Edit` run | An independent person (not the author of #102) | Issue #96 closes with a dated capture; only then may the owner decide whether G2 can be called | **Not started** |
+| S4 | G3: the repair loop on a real desktop | An independent person who did not author the repair panel/backend, a Windows PC, `docs/RUN_SHEET_G3.md` | A failed step is repaired, freshly approved and retried with linked history, and the evidence template is completed | **Not started** — tests only; owner authored PR #109 and cannot be the independent runner |
+| S5 | G2: external replay and the Notepad `Edit` fallback | An independent person who did not author PR #102, a Windows PC, `docs/RUN_SHEET_G2.md` | The run sheet is completed; issue #96 is closed only after the actual click and refusal checks pass | **Not started** — #102 was owner-authored; User 2 or User 3 are potential runners after authorship confirmation |
 | S6 | A release PR to `main` | A collaborator author and the owner's approval | PR green and merged; `main` moves off `c0561d3` | **Prepared 2026-12-09** — body, migration note and checks are in `docs/release-pr-pilot-integration.md`; still needs a collaborator author and the owner's approval |
+| S7 | G4: second application through generic UI Automation | Real Windows run of `scripts/accept_second_app.py`, independent repeat, `docs/run-sheet-g4.md` | Calculator reports 15, closes only the launched app, and no app-specific engine code is required | **Not started** — run sheet prepared; fake mode is not evidence |
+| S8 | G5: go/no-go and demand signal | Gate records and up to five short user interviews | `docs/pilot-review.md` records all gates, interview sample size, limits and a dated decision | **Not started** — no interview results found |
+| S9 | A5: Chrome tab/result identity | Owner scope decision; owner-only implementation and tests if required | Changed tab/result order resolves to the intended site or fails closed; otherwise the exact demo scope is narrowed in writing | **Not started** — sized L; no effort estimate is supported by repository evidence |
 
-S2 and S3 are questions, not build tasks: neither is answered by code in this
-repository, and guessing either way would change the product's safety story.
+S2, S3 and S9 require owner scope decisions; do not infer them from code. The
+owner-authored commits for the repair panel/backend and PR #102 mean the owner
+cannot satisfy the independence rule for G2 or G3. User 2 and User 3 are
+potential independent runners, subject to confirming no authorship of the
+relevant changes and having their own Windows desktop. Reconfirm this when
+assigning the runs.
+
+`TASK-014` is limited to deterministic scenario fixtures. It does not implement
+the A5 Chrome tab-selection behavior. No fixed person-day estimate is assigned
+to A5; decide whether it is mandatory before committing the 10-day date.
 
 ## What this session actually did
 

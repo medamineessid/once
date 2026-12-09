@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-12-09 · `pilot/integration` `8b847ac`
+Last verified: 2026-12-09 · `pilot/integration` `6f71c22`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;
@@ -77,8 +77,13 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 - Run history and approvals live in `%LOCALAPPDATA%\Once`; deleting that folder
   loses them, and nothing is synced.
 
-## Evidence
+## Evidence limits
 
-- The only real-desktop proof in the repository is the Notepad launch/close flow
-  and the kill switch (`shots/after/*.json`). Everything else is **tests only**
-  or **not verified**.
+- Recorded desktop evidence includes the Notepad flow, the controlled local Qt
+  smart-replay test, a narrow Calculator layout-change run, and the Character
+  Map F1 tour. These have different scopes and authors; none substitutes for
+  the independent G2/G3/G4 acceptance records.
+- G2's full external-app changed-screen tour, G3's real repair/retry loop, and
+  G4's independent second-app run remain unaccepted. See
+  `docs_recovery/EVIDENCE.md`; do not upgrade an evidence level from this
+  summary alone.

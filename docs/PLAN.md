@@ -1,120 +1,92 @@
-# Once — three-lane team plan (3 weeks)
+# Once — 10-day pilot closeout plan
 
-Status: current
-Last verified: 2026-12-09 · `31d5b75` (`pilot/integration`; PR #109 merged, CI runs on the branch, G2/G3 not called)
+Status: proposed
+Last verified: 2026-12-09 · `pilot/integration` `6f71c22`
 Owner: owner
 
 ## Finish line
 
-The demo is the finish line: record once; change the screen (more tabs, wanted
-result lower in the list); replay finds the right thing or asks, and never
-clicks wrong. Lane A owns replay semantics; lane B owns what the user sees; lane
-C owns proof and delivery. A task is DONE only when its brief's acceptance
-commands have been run and their real output is pasted. No capability is claimed
-at `real desktop` level without an approved real-PC run.
+This timebox aims to complete the pilot evidence and record a go/no-go, not to
+claim production readiness. The candidate must demonstrate the approved
+record/review/replay flow, a safe real-desktop failure and repair, a second
+UIA-capable app without app-specific engine code, and a documented decision.
 
-## Status
+The original demo text calls for changed Chrome tabs/results. A5 is not built,
+is sized L, and belongs to the owner-only replay/integration lane. `TASK-014`
+adds scenario fixtures only; it is not the A5 implementation. The owner must
+decide on Day 1 whether A5 is mandatory. Do not promise the exact Chrome demo
+inside this timebox until A5 has a reviewed implementation and acceptance run.
 
-Checked 2026-12-08 against `pilot/integration 57bf7cf`; the 2026-12-08 review PRs #101–#106 merged (with #106 integrated via #107); A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`; G1 passed on 2026-12-06 after User 2's independent review on `4d7dcec`; the #74 fix is merged at `2411c32` (PR #79) and P0-03 is Passed; the repair loop is implemented and tested only (saved targets, cancellable retry from the failed step, repair panel, linked history, close cancels a live retry, saved target restored after restart when its fingerprint matches; `08fc3d7`, `57bf7cf`), G2/G3 are **not called** and their run sheets wait for an independent reviewer; the first `main` release merged as `c0561d3` (PR #86, owner-approved) on 2026-12-06; PR #88 (P0-05 rerun harness) merged as `a13606a`, PR #89 (TASK-021 brief) merged as `b5b068be`, PR #90 (release-PR pr-guards exemption) merged as `6709b0f`, PR #85 (U3 #44 mapping + replay) merged as `a7f6d75`, PR #87 (U3-6 review page) merged as `d63e691`, PR #92 (launch root cause docs) merged as `d28bd1b`, and PR #93 (User 2 P0-08 safety gate) merged as `46366b2` with P0-08 now Passed at L0; PR #87's U3-12 evidence extras are preserved on `pilot/u3-evidence` with `tasks/TASK-022.md` as their brief; pilot P0-13 one-folder packaging passed separately (see `docs_recovery/EVIDENCE.md`), while C3's team-plan spike note remains open. `not verified` means no real-desktop run.
+## Baseline and evidence
 
-| task | brief | status | PR / issue | evidence |
-| --- | --- | --- | --- | --- |
-| A1 wire the smart-replay flag into the app path | — | DONE | — | tests only: controller routing, persisted default-off switch, write-failure handling and descriptor save/reload tests |
-| A3 prove the desktop adapter and the approval → rerun loop | — | DONE (controlled window) | #65 (harness fix) | real desktop (controlled local Qt window), 2026-12-04: saved, approved, reloaded, reordered target, re-resolved, reran, history checked; external-application tour remains G2 |
-| P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 merged `6c3cda2` | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
-| P0-08 safety classes and destructive refusal (pilot) | `PILOT_REQUIREMENTS.md` | DONE (L0) | PR #91 integrated as #93 `46366b2` | four contracted tests `4 passed`; targeted suites `187 passed, 1 skipped`; `g1_review.py` exit 0; local full suite `1311 passed, 6 skipped`; G1 not called, no real-desktop run |
-| A5 Chrome tab case | — | NOT STARTED | — | not verified |
-| B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
-| B2 blocking defects V1, V2, V4 | TASK-008 | DONE (V1, V2, V4) | #29 (V1), #104 (V2/V4), issue #16 | tests only; captures viewed by the author |
-| B3 layout defects V3, V5, V8 | TASK-009 | DONE (V3, V5, V8) | #27, #36, #106 (V3), issue #17 | tests only |
-| B4 polish defects V6, V7, V9, V10 | TASK-010 | PARTIAL (V6, V7, V9; V10 not reproduced) | #106, issue #18 | tests + author-viewed captures; V10 open if it reappears |
-| B5 V5 animation follow-ups | TASK-011 | IN PROGRESS | #27 (base), #19 | tests only; follow-ups wait for B1 |
-| B6 pick-one dialog and sample-fed run report | TASK-012 | NOT STARTED | issue #20 | not verified |
-| B7 Settings switch screen | TASK-013 | DONE | issue #21 | tests only: Settings checkbox persists and reports write failure |
-| C1 Chrome-style tab and lower-result cases | TASK-014 | NOT STARTED | issue #22 | not verified |
-| C2 real-PC evidence template and checklist | TASK-015 | NOT STARTED | issue #23 | not verified |
-| C3 PyInstaller spike | TASK-016 | NOT STARTED | issue #24 | not verified |
-| C4 demo kit | TASK-017 | NOT STARTED | issue #25 | not verified |
-| C5 privacy checklist | TASK-018 | NOT STARTED | issue #26 | not verified |
-| C6 a person runs the real-PC checklist | TASK-019 | NOT STARTED | issue #33 | not verified |
-| C7 record and rehearse the demo | TASK-020 | NOT STARTED | issue #34 | not verified |
+- G1 **passed** 2026-12-06. G2, G3, G4 and G5 are not called.
+- The repair loop is implemented and tested; the recorded full suite is
+  `1381 passed, 6 skipped`. The integration head `6f71c22` has a green CI run.
+  These are existing recorded results, not new runs from this plan.
+- PR #102 and PR #109, including the repair panel/backend changes, were
+  authored by the owner. The owner is therefore not an independent G2/G3
+  reviewer. User 2 or User 3 may run those checks only after confirming they
+  did not author the relevant changes and have a separate Windows desktop.
+- The one-folder build was previously smoke-tested; a clean-machine release
+  claim, installer, signing and public distribution are not in scope.
 
-## Lanes, tasks and sizes
+## Ten-working-day sequence
 
-| lane | scope | tasks | sizes |
-| --- | --- | --- | --- |
-| A — replay core (owner) | `engine/`, `integrations/`, `recorder/`, `storage/`, `controller/`, step schema, `docs/ai_engineering_log.md`, `docs/STATE.md` | A1 wire the smart-replay flag into the app path; A3 prove the desktop adapter and the approval → rerun loop; A5 Chrome case: new tab, search, choose the result by its site even when order changes, using Chrome DevTools tab and page APIs and the existing resolver; A4 standing duty: keep the schema and architecture tests green | A1 M, A3 L, A5 L |
-| B — app experience | `ui/`, UI tests, UI screenshots | B1 TASK-007 M; B2 TASK-008 M; B3 TASK-009 M; B4 TASK-010 M; B5 TASK-011 S; B6 TASK-012 M; B7 TASK-013 M | S–M |
-| C — proof and delivery | `tests/`, packaging scripts, `docs/DEMO.md`, `docs/evidence/` | C1 TASK-014 M; C2 TASK-015 S; C3 TASK-016 M; C4 TASK-017 S; C5 TASK-018 S; C6 TASK-019 M; C7 TASK-020 M | S–M |
+Assumes three contributors can work in parallel, two independent Windows
+reviewers are available, and a collaborator can author the prepared release PR.
+If any assumption fails, move the date rather than lowering the evidence bar.
 
-A2 (bounded, postcondition-checked typing) is a **stretch goal**, not part of
-the finish line. A4 is a **standing duty**, not a task to schedule. Lane A is
-owner-only and lands in its own PRs. Lane B and C briefs live in `tasks/`;
-each names exact files and the commands the owner has run on this base.
+| Days | Owner / lane | Deliverable |
+| --- | --- | --- |
+| 1 | Owner | Freeze A5 scope; decide the global smart-replay and acceptance-checker questions; confirm reviewers, Windows machines and interview availability. Ask a collaborator to prepare the `pilot/integration` → `main` release PR. |
+| 1–4 | Owner (Lane A) | If A5 is mandatory, implement only the tab/result identity case in a separate branch and provide its tests. The owner owns the integration/replay paths; no collaborator should edit them. If A5 is deferred, record the narrowed demo claim. |
+| 1–4 | User 2 / User 3 | Confirm independent-review eligibility, prepare G3/G2 runs, reserve separate Windows machines, and recruit interviewees. Do not call a gate before the candidate head is frozen. |
+| 5–7 | User 2 / User 3 / Owner | Freeze and record the candidate head; User 2 runs G3, User 3 runs G2/#96, and the owner runs G4 with an independent repeat by User 2 or User 3. Use separate Windows desktops where possible; otherwise serialize the runs and preserve buffer. Record failures honestly. |
+| 8 | Owner + reviewers | Re-run affected acceptance on the final candidate; run the documented full verification and packaging smoke checks. |
+| 9 | User 3 + Owner | Rehearse the demo and finish the five qualitative interviews if participants are available. |
+| 10 | Owner + reviewers | Complete `docs/pilot-review.md`; record G5 as continue, narrow or stop and list remaining risks. |
 
-## Week 0 — setup before Week 1
+G4 uses Calculator through the existing generic harness and has a dedicated
+run sheet in `docs/run-sheet-g4.md`. G2 and G3 use their existing run sheets.
+`docs/repair-loop-next-plan.md` tracks owner decisions and the release PR.
 
-- Merge this PR; protect `main`; auto-delete merged branches; remove SonarCloud.
-- Kickoff call: each person gets the app running locally.
+## Scope control
 
-## Three-week order
+Do first: G2–G5 evidence, the reviewed integration release, and honest status
+documentation. Preserve safety checks and independent review.
 
-- **Week 1 — unblock the surface.** Owner settles draft PR #12 and lands B1
-  (TASK-007). In parallel C1 (TASK-014) adds the Chrome-style tab and
-  result-lower scenarios, and C2 (TASK-015) writes the real-PC evidence
-  template. Owner starts A1 and carries out A4.
-- **Week 2 — fix what the audit found.** B2–B5 (TASK-008..011) take V1–V10 in
-  small groups, then B6 (TASK-012) adds the pick-one dialog and sample-fed run
-  report. C3 (TASK-016) runs the PyInstaller spike only after
-  `dependency-approved` is granted. Owner lands A5 and works A2 if time allows.
-- **Week 3 — prove and hand over.** B7 (TASK-013) adds the Settings switch
-  screen. C4 (TASK-017) builds the demo kit from C1+C2; C5 (TASK-018) adds the
-  privacy checklist from C2. C6 (TASK-019) is a person running the real-PC
-  checklist on their own PC; C7 (TASK-020) records and rehearses the demo.
-  Owner lands A3, reruns the full gate, records the
-  evidence level of every claim and runs the finish-line demo. Report anything
-  left unfinished; do not quietly close it.
+Defer before cutting proof: the draft UI audit (#12), animation follow-ups,
+non-blocking polish, remaining modal cleanup, licensing, installer/signing,
+Windows 10 coverage, and other P1/P2 work.
 
-## Daily and weekly rhythm
+If A5 is mandatory and cannot pass its Day 4 implementation/test checkpoint,
+the original finish-line is at risk. The owner must either move the date or
+formally narrow the demo; do not silently substitute TASK-014 fixtures for
+browser functionality.
 
-- **Session rule:** re-read repo state before acting (`git.exe branch
-  --show-current`, `git.exe status --short`, fetch, `gh.exe`); work only on
-  `feat/<lane>-<task>` from up-to-date `main`, with absolute paths.
-- **Daily 3-line update:** done, next, stuck, every day in the team channel.
-- **Friday integration:** merge, run the demo script on a clean copy, list what failed.
-- **Explain-back:** the author explains each big PR in 5 lines, out loud in week 3.
-- **Peer review:** lane B and C read each other's PRs for clarity; the owner merges.
-- **Screenshot rule:** a person looks at every screenshot and writes one
-  sentence per image. A capture nobody has opened is not evidence, whatever its
-  file name or size says.
-- Run the brief's acceptance commands, paste the real last lines and never
-  write DONE from an unrun command. Open one PR per brief using
-  `.github/pull_request_template.md`, then ask for review with
-  `docs/REVIEW_PROMPT.md`.
-- **Docs-versus-code rule:** if `docs/STATE.md`, a brief or an old doc disagrees
-  with the code and pasted test output, the repo state wins. Report the drift
-  to the owner and leave `docs/STATE.md` untouched.
+## Gate and evidence rules
 
-## Evidence levels
+| Gate | State on this plan | Required result |
+| --- | --- | --- |
+| G1 | Passed 2026-12-06 | Preserve the existing review and evidence record |
+| G2 | Not called | Independent real-desktop external-app replay, including the Notepad `Edit` fallback and refusal checks |
+| G3 | Not called | Independent real-desktop repair, fresh approval, retry and linked history |
+| G4 | Not called | Calculator run through the generic UIA path; no app-specific engine implementation |
+| G5 | Not called | Written go/no-go informed by gate evidence and, if completed, five qualitative interviews |
 
-Use exactly one of these in every PR and in `docs/STATE.md`:
+Fake runs and green CI are not real-desktop gate evidence. A failed gate is a
+result to record, not a reason to weaken its acceptance criteria. If fewer than
+five interviews happen, record the sample size and leave demand unknown; do not
+call it market validation.
 
-- **tests only** — the named pytest checks are green; no real desktop run.
-- **tests + own real screen** — tests are green and app-window captures came
-  from the real `app.py` path; unread/unseen captures do not count.
-- **real desktop** — an approved, repeated run on the real Windows desktop with
-  the adapter and the full flow, plus a completed `docs/evidence/TEMPLATE.md`.
+## Current decisions and dependencies
 
-`not verified` is a status, not a level: use it when nothing above was run.
-
-## Risks
-
-- Draft PR #12's audit tests are red; B1 cannot be called done until they pass.
-- Smart replay is observation-only in the app until A1/A3 land; UI work must not
-  imply typing or replay that does not exist.
-- Real-PC evidence cannot be produced by CI; C2 must leave gaps explicit.
-- PyInstaller may need a new dependency; C3 waits for owner approval.
-- UI edits can drift from `docs/UI_SPEC.md`; B tasks must re-run the audit.
-- Chrome result order and site identity come from DevTools APIs; A5 fails closed
-  and asks instead of guessing if those APIs are unavailable.
-- Docs can drift from code; apply the docs-versus-code rule above.
+- **A5:** required for the exact Chrome/tab finish line or deferred with a
+  narrower demo claim. No reliable effort estimate exists.
+- **Independent reviewers:** confirm actual authorship and a separate Windows
+  desktop before assigning G2/G3.
+- **Release:** a collaborator authors the prepared release PR; the owner
+  reviews it. Do not merge or bypass branch protection from this plan.
+- **Policy questions:** the global smart-replay switch and whether the
+  acceptance-checker ships require an owner ruling; keep them visible in
+  `docs/repair-loop-next-plan.md`.
