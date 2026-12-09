@@ -3366,3 +3366,23 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   refusal. Docs/CI tests -> `18 passed`; no code changed, so no new test was added.
 - Outcome: PASSED (prepared; the PR itself remains unopened and unauthored)
 - Human review:
+
+## 2026-12-09 — UI audit harness made trustworthy   (commit: 6f71c22)
+- Task: finish TASK-007 / draft PR #12: the six audit checks must fail on deliberately broken
+  fixtures and run cleanly against the real shell.
+- AI contribution: ported `scripts/ui_audit.py`, `scripts/ui_spec.py`, `scripts/build_ui_fixtures.py`,
+  `tests/test_ui_audit.py`, `tests/ui_fixtures/` and `docs/UI_SPEC.md` onto current integration;
+  rewrote visibility, colour sampling, containment, overlap, clipping and required-element
+  measurement; replaced stale spec names; corrected the hero rule to the right-hung design.
+- Defect found: the WIP harness measured the wrong things. `isVisibleTo` hid every child created
+  after `show()`; `widget.grab()` rendered transparent buttons black; scroll content below the fold
+  counted as off-screen; elided labels were reported as clipped; dialogs were measured in the main
+  window's coordinates; the spec still named controls that no longer exist.
+- Verification: `pytest -q tests/test_shell.py tests/test_docs_truth.py tests/test_ui_audit.py` ->
+  `45 passed in 12.80s`; `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `393 files
+  already formatted`; `python scripts/ui_audit.py --scale 100 --offscreen` -> 9 findings, exit 1
+  (parameter-dialog contrast 6, details title clipped 1, list/label overlap 1, running-row contrast
+  1). Captures viewed: details (title cut mid-word), activity (chips clear), parameter dialog
+  (OK/Cancel white on light).
+- Outcome: FAILED (the harness is trustworthy; the shell does not pass, so TASK-007 is not done)
+- Human review:

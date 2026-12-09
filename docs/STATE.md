@@ -1,7 +1,7 @@
 # State — once (as of the last owner PR)
 
 Status: current
-Last verified: 2026-12-09 · `8b847ac` (`pilot/integration`; repair stack, G3 not called)
+Last verified: 2026-12-09 · `6f71c22` (`pilot/integration`; repair stack, G3 not called)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -36,7 +36,7 @@ probes and the G1 harness exit 0. No gate was called.
 | Repair loop: saved targets, cancellable retry from the failed step, linked repairs, repair panel | Done | tests only | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; 41 named tests; close cancels a live retry; restore follows the fingerprint; G3 not called |
 | P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
 | P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `once.spec` now collects `assets/fonts`; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100%/150% captures viewed, fonts correct (2026-12-04). Packaging evidence only; no gate |
-| UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
+| UI audit harness and spec | Implemented on `feat/ui-audit-harness`; finds real defects | tests only + viewed captures | 10 harness tests; audit at 100% reports 9 findings: parameter-dialog OK/Cancel contrast (6), clipped details title (1), list/label overlap at 1280x800 (1), running-row contrast (1). Draft PR #12 is superseded |
 | Team workflow: branch protection, merge settings | Done | GitHub API output | required CI check, 1 review, code-owner review; squash and rebase disabled; branches auto-deleted |
 | File-management integration | Archived / historical | not verified | `docs/archive/`; not built in this line |
 
@@ -67,7 +67,7 @@ Post-release: PRs #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged. Detai
 2. Independently verify the #96 `Edit` click fallback on a real desktop; close #96 only after it.
 3. Run the real external-application G2 tour (the Character Map F1 tour passed; G2 is not called).
 4. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
-5. Land or retire the UI audit harness draft PR #12.
+5. Review `feat/ui-audit-harness` (it replaces draft PR #12) and fix the defects its audit found: the parameter dialog's OK/Cancel contrast, the clipped details title, and the list/label overlap at 1280x800.
 6. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record it in `docs/TEMPLATE.md`.
 
 ## How to read an evidence level

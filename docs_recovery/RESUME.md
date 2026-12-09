@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI runs on pushes to the branch)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `6f71c22` (release PR prepared; UI audit harness on `feat/ui-audit-harness`)
 Owner: owner
 
 
@@ -36,6 +36,11 @@ git pull --ff-only
   `pytest -q` on this stack: `1381 passed, 6 skipped`. SonarCloud reports 0 open new-code issues and
   `new_reliability_rating=1.0` (A). **CI now runs on pushes to `pilot/integration`** as well as
   `main` and pull requests; the merge commit's push run `48245596926` passed in 6m18s.
+- **UI audit harness (TASK-007) is on `feat/ui-audit-harness`:** 10 tests pass, the checks fail on
+  the broken fixtures, and the real shell at 100% reports 9 findings that are real defects (parameter
+  dialog OK/Cancel contrast, clipped details title, list/label overlap at 1280x800, running-row
+  contrast). TASK-007 is not done: the shell does not pass yet, and fixing it is UI work outside the
+  brief. Draft PR #12 is superseded by this branch.
 - **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
   covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
   close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning

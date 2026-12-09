@@ -898,3 +898,20 @@ files, no dependency changes; migration 2 creates `target_overrides` and `repair
 database up to `once.db.v1.bak` first; `main` protection needs 1 approval + code-owner + `CI`, and
 only merge commits are enabled. The diff figures are placeholders in the body because they move with
 every commit.
+
+## 2026-12-09 — UI audit harness made trustworthy (TASK-007)
+
+Ported draft PR #12's harness onto current integration as `feat/ui-audit-harness` and fixed the
+measurement, not the assertions. Visibility now follows the explicit-hide chain and every ancestor
+scroll viewport; button colours come from the rendered window instead of `widget.grab()` (which
+rendered transparent buttons black); scroll content below the fold is no longer "off-screen"; elided
+labels are not "clipped"; dialogs are measured in their own coordinates; required elements prefer the
+visible duplicate and search the root itself. Stale spec names were replaced (`heroSecondaryButton`,
+`myAutomationsToolbar`, `bannerDismiss`, `tokenDialog`, `parameterDialog`), and the hero rule now
+matches the right-hung accent line.
+
+Result: 10 harness tests pass and fail on the broken fixtures. The real shell at 100% reports 9
+findings that are real defects: parameter-dialog OK/Cancel contrast (1.08:1, 1.89:1), the details
+title cut mid-word at 960px, the workflow list overlapping the details label at 1280x800, and a
+running row's button at 1.69:1. Captures were viewed. TASK-007's "pass on the real shell" is not met;
+fixing those three defects is UI work outside the brief.
