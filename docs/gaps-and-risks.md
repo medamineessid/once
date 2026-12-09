@@ -1,7 +1,7 @@
 # Gaps and risks
 
 Status: current
-Last verified: 2026-12-09 · `pilot/integration` `56d732a`
+Last verified: 2026-12-09 · `pilot/integration` `6f71c22`
 Owner: owner
 
 This register separates known implementation gaps from operational risks. It
@@ -16,6 +16,9 @@ failure or safety problem that must have a mitigation.
 | Smart replay is implemented but lacks a full real-desktop tour in an external application | Controlled local Qt window (A3, 2026-12-04) and a narrow Calculator Standard → Scientific click (P0-05 L2, `1 passed in 3.48s`). No full external-application tour is verified | Keep the default off, preserve descriptor safety and write-failure behavior, and run a saved automation plus a changed-screen replay in a real application on a real PC. | One saved automation and one changed-screen replay in an external application use the resolver, ask or stop correctly, and persist evidence. |
 | The real-desktop acceptance checklist is not executed | Not verified | Run the person-owned checklist on a clean Windows 11 PC and complete `docs/evidence/TEMPLATE.md` for each scenario. | Every checklist row has a dated, machine-specific result and any app-window captures. |
 | Chrome/tab replay is not built | Not verified | Add one explicit Chrome integration flow using DevTools tab APIs, bind target identity to the expected page, and test changing tab and result order. | The Chrome scenario passes tests and a real-PC checklist without ambiguous or wrong-tab actions. |
+| Original finish-line and implementation scope disagree | Verified in `docs/PLAN.md`, `tasks/TASK-014.md`, and `integrations/chrome_devtools.py` | Owner decides whether A5 is mandatory. A5 is owner-only and sized L; TASK-014 adds scenario fixtures, not browser tab selection. | A5 passes its tests and real-desktop acceptance, or the demo claim is explicitly narrowed. |
+| G2/G3 need independent Windows reviewers | PR #102 and PR #109 are owner-authored; G2/G3 not called | Assign User 2 or User 3 only after confirming they did not author the relevant changes and have separate Windows machines. The owner cannot be the independent reviewer for these PRs. | Completed run sheets, reviewer identity, exact head and evidence are recorded. |
+| G4/G5 have no accepted results yet | Not verified | Run `docs/run-sheet-g4.md`; complete five interviews if available and record the sample size in `docs/pilot-review.md`. | G4 has real and independent results; G5 has a dated decision and honestly states any demand gap. |
 | Smart replay is switched globally, not per application | Tests only (`controller/service.py:smart_replay_enabled`, `ui/pages/settings.py`) | Owner ruling: either state the global switch as the policy in `AGENTS.md`, or add a per-application gate with a test for an application Once has never seen | The policy in `AGENTS.md` and the behaviour agree with what the Settings switch does |
 | My-automations and run-history refresh has follow-up gaps | Tests only | Audit the save/run/delete refresh paths, use one refresh/reconcile function after each worker result, and ensure unreadable validation text includes an exact reason. | Every mutation updates the visible list, detail, and Activity state with no stale row or raw id. |
 | Packaging is stale | Not verified | Rebuild with the pinned environment, run `Once.exe --smoke-test`, and test from a clean Windows account and temporary data directory. | A fresh build opens, saves, runs, and closes without repository or developer-machine paths. |
@@ -51,12 +54,18 @@ call. The repair-loop plan is `docs/repair-loop-next-plan.md`.
 
 ## Immediate priority
 
-1. User 1 may record G1 after User 2's independent issue #50 review passes.
-2. Complete the issue #44 User 3 mapping only after its provider adapter consumes the User 2 step and safety interfaces.
-3. Execute the person-run smart-replay and desktop checklist and record evidence honestly.
-4. Close V2 and V4 before broadening replay surfaces.
-5. Replace stale status claims and remove remaining raw/internal UI text.
-6. Rebuild and verify the packaged executable on a clean Windows machine.
+1. Confirm A5 scope, owner-policy decisions, independent reviewers, Windows
+   machines and interview availability before committing to the 10-day plan.
+2. Run G2 and G3 from their run sheets on a fixed candidate head; neither the
+   owner-authored PRs nor fake harnesses satisfy independent real-desktop proof.
+3. Run G4 on Calculator through the generic harness and record the independent
+   repeat.
+4. Open and review the prepared integration-to-main release PR with a
+   collaborator as author; document migration 2 and its backup/rollback behavior.
+5. Record interview sample size and the G5 decision. If interviews do not
+   happen, leave demand unknown.
+6. Update evidence and capability claims only after the corresponding result
+   has been reviewed.
 
 ## Operating rule
 
