@@ -885,3 +885,16 @@ Nothing ran on a real desktop; G2/G3 are still not called.
 recomputed PR base, and the corrected claims (repair UI, deletion, evidence rows, checker copy). It
 states that earlier December changes are in the engineering log rather than reconstructed, and its
 header hash is `bfb9ff3`.
+
+## 2026-12-09 — Release PR prepared, not opened
+
+`docs/release-pr-pilot-integration.md` holds the `pilot/integration` -> `main` release: a copy-paste
+body, the migration-2 note, the collaborator's pre-flight commands, and merge conditions verified
+against the live settings. It is deliberately not an open PR — CODEOWNERS needs an owner review, the
+owner is the only code owner, and GitHub forbids self-approval, so a collaborator must author it.
+
+Facts in it were measured, not copied: `git rev-list` -> `0 94`, 138 files, `+10811/-867`, 0 deleted
+files, no dependency changes; migration 2 creates `target_overrides` and `repairs` and backs the
+database up to `once.db.v1.bak` first; `main` protection needs 1 approval + code-owner + `CI`, and
+only merge commits are enabled. The diff figures are placeholders in the body because they move with
+every commit.

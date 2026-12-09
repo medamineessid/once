@@ -29,7 +29,7 @@ does not have to reconstruct it from the log.
 | S3 | How the Settings "Acceptance checker" is described | Nothing more for the copy; removal still an owner ruling | The card names that it runs a command the person configures, and a person has looked at the capture | **Copy done 2026-12-09** (`ui/pages/settings.py`, 100%/150% captures viewed); whether the feature ships at all is still the owner's call |
 | S4 | G3: the repair loop on a real desktop | A person, a Windows PC, `docs/RUN_SHEET_G3.md` | A failed step is repaired, freshly approved and retried with linked history, and `docs/evidence/TEMPLATE.md` is completed with captures | **Not started** — tests only |
 | S5 | An independent Notepad `Edit` run | An independent person (not the author of #102) | Issue #96 closes with a dated capture; only then may the owner decide whether G2 can be called | **Not started** |
-| S6 | A release PR to `main` | A collaborator author and the owner's approval | PR green and merged; `main` moves off `c0561d3` | **Blocked** on review; readiness measured 2026-12-09, see below |
+| S6 | A release PR to `main` | A collaborator author and the owner's approval | PR green and merged; `main` moves off `c0561d3` | **Prepared 2026-12-09** — body, migration note and checks are in `docs/release-pr-pilot-integration.md`; still needs a collaborator author and the owner's approval |
 
 S2 and S3 are questions, not build tasks: neither is answered by code in this
 repository, and guessing either way would change the product's safety story.

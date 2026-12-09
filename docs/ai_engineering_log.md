@@ -3347,3 +3347,22 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   reports Anton/Inter and 24x24 icons. Not real-desktop evidence; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-09 — Release PR prepared   (commit: 7d3c12e)
+- Task: prepare the `pilot/integration` -> `main` release PR without opening it, because the
+  repository requires a collaborator author and an owner (code-owner) review.
+- AI contribution: `docs/release-pr-pilot-integration.md` (copy-paste body, migration-2 note,
+  collaborator checks, merge conditions, rollback), the `docs/README.md` index row, and the S6 state
+  in `docs/repair-loop-next-plan.md`.
+- Defect found: no written release procedure existed for this branch, and the earlier resume text
+  understated the release (it claimed no storage change while the diff adds migration 2). The
+  document also had to avoid claiming real-desktop evidence the branch does not have.
+- Verification: `git rev-list --left-right --count origin/main...origin/pilot/integration` -> `0 94`;
+  `git diff --shortstat` -> `138 files changed, 10811 insertions(+), 867 deletions(-)`;
+  `git diff --name-status | grep -c '^D'` -> `0`; dependency manifests unchanged. Repository settings
+  via `gh api repos/medamineessid/once` -> `allow_merge_commit: true`, squash/rebase `false`;
+  `branches/main/protection` -> required contexts `["CI"]`, 1 approval, code-owner review required.
+  `storage/database.py` read to confirm the two tables, the `.v1.bak` backup and the newer-database
+  refusal. Docs/CI tests -> `18 passed`; no code changed, so no new test was added.
+- Outcome: PASSED (prepared; the PR itself remains unopened and unauthored)
+- Human review:
