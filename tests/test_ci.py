@@ -26,7 +26,12 @@ def test_ci_workflow_exists_and_has_stable_check_name() -> None:
     # Verify events
     assert "push:" in text
     assert "pull_request:" in text
-    assert "branches: [ main ]" in text or "branches: [main]" in text
+    # Pushes to main and to the integration branch run the suite. The integration
+    # branch is where repair work is published before a release, so its own head
+    # is checked instead of relying only on the pull requests stacked on it.
+    assert "branches: [ main, pilot/integration ]" in text or (
+        "branches: [main, pilot/integration]" in text
+    ), "CI must run on pushes to main and pilot/integration"
 
 
 def test_ci_workflow_targets_supported_python_version() -> None:
