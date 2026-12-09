@@ -3226,3 +3226,31 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `new_reliability_rating=1.0`; merge state CLEAN. No real desktop action; G2/G3 not called.
 - Outcome: PASSED (tests and CI only)
 - Human review:
+
+## 2026-12-09 — Publish the 14 unpushed integration commits   (commit: 43c0a40)
+- Task: make `origin/pilot/integration` carry the repair stack that only existed on the local
+  integration branch and on the unmerged `pilot/repair-loop`, then record the plan and the result.
+- AI contribution: `docs/integration-publish-plan.md` (defect, pre-flight table, steps, acceptance
+  criteria, risks, rejected alternatives, execution record, outcome), one appended entry here, one
+  in `docs_recovery/DAILY_LOG.md`, the heads in `docs_recovery/HANDOFF.md` and
+  `docs_recovery/RESUME.md`, and a row in `docs/README.md`. The fix itself was one command:
+  `git push origin pilot/integration`.
+- Defect found: `origin/pilot/integration` was `5008f39` while the local branch was `43c0a40`, so
+  the resume command in `RESUME.md` (`git switch pilot/integration && git pull --ff-only`) gave a
+  tree without migration 2, `ui/pages/repair.py`, `storage/overrides.py`, or the runner's
+  `workflow_fingerprint`/`start_at_step_id`. Every other check was green because the same commits
+  were already on the pushed PR branch.
+- Verification: `git merge-base --is-ancestor origin/pilot/integration pilot/integration` -> exit 0
+  (fast-forward); `git rev-list --left-right --count origin/pilot/integration...pilot/integration`
+  -> `0 14` before; `gh api .../branches/pilot/integration/protection` -> "Branch not protected",
+  rulesets `[]`; the 14-commit diff contains no `*.db`/`*.env`/binary and all 8 `shots/repair`
+  captures are 39,593-102,098 bytes; added lines contain no credential material. Push output:
+  `5008f39..43c0a40 pilot/integration -> pilot/integration`. After: branch API head `43c0a40`,
+  `git rev-list --left-right --count origin/pilot/integration...pilot/integration` -> `0 0`,
+  `...pilot/repair-loop` -> `0 2`, `origin/main...origin/pilot/integration` -> `0 83`,
+  `gh api .../compare/43c0a40...3e9ad63` -> `ahead_by: 2, files: 12`, PR #109 still OPEN and
+  `mergeStateStatus: CLEAN` (its cached view still showed base `5008f39` until the next push).
+  `gh run list --branch pilot/integration` shows no new run: the workflow triggers on `push` to
+  `main` and on pull requests only. No real desktop action; G2/G3 not called.
+- Outcome: PASSED (published and verified through the GitHub API; no product behaviour changed)
+- Human review:

@@ -1,7 +1,7 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-11-26 · `main 6724552`
+Last verified: 2026-12-09 · `origin/pilot/integration 43c0a40`
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
@@ -30,6 +30,7 @@ notices).
 | `docs/CONTEXT.md` | One page: what Once is, folder map, glossary, legacy modules | current | owner |
 | `docs/STATE.md` | Capabilities with an evidence level, known defects, next steps | current | owner |
 | `docs/PLAN.md` | Lanes, tasks, the status table and evidence levels | current | owner |
+| `docs/integration-publish-plan.md` | Plan and verified record for publishing the 14 integration commits | current | owner |
 | `docs/WORKFLOW.md` | Branch, pull-request and append-only log notes and exceptions | current | owner |
 | `docs/WORKING_AGREEMENT.md` | Hard rules, evidence rules, stop protocol | current | owner |
 | `docs/COLLABORATOR.md` | How your work reaches `main` | current | owner |

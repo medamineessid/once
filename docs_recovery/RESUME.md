@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-08 against `pilot/repair-loop` @ `ad40b84` (PR #109; run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `43c0a40` (PR #109 open on its 2 review commits; run `git log -1 --oneline` for the live head)
 Owner: owner
 
 
@@ -29,10 +29,13 @@ git pull --ff-only
 
 ## Current state (2026-12-08)
 
-- Branch/head when verified: `pilot/repair-loop` @ `ad40b84`, published as **PR #109** into
-  `pilot/integration` (`origin` @ `5008f39`); run `git log -1 --oneline` for the live head. Full
-  suite on that head: `1381 passed, 6 skipped`. CI, pr-guards and SonarCloud are green (0 open
-  new-code issues, reliability A) and the merge state is CLEAN, but the PR is **not merged**.
+- Branch/head when verified: `origin/pilot/integration` @ `43c0a40` — the 14 repair commits were
+  pushed on 2026-12-09 as a fast-forward of `5008f39` (plan and checks in
+  `docs/integration-publish-plan.md`). **PR #109** (`pilot/repair-loop` -> `pilot/integration`) now
+  adds only `ad40b84` and `3e9ad63`; run `git log -1 --oneline` for the live head. Full suite on
+  `3e9ad63`: `1381 passed, 6 skipped`. CI, pr-guards and SonarCloud are green (0 open new-code
+  issues, reliability A) and the merge state is CLEAN, but the PR is **not merged**. A push to
+  `pilot/integration` runs no CI: the workflow triggers on `push` to `main` and on pull requests.
 - **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
   covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
   close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning

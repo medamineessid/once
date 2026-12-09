@@ -778,3 +778,22 @@ a repair panel, prep G2/G3 runs".
 - Tests: `pytest -q` -> `1381 passed, 6 skipped in 147.46s`; `ruff check .` clean. PR #109 at
   `ad40b84` is green on CI, pr-guards and SonarCloud (0 new-code issues, reliability A), merge
   state CLEAN. Nothing merged. No real desktop action; G2/G3 not called.
+
+## 2026-12-09 — The integration branch now carries the repair stack
+
+- Found while measuring the branch lead: the 14 repair commits existed only on the local
+  `pilot/integration` and on the pushed `pilot/repair-loop`. `origin/pilot/integration` was still
+  `5008f39` (PR #108), so the documented resume command
+  `git switch pilot/integration && git pull --ff-only` produced a tree with no migration 2, no
+  `ui/pages/repair.py`, no `storage/overrides.py` and no fingerprint/`start_at_step_id` runner.
+- Fix: `git push origin pilot/integration` fast-forwarded the remote `5008f39..43c0a40`. Pre-flight
+  and the verified result are in `docs/integration-publish-plan.md`: ancestor check exit 0, remote
+  had no commit the local branch lacked (`0 14`), branch not protected, no `*.db`/`*.env`/binary in
+  the diff, all 8 captures under 300 KB.
+- Verified after the push: `origin/pilot/integration` is `43c0a40` (branch API), local and remote
+  agree (`0 0`), `pilot/repair-loop` is 2 ahead (`ad40b84`, `3e9ad63`), integration is 83 ahead of
+  `main`. PR #109 stayed open and CLEAN; GitHub still showed its cached base `5008f39` right after
+  the push, while `compare/43c0a40...3e9ad63` already reported `ahead_by: 2, files: 12`.
+- Gap left open: `.github/workflows/tests.yml` triggers on `push` to `main` and on pull requests,
+  so a push to `pilot/integration` runs no CI; the tree's evidence is PR #109's green run
+  `48179437654` and the local `1381 passed, 6 skipped`. No real desktop action; G2/G3 not called.
