@@ -836,3 +836,23 @@ Read-only audit after the merge, with four contradictions corrected (no behaviou
 
 Also updated: `docs/STATE.md`, `docs/README.md`, `docs/PLAN.md` heads, and the plan doc's cached PR
 count (17 -> 18 commits, matching the GitHub observation).
+
+## 2026-12-09 — Plan after the merge, and the stale "what next" text it exposed
+
+`docs/repair-loop-next-plan.md` records the ordered steps after PR #109: keep the published state
+honest (S1, done), two owner scope rulings (S2 smart replay global vs per-app, S3 acceptance-checker
+copy), the G3 real-desktop run (S4), an independent Notepad `Edit` run for #96 (S5), and the release
+PR to `main` (S6, blocked on a collaborator author).
+
+Acting on S1 found four more stale claims, all corrected:
+
+- `HANDOFF.md` still told User 2 the repair stack was "local-only (`57bf7cf`, 14 commits ahead of
+  `origin`), so the owner must publish it" — it is merged and published.
+- `RESUME.md` said integration was 99 commits ahead (it is 91) and that the "first `main` release"
+  was still allowed, after `main` was released once at `c0561d3`.
+- `docs/gaps-and-risks.md` still listed V2/V4 and V6/V7/V9/V10 as open, although #104 and #106
+  fixed them and V10 was not reproduced; those rows are replaced by the two scope questions.
+- Both handoff heads named `31d5b75`; they now name `56d732a`, and the verification table gains the
+  integration-push CI row.
+
+No behaviour changed; no gate was called.

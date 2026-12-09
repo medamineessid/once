@@ -1,14 +1,15 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-09
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `31d5b75` (PR #109 merged; CI now runs on pushes to the branch)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI now runs on pushes to the branch)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
-- `origin/pilot/integration` is `31d5b75` (PR #109 **merged** on 2026-12-09). The branch carries
+- `origin/pilot/integration` is `56d732a` (PR #109 **merged** as `31d5b75` on 2026-12-09, then two
+documentation commits). The branch carries
 migration 2, saved targets, retry from the failed step, the repair panel, the covered-point click
 refusal, the cancellable retry, live-retry ownership at close/navigation, and saved-target restore
 after restart. It got there in three steps, all recorded in `docs/integration-publish-plan.md`: the
@@ -84,6 +85,7 @@ branch. Run `git log -1 --oneline` for the live head rather than trusting a hash
 | `./.venv/Scripts/python.exe -m pytest -q` | `1181 passed, 6 skipped in 327.15s`, exit 0 on merged `5df5127` (three real-desktop, two symlink, one opt-in Calculator skip) |
 | Full suite on the #106 stack (2026-12-08) | `1328 passed, 6 skipped in 625.41s`, exit 0 |
 | Final head after #105 (2026-12-08) | `1333 passed, 6 skipped in 240.53s`; policy probe `REFUSED`; consent `0 network calls / 1 network call`; `g1_review.py` exit 0 |
+| CI on a `pilot/integration` push (2026-12-09) | `56d732a`: run `48351938919` green; `verify.ps1` ran `pytest -q`, `ruff check`, `ruff format --check`, both smoke tests and the log gate |
 | `scripts/probe_policy_bypass.py` | `REFUSED`, exit 0 |
 | `scripts/probe_consent.py` | `0 network calls / 1 network call`, exit 0 |
 | `scripts/accept_notepad.py --fake` | `PASS`, `acceptance_claim: false` |
@@ -136,9 +138,9 @@ the review page are in the tree.
 1. **Repair loop — review, then run G3:** `08fc3d7` adds `ui/pages/repair.py` on top of the
    retry backend. Review `retry_from_step`'s refusal order, the panel's approval call, and the
    new `allowed_root` passthrough and the close/navigation ownership fix; then run
-   `docs/RUN_SHEET_G3.md` on your own desktop. The stack is local-only (`57bf7cf`, 14 commits
-   ahead of `origin`), so the owner must publish it before this can be reviewed. Do not call G3
-   from the fake harness output.
+   `docs/RUN_SHEET_G3.md` on your own desktop. The stack is published and merged (PR #109 ->
+   `31d5b75`, now on `pilot/integration`), so it can be reviewed there; no push is owed. Do not
+   call G3 from the fake harness output.
 2. **#96 provider fallback is merged, verification still owed:** #102 (`c53f90a`) allows the
    existing verified centre fallback for `Edit`/`Document` and keeps the refusal for other
    non-invokable controls. It has no independent real-desktop run yet, so #96 stays open until a

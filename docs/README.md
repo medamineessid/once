@@ -31,6 +31,7 @@ notices).
 | `docs/STATE.md` | Capabilities with an evidence level, known defects, next steps | current | owner |
 | `docs/PLAN.md` | Lanes, tasks, the status table and evidence levels | current | owner |
 | `docs/integration-publish-plan.md` | Plan and verified record for publishing the 14 integration commits, plus the CI-on-integration trigger and the merge of PR #109 | current | owner |
+| `docs/repair-loop-next-plan.md` | Ordered next steps after the merge: evidence runs, owner scope rulings, release PR | current | owner |
 | `docs/WORKFLOW.md` | Branch, pull-request and append-only log notes and exceptions | current | owner |
 | `docs/WORKING_AGREEMENT.md` | Hard rules, evidence rules, stop protocol | current | owner |
 | `docs/COLLABORATOR.md` | How your work reaches `main` | current | owner |

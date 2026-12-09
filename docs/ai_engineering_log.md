@@ -3305,3 +3305,22 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   only a module comment changed, not a rendered string.
 - Outcome: PASSED (documentation corrections only; no gate called, G2/G3 still not called)
 - Human review:
+
+## 2026-12-09 — Repair-loop next plan and S1 corrections   (commit: 56d732a)
+- Task: write the ordered plan that follows the #109 merge, then act on its first step: make the
+  handoff, resume, evidence and gap pages agree with the merged tree.
+- AI contribution: new `docs/repair-loop-next-plan.md` (six steps with owners, acceptance and
+  state), `docs_recovery/HANDOFF.md` and `docs_recovery/RESUME.md` next-action/head corrections,
+  `docs/gaps-and-risks.md` (stale V-rows replaced by the two scope questions, closure note), and the
+  `docs/README.md` index row.
+- Defect found: the handoff still described the repair stack as local-only and unpublished; resume
+  said integration was 99 commits ahead and that the first `main` release was still allowed; the
+  gap register still listed V2/V4 and V6/V7/V9/V10 as open after #104/#106 fixed them and V10 was
+  not reproduced; both handoff heads stopped at `31d5b75`.
+- Verification: `git log -1`, `git rev-list --left-right --count origin/main...origin/pilot/integration`
+  -> `0 91`; `gh pr view 109` -> MERGED `31d5b75`; CI push run `48351938919` green on `56d732a`;
+  targeted repair/pick/cancel tests `16 passed`; docs tests `18 passed`; `ruff format --check .` ->
+  385 files already formatted; `ruff check .` -> All checks passed. Documentation only: no UI
+  capture was needed or taken.
+- Outcome: PASSED (S1 done; S2-S6 are owner decisions or real-desktop work, recorded not claimed)
+- Human review:

@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `31d5b75` (PR #109 merged; CI runs on pushes to the branch)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI runs on pushes to the branch)
 Owner: owner
 
 
@@ -29,7 +29,7 @@ git pull --ff-only
 
 ## Current state (2026-12-09)
 
-- Branch/head when verified: `origin/pilot/integration` @ `31d5b75`. The 14 repair commits were
+- Branch/head when verified: `origin/pilot/integration` @ `56d732a`. The 14 repair commits were
   pushed on 2026-12-09 as a fast-forward of `5008f39`, and **PR #109 merged** as `31d5b75` (review
   commits `ad40b84`, `3e9ad63`, `2184fa8`, `1062d7b`, `8ce8d6d`); plan and checks in
   `docs/integration-publish-plan.md`. Run `git log -1 --oneline` for the live head.
@@ -54,10 +54,11 @@ git pull --ff-only
   tree and recorded PASS on #50 (harness exit 0, both probes green, six named tests, all 13 mutating
   kinds refused, forged approvals rejected). The #74 fix (author `@AzerNaouai`) was independently
   reviewed by User 1 before integration. P0-03 is **Passed**.
-- First `main` release: allowed now. `main` is an ancestor and integration is 99 commits ahead with
-  no deletions or dependency/storage changes. Branch protection requires a code-owner approval and
-  only the owner is a code owner, so a collaborator must open the release PR; the owner approves it.
-  Never admin-merge.
+- `main` was released once as `c0561d3` (PR #86). A further `pilot/integration` -> `main` release
+  needs a new reviewed PR; integration is 91 commits ahead with no deletions or dependency/storage
+  changes, and branch protection requires a code-owner approval that only the owner has, so a
+  collaborator must author the PR and the owner approves it. Never admin-merge. The ordered plan
+  from here is `docs/repair-loop-next-plan.md`.
 - User 3 (`@Hedi-Choukeni`): no new branch or PR; `hedi-work` @ `1aa080a` is already an ancestor of
   integration. Issue #41 checklist is stale (U3-10/U3-12 merged). The #44 mapping + replay merged via
   PR #85 and the U3-6 review page via PR #87; U3-8/U3-9 are implemented (`08fc3d7`) and wait on the
