@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -29,7 +30,11 @@ from ui.components.band import PageBand
 from ui.components.banner import SEVERITY_ERROR, SEVERITY_INFO, SEVERITY_SUCCESS, Banner
 from ui.components.cards import Chip
 from ui.components.delete_confirm import DeleteConfirmDialog, automation_delete_message
-from ui.components.formatting import friendly_step_display
+from ui.components.formatting import (
+    friendly_step_display,
+    step_effect_sentence,
+    step_review_notes,
+)
 from ui.components.icons import draw_automations_glyph, icon_pixmap
 from ui.editor.canvas import CanvasView
 from ui.strings import (
@@ -39,8 +44,13 @@ from ui.strings import (
     REVIEW_APPROVED_TITLE,
     REVIEW_DELETE_ERROR_TITLE,
     REVIEW_EDIT,
+    REVIEW_INCLUDE_STEP,
+    REVIEW_INCLUDE_STEP_TOOLTIP,
+    REVIEW_NOTHING_TO_APPROVE_BODY,
+    REVIEW_NOTHING_TO_APPROVE_TITLE,
     REVIEW_PREVIEW_PROBLEM_TITLE,
     REVIEW_SAVE_ERROR_TITLE,
+    REVIEW_STEP_SKIPPED,
     REVIEW_TITLE_DRAFT,
     REVIEW_TITLE_SAVED,
 )
@@ -63,6 +73,9 @@ class ReviewPage(QWidget):
         self._saved_workflow: Workflow | None = None
         self._steps_list: QListWidget | None = None
         self._pending_identities: tuple[ApplicationIdentity, ...] = ()
+        self._step_checks: dict[str, QCheckBox] = {}
+        self._step_status_chips: dict[str, Chip] = {}
+        self._step_enabled: dict[str, bool] = {}
         self._init_ui()
 
     def _init_ui(self) -> None:
@@ -196,25 +209,59 @@ class ReviewPage(QWidget):
         self._steps_list.setMinimumHeight(total)
         self._steps_list.setMaximumHeight(total)
 
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._fit_step_rows()
+
+    def _fit_step_rows(self) -> None:
+        """Keep each row inside the list viewport so its controls stay reachable."""
+        if self._steps_list is None:
+            return
+        width = self._steps_list.viewport().width()
+        if width <= 1:
+            return
+        # The list stylesheet pads every item (8px) and gives it a 2px margin.
+        chrome = SPACING_SM * 2 + SPACING_XS
+        content_width = max(width - chrome, 1)
+        for index in range(self._steps_list.count()):
+            item = self._steps_list.item(index)
+            row = self._steps_list.itemWidget(item)
+            if row is None:
+                continue
+            row.resize(content_width, row.height())
+            layout = row.layout()
+            height = layout.heightForWidth(content_width) if layout is not None else -1
+            if height <= 0:
+                height = row.sizeHint().height()
+            item.setSizeHint(QSize(width, height + chrome))
+            row.resize(content_width, height)
+        self._resize_steps_list()
+
     def _add_step_row(
         self,
         index: int,
         step: object,
         *,
         tag: str | None = None,
+        replayable: bool | None = None,
     ) -> None:
         title, action_label, clean_desc = friendly_step_display(step)
-        summary = f"{index}. {action_label}: {title}"
-        if clean_desc and clean_desc != title:
-            summary += f" — {clean_desc}"
-        item = QListWidgetItem(summary)
+        effect = step_effect_sentence(step)
+        notes = step_review_notes(step, replayable=replayable)
+        step_id = str(getattr(step, "step_id", ""))
+        duplicate_text = {title, effect, *notes}
+        summary_parts = [f"{index}. {action_label}: {title}", effect]
+        if clean_desc and clean_desc not in duplicate_text:
+            summary_parts.append(clean_desc)
+        item = QListWidgetItem(" — ".join(part for part in summary_parts if part))
+        item.setData(Qt.ItemDataRole.UserRole, step_id)
         self._steps_list.addItem(item)
 
         row = QFrame(self._steps_list)
         row.setObjectName("reviewStepRow")
         row_layout = QHBoxLayout(row)
         row_layout.setContentsMargins(SPACING_MD, SPACING_SM, SPACING_MD, SPACING_SM)
-        row_layout.setSpacing(SPACING_SM)
+        row_layout.setSpacing(SPACING_XS)
 
         num_label = QLabel(f"{index}.", row)
         num_label.setObjectName("rowCaption")
@@ -233,30 +280,65 @@ class ReviewPage(QWidget):
         name_edit = QLineEdit(title, row)
         name_edit.setObjectName("inlineStepEdit")
         name_edit.setPlaceholderText("Step description")
+        name_edit.setCursorPosition(0)
+        name_edit.setToolTip(title)
         name_edit.editingFinished.connect(
             lambda idx=index - 1, ed=name_edit: self._on_step_title_edited(idx, ed.text())
         )
         text_col.addWidget(name_edit)
 
-        if clean_desc and clean_desc != title:
+        effect_label = QLabel(effect, row)
+        effect_label.setObjectName("rowCaption")
+        effect_label.setWordWrap(True)
+        text_col.addWidget(effect_label)
+
+        if clean_desc and clean_desc not in duplicate_text:
             desc_label = QLabel(clean_desc, row)
             desc_label.setObjectName("rowCaption")
             desc_label.setWordWrap(True)
             text_col.addWidget(desc_label)
+
+        for note in notes:
+            note_label = QLabel(note, row)
+            note_label.setObjectName("rowCaption")
+            note_label.setWordWrap(True)
+            text_col.addWidget(note_label)
 
         row_layout.addWidget(num_label, alignment=Qt.AlignmentFlag.AlignTop)
         row_layout.addWidget(icon_label, alignment=Qt.AlignmentFlag.AlignTop)
         row_layout.addWidget(kind_chip, alignment=Qt.AlignmentFlag.AlignTop)
         row_layout.addLayout(text_col, stretch=1)
         if tag:
-            tag_kind = "ok" if tag == "Replayable" else "neutral"
-            row_layout.addWidget(
-                Chip(tag, kind=tag_kind, parent=row),
-                alignment=Qt.AlignmentFlag.AlignTop,
+            tag_kind = "ok" if tag == "Will run" else "neutral"
+            status_chip = Chip(tag, kind=tag_kind, parent=row)
+            row_layout.addWidget(status_chip, alignment=Qt.AlignmentFlag.AlignTop)
+            if replayable:
+                self._step_status_chips[step_id] = status_chip
+        if replayable:
+            include = QCheckBox(REVIEW_INCLUDE_STEP, row)
+            include.setObjectName("stepIncludeCheck")
+            include.setChecked(True)
+            include.setToolTip(REVIEW_INCLUDE_STEP_TOOLTIP)
+            include.toggled.connect(
+                lambda checked, sid=step_id: self._on_step_enabled_toggled(sid, checked)
             )
+            row_layout.addWidget(include, alignment=Qt.AlignmentFlag.AlignTop)
+            self._step_checks[step_id] = include
+            self._step_enabled[step_id] = True
 
         item.setSizeHint(row.sizeHint())
         self._steps_list.setItemWidget(item, row)
+
+    def _on_step_enabled_toggled(self, step_id: str, enabled: bool) -> None:
+        """Remember the reviewer's choice without hiding the step."""
+        self._step_enabled[step_id] = enabled
+        chip = self._step_status_chips.get(step_id)
+        if chip is not None:
+            chip.setText("Will run" if enabled else REVIEW_STEP_SKIPPED)
+            chip.setProperty("chipKind", "ok" if enabled else "warn")
+            chip.style().unpolish(chip)
+            chip.style().polish(chip)
+        self._fit_step_rows()
 
     def _on_step_title_edited(self, step_index: int, new_title: str) -> None:
         cleaned = new_title.strip()
@@ -378,12 +460,30 @@ class ReviewPage(QWidget):
             )
             self._update_action_visibility()
             return
+        enabled_steps = tuple(
+            step
+            for step in self._proposal.workflow.steps
+            if self._step_enabled.get(step.step_id, True)
+        )
+        if not enabled_steps:
+            self._banner.show_message(
+                SEVERITY_ERROR,
+                REVIEW_NOTHING_TO_APPROVE_TITLE,
+                REVIEW_NOTHING_TO_APPROVE_BODY,
+            )
+            return
+        proposal = replace(
+            self._proposal,
+            workflow=replace(self._proposal.workflow, steps=enabled_steps),
+        )
         try:
-            approved = approve_proposal(self._proposal)
+            approved = approve_proposal(proposal)
             saved_path = self._service.save_approved(approved)
         except WorkflowValidationError as error:
             self._banner.show_message(SEVERITY_ERROR, REVIEW_SAVE_ERROR_TITLE, str(error))
             return
+        self._proposal = proposal
+        self._canvas.set_workflow(proposal.workflow)
         self._banner.show_message(
             SEVERITY_SUCCESS,
             REVIEW_APPROVED_TITLE,
@@ -396,6 +496,9 @@ class ReviewPage(QWidget):
         self._proposal = None
         self._saved_workflow = workflow
         self._pending_identities = ()
+        self._step_checks.clear()
+        self._step_status_chips.clear()
+        self._step_enabled.clear()
         self._band.set_title(REVIEW_TITLE_SAVED)
         self._edit_button.setVisible(workflow is not None)
         self._run_button.setVisible(workflow is not None)
@@ -412,12 +515,15 @@ class ReviewPage(QWidget):
                 self._add_step_row(index, step)
         else:
             self._steps_list.addItems(self._empty_steps())
-        self._resize_steps_list()
+        self._fit_step_rows()
         self._update_action_visibility()
 
     def load_proposal(self, proposal: ProviderDraft | None) -> None:
         self._saved_workflow = None
         self._pending_identities = ()
+        self._step_checks.clear()
+        self._step_status_chips.clear()
+        self._step_enabled.clear()
         self._edit_button.hide()
         self._run_button.hide()
         self._delete_button.hide()
@@ -430,7 +536,7 @@ class ReviewPage(QWidget):
             self._band.set_micro("0 steps")
             self._goal_label.setText("No proposal loaded.")
             self._steps_list.addItems(self._empty_steps())
-            self._resize_steps_list()
+            self._fit_step_rows()
             self._update_action_visibility()
             return
         step_count = len(proposal.workflow.steps)
@@ -441,7 +547,7 @@ class ReviewPage(QWidget):
         except WorkflowValidationError as error:
             self._proposal = None
             self._steps_list.addItems(self._empty_steps())
-            self._resize_steps_list()
+            self._fit_step_rows()
             self._banner.show_message(
                 SEVERITY_ERROR,
                 REVIEW_PREVIEW_PROBLEM_TITLE,
@@ -456,9 +562,10 @@ class ReviewPage(QWidget):
         observation_only = [item for item in replayability if not item.replayable]
         for index, step in enumerate(proposal.workflow.steps, start=1):
             info = labels.get(step.step_id)
-            tag = "Replayable" if (info is not None and info.replayable) else "Note only"
-            self._add_step_row(index, step, tag=tag)
-        self._resize_steps_list()
+            replayable = bool(info is not None and info.replayable)
+            tag = "Will run" if replayable else "Note only"
+            self._add_step_row(index, step, tag=tag, replayable=replayable)
+        self._fit_step_rows()
         if observation_only:
             self._banner.show_message(
                 SEVERITY_INFO,

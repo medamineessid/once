@@ -44,7 +44,7 @@ def test_fresh_database_is_stamped_with_the_current_version(tmp_path: Path) -> N
     path = tmp_path / "once.db"
     connection = database.connect(path)
 
-    assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == database.SCHEMA_VERSION
     table = connection.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='workflow_runs'"
     ).fetchone()
@@ -59,7 +59,7 @@ def test_legacy_database_is_upgraded_and_backed_up_first(tmp_path: Path) -> None
 
     connection = database.connect(path)
 
-    assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == database.SCHEMA_VERSION
     assert connection.execute("SELECT COUNT(*) FROM workflow_runs").fetchone()[0] == 1
     columns = {
         row["name"] for row in connection.execute("PRAGMA table_info(workflow_step_results)")
@@ -104,18 +104,101 @@ def test_failed_migration_rolls_back_the_original(
         conn.execute("CREATE TABLE should_not_survive (value TEXT)")
         raise sqlite3.OperationalError("simulated migration failure")
 
-    monkeypatch.setattr(database, "MIGRATIONS", (*database.MIGRATIONS, (2, failing_migration)))
-    monkeypatch.setattr(database, "SCHEMA_VERSION", 2)
+    current = database.SCHEMA_VERSION
+    next_version = current + 1
+    monkeypatch.setattr(
+        database, "MIGRATIONS", (*database.MIGRATIONS, (next_version, failing_migration))
+    )
+    monkeypatch.setattr(database, "SCHEMA_VERSION", next_version)
 
     with pytest.raises(StorageError, match="original data was left unchanged"):
         database.connect(path)
 
     check = sqlite3.connect(path)
-    assert check.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert check.execute("PRAGMA user_version").fetchone()[0] == current
     assert check.execute("SELECT run_id FROM workflow_runs").fetchall() == [("kept",)]
     assert (
         check.execute("SELECT name FROM sqlite_master WHERE name='should_not_survive'").fetchone()
         is None
     )
-    assert database.backup_path(path, 1).exists()
+    assert database.backup_path(path, current).exists()
     check.close()
+
+
+def test_a_buggy_migration_rolls_back_and_reports_plainly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "once.db"
+    connection = database.connect(path)
+    connection.execute("INSERT INTO workflow_runs VALUES ('kept', 'wf', 'SUCCEEDED', 'a', 'b')")
+    connection.commit()
+    connection.close()
+
+    def buggy_migration(conn: sqlite3.Connection) -> None:
+        conn.execute("CREATE TABLE should_not_survive (value TEXT)")
+        raise KeyError("a column the migration expected")
+
+    current = database.SCHEMA_VERSION
+    next_version = current + 1
+    monkeypatch.setattr(
+        database, "MIGRATIONS", (*database.MIGRATIONS, (next_version, buggy_migration))
+    )
+    monkeypatch.setattr(database, "SCHEMA_VERSION", next_version)
+
+    with pytest.raises(StorageError, match="original data was left unchanged"):
+        database.connect(path)
+
+    check = sqlite3.connect(path)
+    assert check.execute("PRAGMA user_version").fetchone()[0] == current
+    assert check.execute("SELECT run_id FROM workflow_runs").fetchall() == [("kept",)]
+    assert (
+        check.execute("SELECT name FROM sqlite_master WHERE name='should_not_survive'").fetchone()
+        is None
+    )
+    check.close()
+
+
+def test_migration_2_creates_overrides_and_repairs(tmp_path: Path) -> None:
+    path = tmp_path / "once.db"
+    connection = database.connect(path)
+
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == database.SCHEMA_VERSION
+    tables = {
+        row["name"]
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
+    assert {"target_overrides", "repairs"}.issubset(tables)
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(target_overrides)")}
+    assert columns == {
+        "override_id",
+        "workflow_id",
+        "workflow_fingerprint",
+        "step_id",
+        "descriptor_json",
+        "source",
+        "created_at",
+    }
+    connection.close()
+
+
+def test_upgrading_a_v1_database_backs_it_up_before_migration_2(tmp_path: Path) -> None:
+    path = tmp_path / "once.db"
+    legacy = sqlite3.connect(path)
+    legacy.execute("PRAGMA user_version = 1")
+    legacy.execute("CREATE TABLE workflow_runs (run_id TEXT PRIMARY KEY)")
+    legacy.execute("INSERT INTO workflow_runs VALUES ('kept')")
+    legacy.commit()
+    legacy.close()
+
+    connection = database.connect(path)
+
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == database.SCHEMA_VERSION
+    assert [row["run_id"] for row in connection.execute("SELECT run_id FROM workflow_runs")] == [
+        "kept"
+    ]
+    backup = database.backup_path(path, 1)
+    assert backup.exists()
+    old = sqlite3.connect(backup)
+    assert old.execute("SELECT run_id FROM workflow_runs").fetchall() == [("kept",)]
+    old.close()
+    connection.close()

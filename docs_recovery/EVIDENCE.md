@@ -7,8 +7,9 @@ written by the implementer is not a substitute for User 1's independent check.
 P0-09 has both levels linked. P0-03 has the L2 probe, the named tests, and an independent PASS from
 User 2 on 2026-12-06, so it is Passed. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
-human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
-fixes are owner-authored, so it is Partial until User 2 reviews them. P0-13 has the packaged smoke
+human owner independently reruns them. P0-08 has its four contracted tests and User 2's completed
+implementation (PR #91, integrated as #93 `46366b2`); the owner independently verified it at L0 on
+2026-12-07, so it is Passed. P0-13 has the packaged smoke
 test, isolated-data test, and viewed 100%/150% captures linked below. "Not started" means no proof
 artefact has been linked.
 
@@ -18,13 +19,13 @@ artefact has been linked.
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
 | P0-03 | L0 + L2 | Passed | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below; #50 review 2026-12-06 | User 2 independent review PASS on 2026-12-06; User 1 reviewed the #74 fix before integration | No mutation through the fallback path; #74 fix at `2411c32`; harness exit 0 on `4d7dcec`; G1 Passed |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
-| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
-| P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
-| P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
-| P0-08 | L0 | Partial | `tests/test_safety_class.py` (the four contracted names) | User 1 ran the tests; classifier fixes are owner-authored, so User 2 review is pending | Safety classes, including destructive refusal |
+| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; reran the harness on 2026-12-07 (`a239865`: L0 `2 passed`, L2 `1 passed`); still owner-run, independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
+| P0-06 | L0 + L3 | Partial (L0, owner-run) | `tests/test_pick_mode.py::test_pick_returns_a_descriptor_without_clicking`, plus the eight refusal, rearm and no-pick-after-stop tests in the same file | Owner ran the file on 2026-12-09: `9 passed` | Pick mode is implemented and tested; the `Ctrl+Alt+P` path has not been run on a real desktop (the L3 half) |
+| P0-07 | L0 + L3 | Partial (L0, owner-run) | `tests/test_repair.py::test_history_links_failed_repair_and_retry`; `::test_retry_requires_a_fresh_approval`; `::test_retry_refuses_a_stale_override`, `::test_retry_refuses_an_override_for_a_different_workflow` | Owner ran these on 2026-12-09 (green, as part of the 16-test repair/pick/cancel run) | Backend and repair panel exist; no real-desktop repair run, so G3 is still uncalled |
+| P0-08 | L0 | Passed | `tests/test_safety_class.py` (the four contracted names); `tests/test_recording_provider.py`; `docs_recovery/HANDOFF.md` P0-08 section | User 2 implemented (PR #91, commits `210ba14`/`a9c5ace`); User 1 independently ran and verified on the merged head `46366b2`, 2026-12-07 | Safety classes, including destructive refusal; owner-verified L0, G1 not called, no real-desktop run |
 | P0-09 | L0 + L2 | Passed | `evidence/consent-probe-u3.log` (L2) and the three contracted tests in `tests/test_consent.py` (L0) | User 1 ran the probe and the three tests | No cloud call without per-use consent |
-| P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
-| P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
+| P0-10 | L0 + L1 | Partial (owner-run) | `tests/test_repair.py::test_a_saved_target_is_found_after_a_restart`, `::test_retry_survives_a_restart`; `tests/test_overrides.py::test_override_round_trips_across_a_restart` | Owner ran all three on 2026-12-09 (green) | L1 only, owner-run; no independent check |
+| P0-11 | L0 | Partial (owner-run) | `tests/test_workflow.py::test_workflow_runner_cancels_before_remaining_steps`; `tests/test_kill_switch_run.py::test_cancel_during_a_wait_returns_cancelled_not_failed` | Owner ran both on 2026-12-09 (green) | A cancelled run is reported CANCELLED, not FAILED; no independent check |
 | P0-12 | L0 + L3 | Not started |  |  | Plain failure text; no internal IDs in the UI |
 | P0-13 | L1 + L2 | Passed | `evidence/p0-13-build.log`; `evidence/p0-13-home-100.png`; `evidence/p0-13-home-150.png`; `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` | User 1 ran the build, smoke test, named test, and viewed both captures | First build shipped no fonts and rendered boxes; `once.spec` now collects `assets/fonts` |
 
@@ -34,7 +35,7 @@ artefact has been linked.
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
 | G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
-| G2 | Not called | — |  |
+| G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
 | G5 | Not called | — |  |
@@ -106,6 +107,30 @@ recorder should produce.
 Two further classifier gaps were found on 2026-12-02/03 and belong to the same review: #57
 (`RawDraftAction.source_event` is ignored) and #60 (every `PRESS_KEYS` combination is
 `DESTRUCTIVE`, including `ctrl+c`). Both have reproductions and are assigned to User 2.
+
+### P0-08 completion and L0 verification (2026-12-07)
+
+User 2's implementation (PR #91, commits `210ba14` and merge head `a9c5ace`) completed the safety
+gate: deterministic desktop/browser paths stop before a provider call on `DESTRUCTIVE`, unknown or
+missing class, and `READ_ONLY` on a state-changing kind; smart replay keeps its resolver
+confirmation policy. The classifier now reads `RawDraftAction.source_event`, unions target,
+descriptor and element identity (destructive evidence wins), is key-aware for `PRESS_KEYS`, and
+fails closed on malformed target JSON. Save-before-close requires recorded evidence and matching
+executable/process identity.
+
+Because `engine/` and the append-only log are owner-only for collaborators, the tree landed through
+the owner review branch as PR #93 (`46366b2`); the only merge resolution was appending User 2's
+log entries. User 1 independently verified on the merged head:
+
+- the four contracted tests -> `4 passed`;
+- targeted safety/workflow/provider suites -> `187 passed, 1 skipped` (symlink skip);
+- `scripts/g1_review.py` -> exit 0 (`probe_policy_bypass` REFUSED, consent `0 / 1`, 6 named tests);
+- local full suite -> `1311 passed, 6 skipped in 163.06s`, exit 0;
+- CI and SonarCloud on PR #93 -> pass.
+
+P0-08 moves to **Passed** at L0. G1 is **not called** for this revision, and no real-desktop run is
+claimed. A review follow-up is recorded in the handoff: the `READ_ONLY` inconsistency check covers
+deterministic paths; smart replay relies on the resolver policy for the same steps.
 
 ### P0-09 test-name alignment (2026-12-01)
 
@@ -237,3 +262,76 @@ same as a capability that can run.
 - **G1 remains not called at the time of this section.** It was called later: see the
   **G1 independent review 2026-12-06 — PASS** section above. This section is post-merge verification,
   not gate acceptance.
+
+### P0-05 rerun and G2 blocked attempt 2026-12-07 (`a239865`)
+
+Both commands ran from PowerShell on the real Windows desktop. `a239865` was
+the branch head then; it is content-equivalent to the integration merge
+`a404ebe` for these files (docs only in between).
+
+**P0-05 rerun (mechanical, not a gate):**
+
+```text
+$ $env:ONCE_REAL_DESKTOP='1'; ./.venv/Scripts/python.exe scripts/p0_05_review.py
+HEAD: a239865 docs(pilot): mark the F1 methods executable and the real G2 tour next
+2 passed in 0.33s          # L0 identity tests
+1 passed in 5.60s          # L2 Calculator Standard -> Scientific
+p005_exit=0
+```
+
+This is the same owner-authored test pair and Calculator probe, rerun by the
+owner through the review harness. It is **not** an independent rerun. P0-05
+stays **Partial** until User 2 or the human owner runs the harness and says so
+on the tracking issue. It is not G2 evidence.
+
+**G2 attempt (blocked, no result):**
+
+- The desktop already had a modified Notepad document open. The harness expects
+  a window titled `Untitled - Notepad`; that window did not exist.
+- The first step failed with
+  `The identified window was not found within 5 seconds, so focus was not changed. after 1 attempt(s).`
+  Every later step was `SKIPPED` and the harness exited 1. No click, keystroke,
+  or close reached any application. G2 remains **not called**.
+- The run was stopped at that point. It did not close or save the person's
+  document.
+
+**Two defects the blocked run exposed (code inspection, not executed):**
+
+1. `scripts/accept_f1.py` has no `LAUNCH_APPLICATION` step, but
+   `close_application` refuses an app the run did not launch
+   (`registered=false`). The harness therefore cannot pass its own close step
+   even with a clean window. Scoped in `tasks/TASK-024.md`, together with the
+   unique-window/own-PID requirement.
+2. `click_element` refuses `invoke` on control types outside its clickable
+   allowlist, and Notepad's editor is `Edit`/`Document`, so the click step
+   would fail after the focus step was fixed. The existing
+   `_click_element_center_fallback` is unreachable for those types because the
+   guard raises first. Filed for User 2 as #96; the harness task does not hide it.
+
+No real-desktop evidence is claimed from this attempt. The earlier P0-05
+Calculator replay remains the only real-desktop run recorded for this date.
+
+### F1 real tour on Character Map (2026-12-07, harness rework)
+
+The F1 harness was reworked to launch its own scratch application and drive it
+(`tasks/TASK-024.md`): the launch hook starts the app, waits for the visible
+window, builds the workflow from the discovered title, and the harness cleanup
+stops only the started process.
+
+Real run on 2026-12-07:
+
+```text
+$env:ONCE_REAL_DESKTOP='1'
+C:\Users\DELL\once\.venv\Scripts\python.exe scripts\accept_f1.py
+```
+
+- Report: `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,
+  `run.status: SUCCEEDED`; every step (`focus`, `click`, `double`, `right`,
+  `scroll`, `keys`, `type`, `save`) `SUCCEEDED`; exit 0.
+- Cleanup: the started process was stopped afterwards (0 leftover processes).
+- The tour clicked the invokable button only (`automation_id=103`). It did not
+  click an editor control, so the provider `Edit` refusal (#96) was not exercised.
+
+This is a real external-application F1 run but not G2 gate acceptance, and the
+provider click gap remains open (issue #96). The tour must not be read as proof
+that clicking any control works.

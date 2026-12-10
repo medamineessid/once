@@ -1,9 +1,8 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-04 · `5df5127` (`pilot/integration`)
+Last verified: 2026-12-09 · `31d5b75` (`pilot/integration`; PR #109 merged, CI runs on the branch, G2/G3 not called)
 Owner: owner
-
 
 ## Finish line
 
@@ -16,18 +15,19 @@ at `real desktop` level without an approved real-PC run.
 
 ## Status
 
-Checked 2026-11-26 against `main 603a326`; A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`; G1 passed on 2026-12-06 after User 2's independent review on `4d7dcec`; the #74 fix is merged at `2411c32` (PR #79) and P0-03 is Passed; the first `main` release awaits a collaborator-authored PR because the owner cannot self-approve; pilot P0-13 one-folder packaging passed separately (see `docs_recovery/EVIDENCE.md`), while C3's team-plan spike note remains open. `not verified` means no real-desktop run.
+Checked 2026-12-08 against `pilot/integration 57bf7cf`; the 2026-12-08 review PRs #101–#106 merged (with #106 integrated via #107); A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`; G1 passed on 2026-12-06 after User 2's independent review on `4d7dcec`; the #74 fix is merged at `2411c32` (PR #79) and P0-03 is Passed; the repair loop is implemented and tested only (saved targets, cancellable retry from the failed step, repair panel, linked history, close cancels a live retry, saved target restored after restart when its fingerprint matches; `08fc3d7`, `57bf7cf`), G2/G3 are **not called** and their run sheets wait for an independent reviewer; the first `main` release merged as `c0561d3` (PR #86, owner-approved) on 2026-12-06; PR #88 (P0-05 rerun harness) merged as `a13606a`, PR #89 (TASK-021 brief) merged as `b5b068be`, PR #90 (release-PR pr-guards exemption) merged as `6709b0f`, PR #85 (U3 #44 mapping + replay) merged as `a7f6d75`, PR #87 (U3-6 review page) merged as `d63e691`, PR #92 (launch root cause docs) merged as `d28bd1b`, and PR #93 (User 2 P0-08 safety gate) merged as `46366b2` with P0-08 now Passed at L0; PR #87's U3-12 evidence extras are preserved on `pilot/u3-evidence` with `tasks/TASK-022.md` as their brief; pilot P0-13 one-folder packaging passed separately (see `docs_recovery/EVIDENCE.md`), while C3's team-plan spike note remains open. `not verified` means no real-desktop run.
 
 | task | brief | status | PR / issue | evidence |
 | --- | --- | --- | --- | --- |
 | A1 wire the smart-replay flag into the app path | — | DONE | — | tests only: controller routing, persisted default-off switch, write-failure handling and descriptor save/reload tests |
 | A3 prove the desktop adapter and the approval → rerun loop | — | DONE (controlled window) | #65 (harness fix) | real desktop (controlled local Qt window), 2026-12-04: saved, approved, reloaded, reordered target, re-resolved, reran, history checked; external-application tour remains G2 |
 | P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 merged `6c3cda2` | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
+| P0-08 safety classes and destructive refusal (pilot) | `PILOT_REQUIREMENTS.md` | DONE (L0) | PR #91 integrated as #93 `46366b2` | four contracted tests `4 passed`; targeted suites `187 passed, 1 skipped`; `g1_review.py` exit 0; local full suite `1311 passed, 6 skipped`; G1 not called, no real-desktop run |
 | A5 Chrome tab case | — | NOT STARTED | — | not verified |
 | B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
-| B2 blocking defects V1, V2, V4 | TASK-008 | IN PROGRESS | #29 (V1), issue #16 | tests only |
-| B3 layout defects V3, V5, V8 | TASK-009 | DONE (V3, V5, V8) | #27, #36, issue #17 | tests only |
-| B4 polish defects V6, V7, V9, V10 | TASK-010 | NOT STARTED | issue #18 | not verified |
+| B2 blocking defects V1, V2, V4 | TASK-008 | DONE (V1, V2, V4) | #29 (V1), #104 (V2/V4), issue #16 | tests only; captures viewed by the author |
+| B3 layout defects V3, V5, V8 | TASK-009 | DONE (V3, V5, V8) | #27, #36, #106 (V3), issue #17 | tests only |
+| B4 polish defects V6, V7, V9, V10 | TASK-010 | PARTIAL (V6, V7, V9; V10 not reproduced) | #106, issue #18 | tests + author-viewed captures; V10 open if it reappears |
 | B5 V5 animation follow-ups | TASK-011 | IN PROGRESS | #27 (base), #19 | tests only; follow-ups wait for B1 |
 | B6 pick-one dialog and sample-fed run report | TASK-012 | NOT STARTED | issue #20 | not verified |
 | B7 Settings switch screen | TASK-013 | DONE | issue #21 | tests only: Settings checkbox persists and reports write failure |

@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-06 against `pilot/integration` @ `4d7dcec` (run `git log -1 --oneline` for the live head)
+Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI runs on pushes to the branch)
 Owner: owner
 
 
@@ -27,21 +27,44 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-06)
+## Current state (2026-12-09)
 
-- Branch/head when verified: `pilot/integration` @ `4d7dcec` (PR #82 merged; G1 fix at `2411c32`);
-  run `git log -1 --oneline` for the live head.
+- Branch/head when verified: `origin/pilot/integration` @ `56d732a`. The 14 repair commits were
+  pushed on 2026-12-09 as a fast-forward of `5008f39`, and **PR #109 merged** as `31d5b75` (review
+  commits `ad40b84`, `3e9ad63`, `2184fa8`, `1062d7b`, `8ce8d6d`); plan and checks in
+  `docs/integration-publish-plan.md`. Run `git log -1 --oneline` for the live head.
+  `pytest -q` on this stack: `1381 passed, 6 skipped`. SonarCloud reports 0 open new-code issues and
+  `new_reliability_rating=1.0` (A). **CI now runs on pushes to `pilot/integration`** as well as
+  `main` and pull requests; the merge commit's push run `48245596926` passed in 6m18s.
+- **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
+  covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
+  close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning
+  (`57bf7cf`). A failed run in Activity offers **Repair**; the panel reads the control with
+  Ctrl+Alt+P, saves the target for that step, approves the updated workflow and retries from that
+  step. Tests and inert-adapter runs only; `accept_repair.py --fake` is `PASS` with
+  `acceptance_claim: false`. G3 is **not called**; `docs/RUN_SHEET_G3.md` is the prepared run. G2
+  likewise has `docs/RUN_SHEET_G2.md` and is **not called**.
+- The 2026-12-08 review PRs are merged: #101 (U3 evidence), #102 (#96 `Edit` fallback), #103
+  (dialog fit), #104 (V2/V4), #106 (row overflow/Home hero/V3/V7/V9/V11/V12/D5/D6; integrated via
+  #107), and #105 (docs refresh). Final-head full suite `1333 passed, 6 skipped`. None calls a
+  gate.
+- #96 stays open until an independent real-desktop Notepad `Edit` run confirms the merged #102
+  fallback. V10 was not reproduced. G2 is **not called**.
 - G1: **Passed 2026-12-06**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec`
   tree and recorded PASS on #50 (harness exit 0, both probes green, six named tests, all 13 mutating
   kinds refused, forged approvals rejected). The #74 fix (author `@AzerNaouai`) was independently
   reviewed by User 1 before integration. P0-03 is **Passed**.
-- First `main` release: allowed now. `main` is an ancestor and integration is 99 commits ahead with
-  no deletions or dependency/storage changes. Branch protection requires a code-owner approval and
-  only the owner is a code owner, so a collaborator must open the release PR; the owner approves it.
-  Never admin-merge.
+- `main` was released once as `c0561d3` (PR #86). A further `pilot/integration` -> `main` release
+  needs a new reviewed PR. Measured 2026-12-09: integration is 91 commits ahead, 134 files,
+  `+10691/-859`, zero deleted files and no dependency changes — but it does add migration 2
+  (`storage/overrides.py` and the overrides/repairs tables), so a release PR must say so. Branch
+  protection requires a code-owner approval that only the owner has, so a collaborator must author
+  the PR and the owner approves it. Never admin-merge. The ordered plan from here is
+  `docs/repair-loop-next-plan.md`.
 - User 3 (`@Hedi-Choukeni`): no new branch or PR; `hedi-work` @ `1aa080a` is already an ancestor of
-  integration. Issue #41 checklist is stale (U3-10/U3-12 merged). Remaining #44 mapping is blocked on
-  User 2's five provider methods plus #57/#60.
+  integration. Issue #41 checklist is stale (U3-10/U3-12 merged). The #44 mapping + replay merged via
+  PR #85 and the U3-6 review page via PR #87; U3-8/U3-9 are implemented (`08fc3d7`) and wait on the
+  independent G3 run, not on more code.
 - P0-05: Partial (independent rerun pending). P0-13: Passed (L1+L2).
 - Do not claim real-desktop evidence; do not merge to `main` without the collaborator-authored release PR.
 

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication
 
 from controller.service import WorkflowService
 from engine.desktop import DesktopApproval, mutating_kind_names
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     Workflow,
@@ -35,6 +36,7 @@ from ui.strings import (
     DESKTOP_APPROVAL_KIND_CLICK_UI_ELEMENT,
     DESKTOP_APPROVAL_KIND_TYPE_TEXT,
     DESKTOP_APPROVAL_STEP_TEMPLATE,
+    MY_APPROVAL_WAITING,
 )
 
 WINDOW = {"title": "Once demo", "class_name": "DemoWindowClass"}
@@ -78,6 +80,7 @@ def typing_workflow() -> Workflow:
                 StepKind.TYPE_TEXT,
                 "Text entered.",
                 target=json.dumps(TYPE_TARGET),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )
@@ -95,6 +98,7 @@ def mixed_mutating_workflow() -> Workflow:
                 StepKind.TYPE_TEXT,
                 "Text entered.",
                 target=json.dumps(TYPE_TARGET),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "click",
@@ -102,6 +106,7 @@ def mixed_mutating_workflow() -> Workflow:
                 StepKind.CLICK_UI_ELEMENT,
                 "The button was clicked.",
                 target=json.dumps(CLICK_TARGET),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )
@@ -307,6 +312,34 @@ def test_approve_is_inert_before_any_automation_is_shown(qtbot) -> None:
 # ------------- page: wiring into the My automations run flow -----------------
 
 
+def test_a_long_approval_list_keeps_both_buttons_inside_the_panel(qtbot) -> None:
+    """V2: many mutating steps must not push the two buttons out of the box."""
+    panel = DesktopApprovalPanel()
+    qtbot.addWidget(panel)
+    steps = tuple(
+        WorkflowStep(
+            f"type-{index}",
+            f"Type into demo {index}",
+            StepKind.TYPE_TEXT,
+            "Text entered.",
+            target=json.dumps(TYPE_TARGET),
+            safety=SafetyClass.REVERSIBLE,
+        )
+        for index in range(12)
+    )
+    long_workflow = Workflow("long-flow", "Long flow", steps)
+
+    assert panel.show_for(long_workflow) is True
+    panel.resize(900, 520)
+    panel.show()
+    qtbot.wait(60)
+
+    assert panel._step_list.height() <= 140
+    for button in (panel._approve_button, panel._cancel_button):
+        assert button.geometry().bottom() < panel.height()
+        assert button.isVisible() is True
+
+
 def test_unapproved_mutating_automation_cannot_run(qtbot, tmp_path) -> None:
     service, desktop = make_desktop_service(tmp_path)
     service.save(typing_workflow())
@@ -319,6 +352,10 @@ def test_unapproved_mutating_automation_cannot_run(qtbot, tmp_path) -> None:
     assert page._thread is None
     assert desktop.calls == []
     assert tuple(service.history()) == ()
+    # V4: nothing is running, so nothing may say it is.
+    assert page._details_label.text() == MY_APPROVAL_WAITING
+    assert all(row.run_button.text() != "Running…" for row in page._rows)
+    assert all(row.run_button.isEnabled() is False for row in page._rows)
 
 
 def test_approved_mutating_automation_can_run_through_the_gate_and_policy(qtbot, tmp_path) -> None:

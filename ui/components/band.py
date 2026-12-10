@@ -10,7 +10,15 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QFontMetrics
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ui.styles import (
     BAND_CROP_PX,
@@ -72,7 +80,9 @@ class PageBand(QFrame):
         header_row.setSpacing(SPACING_SM)
         text_column = QVBoxLayout()
         text_column.setContentsMargins(0, 0, 0, 0)
-        text_column.setSpacing(SPACING_XS)
+        # One 12px rhythm between micro, title and subtitle. Mixed 4/8px gaps
+        # made the micro label look glued to the 72px title.
+        text_column.setSpacing(SPACING_MD)
 
         self._micro = QLabel(micro.upper(), self)
         self._micro.setObjectName("pageMicro")
@@ -86,7 +96,14 @@ class PageBand(QFrame):
         self._title.setFont(display_title_font())
         self._title.setWordWrap(False)
         self._title.setFixedHeight(display_line_height())
-        self._title.setFixedWidth(cropped_title_width(title))
+        # The display title is wider than the band on purpose and is cropped
+        # by the band's edge. Cap its width instead of fixing it, so the crop
+        # never forces the whole page into a horizontal scrollbar at 960px.
+        cropped_width = cropped_title_width(title)
+        self._title.setMinimumWidth(0)
+        self._title.setMaximumWidth(cropped_width)
+        self._title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._title.resize(cropped_width, display_line_height())
         self._title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
         self._description = QLabel(description, self)
@@ -112,7 +129,6 @@ class PageBand(QFrame):
             self._primary = ActionButton(primary_label, variant="primary", parent=self)
             header_row.addWidget(self._primary, alignment=Qt.AlignmentFlag.AlignBottom)
         layout.addLayout(header_row)
-        _ = SPACING_MD
 
     # ------------------------------------------------------------------ API
     @property
@@ -142,4 +158,7 @@ class PageBand(QFrame):
     def set_title(self, title: str) -> None:
         """Update the display title (width follows the new text)."""
         self._title.setText(title.upper())
-        self._title.setFixedWidth(cropped_title_width(title))
+        cropped_width = cropped_title_width(title)
+        self._title.setMaximumWidth(cropped_width)
+        self._title.resize(cropped_width, self._title.height())
+        self._title.updateGeometry()

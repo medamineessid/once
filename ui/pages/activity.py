@@ -37,6 +37,7 @@ from ui.components.formatting import (
     human_timestamp,
     status_display,
 )
+from ui.components.labels import ElidedLabel
 from ui.components.scroll_page import ScrollPage
 from ui.strings import (
     ACTIVITY_CLEAR_ALL,
@@ -46,6 +47,7 @@ from ui.strings import (
     ACTIVITY_SUBTITLE,
     ACTIVITY_TITLE,
     DELETE_ACTION,
+    REPAIR_ACTION,
     RERUN_ACTION,
 )
 from ui.styles import ROW_HEIGHT, SPACING_LG, SPACING_MD, SPACING_SM, SPACING_XL, SPACING_XS
@@ -63,8 +65,10 @@ class RunRow(QWidget):
         *,
         delete_enabled: bool = True,
         rerun_enabled: bool = True,
+        repair_enabled: bool = False,
         on_delete: Callable[[], None] | None = None,
         on_rerun: Callable[[], None] | None = None,
+        on_repair: Callable[[], None] | None = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -76,9 +80,16 @@ class RunRow(QWidget):
         row.setSpacing(SPACING_XS)
         top = QHBoxLayout()
         top.setSpacing(SPACING_SM)
-        self._name_label = QLabel(title, self)
+        self._name_label = ElidedLabel(title, self)
         self._name_label.setObjectName("rowTitle")
         chip = Chip(status_text, kind=chip_kind, parent=self)
+        self.repair_button = QPushButton(REPAIR_ACTION, self)
+        self.repair_button.setObjectName("linkActionButton")
+        self.repair_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.repair_button.setVisible(repair_enabled)
+        self.repair_button.setEnabled(repair_enabled)
+        if on_repair is not None:
+            self.repair_button.clicked.connect(lambda: on_repair())
         self.rerun_button = QPushButton(RERUN_ACTION, self)
         self.rerun_button.setObjectName("linkActionButton")
         self.rerun_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -91,13 +102,15 @@ class RunRow(QWidget):
         self.delete_button.setEnabled(delete_enabled)
         if on_delete is not None:
             self.delete_button.clicked.connect(lambda: on_delete())
-        top.addWidget(self._name_label)
-        top.addStretch(1)
+        # The title owns the leftover width: an Ignored-policy label beside a
+        # stretch is given zero width and its name disappears.
+        top.addWidget(self._name_label, stretch=1)
         top.addWidget(chip, alignment=Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.repair_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.rerun_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.delete_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         row.addLayout(top)
-        self._caption = QLabel(when, self)
+        self._caption = ElidedLabel(when, self)
         self._caption.setObjectName("rowCaption")
         row.addWidget(self._caption)
 
@@ -111,6 +124,7 @@ class ActivityPage(QWidget):
 
     run_selected = Signal()
     rerun_requested = Signal(str)
+    repair_requested = Signal(object)
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -251,8 +265,11 @@ class ActivityPage(QWidget):
                 delete_enabled=status_value != "RUNNING",
                 # A run cannot be repeated while this one is still going.
                 rerun_enabled=status_value != "RUNNING",
+                # Only a run that actually stopped on a step can be repaired.
+                repair_enabled=self._stopped_on_a_step(run),
                 on_delete=lambda rid=run_id, run_name=name: self._delete_run(rid, run_name),
                 on_rerun=lambda wid=workflow_id: self._rerun(wid),
+                on_repair=lambda r=run: self._repair(r),
                 parent=self._history_list,
             )
             # The row's own hint keeps every row the same height, whatever
@@ -260,9 +277,14 @@ class ActivityPage(QWidget):
             item.setSizeHint(row.sizeHint())
             self._history_list.addItem(item)
             self._history_list.setItemWidget(item, row)
-        self._history_list.setFixedHeight(
-            max(ROW_HEIGHT, min(520, 12 + len(self._runs) * (ROW_HEIGHT + 12)))
+        # Measure the rows instead of assuming ROW_HEIGHT: a one-line caption
+        # row is shorter than that constant, and the fixed formula left a tall
+        # empty box under the last run and pushed the details card down.
+        rows_height = sum(
+            self._history_list.sizeHintForRow(i) for i in range(self._history_list.count())
         )
+        rows_height += 2 * self._history_list.frameWidth()
+        self._history_list.setFixedHeight(max(ROW_HEIGHT, min(520, rows_height)))
         self._details_label.setText(ACTIVITY_DETAILS_EMPTY)
         self._apply_empty_state()
 
@@ -277,9 +299,21 @@ class ActivityPage(QWidget):
             parts.append(f"Stopped: {reason}")
         return " · ".join(parts)
 
+    @staticmethod
+    def _stopped_on_a_step(run: object) -> bool:
+        """True when this run has a failed step the repair panel can replace."""
+        return any(
+            getattr(getattr(result, "status", None), "value", "") == "FAILED"
+            for result in getattr(run, "results", ())
+        )
+
     def _rerun(self, workflow_id: str) -> None:
         """Ask for one more run of the saved automation behind this history row."""
         self.rerun_requested.emit(workflow_id)
+
+    def _repair(self, run: object) -> None:
+        """Open the repair panel for the step this run stopped on."""
+        self.repair_requested.emit(run)
 
     def _delete_run(self, run_id: str, name: str) -> None:
         """Delete one finished run after an explicitly confirmed dialog."""

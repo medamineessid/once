@@ -1,5 +1,10 @@
 # Once — Current Scope (recovered from code + one test run)
 
+> **Historical snapshot, 2026-11-27, commit `adb385c`.** Do not read it as the current scope: since
+> then the repair loop landed, PR #109 merged, and smart replay gained its controller switch (the
+> "not wired" rows below are no longer true). Current state lives in `docs/STATE.md`;
+> `docs/repair-loop-next-plan.md` is the plan.
+
 Commit `adb385c438307a725b7072cbbbf95a32e7b21847`, 2026-11-27. Read-only analysis; no repository
 file was changed.
 

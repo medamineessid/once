@@ -20,7 +20,9 @@ from engine.workflow import Workflow
 logger = logging.getLogger(__name__)
 
 
-def cancel_and_join(thread: QThread | None, worker: WorkflowWorker | None) -> bool:
+def cancel_and_join(
+    thread: QThread | None, worker: WorkflowWorker | RepairRetryWorker | None
+) -> bool:
     """Cooperatively cancel the worker, then join the thread with a bound.
 
     Closing a window during a demo or an automation run must (1) ask the
@@ -188,6 +190,59 @@ class WorkflowWorker(QObject):
     def _emit_run_events(self, events: tuple[RunEvent, ...]) -> None:
         for event in events:
             self.run_event.emit(event)
+
+
+class RepairRetryWorker(QObject):
+    """Retry one failed desktop step off the Qt GUI thread.
+
+    The approval is the gate-issued object for the workflow that already
+    carries the saved target; the worker never approves anything itself. The
+    controller re-checks the override, the fingerprint and the failed run
+    before the first action.
+    """
+
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def __init__(
+        self,
+        service: WorkflowService,
+        approval: DesktopApproval,
+        *,
+        failed_run_id: str,
+        step_id: str,
+        override_id: str,
+        allowed_root: Path | None = None,
+    ) -> None:
+        super().__init__()
+        self._service = service
+        self._approval = approval
+        self._failed_run_id = failed_run_id
+        self._step_id = step_id
+        self._override_id = override_id
+        self._allowed_root = allowed_root
+        self._cancel_requested = Event()
+
+    def cancel(self) -> None:
+        """Request cancellation before the next engine step starts."""
+        self._cancel_requested.set()
+
+    @Slot()
+    def run(self) -> None:
+        """Run the retry and publish either the run or a plain reason."""
+        try:
+            run = self._service.retry_from_step(
+                self._approval,
+                failed_run_id=self._failed_run_id,
+                step_id=self._step_id,
+                override_id=self._override_id,
+                allowed_root=self._allowed_root,
+                cancel_check=self._cancel_requested.is_set,
+            )
+        except (OnceError, OSError, sqlite3.Error) as error:
+            self.failed.emit(str(error))
+        else:
+            self.finished.emit(run)
 
 
 class VerifyProposalWorker(QObject):

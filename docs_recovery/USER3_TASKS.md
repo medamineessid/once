@@ -154,14 +154,14 @@ events; the text buffer does not contain the shortcut letters.
 
 **Do:**
 
-- [ ] Add the new fields to `RawDraftAction`.
-- [ ] `_describe` for:
+- [x] Add the new fields to `RawDraftAction`.
+- [x] `_describe` for:
   - double-click: `Double-click the 'Save' button in Document - Notepad.`
   - right-click: `Right-click the 'report.txt' file in Documents.`
   - scroll: `Scroll down 3 notches over the file list in Documents.`
   - keys: `Press Ctrl+End in Document - Notepad.`
   - focus: `Switch to the 'Calculator' window.`
-- [ ] `_step_for_action`:
+- [x] `_step_for_action`:
   - `MOUSE_CLICK` + `click_count == 2` → `DOUBLE_CLICK_UI_ELEMENT`
   - `MOUSE_CLICK` + `button == RIGHT` → `RIGHT_CLICK_UI_ELEMENT`
   - `MOUSE_CLICK` + `button == MIDDLE` → `REPORT` ("Once recorded this middle-click but cannot
@@ -172,13 +172,13 @@ events; the text buffer does not contain the shortcut letters.
   - `KEY_PRESS` + unsupported → `REPORT` with a plain sentence
   - `WINDOW_FOCUS` → `FOCUS_WINDOW` when the window is not already the current target; otherwise
     skip to avoid noise.
-- [ ] Attach `descriptor=descriptor_from_event(action)` to every click, type, and shortcut step.
+- [x] Attach `descriptor=descriptor_from_event(action)` to every click, type, and shortcut step.
       If it returns `None`, keep the step and mark it in the review model as "identified by position
       only."
-- [ ] Set `safety=classify_safety(...)` from User 2's `engine/safety.py`. If the helper is not ready,
+- [x] Set `safety=classify_safety(...)` from User 2's `engine/safety.py`. If the helper is not ready,
       use the existing default and leave a note with the task ID; do not invent a second classifier.
-- [ ] Build the target JSON exactly as in `PILOT_PLAN.md` §5.3.
-- [ ] Tests:
+- [x] Build the target JSON exactly as in `PILOT_PLAN.md` §5.3.
+- [x] Tests:
   - `test_double_click_becomes_a_double_click_step`
   - `test_right_click_becomes_a_right_click_step`
   - `test_middle_click_becomes_observation_only`
@@ -197,6 +197,13 @@ workflow passes `WorkflowRunner.validate`; no step contains an enum name in its 
 **Coordination:** User 2 supplies `descriptor_from_event` and `classify_safety`. You own
 `ai/provider.py`; do not let User 2 edit it. Ask for the helper signature, not a patch.
 
+**Status:** merged via PR #85 (`a7f6d75`). The mapping, descriptors and safety classes are in
+`ai/provider.py`; the named tests landed under equivalent names in
+`tests/test_u3_step_mapping.py` (mouse variants, bounded scroll, key combinations, focus
+de-duplication, refused combinations) and `tests/test_recording_provider.py` (semantic
+click/type/shortcut, password never becomes a step). Replay of the five provider methods has no
+live Windows desktop acceptance yet.
+
 ## D5 — U3-6 (1 day): review page for the new actions
 
 **Goal:** a person can read and approve the new steps without knowing what an enum is.
@@ -207,22 +214,26 @@ panel, not the recorded-draft review).
 
 **Do:**
 
-- [ ] Show every F1 step kind with a plain sentence and a short "what will happen" line.
-- [ ] Mark a step with no descriptor: "Once will find this control by its position. It may not
+- [x] Show every F1 step kind with a plain sentence and a short "what will happen" line.
+- [x] Mark a step with no descriptor: "Once will find this control by its position. It may not
       survive a layout change." Do not hide it.
-- [ ] Mark an observation-only step: "Once recorded this but cannot repeat it."
-- [ ] Allow disabling a step before approval; a disabled step is not sent to the executor.
-- [ ] Do not show automation ids, enum names, JSON, or step IDs in the main text. Put them behind a
+- [x] Mark an observation-only step: "Once recorded this but cannot repeat it."
+- [x] Allow disabling a step before approval; a disabled step is not sent to the executor.
+- [x] Do not show automation ids, enum names, JSON, or step IDs in the main text. Put them behind a
       "Details" expander if they are needed for support.
-- [ ] Keep the existing approve/edit/run flow working.
-- [ ] Tests:
+- [x] Keep the existing approve/edit/run flow working.
+- [x] Tests:
   - `test_new_step_kinds_have_plain_sentences`
   - `test_position_only_step_is_marked`
   - `test_observation_only_step_is_marked`
   - `test_no_enum_names_in_visible_text`
   - `test_disabling_a_step_removes_it_from_the_approved_workflow`
-- [ ] Screenshots at 100% and 150%; view them; check clipping, contrast, and scrollbars at 960 and
+- [x] Screenshots at 100% and 150%; view them; check clipping, contrast, and scrollbars at 960 and
       1600 px.
+
+**Status:** implemented; verified on the Linux offscreen suite and the Windows CI full suite
+(`scripts/verify.ps1`). Live #44 Windows desktop acceptance remains pending. A "Details" expander
+was not added because the main text needs none of the hidden fields.
 
 **Acceptance:** the page reads like a task, not a log; the tests and screenshots pass the checklist
 in `GUIDELINES.md` §7.
@@ -236,19 +247,19 @@ in `GUIDELINES.md` §7.
 
 **Do:**
 
-- [ ] A global hotkey `Ctrl+Alt+P`, designed like `integrations/kill_switch.py`:
+- [x] A global hotkey `Ctrl+Alt+P`, designed like `integrations/kill_switch.py`:
   - register only while the repair panel is open;
   - on press, read the cursor position and call `UIAElementProvider.inspect_point(x, y)`;
   - return a `PickedElement` with `UIElementInfo`, window title, process name, and position;
   - do not click, type, or change focus.
-- [ ] Refuse:
+- [x] Refuse:
   - a password field: "This is a password field. Once will not record it."
   - an element with no identity clue: "Once cannot identify this control by name or id. Try a
     different control."
   - Once's own window.
-- [ ] The controller converts the picked element with
+- [x] The controller converts the picked element with
       `integrations.uia_adapter.descriptor_from_element`.
-- [ ] Tests with a fake listener and a fake element provider:
+- [x] Tests with a fake listener and a fake element provider:
   - `test_pick_returns_a_descriptor_without_clicking`
   - `test_password_field_is_refused`
   - `test_element_without_identity_is_refused`
@@ -257,6 +268,10 @@ in `GUIDELINES.md` §7.
 
 **Acceptance:** the tests pass; a manual pick over a File Explorer file returns its name and id and
 does not select or open it.
+
+**Status:** implemented on `pilot/integration` (`integrations/pick_mode.py`, `controller/pick.py`);
+`tests/test_pick_mode.py` passes. The manual real-desktop pick over a File Explorer file was
+not performed here.
 
 ## D7 — U3-8 (1 day): repair panel
 
@@ -327,26 +342,30 @@ picked target and a confirmation.
 
 **Do:**
 
-- [ ] Show the dialog only when a provider key is configured. If no key, call the service with
+- [x] Show the dialog only when a provider key is configured. If no key, call the service with
       `allow_cloud=False` and show a one-line note: "Cloud analysis is not configured; Once used the
       local draft."
-- [ ] The dialog says:
+- [x] The dialog says:
   - the provider and endpoint;
   - what is sent: the redacted action list, process names, and window titles;
   - what is not sent: screenshots, typed text, clipboard, credentials;
   - "Keep it local" (default) and "Send this recording for analysis."
-- [ ] Do not persist the choice.
-- [ ] Call `WorkflowService.analyze_recording(request, allow_cloud=...)`, not the module directly.
-- [ ] Tests:
+- [x] Do not persist the choice.
+- [x] Call `WorkflowService.analyze_recording(request, allow_cloud=...)`, not the module directly.
+- [x] Tests:
   - `test_no_key_uses_local_without_a_dialog`
   - `test_dialog_default_is_local`
   - `test_local_choice_calls_the_service_with_false`
   - `test_consent_choice_calls_the_service_with_true`
   - `test_choice_is_not_persisted`
-- [ ] Screenshot the dialog at 100% and 150%; view it.
+- [x] Screenshot the dialog at 100% and 150%; view it.
 
 **Acceptance:** a recording with no key never opens a dialog and never calls the network; a
 recording with a key asks, and the default is local.
+
+**Status:** implemented on `pilot/integration` (`ui/dialogs/cloud_consent.py`, shell wiring);
+`tests/test_consent_ui.py` passes. The dialog was captured at 100% and 150% in
+`shots/u3-evidence/` and viewed.
 
 ## D9 — U3-11 (0.5 day): real-desktop UI integration
 
