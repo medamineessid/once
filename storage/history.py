@@ -630,21 +630,23 @@ class ExecutionHistory:
     @staticmethod
     def _record(row: sqlite3.Row, step_rows: Sequence[sqlite3.Row]) -> HistoryRecord:
         """Map one run row and its ordered step rows to the recorded snapshot."""
+        values = dict(row)
+        steps = [dict(step_row) for step_row in step_rows]
         return HistoryRecord(
             run=WorkflowRun(
-                run_id=row["run_id"],
-                workflow_id=row["workflow_id"],
-                status=WorkflowStatus(row["status"]),
+                run_id=values["run_id"],
+                workflow_id=values["workflow_id"],
+                status=WorkflowStatus(values["status"]),
                 results=tuple(
                     StepResult(
-                        step_id=step_row["step_id"],
-                        status=StepStatus(step_row["status"]),
-                        message=step_row["message"],
-                        evidence=tuple(json.loads(step_row["evidence"])),
+                        step_id=step["step_id"],
+                        status=StepStatus(step["status"]),
+                        message=step["message"],
+                        evidence=tuple(json.loads(step["evidence"])),
                     )
-                    for step_row in step_rows
+                    for step in steps
                 ),
-                started_at=datetime.fromisoformat(row["started_at"]),
-                finished_at=datetime.fromisoformat(row["finished_at"]),
+                started_at=datetime.fromisoformat(values["started_at"]),
+                finished_at=datetime.fromisoformat(values["finished_at"]),
             )
         )
