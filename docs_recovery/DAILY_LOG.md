@@ -898,3 +898,22 @@ files, no dependency changes; migration 2 creates `target_overrides` and `repair
 database up to `once.db.v1.bak` first; `main` protection needs 1 approval + code-owner + `CI`, and
 only merge commits are enabled. The diff figures are placeholders in the body because they move with
 every commit.
+
+## 2026-12-10 — Release PR opened; U3 status corrected against the merged repair loop
+
+Opened the `pilot/integration` -> `main` release PR as a collaborator (#112, head `6f71c22`) using
+the body prepared in `docs/release-pr-pilot-integration.md`; no code and no extra commit were added.
+`CI` passed on the release head (`1383 passed, 4 skipped`, `ALL CHECKS PASSED`), and `pr-guards`
+passed through the release exemption. SonarCloud then failed the quality gate on five
+`python:S6663` findings in `storage/history.py` (the `sqlite3.Row` string-key pattern). The one-file
+fix is #113 (`dict(row)` in `_record`): `CI` pass (`1383 passed, 4 skipped`), SonarCloud pass,
+and one expected structural `pr-guards` failure because `storage/` is owner-only for collaborators.
+The release waits on the owner merging #113, then its body figures and checks will be refreshed.
+
+Regenerated the activity and consent captures on `6f71c22` at 100% and 150% and viewed all six.
+The old consent-button overlap is gone; the dialog now measures 520x458 at 100% and 780x584 at
+150%. `tests/test_contrast.py tests/test_ui_text.py` -> `33 passed`; `app.py --diagnose` reports
+Anton/Inter and 24x24 icons. Corrected `docs_recovery/evidence/u3-summary.md`: U3-8 is implemented
+(core flow, tests only), U3-9 is Partial (the failed/repair/retry link is stored and shown in the
+panel, but Activity has no grouped story or resolution evidence), U3-11 is still not done, and
+U3-12's captures are current. No gate is called and no live desktop run is claimed.
