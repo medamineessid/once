@@ -47,7 +47,7 @@ about a real pick, a real control, or a real click. It is not G3 evidence.
 ## Preconditions
 
 - A clean checkout at the head under test; record `git log -1 --oneline`.
-- An authorized folder chosen in **Settings** (the path check needs it).
+- An authorized folder chosen in **Settings → Choose folder** (the path check needs it).
 - In that folder, a file named `once-g3-target.txt`.
 - A saved automation with three steps, in this order:
   1. focus the File Explorer window,
@@ -76,8 +76,9 @@ failed. Record the run id and the exact failure message.
 
 **Activity → Repair** on that failed run.
 
-- **Expected:** the panel names the automation, the failed step ("Open the
-  report"), the failure reason, and the old target if one was saved.
+- **Expected:** the panel names the automation, the failed step (the click step
+  you saved — in this setup, the step that clicks `once-g3-target.txt`), the
+  failure reason, and the old target if one was saved.
 - **Expected:** the button reads `Point at the control (Ctrl+Alt+P)`, and
   nothing is clicked or typed by opening the panel.
 - Write down the heading text you actually see.
