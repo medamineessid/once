@@ -132,7 +132,8 @@ reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
 ### Ready to run: G2, G3, G4 (2026-12-13)
 
-All three are prepared and unblocked, and **none is called**. Pre-check on this head:
+All three are prepared and unblocked, and **none is called**. Runs start from the frozen head
+`1ef35e1`. Pre-check on this head:
 `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` and
 `accept_repair.py --fake` each report `"status": "PASS"` with `"acceptance_claim": false` —
 wiring only, never evidence. The sheets' on-screen labels were checked against `ui/strings.py`,
@@ -172,9 +173,10 @@ the review page are in the tree.
 ### Gate sprint (4 days: 2026-12-14 → 2026-12-17; floor 3)
 
 Plan: `docs_recovery/GATE_SPRINT_PLAN.md`; rules in `AGENTS.md` (Gate sprint rules) and
-`docs/COLLABORATOR.md`. Targets: **G2/G3 D1, G4 D2, G5 D3, release D4**. Head frozen at
-12:00 on D1; one fix round per gate on the next working day; only the owner moves a gate
-row; a daily line on PR #111; the floor is set by G5's real sessions, never by skipping.
+`docs/COLLABORATOR.md`. Targets: **G2/G3 D1, G4 D2, G5 D3, release D4**. **Head frozen at
+`1ef35e1`** (CI, `pr-guards`, SonarCloud green; `1395 passed, 6 skipped`); reviewers work from
+`docs/REVIEW_PR111.md`; one fix round per gate on the next working day; only the owner moves a
+gate row; a daily line on PR #111; the floor is set by G5's real sessions, never by skipping.
 
 - **User 1:** D1 reviews handled and the head frozen; D2 read the records, update
   `EVIDENCE.md` and the gate rows; D3 decision pack and the collaborator release PR;

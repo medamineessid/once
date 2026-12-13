@@ -3,7 +3,9 @@
 Status: active plan, 2026-12-13 (compressed from the same day's 10-day draft)
 Last verified: 2026-12-13 · head `0322360`; audit clean; four fake harnesses `PASS`
 Owner: User 1 · Default runners: User 2 (G2, G4), User 3 (G3)
-Tested head at sprint start: `0322360` on `feat/ui-audit-harness` (pushed; PR #111)
+**Frozen head: `1ef35e1`** on `feat/ui-audit-harness` (pushed; PR #111). CI, `pr-guards`
+and SonarCloud are green there and `pytest -q` is `1395 passed, 6 skipped`. A fix that
+changes the hash moves the runs to the new hash; nothing runs on an unfrozen tree.
 Supersedes, for this sprint: the day plans in `docs_recovery/USER1_TASKS.md`,
 `USER2_TASKS.md` and `USER3_TASKS.md`. Their role and ownership sections still apply.
 
@@ -66,9 +68,10 @@ afternoon, G5 to D3 and D4, and the release/decision to D5 (Fri 2026-12-18).
 
 ### User 1 — owner
 
-- [ ] D1 morning: PR #111 review comments handled; the merge route recorded (owner merge
-      or collaborator review branch); the head frozen at 12:00 and its hash pasted into
-      both run records.
+- [x] D1 morning: head frozen at `1ef35e1` (all three checks green); PR #111 review
+      checklist written (`docs/REVIEW_PR111.md`) and the reviewers asked on the PR.
+- [ ] D1 morning: review comments handled; the merge route recorded (owner merge or
+      collaborator review branch).
 - [ ] D1: the G4 sheet names Calculator and its refusals (it is already in `docs/`); the
       G5 sessions are booked with people who did not write the code.
 - [ ] D2: `EVIDENCE.md` and the gate rows updated only from records you read.
