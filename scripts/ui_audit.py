@@ -853,7 +853,7 @@ def _run_rules(window, page, state) -> list[tuple[str, str]]:
     return problems
 
 
-def run_scale(scale: int, out_root: Path, *, offscreen: bool) -> dict[str, object]:
+def run_scale(scale: int, *, offscreen: bool) -> tuple[dict[str, object], Path]:
     """Build the real window once per scale and audit every state and size."""
     from PySide6.QtWidgets import QApplication
 
@@ -871,6 +871,7 @@ def run_scale(scale: int, out_root: Path, *, offscreen: bool) -> dict[str, objec
     window.show()
     qt_app.processEvents()
 
+    out_root = Path(tempfile.mkdtemp(prefix=f"once-ui-audit-{scale}-"))
     out_dir = out_root / str(scale)
     out_dir.mkdir(parents=True, exist_ok=True)
     findings: list[Finding] = []
@@ -929,13 +930,17 @@ def run_scale(scale: int, out_root: Path, *, offscreen: bool) -> dict[str, objec
     shots.extend(str(path) for path in sorted(out_dir.glob("*.png")))
     window.close()
     service.close()
-    return {
+    report = {
         "scale": scale,
         "platform": platform,
         "offscreen": offscreen,
         "findings": [asdict(finding) for finding in findings],
         "screenshots": shots,
     }
+    target = out_dir / "report.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report, target
 
 
 def _desktop_workflow():
@@ -992,67 +997,71 @@ def summarise(reports: list[dict[str, object]]) -> dict[str, object]:
     }
 
 
+def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int]:
+    """Run the audit child for one scale; return its report or the exit code."""
+    environment = dict(os.environ)
+    environment["QT_SCALE_FACTOR"] = f"{scale / 100:.2f}"
+    environment["QT_QPA_PLATFORM"] = "offscreen" if offscreen else "windows"
+    command = [
+        sys.executable,
+        str(Path(__file__).resolve()),
+        "--scale",
+        str(scale),
+    ]
+    if offscreen:
+        command.append("--offscreen")
+    completed = subprocess.run(  # noqa: S603
+        command, env=environment, capture_output=True, text=True
+    )
+    if completed.returncode != 0:
+        print(completed.stdout[-4000:])
+        print(completed.stderr[-4000:], file=sys.stderr)
+        return {}, completed.returncode
+    # The child owns its temp folder and prints where it wrote the
+    # report, so no path is passed between processes.
+    report_path = None
+    for line in reversed(completed.stdout.splitlines()):
+        if line.startswith("{"):
+            report_path = Path(json.loads(line)["report"])
+            break
+    if report_path is None:
+        print(completed.stdout[-4000:])
+        print("the audit child did not report where it wrote its findings", file=sys.stderr)
+        return {}, 1
+    return json.loads(report_path.read_text(encoding="utf-8")), 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scale", type=int, choices=SCALES, help="audit one scale only")
     parser.add_argument("--offscreen", action="store_true", help="use the offscreen platform")
     args = parser.parse_args(argv)
 
+    if args.scale is not None:
+        report, target = run_scale(args.scale, offscreen=args.offscreen)
+        print(
+            json.dumps(
+                {"scale": args.scale, "findings": len(report["findings"]), "report": str(target)}
+            )
+        )
+        return 0
+
     # Always a fresh temp folder: the report path never comes from the command
     # line, so a mistyped argument cannot write over a real folder.
     out_root = Path(tempfile.mkdtemp(prefix="once-ui-audit-"))
-
-    if args.scale is None:
-        reports = []
-        for scale in SCALES:
-            environment = dict(os.environ)
-            environment["QT_SCALE_FACTOR"] = f"{scale / 100:.2f}"
-            environment["QT_QPA_PLATFORM"] = "offscreen" if args.offscreen else "windows"
-            command = [
-                sys.executable,
-                str(Path(__file__).resolve()),
-                "--scale",
-                str(scale),
-            ]
-            if args.offscreen:
-                command.append("--offscreen")
-            completed = subprocess.run(  # noqa: S603
-                command, env=environment, capture_output=True, text=True
-            )
-            if completed.returncode != 0:
-                print(completed.stdout[-4000:])
-                print(completed.stderr[-4000:], file=sys.stderr)
-                return completed.returncode
-            # The child owns its temp folder and prints where it wrote the
-            # report, so no path is passed between processes.
-            report_path = None
-            for line in reversed(completed.stdout.splitlines()):
-                if line.startswith("{"):
-                    report_path = Path(json.loads(line)["report"])
-                    break
-            if report_path is None:
-                print(completed.stdout[-4000:])
-                print("the audit child did not report where it wrote its findings", file=sys.stderr)
-                return 1
-            reports.append(json.loads(report_path.read_text(encoding="utf-8")))
-        summary = summarise(reports)
-        (out_root / "audit-report.json").write_text(
-            json.dumps({"summary": summary, "reports": reports}, indent=2), encoding="utf-8"
-        )
-        print(json.dumps(summary, indent=2))
-        print(f"report: {out_root / 'audit-report.json'}")
-        return 0 if summary["total"] == 0 else 1
-
-    report = run_scale(args.scale, out_root, offscreen=args.offscreen)
-    target = out_root / str(args.scale) / "report.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(
-        json.dumps(
-            {"scale": args.scale, "findings": len(report["findings"]), "report": str(target)}
-        )
+    reports = []
+    for scale in SCALES:
+        report, code = _scale_report(scale, args.offscreen)
+        if code != 0:
+            return code
+        reports.append(report)
+    summary = summarise(reports)
+    (out_root / "audit-report.json").write_text(
+        json.dumps({"summary": summary, "reports": reports}, indent=2), encoding="utf-8"
     )
-    return 0
+    print(json.dumps(summary, indent=2))
+    print(f"report: {out_root / 'audit-report.json'}")
+    return 0 if summary["total"] == 0 else 1
 
 
 if __name__ == "__main__":
