@@ -976,3 +976,16 @@ morning. Nothing was waived: independence, head freeze, one fix round on the nex
 day, owner-only gate rows, real-desktop evidence, reviewed release PR. G4 now has its run
 sheet (`docs/RUN_SHEET_G4.md`, Calculator harness). Plan: `docs_recovery/GATE_SPRINT_PLAN.md`.
 Docs only; no gate was called.
+
+## 2026-12-13 — D1 started early: gate fixed, code frozen at 1ef35e1
+
+PR #111's Sonar gate was red on the previous head: the `--scale` value reached a path join and
+the audit child's argv (S8707/S8705) and the capture script carried a copy of the fixture
+builder (4.8% duplication, required ≤3%). Fixed the causes in `1ef35e1` — canonical scale, one
+fixture module — no suppressions. Checks on that hash: SonarCloud passed, CI success,
+`pr-guards` success, `1395 passed, 6 skipped`.
+
+That hash is the frozen code the gates run on; runs check out `git switch --detach 1ef35e1`
+(docs commits after it are docs only). G4 now has `docs/RUN_SHEET_G4.md`, and Users 2 and 3
+were asked on PR #111 to review with `docs/REVIEW_PR111.md` (30 min) and say whether they can
+run G2/G3 today. No gate was called; the merge of #111 waits for the review.

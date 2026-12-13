@@ -3493,3 +3493,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   matches (exit 1), so the sheet's "no app-specific code" check holds on this head.
 - Outcome: PASSED (plan and sheet recorded; no gate called, no real desktop touched)
 - Human review:
+
+## 2026-12-13 — Sonar red on PR #111: scale taint and duplicated fixtures   (commit: 1ef35e1)
+- Task: make PR #111 pass its own quality gate without suppressions, then freeze the code
+  hash the gates will run on.
+- AI contribution: `scripts/ui_audit.py` — `_checked_scale` maps the `--scale` value to a
+  constant before any path join or child argument, and the per-run folder is
+  `scale-<canonical>`; `scripts/capture_ui_defects.py` — deleted its copy of
+  `AUTOMATION_NAMES`, `UNREADABLE_FILES` and `build_fixtures` (~100 lines) and imports
+  `tests.ui_fixtures.build_ui_fixtures` instead.
+- Defect found: the PR's quality gate was **red** — `pythonsecurity:S8705` (command argument
+  injection) and `pythonsecurity:S8707` (path traversal) at `ui_audit.py`, because a value read
+  from `--scale` reached `out_root / str(scale)` and the audit child's argv, plus 4.8%
+  duplication on new code (required ≤3%) from the copied fixture builder. The duplication was
+  also a real defect: the images and the measurements could drift apart.
+- Verification: SonarCloud `Quality Gate passed`, `CI` success, `pr-guards` success on
+  `1ef35e1` (`gh api .../commits/1ef35e1/check-runs`); `ui_audit.py --scale 100 --offscreen`
+  -> `"findings": 0`, exit 0; `capture_ui_defects.py --out tmp/ui-defects-check` -> 10 PNGs;
+  `pytest -q tests/test_ui_audit.py` -> `13 passed`; docs tests -> `10 passed`; `ruff` clean.
+- Freeze: the **code** hash is `1ef35e1`. Docs commit after it (this entry included), so a run
+  checks out `git switch --detach 1ef35e1` rather than the moving branch tip; any later change
+  under `engine/`, `ui/`, `integrations/`, `tests/` or `scripts/` moves the freeze and repeats
+  the checks.
+- Outcome: PASSED
+- Human review:
