@@ -3446,3 +3446,25 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (audit clean on the real shell; TASK-007's "pass on the real shell" now met;
   independent review still owed, and no gate is called)
 - Human review:
+
+## 2026-12-13 — 10-day gate sprint: rules and dated assignments   (commit: 395aee8)
+- Task: the pilot's two-week full-time plan does not match how the team works (the owner is
+  near-daily; Users 2 and 3 contribute in roughly one-day bursts and were last active on
+  2026-12-07), so replace the schedule rules with ones that can close G2–G5 by 2026-12-23.
+- AI contribution: `AGENTS.md` (GATES: sprint targets, "Independence is the only requirement",
+  one runner may clear two gates, head freeze, one fix round per gate, owner-only gate rows, daily
+  line, evidence format); `docs/COLLABORATOR.md` (gate-sprint section + AI-session block line);
+  new `docs_recovery/GATE_PLAN_10_DAYS.md` (rules, day-by-day with dates and named people,
+  per-person checklists, completion criteria, missed-slot escalation); dated "Superseded" banners
+  in `docs_recovery/USER1_TASKS.md`, `USER2_TASKS.md`, `USER3_TASKS.md` and `PILOT_PLAN.md`;
+  `docs_recovery/HANDOFF.md` (sprint block + dates); `docs/STATE.md` (next steps, still 80 lines);
+  deadlines in `tasks/TASK-025.md` and `tasks/TASK-026.md`.
+- Defect found: the live docs still presented a two-week full-time plan (10 days per person) as
+  current, while the gates had no runs and no dated owners; nothing said that any independent
+  person can run a sheet, which is the only way G2/G3 can close without waiting on one calendar.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q tests/test_governance_docs.py
+  tests/test_docs_truth.py tests/test_check_log_append_only.py tests/test_docs_index.py` ->
+  `44 passed in 2.26s`; `docs/STATE.md` 79 lines (limit 80). Docs-only change: no code test was
+  affected. No gate was called.
+- Outcome: PASSED (plan and rules recorded; the 10-day outcome now depends on the D2 runs)
+- Human review:

@@ -1,7 +1,8 @@
 # Collaborator guide
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-13 · gate sprint rules added; calendar in
+`docs_recovery/GATE_PLAN_10_DAYS.md`
 Owner: owner
 
 

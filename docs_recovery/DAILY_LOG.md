@@ -953,3 +953,14 @@ Gate preparation: all four `accept_*.py --fake` harnesses report `"status": "PAS
 `docs/RUN_SHEET_G3.md`); both sheets were re-checked against this tree (labels in
 `ui/strings.py`, `requirements*.txt`, the log path). **No gate was called: G1 PASSED;
 G2-G5 not called.**
+
+## 2026-12-13 — 10-day gate sprint adopted
+
+Rules changed so the gates can close by 2026-12-23, because the observed cadence (owner
+near-daily; Users 2 and 3 in roughly one-day bursts, last active 2026-12-07) cannot meet
+a two-week full-time plan. Independence, not identity, is the only requirement to run a
+gate; one runner may clear G2 and G3 in one sitting; the tested head is frozen per run;
+each gate gets one fix round; every person posts a daily line on PR #111; only the owner
+moves a gate row. Dates: G2/G3 2026-12-15, G4 2026-12-17, G5 2026-12-23, release PR
+2026-12-22. The dated plan is `docs_recovery/GATE_PLAN_10_DAYS.md`; the old two-week day
+plans are marked historical. Docs only; no gate was called.
