@@ -58,7 +58,7 @@ and the **release PR**, which needs a collaborator author and a green CI run.
 | --- | --- | --- | --- | --- |
 | D1 | Mon 12-14 | Reviews handled; **freeze the head at 12:00**; confirm the G4 sheet; book the G5 sessions; record the PR #111 merge route | Review PR #111 (audit measurement + tests), then run `docs/RUN_SHEET_G2.md` in the afternoon and post the record | Review PR #111 (dialog/styles/captures), then run `docs/RUN_SHEET_G3.md` in the afternoon and post the record |
 | D2 | Tue 12-15 | Read the G2/G3 records; update `EVIDENCE.md` and the gate rows; one fix round only if a gate failed | Run G4 (`docs/RUN_SHEET_G4.md`, 1–2 h); G5 session 1 | G4 runner if free; G5 sessions 2–3 |
-| D3 | Wed 12-16 | G5 decision pack; release PR opened by a collaborator from the tested head; CI green | G5 session 4; policy/safety answers | G5 session 5; capture pack |
+| D3 | Wed 12-16 | Fill in the G5 decision pack (`docs_recovery/G5_DECISION_PACK.md`); release PR opened by a collaborator from the tested head; CI green | G5 session 4; policy/safety answers | G5 session 5; capture pack |
 | D4 | Thu 12-17 | Approve as code owner, merge the release PR; record the G5 decision; retro; update `STATE.md`/`HANDOFF.md` | Retro line in the daily log | Retro line in the daily log |
 
 If the head changes on D1 after the review, the two runs move to D2 morning, G4 to D2
@@ -76,7 +76,8 @@ afternoon, G5 to D3 and D4, and the release/decision to D5 (Fri 2026-12-18).
       G5 sessions are booked with people who did not write the code.
 - [ ] D2: `EVIDENCE.md` and the gate rows updated only from records you read.
 - [ ] D2: at most one fix round per gate; a decision in writing if a gate is not called.
-- [ ] D3: decision pack written; release PR opened by a collaborator (never an owner PR).
+- [ ] D3: decision pack filled in from the rows (`docs_recovery/G5_DECISION_PACK.md`, thresholds
+      already fixed); release PR opened by a collaborator (never an owner PR).
 - [ ] D4: release merged without admin rights; G5 decision written; `STATE.md`,
       `HANDOFF.md`, `DAILY_LOG.md` current.
 

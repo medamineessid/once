@@ -125,7 +125,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
 | G3 | Not called | The repair loop and linked history are implemented and tested. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
 | G4 | Not called | Second UIA app without app-specific code. **Ready D2 2026-12-15:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
-| G5 | Not called | Go/no-go decision |
+| G5 | Not called | Go/no-go decision. **Pack ready D3 2026-12-16:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). No session has run |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.

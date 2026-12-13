@@ -3517,3 +3517,25 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   the checks.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-13 — G5 decision pack with thresholds fixed before the sessions   (commit: pending)
+- Task: G5 ("go/no-go from real user sessions") had no definition anywhere: no consent text,
+  no session script, no record shape, and no threshold, so any outcome could be argued after
+  the fact.
+- AI contribution: `docs_recovery/G5_DECISION_PACK.md` — the question G5 answers and its
+  preconditions; a read-aloud consent block (app-window captures only, no cloud, data deleted
+  on request, participants identified as `P1`…); a 35-minute session script with "do not touch
+  the keyboard" rules; one copyable row per participant; thresholds fixed in advance
+  (GO ≥3 of 5 unaided and median trust ≥4/5; GO WITH CONDITIONS; DEFER at 40–60%; STOP if any
+  run touched an unapproved target); what invalidates a session; and the owner-only steps
+  after the sessions. `docs_recovery/HANDOFF.md` G5 row and the sprint plan D3 row now point
+  at it.
+- Defect found: the gate table asked for a "go/no-go decision" with nothing to decide against,
+  while the sprint plan scheduled the decision for D3. The gap was not the missing session; it
+  was the missing pre-commitment.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py tests/test_docs_truth.py tests/test_check_log_append_only.py`
+  -> `44 passed in 4.19s`; `docs/STATE.md` 79 lines. Docs only: no product code, no test
+  affected, and no session was run.
+- Outcome: PASSED (pack prepared; G5 remains Not called)
+- Human review:
