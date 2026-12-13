@@ -118,3 +118,8 @@ MIN_BUTTON_CONTRAST = 3.0
 OVERLAP_ALLOWLIST: frozenset[tuple[str, str, str]] = frozenset()
 #: Labels whose crop is part of the design (the hero's second line).
 CLIP_ALLOWLIST: frozenset[str] = frozenset({"heroLineAccent"})
+#: How many pixels past its own width a label may draw before it is clipped.
+#: The band's display title is allowed to overhang by ``BAND_CROP_PX`` so one
+#: glyph edge is cut on purpose; anything wider has lost letters and is a defect.
+#: ``tests/test_ui_audit.py`` keeps the value equal to ``ui.styles.BAND_CROP_PX``.
+CLIP_TOLERANCE: dict[str, int] = {"pageTitle": 18}

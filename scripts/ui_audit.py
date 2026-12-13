@@ -83,6 +83,26 @@ def _explicitly_hidden(widget) -> bool:
     return False
 
 
+def _on_hidden_stack_page(widget) -> bool:
+    """True when a stacked page other than the current one holds the widget.
+
+    A stacked page keeps the geometry it had when it was last shown, and its
+    children are hidden by the stack rather than by an explicit ``hide()``.
+    Without this check a widget from a page nobody can see still passes the
+    geometry test and gets compared with the visible page's widgets, which is
+    how a Home row title came to "overlap" an automations detail label.
+    """
+    from PySide6.QtWidgets import QStackedWidget
+
+    page = widget
+    parent = page.parentWidget()
+    while parent is not None:
+        if isinstance(parent, QStackedWidget) and parent.currentWidget() is not page:
+            return True
+        page, parent = parent, parent.parentWidget()
+    return False
+
+
 def _viewports_of(widget):
     """Every scroll viewport that clips the widget, nearest first."""
     from PySide6.QtWidgets import QAbstractScrollArea
@@ -117,7 +137,7 @@ def is_visible(widget) -> bool:
     """
     if widget.width() <= 0 or widget.height() <= 0:
         return False
-    if _explicitly_hidden(widget):
+    if _explicitly_hidden(widget) or _on_hidden_stack_page(widget):
         return False
     window = widget.window()
     if not rect_in_window(widget, window).intersects(window.rect()):
@@ -403,7 +423,7 @@ def check_overlap(window, page, state, scale, size, findings, allowlist=frozense
         )
 
 
-def _label_clip_detail(widget) -> str | None:
+def _label_clip_detail(widget, tolerance: int = 0) -> str | None:
     """The text-clip problem for one labelled QLabel, or None."""
     from PySide6.QtCore import QRect, Qt
 
@@ -415,7 +435,7 @@ def _label_clip_detail(widget) -> str | None:
             return f"wrapped text needs {bounds.height()}px in {widget.height()}px"
         return None
     needed = metrics.horizontalAdvance(widget.text())
-    if needed > widget.width() + 2:
+    if needed > widget.width() + 2 + tolerance:
         return f"text needs {needed}px in {widget.width()}px"
     if metrics.capHeight() > widget.height() + 2:
         return f"caps need {metrics.capHeight()}px in {widget.height()}px"
@@ -441,6 +461,7 @@ def check_text_clipped(window, page, state, scale, size, findings, allowlist=fro
     line box is a deliberate crop of the space above the caps.
     """
     from PySide6.QtWidgets import QAbstractButton, QLabel, QWidget
+    from ui_spec import CLIP_TOLERANCE
 
     context = (page, state, scale, size)
     for widget in window.findChildren(QWidget):
@@ -452,7 +473,7 @@ def check_text_clipped(window, page, state, scale, size, findings, allowlist=fro
             continue
         detail = None
         if isinstance(widget, QLabel) and widget.text():
-            detail = _label_clip_detail(widget)
+            detail = _label_clip_detail(widget, CLIP_TOLERANCE.get(widget.objectName(), 0))
         elif isinstance(widget, QAbstractButton) and widget.text():
             detail = _button_clip_detail(widget)
         if detail is not None:
@@ -818,12 +839,27 @@ def _save(window, out_dir: Path, scale: int, size: str, state: str) -> str:
     return str(target)
 
 
+def _settle(window, app) -> None:
+    """Let the last resize or page switch reach every child before measuring.
+
+    A layout posts its size changes and applies them on a later event-loop
+    pass. Measuring after one pass caught a page whose list had already grown
+    while the label below it still held its old rectangle, and reported the
+    two as overlapping when nothing was wrong on screen.
+    """
+    from PySide6.QtTest import QTest
+
+    app.processEvents()
+    QTest.qWait(50)
+    window.repaint()
+    app.processEvents()
+
+
 def audit_state(window, app, page, state, scale, size, out_dir, findings, *, root=None) -> None:
     """Run every check and rule for one page/state combination."""
     from ui_spec import CLIP_ALLOWLIST, OVERLAP_ALLOWLIST
 
-    window.repaint()
-    app.processEvents()
+    _settle(window, app)
     # A dialog is its own top-level window: measure it in its own coordinates,
     # not in the main window's, or every rect is offset by the dialog position.
     target = root or window
@@ -997,8 +1033,14 @@ def summarise(reports: list[dict[str, object]]) -> dict[str, object]:
     }
 
 
-def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int]:
-    """Run the audit child for one scale; return its report or the exit code."""
+def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int, Path | None]:
+    """Run the audit child for one scale; return its report, exit code and path.
+
+    The scale and the platform can only be chosen before QApplication exists,
+    so every run happens in a child process: asked to audit one scale, this
+    script re-runs itself with ``QT_SCALE_FACTOR`` and ``QT_QPA_PLATFORM`` set
+    instead of reporting a scale it never applied.
+    """
     environment = dict(os.environ)
     environment["QT_SCALE_FACTOR"] = f"{scale / 100:.2f}"
     environment["QT_QPA_PLATFORM"] = "offscreen" if offscreen else "windows"
@@ -1007,6 +1049,7 @@ def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int]:
         str(Path(__file__).resolve()),
         "--scale",
         str(scale),
+        "--in-process",
     ]
     if offscreen:
         command.append("--offscreen")
@@ -1016,7 +1059,7 @@ def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int]:
     if completed.returncode != 0:
         print(completed.stdout[-4000:])
         print(completed.stderr[-4000:], file=sys.stderr)
-        return {}, completed.returncode
+        return {}, completed.returncode, None
     # The child owns its temp folder and prints where it wrote the
     # report, so no path is passed between processes.
     report_path = None
@@ -1027,15 +1070,28 @@ def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int]:
     if report_path is None:
         print(completed.stdout[-4000:])
         print("the audit child did not report where it wrote its findings", file=sys.stderr)
-        return {}, 1
-    return json.loads(report_path.read_text(encoding="utf-8")), 0
+        return {}, 1, None
+    return json.loads(report_path.read_text(encoding="utf-8")), 0, report_path
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scale", type=int, choices=SCALES, help="audit one scale only")
     parser.add_argument("--offscreen", action="store_true", help="use the offscreen platform")
+    # Internal: the child of a scale run, whose environment is already set.
+    parser.add_argument("--in-process", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+
+    if args.scale is not None and not args.in_process:
+        report, code, target = _scale_report(args.scale, args.offscreen)
+        if code != 0:
+            return code
+        print(
+            json.dumps(
+                {"scale": args.scale, "findings": len(report["findings"]), "report": str(target)}
+            )
+        )
+        return 0 if not report["findings"] else 1
 
     if args.scale is not None:
         report, target = run_scale(args.scale, offscreen=args.offscreen)
@@ -1051,7 +1107,7 @@ def main(argv: list[str] | None = None) -> int:
     out_root = Path(tempfile.mkdtemp(prefix="once-ui-audit-"))
     reports = []
     for scale in SCALES:
-        report, code = _scale_report(scale, args.offscreen)
+        report, code, _target = _scale_report(scale, args.offscreen)
         if code != 0:
             return code
         reports.append(report)

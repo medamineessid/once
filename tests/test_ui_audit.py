@@ -116,6 +116,42 @@ def test_check_c_flags_clipped_text(qt_app) -> None:
     assert [finding.check for finding in findings] == ["c-clipped"]
 
 
+def test_check_c_allows_only_the_designed_page_title_crop(qt_app) -> None:
+    """The band may cut one glyph edge; it may not lose letters."""
+    window = _window(qt_app)
+    title = QLabel("Page title", window)
+    title.setObjectName("pageTitle")
+    clipped = QLabel("Clipped", window)
+    clipped.setObjectName("clippedLabel")
+    _show(window, qt_app)
+    # Measured after show: the app stylesheet may change the font, and the
+    # point of the test is the tolerance, not a particular type size.
+    title_metrics = title.fontMetrics()
+    title.setGeometry(
+        0, 0, title_metrics.horizontalAdvance("Page title") - 10, title_metrics.capHeight() + 6
+    )
+    clipped_metrics = clipped.fontMetrics()
+    clipped.setGeometry(
+        0,
+        40,
+        max(4, clipped_metrics.horizontalAdvance("Clipped") - 40),
+        clipped_metrics.capHeight() + 6,
+    )
+    window.repaint()
+    qt_app.processEvents()
+    findings: list = []
+    ui_audit.check_text_clipped(window, "page", "state", 100, "400x300", findings)
+
+    assert "pageTitle" not in {finding.widget for finding in findings}
+    assert "clippedLabel" in {finding.widget for finding in findings}
+
+
+def test_the_page_title_crop_tolerance_matches_the_design_token() -> None:
+    from ui.styles import BAND_CROP_PX
+
+    assert ui_spec.CLIP_TOLERANCE == {"pageTitle": BAND_CROP_PX}
+
+
 def test_check_d_flags_low_contrast_button_text(qt_app) -> None:
     window = _window(qt_app)
     button = QPushButton("Invisible", window)
@@ -140,6 +176,29 @@ def test_check_d_flags_an_outlined_button_without_a_border(qt_app) -> None:
     ui_audit.check_buttons(window, "page", "state", 100, "400x300", findings)
     borders = [finding for finding in findings if finding.check == "d-border"]
     assert len(borders) == 4
+
+
+def test_a_widget_on_a_hidden_stack_page_is_not_visible(qt_app) -> None:
+    """A stacked page keeps its old geometry; it must not be audited."""
+    from PySide6.QtWidgets import QStackedWidget
+
+    window = _window(qt_app)
+    stack = QStackedWidget(window)
+    stack.setGeometry(0, 0, 300, 200)
+    shown = QWidget()
+    hidden = QWidget()
+    stack.addWidget(shown)
+    stack.addWidget(hidden)
+    stack.setCurrentWidget(shown)
+    on_shown = QLabel("shown", shown)
+    on_shown.setGeometry(5, 5, 100, 20)
+    on_hidden = QLabel("hidden", hidden)
+    on_hidden.setObjectName("hiddenPageLabel")
+    on_hidden.setGeometry(5, 5, 100, 20)
+    _show(window, qt_app)
+
+    assert ui_audit.is_visible(on_shown) is True
+    assert ui_audit.is_visible(on_hidden) is False
 
 
 def test_check_e_flags_a_missing_required_element(qt_app) -> None:
