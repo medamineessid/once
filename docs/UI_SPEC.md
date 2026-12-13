@@ -122,7 +122,7 @@ carry no objectName of their own.
 | --- | --- |
 | `a-contains` | a visible widget leaves its parent, the window or its scroll viewport |
 | `b-overlap` | two visible leaf widgets overlap and are not ancestor/descendant |
-| `c-clipped` | text needs more room than the widget gives it |
+| `c-clipped` | text needs more room than the widget gives it (the band title may overhang by `BAND_CROP_PX`, no more) |
 | `d-contrast` | a button's text is under 3:1 against its own background |
 | `d-border` | an outlined button has no visible border on one of its four edges |
 | `e-required` | a required element is missing, hidden, zero-size or off-screen |
@@ -137,9 +137,13 @@ python scripts/ui_audit.py --offscreen     # the same checks without real window
 python scripts/ui_audit.py --scale 100 --offscreen
 ```
 
-It writes app-window PNGs and `audit-report.json` to a temp folder, prints a
-summary and exits non-zero when it finds anything. The data folder is synthetic
-(`scripts/build_ui_fixtures.py`); the real one is never opened.
+Every run happens in a child process, because the scale and the platform can only
+be chosen before the app exists: `--scale 100` really renders at 100% and
+`--offscreen` really uses the offscreen platform. It writes app-window PNGs and
+`audit-report.json` to a temp folder, prints a summary and exits non-zero when it
+finds anything. The data folder is synthetic (`scripts/build_ui_fixtures.py`);
+the real one is never opened. A widget on a stacked page that is not the current
+one is not measured, and neither is a layout that has not settled yet.
 
 **Standing rule:** run the full audit before every UI-visible pull request and
 attach the summary. It is not part of `scripts/verify.ps1` or CI yet: a full

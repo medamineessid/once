@@ -3410,3 +3410,39 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   refactor).
 - Outcome: UNRESOLVED (code fixes in; the Sonar re-analysis after push must confirm)
 - Human review:
+
+## 2026-12-13 — UI audit: measure only what is on screen, then fix the two real defects   (commit: 2cb1fd1)
+- Task: make the UI audit's findings trustworthy, make `--scale`/`--offscreen` mean what they say,
+  and clear the two defects the audit found on the real shell: the parameter dialog's unreadable
+  platform buttons and the details title cut mid-word at 960px.
+- AI contribution: `scripts/ui_audit.py` (`_on_hidden_stack_page` in `is_visible`, `_settle` before
+  measuring, a single-scale run re-execs itself with `--in-process` so `QT_SCALE_FACTOR` and
+  `QT_QPA_PLATFORM` are applied, `CLIP_TOLERANCE` in `check_text_clipped`, non-zero exit for a
+  single scale that finds something, `_scale_report` returns the report path); `scripts/ui_spec.py`
+  (`CLIP_TOLERANCE = {"pageTitle": BAND_CROP_PX}`); `ui/components/parameter_dialog.py` (tokenised
+  ActionButton OK/Cancel, `apply_theme`, 440px minimum width, `parameterField` fields);
+  `ui/styles/__init__.py` (`QDialog#parameterDialog`, `dialogBody`, `fieldLabel`,
+  `QLineEdit#parameterField`); `ui/strings.py` (`REVIEW_TITLE_DRAFT = "Review draft"`);
+  `tests/test_ui_audit.py` (+3: hidden stacked page, designed crop tolerance, token match);
+  `tests/test_parameters.py` (+1: the dialog answers with the app's buttons).
+- Defect found: three harness measurement bugs and two real UI defects. A widget on a stacked page
+  that was not current kept its last geometry and was compared with the visible page (a Home row
+  title "overlapped" the automations details label); a resize or page switch had not reached every
+  child, so a list that had grown was measured over the label below it and a button was cropped
+  from stale pixels (1.68:1); and `--scale`/`--offscreen` were recorded in the report but never
+  applied on the single-scale path, so "audit at 100% offscreen" ran at the desktop's 125% on the
+  windows platform. In the app, the parameter dialog used `QDialogButtonBox` (white text on a light
+  dialog, 1.08:1 and 1.89:1) and the details band cut "REVIEW RECORDED DRA…" at 960px.
+- Verification: `ruff format .` -> `393 files left unchanged`, `ruff check .` -> `All checks passed!`;
+  `pytest -q` -> `1395 passed, 6 skipped in 140.33s` (before the dialog minimum width, which was
+  verified after by `pytest -q tests/test_parameters.py` -> `5 passed in 0.12s`);
+  `pytest -q tests/test_styles.py tests/test_ui_audit.py` -> `15 passed in 0.35s`;
+  `python scripts/ui_audit.py` -> `total: 0`, `platforms: ["windows"]`, exit 0;
+  `python scripts/ui_audit.py --scale 100|125|150 --offscreen` -> `findings: 0` each, report
+  `"platform": "offscreen"`, scale as asked. Captures viewed: `app.py --screenshot` details and
+  automations at 100% and `QT_SCALE_FACTOR=1.5`, `--diagnose`; audit captures of the parameter
+  dialog at 100% and 150%. The title fits at both scales and the dialog reads as navy on lemon /
+  outlined navy with visible field borders.
+- Outcome: PASSED (audit clean on the real shell; TASK-007's "pass on the real shell" now met;
+  independent review still owed, and no gate is called)
+- Human review:
