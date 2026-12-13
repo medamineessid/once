@@ -889,8 +889,22 @@ def _run_rules(window, page, state) -> list[tuple[str, str]]:
     return problems
 
 
+def _checked_scale(scale: int) -> int:
+    """Return the canonical constant for a scale, never the caller's value.
+
+    ``argparse`` already limits ``--scale`` to ``SCALES``; this second allowlist
+    also keeps a command-line value out of every path and argument list, so a
+    malformed invocation cannot reach the filesystem or a child process.
+    """
+    for allowed in SCALES:
+        if scale == allowed:
+            return allowed
+    raise SystemExit(f"unsupported scale: {scale!r}; expected one of {SCALES}")
+
+
 def run_scale(scale: int, *, offscreen: bool) -> tuple[dict[str, object], Path]:
     """Build the real window once per scale and audit every state and size."""
+    scale = _checked_scale(scale)
     from PySide6.QtWidgets import QApplication
 
     from controller.service import WorkflowService
@@ -908,7 +922,7 @@ def run_scale(scale: int, *, offscreen: bool) -> tuple[dict[str, object], Path]:
     qt_app.processEvents()
 
     out_root = Path(tempfile.mkdtemp(prefix=f"once-ui-audit-{scale}-"))
-    out_dir = out_root / str(scale)
+    out_dir = out_root / f"scale-{scale}"
     out_dir.mkdir(parents=True, exist_ok=True)
     findings: list[Finding] = []
     shots: list[str] = []
@@ -1041,6 +1055,7 @@ def _scale_report(scale: int, offscreen: bool) -> tuple[dict[str, object], int, 
     script re-runs itself with ``QT_SCALE_FACTOR`` and ``QT_QPA_PLATFORM`` set
     instead of reporting a scale it never applied.
     """
+    scale = _checked_scale(scale)
     environment = dict(os.environ)
     environment["QT_SCALE_FACTOR"] = f"{scale / 100:.2f}"
     environment["QT_QPA_PLATFORM"] = "offscreen" if offscreen else "windows"
