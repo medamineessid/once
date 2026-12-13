@@ -62,8 +62,8 @@ Passed); post-release #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged (s
 
 ## Next five steps
 
-1. Run `docs/RUN_SHEET_G3.md` on a real desktop with a reviewer who did not write the panel.
-2. Independently verify the #96 `Edit` click fallback on a real desktop; close #96 only after it.
+1. G3: User 3 runs `docs/RUN_SHEET_G3.md` (`tasks/TASK-026.md`) on a real desktop; owner reads it.
+2. G2: User 2 runs `docs/RUN_SHEET_G2.md` (`tasks/TASK-025.md`), including the #96 `Edit` click.
 3. Run the real external-application G2 tour (the Character Map F1 tour passed; G2 is not called).
 4. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
 5. Review `feat/ui-audit-harness` (replaces draft PR #12): the audit is clean on the real shell and

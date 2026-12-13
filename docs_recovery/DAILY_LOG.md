@@ -931,3 +931,25 @@ Verification: `ruff format --check .` -> `393 files already formatted`; `ruff ch
 tests/test_ui_audit.py` -> `10 passed`; `python scripts/ui_audit.py --scale 100
 --offscreen` -> 9 findings (unchanged). The Sonar re-analysis after push is the open
 question.
+
+## 2026-12-13 — UI audit clean; G2 and G3 ready for their reviewers
+
+Took `feat/ui-audit-harness` from "9 findings, some of them harness noise" to a clean
+real-platform audit, and fixed the two real defects it found (the parameter dialog's
+platform buttons, the details title cut mid-word). Measurement fixes: skip a stacked page
+that is not current, settle the layout before measuring, allow only the designed
+`BAND_CROP_PX` title overhang, and make `--scale`/`--offscreen` actually apply on the
+single-scale path (it previously reported a scale it never set).
+
+Verification: `ruff check .` -> All checks passed!; `ruff format --check .` -> 393 files
+already formatted; `pytest -q` -> `1395 passed, 6 skipped in 149.91s`; `scripts/ui_audit.py`
+on the real Windows platform (3 scales x 3 sizes) -> `total: 0`, exit 0; offscreen
+100/125/150 -> `findings: 0` each with `"platform": "offscreen"`; details, automations and
+parameter-dialog captures at 100% and 150% viewed.
+
+Gate preparation: all four `accept_*.py --fake` harnesses report `"status": "PASS"` with
+`"acceptance_claim": false` (wiring only, never evidence). G2 is assigned to User 2
+(`tasks/TASK-025.md` + `docs/RUN_SHEET_G2.md`) and G3 to User 3 (`tasks/TASK-026.md` +
+`docs/RUN_SHEET_G3.md`); both sheets were re-checked against this tree (labels in
+`ui/strings.py`, `requirements*.txt`, the log path). **No gate was called: G1 PASSED;
+G2-G5 not called.**

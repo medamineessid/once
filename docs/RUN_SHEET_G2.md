@@ -1,7 +1,9 @@
 # G2 run sheet — external application, real desktop
 
-Status: prepared, not run
-Last verified: 2026-12-08 · branch `pilot/integration` (run `git log -1 --oneline`)
+Status: prepared, not run; assigned to User 2 as `tasks/TASK-025.md` (owner may reassign)
+Last verified: 2026-12-13 · branch `feat/ui-audit-harness` (run `git log -1 --oneline`); the four
+fake harnesses report `PASS` with `acceptance_claim: false`, and the labels in this sheet were
+checked against `ui/strings.py`
 Owner: the independent reviewer who runs it
 
 This is a run sheet, not a result. **No gate is called by this file.** G2 stays

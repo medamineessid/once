@@ -1,7 +1,9 @@
 # G3 run sheet — repair a failed step on a real desktop
 
-Status: prepared, not run
-Last verified: 2026-12-08 · branch `pilot/integration` (run `git log -1 --oneline`)
+Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
+Last verified: 2026-12-13 · branch `feat/ui-audit-harness` (run `git log -1 --oneline`);
+`accept_repair.py --fake` reports `PASS` with `acceptance_claim: false`, and every panel label in
+this sheet was checked against `ui/strings.py`
 Owner: the independent reviewer who runs it
 
 This is a run sheet, not a result. **No gate is called by this file.** The

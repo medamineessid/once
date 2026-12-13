@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `6f71c22` (release PR prepared; UI audit harness on `feat/ui-audit-harness`)
+Last verified: 2026-12-13 on the pushed `feat/ui-audit-harness` (UI audit clean; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
 Owner: owner
 
 
@@ -36,11 +36,16 @@ git pull --ff-only
   `pytest -q` on this stack: `1381 passed, 6 skipped`. SonarCloud reports 0 open new-code issues and
   `new_reliability_rating=1.0` (A). **CI now runs on pushes to `pilot/integration`** as well as
   `main` and pull requests; the merge commit's push run `48245596926` passed in 6m18s.
-- **UI audit harness (TASK-007) is on `feat/ui-audit-harness`:** 10 tests pass, the checks fail on
-  the broken fixtures, and the real shell at 100% reports 9 findings that are real defects (parameter
-  dialog OK/Cancel contrast, clipped details title, list/label overlap at 1280x800, running-row
-  contrast). TASK-007 is not done: the shell does not pass yet, and fixing it is UI work outside the
-  brief. Draft PR #12 is superseded by this branch.
+- **UI audit harness (TASK-007) is on the pushed `feat/ui-audit-harness` and now passes:** 13
+  tests; the real-platform audit (3 scales × 3 sizes) reports 0 findings. The two real defects it
+  found are fixed (parameter dialog buttons, details title), and the 1280x800 list/label overlap plus
+  the 1.68:1 running-row button turned out to be harness measurements (a hidden stacked page and an
+  unsettled layout), now fixed in the audit itself. `--scale`/`--offscreen` really apply. Draft PR
+  #12 is superseded by this branch. Full suite `1395 passed, 6 skipped`.
+- **G2 and G3 are ready and assigned, neither is called:** G2 → User 2 (`tasks/TASK-025.md`,
+  `docs/RUN_SHEET_G2.md`), G3 → User 3 (`tasks/TASK-026.md`, `docs/RUN_SHEET_G3.md`). All four
+  `accept_*.py --fake` runs are `PASS` with `acceptance_claim: false` (wiring only). The reviewer
+  records the sheet template in a PR comment; only the owner edits the gate table.
 - **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
   covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
   close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning

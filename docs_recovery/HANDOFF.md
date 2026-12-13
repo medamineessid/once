@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-09
-Last verified: 2026-12-13 against `feat/ui-audit-harness` @ `2cb1fd1` (UI audit clean, its two real defects fixed; release PR prepared)
+Last verified: 2026-12-13 on the pushed `feat/ui-audit-harness` (UI audit clean, its two real defects fixed; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -122,13 +122,29 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | A real F1 tour on Character Map ran green (`status: PASS`, run `SUCCEEDED`, exit 0), but G2 is still not called. The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested; `docs/RUN_SHEET_G3.md` is prepared for an independent reviewer. No gate result exists |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, suggested reviewer User 2. No gate result exists |
+| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, suggested reviewer User 3. No gate result exists |
 | G4 | Not called | Second app without app-specific code |
 | G5 | Not called | Go/no-go decision |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
+
+### Ready to run: G2 and G3 (2026-12-13)
+
+Both are prepared and unblocked, and **neither is called**. Pre-check on this head:
+`accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` and
+`accept_repair.py --fake` each report `"status": "PASS"` with `"acceptance_claim": false` —
+wiring only, never evidence. The sheets' on-screen labels were checked against `ui/strings.py`,
+`requirements*.txt` exist, and the log path is `%LOCALAPPDATA%\Once\logs\once.log`.
+
+- **G2 → User 2:** `tasks/TASK-025.md` + `docs/RUN_SHEET_G2.md` (external app, Notepad `Edit`
+  click, wrong-window/stale/covered refusals, 150%, kill switch).
+- **G3 → User 3:** `tasks/TASK-026.md` + `docs/RUN_SHEET_G3.md` (repair loop, skipped prior step,
+  linked history, restart, stale-target refusal).
+
+The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
+`feat/ui-audit-harness` is pushed to `origin` so both can work from it without a push of their own.
 
 ### G1 review record (2026-12-06)
 
