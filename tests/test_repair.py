@@ -224,19 +224,21 @@ def test_run_desktop_approved_refuses_an_override_the_approval_never_saw(
     (tmp_path / "marker.txt").write_text("marker", encoding="utf-8")
     approval = approve_desktop_workflow(flow)
     actions.fail_click = False
+    unapproved = new_descriptor("Unapproved")
+    missing = new_descriptor()
 
     with pytest.raises(WorkflowValidationError, match="not part of the approved workflow"):
         service.run_desktop_approved(
             approval,
             allowed_root=tmp_path,
-            overrides={"click": new_descriptor("Unapproved")},
+            overrides={"click": unapproved},
         )
 
     with pytest.raises(WorkflowValidationError, match="not part of this workflow"):
         service.run_desktop_approved(
             approval,
             allowed_root=tmp_path,
-            overrides={"missing": new_descriptor()},
+            overrides={"missing": missing},
         )
 
     assert actions.calls == []
