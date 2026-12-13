@@ -165,7 +165,7 @@ EDITOR_INSPECTOR_MUTATING_NOTE = (
 # --- Review -----------------------------------------------------------------
 REVIEW_EDIT = "Edit automation"
 REVIEW_APPROVE = "Approve draft and edit"
-REVIEW_TITLE_DRAFT = "Review recorded draft"
+REVIEW_TITLE_DRAFT = "Review draft"
 REVIEW_TITLE_SAVED = "Automation details"
 # --- lane B strings ---
 REVIEW_PREVIEW_PROBLEM_TITLE = "This proposal cannot be reviewed yet"

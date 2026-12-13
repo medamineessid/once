@@ -586,6 +586,9 @@ _STYLESHEET_TEMPLATE = Template("""
     QDialog#tokenDialog {
         background: $SURFACE;
     }
+    QDialog#parameterDialog {
+        background: $SURFACE;
+    }
     QLabel#dialogTitle {
         color: $NAVY;
         font-size: ${TYPE_SUBTITLE_PX}px;
@@ -596,6 +599,29 @@ _STYLESHEET_TEMPLATE = Template("""
         color: $TEXT_STRONG;
         font-size: ${TYPE_BODY_PX}px;
         font-family: $FONT_STACK;
+    }
+    QLabel#dialogBody {
+        color: $TEXT_BODY;
+        font-size: ${TYPE_BODY_PX}px;
+        font-family: $FONT_STACK;
+    }
+    QLabel#fieldLabel {
+        color: $TEXT_STRONG;
+        font-size: ${TYPE_BODY_PX}px;
+        font-weight: 700;
+        font-family: $FONT_STACK;
+    }
+    QLineEdit#parameterField {
+        background: $SURFACE;
+        color: $TEXT_STRONG;
+        border: 1px solid $BORDER_STRONG;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: ${TYPE_BODY_PX}px;
+        font-family: $FONT_STACK;
+    }
+    QLineEdit#parameterField:focus {
+        border-color: $ACCENT;
     }
     QPushButton#heroSecondaryButton {
         background: transparent;
