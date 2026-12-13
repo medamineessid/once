@@ -964,3 +964,15 @@ each gate gets one fix round; every person posts a daily line on PR #111; only t
 moves a gate row. Dates: G2/G3 2026-12-15, G4 2026-12-17, G5 2026-12-23, release PR
 2026-12-22. The dated plan is `docs_recovery/GATE_PLAN_10_DAYS.md`; the old two-week day
 plans are marked historical. Docs only; no gate was called.
+
+## 2026-12-13 — sprint compressed 10 days → 4 (floor 3)
+
+The earlier entry today set a 10-day calendar; it is superseded. Engineering was never
+the constraint (each run is 1–3 h), and the padding only delayed the real risk. New
+target: **G2 and G3 on D1 (2026-12-14), G4 on D2, G5 and the decision pack on D3, release
+and retro on D4 (2026-12-17)**. Floor is 3 days (2026-12-16) if the G5 sessions are already
+booked; 5 days (2026-12-18) if the D1 review changes the head and the runs move to D2
+morning. Nothing was waived: independence, head freeze, one fix round on the next working
+day, owner-only gate rows, real-desktop evidence, reviewed release PR. G4 now has its run
+sheet (`docs/RUN_SHEET_G4.md`, Calculator harness). Plan: `docs_recovery/GATE_SPRINT_PLAN.md`.
+Docs only; no gate was called.

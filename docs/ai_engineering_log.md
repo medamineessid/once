@@ -3468,3 +3468,28 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   affected. No gate was called.
 - Outcome: PASSED (plan and rules recorded; the 10-day outcome now depends on the D2 runs)
 - Human review:
+
+## 2026-12-13 — sprint compressed to 4 days; G4 run sheet written   (commit: 896d569)
+- Task: close G2–G5 as early as the work honestly allows instead of on a padded 10-day
+  calendar, without weakening any gate rule or evidence requirement.
+- AI contribution: `docs_recovery/GATE_SPRINT_PLAN.md` (renamed from `GATE_PLAN_10_DAYS.md`;
+  D1 2026-12-14 reviews + G2/G3 runs, D2 G4 + G5 sessions, D3 decision pack + release PR,
+  D4 release/decision/retro; floor 3 days 2026-12-16 when the G5 sessions are pre-booked;
+  slip 5 days 2026-12-18 if the D1 review changes the head; floor rule: no gate skipped to
+  hit the date); new `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` through
+  `scripts/accept_second_app.py` in real mode, the `grep` proving no `Calculator` in product
+  code, 150% scaling, app-side history check, route note for the approval); `AGENTS.md`,
+  `docs/COLLABORATOR.md`, `docs/STATE.md`, `docs_recovery/HANDOFF.md` (gate table G4 row now
+  "Ready D2"), `PILOT_PLAN.md`, `USER{1,2,3}_TASKS.md`, `tasks/TASK-025/026.md` retargeted to
+  the 4-day dates (G2/G3 D1, G4 D2).
+- Defect found: the 10-day plan padded the calendar with weekend buffer and single-gate days
+  although each run is 1–3 h and G4 had no sheet at all; the long calendar, not the work,
+  was the main risk to finishing.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py tests/test_docs_truth.py tests/test_check_log_append_only.py`
+  -> `44 passed in 2.25s`; `docs/STATE.md` 79 lines; `accept_second_app.py --fake
+  --data-dir tmp/g4check` -> `PASS`, `acceptance_claim: false`, and it creates the folder the
+  sheet names; `grep -rn "Calculator" engine integrations controller storage recorder` -> no
+  matches (exit 1), so the sheet's "no app-specific code" check holds on this head.
+- Outcome: PASSED (plan and sheet recorded; no gate called, no real desktop touched)
+- Human review:
