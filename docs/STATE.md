@@ -60,15 +60,14 @@ kinds refused, forged approvals rejected); the #74 fix was reviewed by User 1. P
 G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, PR #86, P0-03
 Passed); post-release #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged (see HANDOFF).
 
-## Next five steps
+## Next steps
 
-1. G3: User 3 runs `docs/RUN_SHEET_G3.md` (`tasks/TASK-026.md`) on a real desktop; owner reads it.
-2. G2: User 2 runs `docs/RUN_SHEET_G2.md` (`tasks/TASK-025.md`), including the #96 `Edit` click.
-3. Run the real external-application G2 tour (the Character Map F1 tour passed; G2 is not called).
-4. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
-5. Review `feat/ui-audit-harness` (replaces draft PR #12): the audit is clean on the real shell and
-   the two real defects it found are fixed; the "list/label overlap" was harness measurement, not UI.
-6. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record it in `docs/TEMPLATE.md`.
+1. Sprint 2026-12-14 → 2026-12-23 (`docs_recovery/GATE_PLAN_10_DAYS.md`): G2 D2 (User 2, the #96
+   `Edit` click), G3 D2 (User 3, repair loop), G4 D4, G5 D10; one fix round per gate; owner only
+   moves a gate row. The Character Map F1 tour is not G2.
+2. Review `feat/ui-audit-harness` (replaces draft PR #12): audit clean, two real defects fixed.
+3. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
+4. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record it in `docs/TEMPLATE.md`.
 
 ## How to read an evidence level
 

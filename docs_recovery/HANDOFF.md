@@ -146,6 +146,10 @@ wiring only, never evidence. The sheets' on-screen labels were checked against `
 The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
 `feat/ui-audit-harness` is pushed to `origin` so both can work from it without a push of their own.
 
+Dates: G2 **D2 (2026-12-15)**, G3 **D2**, G4 **D4 (2026-12-17)**, G5 **D10 (2026-12-23)**;
+see `docs_recovery/GATE_PLAN_10_DAYS.md`. A missed slot is handed to any independent runner on
+D3, and if none exists the D10 outcome records the gate as not called.
+
 ### G1 review record (2026-12-06)
 
 User 2 re-ran the policy review on a clean `4d7dcec` tree, comparing `684b9c0..2411c32`. The #50
@@ -161,6 +165,23 @@ fallback is merged (#102) but still needs an independent real-desktop run. The U
 the review page are in the tree.
 
 ## Who does what next
+
+### 10-day gate sprint (2026-12-14 → 2026-12-23)
+
+Plan: `docs_recovery/GATE_PLAN_10_DAYS.md`; rules added to `AGENTS.md` (Gate sprint rules)
+and `docs/COLLABORATOR.md`. Targets: **G2 D2, G3 D2, G4 D4, G5 D10, release PR D9**. Head
+frozen at sprint start; one fix round per gate; only the owner moves a gate row; a daily
+line on PR #111.
+
+- **User 1:** D1 fix/merge PR #111 and publish the G4 sheet; D2 freeze the head; D3 triage;
+  D4 update `EVIDENCE.md` and the gate rows from records; D5–D8 G5 sessions; D9 release PR;
+  D10 decision and retrospective.
+- **User 2:** D1 review PR #111 (audit measurement + tests); D2 run G2; D3 one fix round;
+  D4 G4 runner; D5 policy answers; D8 review; D9 author the release PR if asked.
+- **User 3:** D1 review PR #111 (dialog/styles/captures); D2 run G3; D3 one fix round;
+  D4 G4 runner or capture pack; D5 capture pack; D8 review; D9 second review.
+
+The numbered assignments in the three sections below still apply outside the sprint window.
 
 ### User 2 (`@AzerNaouai`)
 

@@ -122,9 +122,34 @@ immutable domain types from `engine`, never UI or controller.
 | G4 | Not called | A second UIA-capable app with no app-specific code |
 | G5 | Not called | Go/no-go from real user sessions |
 
+Sprint targets (2026-12-14 → 2026-12-23): **G2 D2, G3 D2, G4 D4, G5 D10**, release PR D9.
+The plan is `docs_recovery/GATE_PLAN_10_DAYS.md`; the rules below govern it.
+
 A gate is called only from reviewed real-desktop evidence. A green fake run, a
 scripted harness, or backend tests are not gate evidence. The author of a fix
-cannot be its independent reviewer.
+cannot be its independent reviewer (the owner's AI-assisted commits count as the
+owner's authorship).
+
+### Gate sprint rules (2026-12-14 → 2026-12-23)
+
+- **Independence is the only requirement to run a gate.** Any person who did not
+author the code under test may run a sheet. The named runner in a brief is the
+default, not a requirement, and the owner cannot self-clear G2–G5.
+- **One runner may clear two gates in one sitting** when independent of both
+fixes (G2 then G3), to keep the calendar short.
+- **Head freeze.** Paste `git log -1 --oneline` into the record before the first
+action. Do not push the tested branch while a run is in flight; if the head
+changes, the run is void and repeated.
+- **One fix round per gate.** A failed gate gets one fix and one re-run inside two
+days. A second failure stops the sprint and goes to the owner's cut list; the
+pilot is not extended silently.
+- **Only the owner moves a gate row**, after reading the record. A reviewer
+never edits the gate table, `docs/STATE.md` or `docs_recovery/EVIDENCE.md`.
+- **Daily line.** Every person posts done / next / blocker on PR #111 each
+working day; silence by 18:00 is treated as a blocker.
+- **Evidence format.** Paste the run sheet's record template verbatim with real
+values. `--fake` output never counts. App-window captures only, each under
+300 KB.
 
 # TECH STACK AND VERSION POLICY
 

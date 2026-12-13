@@ -54,6 +54,21 @@ Read `docs/PLAN.md` for the three-lane order, task sizes and evidence levels.
 `.github/CODEOWNERS` records the owner review for each of these areas. It is a
 review map, not permission to edit an owner-only path.
 
+## Gate sprint (2026-12-14 → 2026-12-23)
+
+The next ten days add no features; they close the gates. Follow
+`docs_recovery/GATE_PLAN_10_DAYS.md`.
+
+- You may run a gate sheet only if you did not author the code under test. The
+owner's AI-assisted commits count as the owner's, so the owner cannot.
+- Paste `git log -1 --oneline` into the record before the first action, and do
+not push the tested branch while a run is in flight.
+- Paste the sheet's record template verbatim with real values. `--fake` output is
+never evidence.
+- Only the owner moves a gate row. Reviewers review; they do not tick.
+- Post one line per working day (done / next / blocker) on PR #111.
+- In this sprint, work from the pinned head in the plan, not from `main`.
+
 ## How your work reaches main
 
 1. Cut a branch named `feat/<lane>-<task>` from up-to-date `main`.
@@ -110,6 +125,8 @@ Repository: once. You are one of three contributors.
 Rules: docs/COLLABORATOR.md and AGENTS.md govern this session.
 - Re-read repo state before acting (git.exe status --short, branch, gh.exe state).
 - Work only on branch feat/<lane>-<task> from up-to-date main.
+- In the 10-day gate sprint, work from the pinned head in
+  docs_recovery/GATE_PLAN_10_DAYS.md and do not push the tested branch.
 - Touch only files under "Files allowed" in the task brief I name.
 - Never edit engine/, storage/, recorder/, controller/, integrations/, .github/,
   ui/styles/__init__.py, docs/ai_engineering_log.md, scripts/verify.ps1.

@@ -3,6 +3,12 @@
 Lane: `real-desktop` · Difficulty: `normal` · Owner review required: `yes` ·
 Label: `lane/gate`, `gate/g3`
 
+## Deadline
+
+**D2 of the gate sprint, Tuesday 2026-12-15** (plan:
+`docs_recovery/GATE_PLAN_10_DAYS.md`). If you cannot run it that day, say so on D1
+and the slot goes to any other independent runner. One fix round on D3, no more.
+
 ## Goal
 
 Answer G3 with a real run on your own Windows desktop: when a saved automation
