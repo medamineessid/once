@@ -5,9 +5,10 @@ Label: `lane/gate`, `gate/g2`
 
 ## Deadline
 
-**D2 of the gate sprint, Tuesday 2026-12-15** (plan:
-`docs_recovery/GATE_PLAN_10_DAYS.md`). If you cannot run it that day, say so on D1
-and the slot goes to any other independent runner. One fix round on D3, no more.
+**D1 of the gate sprint, Monday 2026-12-14** (plan:
+`docs_recovery/GATE_SPRINT_PLAN.md`), after your PR #111 review. If you cannot run it that
+day, say so by 12:00 and the slot goes to any other independent runner. One fix round on
+D2, no more.
 
 ## Goal
 

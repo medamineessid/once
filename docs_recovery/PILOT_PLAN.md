@@ -1,8 +1,8 @@
 # Pilot plan — two weeks, three people, one working app
 
 > **Calendar superseded (2026-12-13):** the two-week calendar in §1 is historical.
-> The live schedule is `docs_recovery/GATE_PLAN_10_DAYS.md` (2026-12-14 → 2026-12-23);
-> the roles and the load split in §2 still apply.
+> The live schedule is `docs_recovery/GATE_SPRINT_PLAN.md` (2026-12-14 → 2026-12-17; floor
+> 2026-12-16); the roles and the load split in §2 still apply.
 
 Status: proposed, 2026-11-29. Read-only recovery folder; no tracked file was changed.
 Baseline: commit `adb385c438307a725b7072cbbbf95a32e7b21847`.

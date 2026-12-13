@@ -1,7 +1,7 @@
 # User 1 tasks — product, acceptance, safety verification, docs, demand
 
-> **Superseded for the gate sprint (2026-12-14 → 2026-12-23).** Follow
-> `docs_recovery/GATE_PLAN_10_DAYS.md`. This file is the historical two-week plan;
+> **Superseded for the gate sprint (2026-12-14 → 2026-12-17).** Follow
+> `docs_recovery/GATE_SPRINT_PLAN.md`. This file is the historical two-week plan;
 > its role and ownership sections still apply.
 
 Status: proposed, 2026-11-29. You are the owner. This file is your exact checklist for the two-week

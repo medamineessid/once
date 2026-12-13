@@ -122,17 +122,17 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, suggested reviewer User 2. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, suggested reviewer User 3. No gate result exists |
-| G4 | Not called | Second app without app-specific code |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
+| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
+| G4 | Not called | Second UIA app without app-specific code. **Ready D2 2026-12-15:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
 | G5 | Not called | Go/no-go decision |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
-### Ready to run: G2 and G3 (2026-12-13)
+### Ready to run: G2, G3, G4 (2026-12-13)
 
-Both are prepared and unblocked, and **neither is called**. Pre-check on this head:
+All three are prepared and unblocked, and **none is called**. Pre-check on this head:
 `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` and
 `accept_repair.py --fake` each report `"status": "PASS"` with `"acceptance_claim": false` —
 wiring only, never evidence. The sheets' on-screen labels were checked against `ui/strings.py`,
@@ -142,13 +142,16 @@ wiring only, never evidence. The sheets' on-screen labels were checked against `
   click, wrong-window/stale/covered refusals, 150%, kill switch).
 - **G3 → User 3:** `tasks/TASK-026.md` + `docs/RUN_SHEET_G3.md` (repair loop, skipped prior step,
   linked history, restart, stale-target refusal).
+- **G4 → User 2 or 3:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` through the real harness,
+  the `grep` proving no app-specific code, 150%). Its "no `Calculator` in product code" check
+  already holds on this head (`grep` exits 1).
 
 The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
 `feat/ui-audit-harness` is pushed to `origin` so both can work from it without a push of their own.
 
-Dates: G2 **D2 (2026-12-15)**, G3 **D2**, G4 **D4 (2026-12-17)**, G5 **D10 (2026-12-23)**;
-see `docs_recovery/GATE_PLAN_10_DAYS.md`. A missed slot is handed to any independent runner on
-D3, and if none exists the D10 outcome records the gate as not called.
+Dates: G2 and G3 **D1 (2026-12-14)**, G4 **D2 (2026-12-15)**, G5 **D3 (2026-12-16)**,
+release **D4 (2026-12-17)**; plan `docs_recovery/GATE_SPRINT_PLAN.md`. A missed slot goes to
+any independent runner the next day; if none exists, D4 records the gate as not called.
 
 ### G1 review record (2026-12-06)
 
@@ -166,20 +169,19 @@ the review page are in the tree.
 
 ## Who does what next
 
-### 10-day gate sprint (2026-12-14 → 2026-12-23)
+### Gate sprint (4 days: 2026-12-14 → 2026-12-17; floor 3)
 
-Plan: `docs_recovery/GATE_PLAN_10_DAYS.md`; rules added to `AGENTS.md` (Gate sprint rules)
-and `docs/COLLABORATOR.md`. Targets: **G2 D2, G3 D2, G4 D4, G5 D10, release PR D9**. Head
-frozen at sprint start; one fix round per gate; only the owner moves a gate row; a daily
-line on PR #111.
+Plan: `docs_recovery/GATE_SPRINT_PLAN.md`; rules in `AGENTS.md` (Gate sprint rules) and
+`docs/COLLABORATOR.md`. Targets: **G2/G3 D1, G4 D2, G5 D3, release D4**. Head frozen at
+12:00 on D1; one fix round per gate on the next working day; only the owner moves a gate
+row; a daily line on PR #111; the floor is set by G5's real sessions, never by skipping.
 
-- **User 1:** D1 fix/merge PR #111 and publish the G4 sheet; D2 freeze the head; D3 triage;
-  D4 update `EVIDENCE.md` and the gate rows from records; D5–D8 G5 sessions; D9 release PR;
-  D10 decision and retrospective.
-- **User 2:** D1 review PR #111 (audit measurement + tests); D2 run G2; D3 one fix round;
-  D4 G4 runner; D5 policy answers; D8 review; D9 author the release PR if asked.
-- **User 3:** D1 review PR #111 (dialog/styles/captures); D2 run G3; D3 one fix round;
-  D4 G4 runner or capture pack; D5 capture pack; D8 review; D9 second review.
+- **User 1:** D1 reviews handled and the head frozen; D2 read the records, update
+  `EVIDENCE.md` and the gate rows; D3 decision pack and the collaborator release PR;
+  D4 approve/merge, G5 decision, retrospective.
+- **User 2:** D1 review PR #111 then run G2; D2 run G4; D3 policy answers; D4 retro.
+- **User 3:** D1 review PR #111 then run G3; D2 G4 runner or capture pack; D3 capture
+  pack; D4 retro.
 
 The numbered assignments in the three sections below still apply outside the sprint window.
 

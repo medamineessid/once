@@ -62,9 +62,9 @@ Passed); post-release #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged (s
 
 ## Next steps
 
-1. Sprint 2026-12-14 → 2026-12-23 (`docs_recovery/GATE_PLAN_10_DAYS.md`): G2 D2 (User 2, the #96
-   `Edit` click), G3 D2 (User 3, repair loop), G4 D4, G5 D10; one fix round per gate; owner only
-   moves a gate row. The Character Map F1 tour is not G2.
+1. Sprint 2026-12-14 → 2026-12-17 (`docs_recovery/GATE_SPRINT_PLAN.md`): G2+G3 D1 (User 2 /
+   User 3), G4 D2, G5 D3, release D4; floor 3 days; one fix round per gate; owner moves a gate row.
+   The Character Map F1 tour is not G2.
 2. Review `feat/ui-audit-harness` (replaces draft PR #12): audit clean, two real defects fixed.
 3. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
 4. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record it in `docs/TEMPLATE.md`.
