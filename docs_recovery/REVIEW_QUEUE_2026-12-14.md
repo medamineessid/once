@@ -5,7 +5,7 @@ Last verified: 2026-12-14 · heads from `git ls-remote`, targeted tests re-run t
 Owner: User 1 (owner). This is triage, not review: no review was posted, no PR was approved or
 merged, and no gate was called.
 
-Six pull requests are open. The split follows from `.github/CODEOWNERS` and `pr-guards`: the owner
+Seven pull requests are open. The split follows from `.github/CODEOWNERS` and `pr-guards`: the owner
 cannot approve their own PR, and a collaborator PR that touches an owner-only path fails
 `pr-guards` by design.
 
@@ -47,8 +47,8 @@ defensible.
 
 ## Collaborator-authored (need the owner's review)
 
-All four are small, single-purpose and green on CI and SonarCloud. The `pr-guards` failure in each
-is the owner-only path rule, not a defect — see the last section.
+All four are small and single-purpose. The three code PRs are green on CI and SonarCloud; the
+`pr-guards` failure in each is the owner-only path rule, not a defect — see the last section.
 
 ### #116 — migration 2 atomicity
 
@@ -121,5 +121,6 @@ The owner decides; none of the three should happen silently during a gate sprint
   `Task:` line in each PR body was not evaluated (that rule needs the PR body, which the local
   guard run does not have).
 - No real desktop was touched; every result here is a targeted test run or a file comparison.
-- CI status for the collaborator heads is the check-run result recorded earlier today; the release
-  branch badge was not re-read.
+- CI status for #113/#115/#116 is the check-run result recorded earlier today; #114's check runs
+  were not fetched before the API limit ran out, and the workflow badge reports CI passing on
+  `feat/ui-audit-harness` without naming a commit.
