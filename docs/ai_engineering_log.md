@@ -3581,3 +3581,29 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   in 168.18s`; CI, `pr-guards` and SonarCloud on `3ef6d21` all success. Docs only; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-14 — pin the gate run sheets, triage the open PRs   (commit: fba4ff2, a5f9e0b)
+- Task: make each gate run sheet self-sufficient on the one thing a runner cannot get wrong (the
+  head under test), and leave the owner a single page that says what each open PR changes, what was
+  actually run against it, and what decision it needs.
+- AI contribution: `docs/RUN_SHEET_G2.md`, `G3` and `G4` now name the frozen hash `1ef35e1`, give
+  the detached checkout command and the pristine-delta check, and record today's re-verification;
+  new `docs_recovery/REVIEW_QUEUE_2026-12-14.md`; a pointer block in `docs_recovery/HANDOFF.md`.
+- Defect found: the sheets never named `1ef35e1` even though `docs/REVIEW_PR111.md` froze it, so a
+  runner reading only their sheet could test the wrong head and void the run. `#110` reuses the
+  number `tasks/TASK-025.md` (the sprint assigned it to G2) and adds `docs/run-sheet-g4.md` next to
+  `docs/RUN_SHEET_G4.md`. `#114` says "all six captures were rewritten" while the 100% consent
+  capture is byte-identical to the base (`8751880`). `#113`/`#115`/`#116` fail `pr-guards` because
+  they touch `storage/`/`controller/`, which are owner-only, and no merge route is documented.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_check_log_append_only.py tests/test_team_plan_docs.py
+  tests/test_architecture.py` -> `67 passed in 3.58s`; `ruff check .` -> `All checks passed!`;
+  `ruff format --check .` -> `400 files already formatted`. Targeted runs on the collaborator
+  heads, each in a detached worktree: `#116 73dcd3b` -> `11 passed in 0.74s`; `#115 3140b80` ->
+  `22 passed in 2.22s`; `#113 e2d27dd` -> `7 passed in 0.72s`. The four fake harnesses on this tree
+  each report `status: PASS` with `acceptance_claim: false`; `scripts/g1_review.py` -> exit 0;
+  `probe_policy_bypass.py` refuses the mutating step; `probe_consent.py` -> 0 calls without
+  consent, 1 with. `git diff --name-only 1ef35e1..HEAD` has nothing under `engine/`, `controller/`,
+  `ui/`, `storage/`, `integrations/` or `tests/`.
+- Outcome: PASSED
+- Human review:

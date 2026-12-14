@@ -184,6 +184,13 @@ Plan: `docs_recovery/GATE_SPRINT_PLAN.md`; rules in `AGENTS.md` (Gate sprint rul
 `docs/REVIEW_PR111.md`; one fix round per gate on the next working day; only the owner moves a
 gate row; a daily line on PR #111; the floor is set by G5's real sessions, never by skipping.
 
+- **Open PRs:** `docs_recovery/REVIEW_QUEUE_2026-12-14.md` lists all six with the targeted test
+  run from today and the one decision each needs (triage, not review). `#113`/`#115`/`#116` fail
+  `pr-guards` structurally on owner-only paths; `#110` would overwrite `tasks/TASK-025.md` and add
+  a second G4 sheet; `#114` overclaims one regenerated capture.
+- **Run sheets:** `docs/RUN_SHEET_G2.md`, `G3` and `G4` now name the frozen hash and the detached
+  checkout, so a runner cannot test the wrong head by accident.
+
 - **User 1:** D1 reviews handled and the head frozen; D2 read the records, update
   `EVIDENCE.md` and the gate rows; D3 decision pack and the collaborator release PR;
   D4 approve/merge, G5 decision, retrospective.
