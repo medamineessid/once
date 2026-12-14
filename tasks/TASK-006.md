@@ -5,7 +5,7 @@ Lane: `docs` · Difficulty: `normal` · Owner review required: `yes` · Label: `
 ## Goal
 
 Neutralise identifying material that is already tracked — the real mailbox in a
-historical diff and machine paths such as `C:\Users\DELL\...` — so it is not
+historical diff and machine paths such as `C:\Users\<user>\...` — so it is not
 copied into new documentation or commits.
 
 ## Files allowed
@@ -37,9 +37,9 @@ Paste the real lines in the pull request.
 
 ## Work
 
-- Replace `C:\Users\DELL\...` / `C:/Users/DELL/...` / `/c/Users/DELL/...`
-  machine paths with neutral placeholders (`<once-repo>`, `<local-app-data>`,
-  `<temp>`, `<once-lane-b>`, `<once-desktop-checkout>`).
+- Replace the owner's `C:\Users\<user>\...` / `C:/Users/<user>/...` /
+  `/c/Users/<user>/...` machine paths with neutral placeholders (`<once-repo>`,
+  `<local-app-data>`, `<temp>`, `<once-lane-b>`, `<once-desktop-checkout>`).
 - In `docs/archive/8266c03.diff`, replace the `Author:` line with a neutral
   placeholder so a later `git apply` or `diff` cannot leak the real mailbox.
 - In the `scripts/mvp_*probe*.py` files, stop hard-coding the owner's clone and

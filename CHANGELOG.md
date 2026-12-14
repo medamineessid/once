@@ -12,7 +12,7 @@ All notable changes to Once. Dates are the day the work landed on this branch.
 ### Personal-data neutralisation and README truth pass
 
 - Removed the real author mailbox from `docs/archive/8266c03.diff` and replaced
-  `C:\Users\DELL\...` machine paths with placeholders across the archive, the
+  `C:\Users\<user>\...` machine paths with placeholders across the archive, the
   living docs, the evidence captures and the dev probe scripts. Six older
   entries in the append-only engineering log keep machine paths; editing them
   would break the append-only rule, so they are recorded as a known gap.

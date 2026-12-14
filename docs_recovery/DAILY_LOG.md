@@ -992,8 +992,9 @@ run G2/G3 today. No gate was called; the merge of #111 waits for the review.
 
 ## 2026-12-14 — docs pass: personal-data neutralisation and README truth
 
-Neutralised the real mailbox in `docs/archive/8266c03.diff` and the `C:\Users\DELL\...`
-paths across the tracked docs, evidence captures and the `scripts/mvp_*probe*.py` setup;
+Neutralised the real mailbox in `docs/archive/8266c03.diff` and the owner's
+`C:\Users\<user>\...` paths across the tracked docs, evidence captures and the
+`scripts/mvp_*probe*.py` setup;
 the append-only engineering log keeps six older entries and is recorded as a known gap.
 README now matches STATE: smart replay is wired behind the default-off Settings switch, the
 repair loop is listed tests-only, and the UI audit is PR #111. Repaired the TASK-005 and
