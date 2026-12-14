@@ -1,10 +1,17 @@
 # G2 run sheet — external application, real desktop
 
 Status: prepared, not run; assigned to User 2 as `tasks/TASK-025.md` (owner may reassign)
-Last verified: 2026-12-13 · branch `feat/ui-audit-harness` (run `git log -1 --oneline`); the four
-fake harnesses report `PASS` with `acceptance_claim: false`, and the labels in this sheet were
+Last verified: 2026-12-14 · **frozen code hash `1ef35e1`** (branch `feat/ui-audit-harness`; every
+commit after the freeze is docs/dev-probe only — `git diff --name-only 1ef35e1..HEAD` shows
+nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/` or `tests/`). The four
+`accept_*.py --fake` harnesses report `PASS` with `acceptance_claim: false` on this tree, the
+policy-bypass and consent probes refuse/allow as designed, and the labels in this sheet were
 checked against `ui/strings.py`
 Owner: the independent reviewer who runs it
+
+**Frozen head:** check out `1ef35e1` detached before the first action —
+`git fetch origin && git switch --detach 1ef35e1` — and paste `git log -1 --oneline` into the
+record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G2 stays
 "Not called" until a person who did not author the click fix runs it on their

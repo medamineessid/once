@@ -1,10 +1,16 @@
 # G3 run sheet — repair a failed step on a real desktop
 
 Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
-Last verified: 2026-12-13 · branch `feat/ui-audit-harness` (run `git log -1 --oneline`);
+Last verified: 2026-12-14 · **frozen code hash `1ef35e1`** (branch `feat/ui-audit-harness`; every
+commit after the freeze is docs/dev-probe only — `git diff --name-only 1ef35e1..HEAD` shows
+nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/` or `tests/`).
 `accept_repair.py --fake` reports `PASS` with `acceptance_claim: false`, and every panel label in
 this sheet was checked against `ui/strings.py`
 Owner: the independent reviewer who runs it
+
+**Frozen head:** check out `1ef35e1` detached before the first action —
+`git fetch origin && git switch --detach 1ef35e1` — and paste `git log -1 --oneline` into the
+record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** The
 repair panel exists now (`ui/pages/repair.py`), so the G3 loop can be driven by

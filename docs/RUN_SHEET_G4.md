@@ -1,8 +1,14 @@
 # G4 run sheet — a second UIA application, no app-specific code
 
 Status: prepared, not run; default runner User 2 or User 3 (any independent person may run it)
-Last verified: 2026-12-13 · branch `feat/ui-audit-harness` (run `git log -1 --oneline`);
+Last verified: 2026-12-14 · **frozen code hash `1ef35e1`** (branch `feat/ui-audit-harness`; every
+commit after the freeze is docs/dev-probe only — `git diff --name-only 1ef35e1..HEAD` shows
+nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/` or `tests/`).
 `accept_second_app.py --fake` reports `PASS` with `acceptance_claim: false`
+
+**Frozen head:** check out `1ef35e1` detached before the first action —
+`git fetch origin && git switch --detach 1ef35e1` — and paste `git log -1 --oneline` into the
+record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G4 is
 called only after a person who did not author the replay code runs this on a
