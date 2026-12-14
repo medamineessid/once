@@ -1000,3 +1000,17 @@ README now matches STATE: smart replay is wired behind the default-off Settings 
 repair loop is listed tests-only, and the UI audit is PR #111. Repaired the TASK-005 and
 TASK-006 briefs. Verification: `ruff check .` -> `All checks passed!`;
 `pytest -q` -> `1395 passed, 6 skipped in 182.18s`. Docs and dev probes only; no gate called.
+
+### 2026-12-14 — gate preflight and PR triage (same day, later)
+
+- **Run sheets:** G2, G3 and G4 now name the frozen hash `1ef35e1` and the detached checkout, so a
+  runner cannot test the wrong head. Re-verified today: all four `accept_*.py --fake` harnesses
+  report `PASS` with `acceptance_claim: false`; `g1_review.py` exit 0; the policy-bypass probe
+  refuses the mutating step; the consent probe makes 0 calls without consent and 1 with.
+- **Pristine delta:** `git diff --name-only 1ef35e1..HEAD` has nothing under `engine/`,
+  `controller/`, `ui/`, `storage/`, `integrations/` or `tests/` — the freeze still describes the
+  code under test.
+- **Review queue:** `docs_recovery/REVIEW_QUEUE_2026-12-14.md`. #113/#115/#116 pass their targeted
+  tests (`7`, `22`, `11 passed`) and fail `pr-guards` only on owner-only paths; #114 overclaims one
+  regenerated capture; #110 reuses `tasks/TASK-025.md` and adds a second G4 sheet.
+- **Blocked:** PR #111 still has 0 reviews. No gate was called.
