@@ -3539,3 +3539,31 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   affected, and no session was run.
 - Outcome: PASSED (pack prepared; G5 remains Not called)
 - Human review:
+
+## 2026-12-14 — personal-data neutralisation, repaired briefs, truthful README   (commit: b2e2c8f, f980bed, 0782241, b78edc2)
+- Task: remove the real mailbox and the owner's machine paths from the tracked tree, bring
+  `README.md` in line with `docs/STATE.md`, and repair the two local task briefs so a
+  reader can act on them.
+- AI contribution: `docs/archive/8266c03.diff` author line; placeholders across the
+  archive/living docs/evidence (`<once-repo>`, `<local-app-data>`, `<temp>`,
+  `<once-lane-b>`, `<once-desktop-checkout>`); `scripts/mvp_*probe*.py` now derive the
+  repo root from `__file__` and the data directory from `LOCALAPPDATA`;
+  `scripts/check_mvp.py`, `chrome_demo.py` and `notepad_demo.py` usage text; README
+  status; `tasks/TASK-005.md` rewritten to the docs-gate brief and `tasks/TASK-006.md`
+  paths/commands corrected; `docs/README.md` archive note and the `CHANGELOG.md` entry.
+- Defect found: TASK-005 held Python test code inside a Markdown brief; TASK-006 named
+  `docs/archive-8266c03.diff` (does not exist; the real file is
+  `docs/archive/8266c03.diff`) and ran `ruff` on Markdown; README still claimed smart
+  replay was unwired and the UI audit was draft PR #12; nine probe/demo scripts
+  hard-coded `C:\Users\DELL\once` or the owner's `LOCALAPPDATA`, and two evidence
+  captures plus the p0-13 build log carried the same machine path.
+- Verification: `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+  `399 files already formatted`; `.venv/Scripts/python.exe -m pytest -q` ->
+  `1395 passed, 6 skipped in 182.18s`; `git grep -nE 'musteducation\.tn|DELL' -- 
+  ':!docs/ai_engineering_log.md'` -> no output; both JSON captures reload.
+- Known gap: `docs/ai_engineering_log.md` keeps six older lines with machine paths
+  (one is a contributor's username). Editing them would break the append-only rule, so
+  they need an owner decision; the mailbox also remains in the commit-author metadata,
+  which only a history rewrite would remove.
+- Outcome: PASSED
+- Human review:
