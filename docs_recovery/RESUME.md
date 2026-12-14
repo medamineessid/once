@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-13 on the pushed `feat/ui-audit-harness` (UI audit clean; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
+Last verified: 2026-12-14 on the pushed `feat/ui-audit-harness` (head `3ef6d21`, CI/pr-guards/SonarCloud green; reviews still owed; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
 Owner: owner
 
 
@@ -27,9 +27,14 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-09)
+## Current state (2026-12-14)
 
-- Branch/head when verified: `origin/pilot/integration` @ `56d732a`. The 14 repair commits were
+- **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,
+  SonarCloud) and clean. Personal data was neutralised in tracked docs, captures and
+  probes; residuals are in `docs/known_limits.md`. `README.md`, `TASK-005` and `TASK-006`
+  were repaired. **PR #111 still has 0 reviews** — User 2 and User 3 are the only blocker
+  before G2/G3. The gate code freeze remains `1ef35e1` (later commits are docs/probes only).
+- `origin/pilot/integration` @ `56d732a`: the repair stack before the audit branch. The 14 repair commits were
   pushed on 2026-12-09 as a fast-forward of `5008f39`, and **PR #109 merged** as `31d5b75` (review
   commits `ad40b84`, `3e9ad63`, `2184fa8`, `1062d7b`, `8ce8d6d`); plan and checks in
   `docs/integration-publish-plan.md`. Run `git log -1 --oneline` for the live head.

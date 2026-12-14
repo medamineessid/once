@@ -3567,3 +3567,17 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   which only a history rewrite would remove.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-14 — record the docs pass in the handoff, limits and decisions   (commit: pending)
+- Task: close the documentation loop after the neutralisation pass so a cold reader sees the
+  new head, the remaining review blocker and the personal-data residual without reading the chat.
+- AI contribution: `docs_recovery/HANDOFF.md` and `docs_recovery/RESUME.md` dated to `3ef6d21`
+  with the docs pass and the 0-review blocker; `docs/known_limits.md` gained "Personal data in
+  old records"; `docs/decisions.md` gained the 2026-12-14 redaction-vs-append-only decision.
+- Defect found: HANDOFF still listed `tasks/TASK-005.md`/`TASK-006.md` as untracked working-tree
+  noise after they were committed as repaired briefs, and no page disclosed the residual machine
+  paths in the append-only log or the mailbox in commit metadata.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q` -> `1395 passed, 6 skipped
+  in 168.18s`; CI, `pr-guards` and SonarCloud on `3ef6d21` all success. Docs only; no gate called.
+- Outcome: PASSED
+- Human review:

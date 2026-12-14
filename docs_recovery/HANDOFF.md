@@ -1,13 +1,19 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-09
-Last verified: 2026-12-13 on the pushed `feat/ui-audit-harness` (UI audit clean, its two real defects fixed; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
+Status: current, 2026-12-14
+Last verified: 2026-12-14 on the pushed `feat/ui-audit-harness` (head `3ef6d21`, CI/pr-guards/SonarCloud green; reviews still owed; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## Where the code is
 
+- **2026-12-14 docs pass:** `feat/ui-audit-harness` head `3ef6d21` is green on CI, `pr-guards` and
+  SonarCloud, and the PR is clean. The pass neutralised the author mailbox and the owner's machine
+  paths in tracked docs, captures and probes (residuals recorded in `docs/known_limits.md`),
+  refreshed `README.md` against `docs/STATE.md`, and repaired the `TASK-005`/`TASK-006` briefs.
+  PR #111 still has **0 reviews**; User 2 and User 3 are the only blocker before the G2/G3 runs.
+  The gate code freeze remains `1ef35e1` — every commit after it is docs or dev-probe only.
 - `origin/pilot/integration` is `56d732a` (PR #109 **merged** as `31d5b75` on 2026-12-09, then two
 documentation commits). The branch carries
 migration 2, saved targets, retry from the failed step, the repair panel, the covered-point click
@@ -322,7 +328,8 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
   timing change. The product timeout path itself is unchanged.
 - #74 is **fixed and closed**: `DesktopApproval` is no longer directly constructible, forged
   approvals are rejected, and the fix merged as `2411c32` (PR #79) before G1 passed on 2026-12-06.
-- Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
+- Working tree noise that predates this work: `ui/pages/home.py` line endings and `tmp/`.
+  `tasks/TASK-005.md` and `tasks/TASK-006.md` were committed on 2026-12-14 as repaired briefs.
 - **Local launch / full-suite hang (root cause found 2026-12-07):** starting Windows Python through
   `cmd.exe /c` from WSL hangs or crashes (exit 9 = `0xC0000409`) at Qt initialisation. The same app
   and full suite work when started from PowerShell: `--smoke-test` exit 0, `--diagnose` and

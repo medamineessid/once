@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-12-09 · `pilot/integration` `8b847ac`
+Last verified: 2026-12-14 · `feat/ui-audit-harness`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;
@@ -82,3 +82,11 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 - The only real-desktop proof in the repository is the Notepad launch/close flow
   and the kill switch (`shots/after/*.json`). Everything else is **tests only**
   or **not verified**.
+
+## Personal data in old records
+
+- The 2026-12-14 pass removed the author mailbox from the historical diff and the owner's
+  account name from current docs, captures and probe scripts. Six older
+  `docs/ai_engineering_log.md` entries still contain machine paths (the log is append-only),
+  and the mailbox remains in commit-author metadata. No history rewrite has been done; treat
+  records older than 2026-12-14 as potentially containing the account name.

@@ -511,3 +511,22 @@ was added to the development requirements and installed successfully.
 - **Verification:** safety/mapping group `46 passed`; new provider tests `21 passed`; dispatch and
   legacy-provider tests `2 passed`; Windows fake `accept_f1` reports `PASS` with all nine steps
   `SUCCEEDED`.
+
+## 2026-12-14 — Redact personal data in place, keep the engineering log append-only
+
+- **Question:** should the tracked tree keep the author mailbox and the owner's
+  `C:\Users\<user>\...` paths in historical docs, or redact them even though
+  `docs/README.md` describes the archive as unedited?
+- **Choice:** redact the mailbox and the account name in place across the archive, living docs,
+  captures and dev probes; leave the six older `docs/ai_engineering_log.md` entries untouched
+  because the log is append-only; disclose the residual in `docs/known_limits.md` and
+  `CHANGELOG.md`.
+- **Reason:** the account name and mailbox add no evidentiary value to the paths, while a public
+  repository makes them a standing privacy risk. The append-only rule protects the audit trail,
+  so the residual is disclosed rather than silently rewritten.
+- **Boundary:** no product code changed and no gate was called. The mailbox in commit-author
+  metadata and any old log entry remain; removing them would need a history rewrite, which was
+  not done.
+- **Verification:** `ruff check .` -> `All checks passed!`; `pytest -q` ->
+  `1395 passed, 6 skipped in 182.18s`; the redaction grep is clean except the TASK-006 detection
+  pattern and the append-only log.
