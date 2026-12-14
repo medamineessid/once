@@ -221,7 +221,7 @@ anywhere the suite runs):
 - `tests/test_windows_desktop.py` — provider behavior against a fake desktop.
 - `tests/test_desktop_controller.py` — approval gating and history persistence.
 
-Run: `C:\Users\DELL\once\.venv\Scripts\python.exe -m pytest tests\test_desktop_engine.py tests\test_windows_desktop.py tests\test_desktop_controller.py -q`
+Run: `<once-repo>\.venv\Scripts\python.exe -m pytest tests\test_desktop_engine.py tests\test_windows_desktop.py tests\test_desktop_controller.py -q`
 
 Browser deterministic tests (fake DevTools surface; no Chrome involved):
 
@@ -237,7 +237,7 @@ Browser deterministic tests (fake DevTools surface; no Chrome involved):
   browser, ambiguous/missing pages, non-Chrome endpoint refusal, launch
   success/fail-closed, shutdown cleanup.
 
-Run: `C:\Users\DELL\once\.venv\Scripts\python.exe -m pytest tests\test_browser_engine.py tests\test_chrome_devtools.py -q`
+Run: `<once-repo>\.venv\Scripts\python.exe -m pytest tests\test_browser_engine.py tests\test_chrome_devtools.py -q`
 
 ## Live Notepad demonstration (real desktop, run manually)
 
@@ -265,7 +265,7 @@ removes the temp profile.
 
 The user's Chrome profile is never used; the page is localhost-only. Run:
 
-    C:\Users\DELL\once\.venv\Scripts\python.exe scripts\chrome_demo.py
+    <once-repo>\.venv\Scripts\python.exe scripts\chrome_demo.py
 
 Last verified 2026-10-25: `RESULT: PASS - live isolated-browser round trip
 verified.` (all eight steps SUCCEEDED; Chrome/155.0.8059.86, isolated

@@ -224,7 +224,7 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   (`ReplaySurface`), update the accessible name together with the title, and compare the serialized
   decision by value. Product code was not changed. Filed #65 for the original defect and asked
   User 2 to review/close the owner-authored fix.
-- **Observed:** `cmd.exe /c "cd /d C:\Users\DELL\once && set ONCE_REAL_DESKTOP=1&&
+- **Observed:** `cmd.exe /c "cd /d <once-repo> && set ONCE_REAL_DESKTOP=1&&
   .venv\Scripts\python.exe -m pytest -q tests\test_smart_replay_real_desktop.py"` ->
   `1 passed in 11.71s` on Windows 11 build 10.0.26300.10075; re-ran at the final commit ->
   `1 passed in 14.85s`. Without the flag: `30 passed, 2 skipped in 1.27s` for the two related
@@ -331,7 +331,7 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 
 - **Build:** `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0; log in
   `evidence/p0-13-build.log`.
-- **Smoke test:** `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+- **Smoke test:** `dist\Once\Once.exe --smoke-test --data-dir <temp>\once-p013-data`
   -> `EXIT=0`, with isolated `logs`, `once.db`, `recordings`, `workflows`. No user-profile data was
   touched.
 - **Defect found:** the first packaged screenshot rendered every glyph as a box because `once.spec`
@@ -989,3 +989,13 @@ That hash is the frozen code the gates run on; runs check out `git switch --deta
 (docs commits after it are docs only). G4 now has `docs/RUN_SHEET_G4.md`, and Users 2 and 3
 were asked on PR #111 to review with `docs/REVIEW_PR111.md` (30 min) and say whether they can
 run G2/G3 today. No gate was called; the merge of #111 waits for the review.
+
+## 2026-12-14 — docs pass: personal-data neutralisation and README truth
+
+Neutralised the real mailbox in `docs/archive/8266c03.diff` and the `C:\Users\DELL\...`
+paths across the tracked docs, evidence captures and the `scripts/mvp_*probe*.py` setup;
+the append-only engineering log keeps six older entries and is recorded as a known gap.
+README now matches STATE: smart replay is wired behind the default-off Settings switch, the
+repair loop is listed tests-only, and the UI audit is PR #111. Repaired the TASK-005 and
+TASK-006 briefs. Verification: `ruff check .` -> `All checks passed!`;
+`pytest -q` -> `1395 passed, 6 skipped in 182.18s`. Docs and dev probes only; no gate called.

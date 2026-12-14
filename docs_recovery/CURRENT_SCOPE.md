@@ -183,7 +183,7 @@ Where the two documents disagree, `docs/STATE.md` matches the code and `docs/CON
 ### 5.1 What I ran
 
 ```
-cd /c/Users/DELL/once && \
+cd <once-repo> && \
 mkdir -p "$LOCALAPPDATA/Temp/onceRecovery" && \
 BT=$(mktemp -d "$LOCALAPPDATA/Temp/onceRecovery/XXXXXX") && \
 PYTHONDONTWRITEBYTECODE=1 ./.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp="$BT"

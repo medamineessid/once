@@ -89,11 +89,11 @@ Decisions D1–D10 below are copied verbatim from `AGENTS.md` (they are pre-made
 | Fact | Evidence (command) | Result |
 |---|---|---|
 | OS | `cmd //c ver` | Microsoft Windows [version 10.0.26300.9550] (Windows 11, build 26300) |
-| Python interpreters | `py -0p` | `-V:3.14 *` `C:\Python314\python.exe` (default); `-V:3.13` `C:\Python313\python.exe`; `-V:3.12` `C:\Users\DELL\AppData\Local\Programs\Python\Python312\python.exe` |
+| Python interpreters | `py -0p` | `-V:3.14 *` `C:\Python314\python.exe` (default); `-V:3.13` `C:\Python313\python.exe`; `-V:3.12` `<local-app-data>\Programs\Python\Python312\python.exe` |
 | Default interpreter | `python --version` | Python 3.14.3 |
 | 3.13 patch level via launcher | `py -3.13 -c "import sys; print(sys.version)"` | 3.13.5 |
 | git | `git --version` | git version 2.55.0.windows.4 |
-| Repo state | `git rev-parse --show-toplevel` (after Step 1 `git init`) | New project repo rooted at `C:\Users\DELL\once` (created as a fresh repo outside the parent home repo). |
+| Repo state | `git rev-parse --show-toplevel` (after Step 1 `git init`) | New project repo rooted at `<once-repo>` (created as a fresh repo outside the parent home repo). |
 | `st_birthtime` on Windows | `py -3.14 -c "import os; print(hasattr(os.stat('.'), 'st_birthtime'))"` and same on 3.13 | True on both (3.14.3 and 3.13.5). Creation time IS available on Windows; `FileEntry.birthtime_ns` needs no fallback on the target OS. Fallback `None` remains for non-Windows dev machines. |
 
 ### B. Current facts looked up (do not rely on memory) — all fetched 2026-10-21
@@ -194,7 +194,7 @@ Availability verified today (B.3); exact pins will be written into `requirements
 
 ## 2026-10-22 — Resume check
 
-The repository was confirmed at `C:\Users\DELL\once` and had no commits. `AGENTS.md`,
+The repository was confirmed at `<once-repo>` and had no commits. `AGENTS.md`,
 the Step 1 skeleton, and the pre-existing Phase 0 decision/log files were present.
 The repo-local Git identity remains unset in this project. The user may configure it later with a repo-local `git config user.name` and `git config user.email` if desired.
 The baseline command showed one fixture failure caused by Windows text newline

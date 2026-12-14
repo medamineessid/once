@@ -1,11 +1,30 @@
 # Changelog
 
 Status: current
-Last verified: 2026-12-09 · `pilot/integration bfb9ff3`
+Last verified: 2026-12-14 · `feat/ui-audit-harness`
 Owner: owner
 
 
 All notable changes to Once. Dates are the day the work landed on this branch.
+
+## 2026-12-14
+
+### Personal-data neutralisation and README truth pass
+
+- Removed the real author mailbox from `docs/archive/8266c03.diff` and replaced
+  `C:\Users\DELL\...` machine paths with placeholders across the archive, the
+  living docs, the evidence captures and the dev probe scripts. Six older
+  entries in the append-only engineering log keep machine paths; editing them
+  would break the append-only rule, so they are recorded as a known gap.
+- README status now matches `docs/STATE.md`: smart replay is wired behind the
+  default-off Settings switch, the repair loop is listed as tests-only, and the
+  UI audit is PR #111, not draft PR #12.
+- Repaired `tasks/TASK-005.md` (it held Python test code instead of a brief) and
+  `tasks/TASK-006.md` (it named a path that does not exist and ran ruff on
+  Markdown).
+- Verification: `ruff check .` -> `All checks passed!`; `ruff format --check .`
+  -> `399 files already formatted`; `pytest -q` -> `1395 passed, 6 skipped in
+  182.18s`. Docs, evidence redaction and dev probes only; no gate was called.
 
 ## 2026-12-09
 

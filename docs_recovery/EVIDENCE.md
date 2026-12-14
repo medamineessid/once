@@ -227,7 +227,7 @@ same as a capability that can run.
 - Build: `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0, ending
   `Building COLLECT COLLECT-00.toc completed successfully` / `Build complete!`. Output:
   `evidence/p0-13-build.log` (local username redacted as `<user>`).
-- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir <temp>\once-p013-data`
   -> `EXIT=0`, and the data folder contained `logs`, `once.db`, `recordings`, `workflows`. No
   user-profile data directory was touched.
 - L1 test: `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` plus
@@ -322,7 +322,7 @@ Real run on 2026-12-07:
 
 ```text
 $env:ONCE_REAL_DESKTOP='1'
-C:\Users\DELL\once\.venv\Scripts\python.exe scripts\accept_f1.py
+<once-repo>\.venv\Scripts\python.exe scripts\accept_f1.py
 ```
 
 - Report: `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,
