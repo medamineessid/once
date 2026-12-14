@@ -7,7 +7,7 @@ what to click: when a recorded step cannot be resolved safely it asks you or
 stops, instead of guessing.
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-14 · `feat/ui-audit-harness` (run `git log -1 --oneline` for the head)
 Owner: owner (all lanes)
 
 ## Start here
@@ -32,14 +32,15 @@ once, run it twice — ended `SUCCEEDED` both times with no window left behind
 switch `Ctrl+Alt+Q` stopped a live run (`shots/after/kill-switch.json`).
 
 **Tests only.** Workflow validation and persistence, the approval gate, the
-shell and its pages, run outcomes, the file-verification primitives, and the
+shell and its pages, run outcomes, the file-verification primitives, the repair
+loop (saved targets, retry from the failed step, linked repairs), and the
 button, sidebar and dialog fixes in PR #27 and #29.
 
-**Not wired yet.** Smart replay resolves a recorded step by its clues and is
-covered by tests, but the flag `ONCE_SMART_REPLAY` is read only in
-`engine/smart_replay.py` — nothing in `app.py`, `controller/` or `ui/` reads it,
-so the app path does not use it yet. The Chrome tab case is not built. The UI
-audit harness is an open draft (PR #12).
+**Wired but off by default.** Smart replay resolves a recorded step by its
+clues and is covered by tests; the `ONCE_SMART_REPLAY` switch in Settings turns
+it on, and the approval → rerun loop was proven on a controlled test window.
+The full external-application tour is not run yet. The UI audit harness
+replaced draft PR #12 and is under review in PR #111.
 
 ## What it does
 
