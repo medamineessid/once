@@ -111,8 +111,9 @@ Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
 
 - **Expected:** the click lands on the renamed file, then the verify step
   passes.
-- **Expected:** the result list shows step 1 as **Skipped — not repeated**, not
-  as succeeded.
+- **Expected:** the result list shows step 1 with the **Skipped** chip and the message
+  **Not repeated: completed in an earlier run.** (`engine/workflow.py:244`) — it is
+  never reported as succeeded.
 - **Expected:** the banner reports the retry's real status, and the history
   line at the bottom names the step and the date.
 - Record the retry run id from **Activity**.
