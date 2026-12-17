@@ -3366,3 +3366,17 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   refusal. Docs/CI tests -> `18 passed`; no code changed, so no new test was added.
 - Outcome: PASSED (prepared; the PR itself remains unopened and unauthored)
 - Human review:
+
+## 2026-12-17 — Salvage feasibility study and pilot-review template   (commit: 9badb84)
+- Task: keep the two useful docs from closed PR #110 on a fresh branch without colliding with the
+  merged sprint documents.
+- AI contribution: added `docs/feasibility-study.md` and `docs/pilot-review.md` (from PR #110,
+  unchanged except salvage status lines), new `tasks/TASK-027.md`.
+- Defect found: PR #110 overwrote `tasks/TASK-025.md`, added a duplicate G4 sheet and stale
+  rewrites, so it could not merge as-is.
+- Verification: `.venv/Scripts/python.exe -m pytest -q tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` ->
+  `26 passed`; `.venv/Scripts/ruff.exe check .` -> `All checks passed!`; `ruff format --check .`
+  -> `393 files already formatted`. Docs only; no gate called.
+- Outcome: PASSED
+- Human review:
