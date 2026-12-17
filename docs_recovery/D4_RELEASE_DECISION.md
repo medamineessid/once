@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
 Status: recorded, 2026-12-17
-Last verified: 2026-12-17 · frozen code `1ef35e1`; `feat/ui-audit-harness` @ `a74e6cd`; `pilot/integration` @ `089f3a1`
+Last verified: 2026-12-17 · frozen code `fed15d9` (supersedes `1ef35e1` before any gate run; #111/#125/#126 merged into `pilot/integration`; docs after `fed15d9` are docs-only)
 Owner: User 1 (owner)
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
@@ -23,8 +23,7 @@ window (2026-12-14 → 2026-12-17), not a product-readiness claim.
 
 - PR #112 (`pilot/integration` → `main`) stays open and **unmerged**.
 - Reason: G2, G3 and G4 have no record from an independent runner, G5 is
-  deferred, and PR #111 (the UI-audit harness and its fixes) has not had a
-  collaborator review.
+  deferred, and the release PR has not been re-cut on the current head.
 - The first `main` release (G1, PR #86) is unaffected.
 
 ### Conditions to revisit the release decision
@@ -32,8 +31,10 @@ window (2026-12-14 → 2026-12-17), not a product-readiness claim.
 All of these must hold before #112 is merged. No exception is made to hit a
 date.
 
-1. PR #111 has an APPROVE review from User 2 or User 3 (per
-   `docs/REVIEW_PR111.md`) and is merged; the release PR then carries it.
+1. **Met 2026-12-17:** PR #111 has an APPROVE review from User 3
+   (`@Hedi-Choukeni`, UI half) per `docs/REVIEW_PR111.md` and is merged
+   (`fed15d9`); User 2's audit half was not reviewed before merge. The release
+   PR then carries it.
 2. G2 and G3 each have a record from an independent runner, read by the owner,
    with the gate rows updated. G4 is run or explicitly recorded as deferred.
 3. PR #112's head is up to date and CI, SonarCloud and pr-guards are green.
@@ -75,6 +76,26 @@ code hash `1ef35e1` still describes the code under test.
 Not checked in this session: a real Windows desktop run, any gate sheet, or
 PR #112's CI on a new head (its head has not changed yet).
 
+### Owner pass later on 2026-12-17 (`fed15d9`)
+
+User 3 (`@Hedi-Choukeni`) APPROVED PR #111 on `fea2d6c` (UI half; the audit
+half of `docs/REVIEW_PR111.md` was not reviewed). The owner merged #125
+(`3806634`), #126 (`64fc8a3`) and #111 (`fed15d9`) into `pilot/integration` and
+re-froze the gate sheets at `fed15d9`, because no gate run had been made on
+`1ef35e1`. On `fed15d9`:
+
+- Full suite: `.venv/Scripts/python.exe -m pytest -q` ->
+  `1409 passed, 6 skipped in 158.51s` (exit 0).
+- Lint: `.venv/Scripts/ruff.exe check .` -> `All checks passed!`;
+  `ruff format --check .` -> `412 files already formatted`.
+- UI audit (offscreen, 100%): `scripts/ui_audit.py --scale 100 --offscreen` ->
+  `{"scale": 100, "findings": 0, ...}` (exit 0).
+- G1 harness exit 0 (`REFUSED`; `0 network calls / 1 network call`); all four
+  `accept_*.py --fake` -> `PASS`, `acceptance_claim: false`.
+- `grep -rn "Calculator" --include=*.py engine integrations controller storage recorder` -> no matches.
+
+These are owner checks only; no gate was called and G2–G5 remain **not called**.
+
 ## Why the gates were not called
 
 The sprint rules say a gate is called only from a reviewed real-desktop record
@@ -86,21 +107,20 @@ independent person in the window. A fake run was not substituted.
 ## What stays ready for the next window
 
 - Run sheets `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md` and
-  `docs/RUN_SHEET_G4.md` name the frozen hash `1ef35e1` and the detached
-  checkout command.
+  `docs/RUN_SHEET_G4.md` (and `tasks/TASK-025.md` / `TASK-026.md`) name the
+  re-frozen hash `fed15d9` and the detached checkout command.
 - The review queue is `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
-- PR #122 salvages `docs/feasibility-study.md` and `docs/pilot-review.md`
-  under TASK-027 for the next review record; PR #110 is closed as superseded.
+- PR #122 salvaged `docs/feasibility-study.md` and `docs/pilot-review.md`
+  under TASK-027; PR #110 is closed as superseded.
 
 ## Next actions and owners
 
 | Action | Owner | Suggested date |
 | --- | --- | --- |
-| Review PR #111 with `docs/REVIEW_PR111.md` | User 2 or User 3 | next working day |
-| Fix the #114 capture claim, then re-review | Hedi (fix), User 1 (review) | next working day |
-| Run G2 and G3 sheets on a clean desktop, post records | any independent runner | next window |
+| Run G2, G3 and G4 sheets from `fed15d9`, post records | any independent runner | next window |
 | Fill a G5 session table with ≥3 real participants | User 1 + independent observer | after G2/G3 |
-| Revisit this decision (see conditions above) | User 1 | after G2/G3 records |
+| Follow-up review of the PR #111 audit half if desired | User 2 | next working day |
+| Revisit this decision (see conditions above) after G2/G3 records | User 1 | after G2/G3 records |
 
 ## Revisit log
 
@@ -111,3 +131,6 @@ independent person in the window. A fake run was not substituted.
 - 2026-12-17 (final) — #123 (`ce1025d`) and #124 (`f0b3615`) merged after review; #111 merged the
   latest integration docs (`f3fc710`) and waits for a collaborator review. Release still
   **DEFER**.
+- 2026-12-17 (closing pass) — User 3 approved PR #111 (UI half); #125, #126 and #111 merged into
+  `pilot/integration` (`fed15d9`). Gate sheets re-frozen at `fed15d9`; suite `1409 passed, 6 skipped`.
+  Condition 1 met; conditions 2–5 still open, so release stays **DEFER** and G2–G5 stay **not called**.

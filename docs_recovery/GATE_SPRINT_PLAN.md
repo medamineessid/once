@@ -1,7 +1,9 @@
 # Gate sprint plan — 4 days (floor 3), 2026-12-14 → 2026-12-17
 
-Status: active plan, 2026-12-13 (compressed from the same day's 10-day draft)
+Status: closed plan, 2026-12-13 (compressed from the same day's 10-day draft)
 Last verified: 2026-12-13 · head `0322360`; audit clean; four fake harnesses `PASS`
+Post-sprint note (2026-12-17): the window closed with no gate record (see
+`D4_RELEASE_DECISION.md`). The next-window gate freeze is `fed15d9`; this page is historical.
 Owner: User 1 · Default runners: User 2 (G2, G4), User 3 (G3)
 **Frozen head: `1ef35e1`** on `feat/ui-audit-harness` (pushed; PR #111). CI, `pr-guards`
 and SonarCloud are green there and `pytest -q` is `1395 passed, 6 skipped`. A fix that

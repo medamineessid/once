@@ -44,6 +44,14 @@ D4 decision (2026-12-17): G5 is **DEFER** (fewer than three participants observe
 release to `main` is **DEFER** (PR #112 unmerged). G2, G3 and G4 were not called because no
 independent runner posted a record. Full record: `docs_recovery/D4_RELEASE_DECISION.md`.
 
+Owner pass 2026-12-17 (later, not a gate): PR #111 merged after User 3's APPROVE of the UI half
+(the audit half was not reviewed); #125 and #126 docs PRs merged; code head `fed15d9`. Because no
+gate run had been made on `1ef35e1`, the gate sheets and TASK-025/026 were re-frozen at `fed15d9`.
+Owner checks on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean; UI audit offscreen 100%
+`findings: 0`; `g1_review.py` exit 0; four fake harnesses `PASS` with `acceptance_claim: false`;
+the `Calculator` grep finds no product-code hits. No gate was called, G2–G5 stay **not called**,
+and no evidence level moves.
+
 ### G1 authorship note (2026-12-01)
 
 User 2 had no branch, PR, or comment on the pilot when this was written. To unblock G1, User 1

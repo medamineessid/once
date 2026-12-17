@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-17
-Last verified: 2026-12-17 on the pushed `feat/ui-audit-harness` (head `c9f3e37`; CI/pr-guards/SonarCloud green; PR #111 still 0 reviews); `origin/pilot/integration` @ `089f3a1`; run `git log -1 --oneline` for the head
+Last verified: 2026-12-17 on `pilot/integration` (code head `fed15d9`; full suite `1409 passed, 6 skipped`; PR #111/#125/#126 merged; only #112 open and **DEFER**); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -13,25 +13,26 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   integration PR #121 (Hedi's #116 migration-2 atomicity, #113 history dict read, #115
   approved-override guard) -> head `089f3a1`. Checks and review notes are in
   `docs_recovery/REVIEW_QUEUE_2026-12-17.md` and the 2026-12-17 daily-log entry.
-- **Closed as superseded:** #113, #115, #116, and #110 (salvaged as PR #122,
-  `docs/feasibility-study.md` + `docs/pilot-review.md` under TASK-027).
-  **Changes requested:** #114 (one capture claim).
-- **Open:** #111 (owner, 0 reviews — User 2/3 must review), #112 (release PR to `main`,
-  blocked), #114 (author fix), #122 (owner, docs salvage).
+- **Later owner pass:** #114 merged (`bb2f645`); #123 (`ce1025d`) and #124 (`f0b3615`) merged;
+  #125 (`3806634`) and #126 (`64fc8a3`) reviewed and merged; PR #111 was approved by User 3
+  (`@Hedi-Choukeni`) on the UI half and merged as `fed15d9`. User 2's audit half of
+  `docs/REVIEW_PR111.md` was not reviewed before merge; a follow-up review is welcome.
+- **Open:** only #112 (release PR to `main`, **DEFER** per the D4 decision and its conditions).
 - **Gates:** no independent runner posted a record. G2, G3, G4 and G5 remain **not called**.
   The written D4 decision is `docs_recovery/D4_RELEASE_DECISION.md`: **G5 DEFER**
-  (0 participants) and **release DEFER** (PR #112 unmerged). The run sheets still name
-  the frozen hash `1ef35e1`.
+  (0 participants) and **release DEFER** (PR #112 unmerged). The run sheets and TASK-025/026
+  now name the re-frozen code head `fed15d9` (it superseded `1ef35e1` before any gate run).
 
 ## Where the code is
 
-- **2026-12-14 docs pass:** `feat/ui-audit-harness` head `3ef6d21` is green on CI, `pr-guards` and
-  SonarCloud, and the PR is clean. The pass neutralised the author mailbox and the owner's machine
-  paths in tracked docs, captures and probes (residuals recorded in `docs/known_limits.md`),
-  refreshed `README.md` against `docs/STATE.md`, and repaired the `TASK-005`/`TASK-006` briefs.
-  PR #111 still has **0 reviews**; User 2 and User 3 are the only blocker before the G2/G3 runs.
-  The gate code freeze remains `1ef35e1` — every commit after it is docs or dev-probe only.
-- `origin/pilot/integration` is `56d732a` (PR #109 **merged** as `31d5b75` on 2026-12-09, then two
+- **2026-12-17 owner pass:** `pilot/integration` code head `fed15d9` merges #111, #125 and #126
+  after #117–#124. Pre-check on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean;
+  `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`; `g1_review.py` exit 0; four
+  `accept_*.py --fake` -> `PASS` with `acceptance_claim: false`. The gate code freeze is
+  `fed15d9`; every commit after it is docs/dev-probe only. The 2026-12-14 docs pass had
+  neutralised the author mailbox and owner paths in tracked docs, captures and probes
+  (residuals in `docs/known_limits.md`) and refreshed `README.md`.
+- `origin/pilot/integration` was `56d732a` on 2026-12-09 (PR #109 **merged** as `31d5b75`, then
 documentation commits). The branch carries
 migration 2, saved targets, retry from the failed step, the repair panel, the covered-point click
 refusal, the cancellable retry, live-retry ownership at close/navigation, and saved-target restore
@@ -145,21 +146,23 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
-| G4 | Not called | Second UIA app without app-specific code. **Ready D2 2026-12-15:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready next window from frozen head `fed15d9`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
+| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready next window from frozen head `fed15d9`:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
+| G4 | Not called | Second UIA app without app-specific code. **Ready next window from frozen head `fed15d9`:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
 | G5 | Not called | Go/no-go decision. **Pack ready D3 2026-12-16:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). No session has run |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
-### Ready to run: G2, G3, G4 (2026-12-13)
+### Ready to run: G2, G3, G4 (re-frozen 2026-12-17)
 
 All three are prepared and unblocked, and **none is called**. Runs start from the frozen head
-`1ef35e1`. Pre-check on this head:
+`fed15d9` (it superseded `1ef35e1` before any gate run, so the sheets and TASK-025/026 now point
+at `fed15d9`). Pre-check on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean;
+`scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`; `g1_review.py` exit 0;
 `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` and
 `accept_repair.py --fake` each report `"status": "PASS"` with `"acceptance_claim": false` —
-wiring only, never evidence. The sheets' on-screen labels were checked against `ui/strings.py`,
+wiring only, never evidence. The sheets' on-screen labels match `ui/strings.py`,
 `requirements*.txt` exist, and the log path is `%LOCALAPPDATA%\Once\logs\once.log`.
 
 - **G2 → User 2:** `tasks/TASK-025.md` + `docs/RUN_SHEET_G2.md` (external app, Notepad `Edit`
@@ -171,11 +174,14 @@ wiring only, never evidence. The sheets' on-screen labels were checked against `
   already holds on this head (`grep` exits 1).
 
 The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
-`feat/ui-audit-harness` is pushed to `origin` so both can work from it without a push of their own.
+`pilot/integration` (code head `fed15d9`) is pushed to `origin` so reviewers can check it out
+without a push of their own.
 
-Dates: G2 and G3 **D1 (2026-12-14)**, G4 **D2 (2026-12-15)**, G5 **D3 (2026-12-16)**,
-release **D4 (2026-12-17)**; plan `docs_recovery/GATE_SPRINT_PLAN.md`. A missed slot goes to
-any independent runner the next day; if none exists, D4 records the gate as not called.
+The sprint dates below closed 2026-12-17 with no gate record; plan
+`docs_recovery/GATE_SPRINT_PLAN.md` is historical. The next window runs G2/G3/G4 from
+`fed15d9`, books G5 sessions with ≥3 real participants, and only then revisits the D4 release
+decision. A missed slot goes to any independent runner; if none exists, the gates stay not
+called.
 
 ### G1 review record (2026-12-06)
 
@@ -193,13 +199,14 @@ the review page are in the tree.
 
 ## Who does what next
 
-### Gate sprint (4 days: 2026-12-14 → 2026-12-17; floor 3)
+### Gate sprint (closed 2026-12-17; next window from `fed15d9`)
 
-Plan: `docs_recovery/GATE_SPRINT_PLAN.md`; rules in `AGENTS.md` (Gate sprint rules) and
-`docs/COLLABORATOR.md`. Targets: **G2/G3 D1, G4 D2, G5 D3, release D4**. **Head frozen at
-`1ef35e1`** (CI, `pr-guards`, SonarCloud green; `1395 passed, 6 skipped`); reviewers work from
-`docs/REVIEW_PR111.md`; one fix round per gate on the next working day; only the owner moves a
-gate row; a daily line on PR #111; the floor is set by G5's real sessions, never by skipping.
+The 2026-12-14 → 2026-12-17 sprint closed with no gate record (see `D4_RELEASE_DECISION.md`).
+`docs_recovery/GATE_SPRINT_PLAN.md` is the historical plan (its freeze was `1ef35e1`); the
+current freeze is `fed15d9`, and the run sheets + TASK-025/026 carry the detached checkout.
+Rules in `AGENTS.md` (Gate sprint rules) and `docs/COLLABORATOR.md` still apply: independent
+runner only, head freeze, one fix round per gate, only the owner moves a gate row, and the
+floor is set by G5's real sessions, never by skipping.
 
 - **Open PRs:** `docs_recovery/REVIEW_QUEUE_2026-12-14.md` lists all six with the targeted test
   run from today and the one decision each needs (triage, not review). `#113`/`#115`/`#116` fail

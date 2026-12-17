@@ -1,13 +1,15 @@
 # G4 run sheet — a second UIA application, no app-specific code
 
 Status: prepared, not run; default runner User 2 or User 3 (any independent person may run it)
-Last verified: 2026-12-14 · **frozen code hash `1ef35e1`** (branch `feat/ui-audit-harness`; every
-commit after the freeze is docs/dev-probe only — `git diff --name-only 1ef35e1..HEAD` shows
-nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/` or `tests/`).
-`accept_second_app.py --fake` reports `PASS` with `acceptance_claim: false`
+Last verified: 2026-12-17 · **frozen code hash `fed15d9`** (`pilot/integration`; it superseded
+`1ef35e1` before any gate run. Every commit after `fed15d9` is docs/dev-probe only —
+`git diff --name-only fed15d9..HEAD` shows nothing under `engine/`, `controller/`, `ui/`,
+`storage/`, `integrations/`, `recorder/` or `tests/`). On `fed15d9` `accept_second_app.py --fake`
+reports `PASS` with `acceptance_claim: false`, the full suite is `1409 passed, 6 skipped`, and
+the `Calculator` grep below returns no product-code hits
 
-**Frozen head:** check out `1ef35e1` detached before the first action —
-`git fetch origin && git switch --detach 1ef35e1` — and paste `git log -1 --oneline` into the
+**Frozen head:** check out `fed15d9` detached before the first action —
+`git fetch origin && git switch --detach fed15d9` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G4 is
