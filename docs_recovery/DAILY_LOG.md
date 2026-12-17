@@ -1104,3 +1104,15 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Gates:** no gate was called. G2, G3, G4 and G5 remain **not called**; the D4 decision stays
   **G5 DEFER, release DEFER** (PR #112 unmerged; condition 1 now met, conditions 2–5 remain).
   Not verified: any real Windows desktop run or gate sheet in this pass.
+
+## 2026-12-17 — Next-window assignments written for User 2 and User 3
+
+- Added the current assignments at the top of `docs_recovery/USER2_TASKS.md` (G2 first, G4
+  second, G5 help, optional PR #111 audit-half review) and `docs_recovery/USER3_TASKS.md` (G3
+  first, G4 second, G5 help); added a matching "Next window assignments" section in
+  `docs_recovery/HANDOFF.md`, pointed `docs_recovery/RESUME.md` at it, and named PR #112 as the
+  place to post each record template in the G2/G3/G4 run sheets and TASK-025/TASK-026.
+- Owner diagnostic note: this Windows PC is French (`fr-FR`). Running the G4 Calculator harness
+  as an owner check stopped at `seven` because the window title was `Calculatrice`; the G4 sheet
+  requires English UI and says to stop on another language. No code or harness was changed, the
+  harness's Calculator was closed, no gate was called, and this is not gate evidence.

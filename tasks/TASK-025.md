@@ -68,6 +68,8 @@ screenshot. A capture with personal data stays local and is described in words.
 
 - The frozen head `fed15d9` is on `pilot/integration` and pushed, so you can check it out
   without asking the owner.
+- Post the completed record template verbatim as a comment on PR #112 and tag
+  `@medamineessid`. Do not edit the gate table.
 - The on-screen labels in the run sheet were checked against `ui/strings.py` on
   2026-12-13, and the `%LOCALAPPDATA%\Once\logs\once.log` path and
   `requirements*.txt` exist in the tree.

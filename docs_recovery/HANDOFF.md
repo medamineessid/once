@@ -197,7 +197,25 @@ TASK-023 (retry/repair backend). TASK-024 harness isolation is merged (#99), and
 fallback is merged (#102) but still needs an independent real-desktop run. The U3 mapping/replay and
 the review page are in the tree.
 
-## Who does what next
+## Next window assignments (2026-12-17)
+
+Give these to the two collaborators; the same text is at the top of
+`docs_recovery/USER2_TASKS.md` and `docs_recovery/USER3_TASKS.md`. Post each completed record
+template as a comment on PR #112 and tag the owner (`@medamineessid`). Use the frozen code head
+`fed15d9` (`git fetch origin && git switch --detach fed15d9`) on an **English** Windows 10/11 PC.
+
+- **User 2 (`@AzerNaouai`):** run G2 from `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md` first
+  (Notepad tour, `Edit` click #96, refusals, 150%, kill switch); then G4 from
+  `docs/RUN_SHEET_G4.md` if free; help book G5 participants; optional PR #111 audit-half review.
+- **User 3 (`@Hedi-Choukeni`):** run G3 from `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md` first
+  (baseline, rename file, repair panel, `Ctrl+Alt+P`, refusals, retry, skipped prior step,
+  history, restart, stale target); then G4 if free; help book G5 participants.
+- **Owner (User 1):** book 3+ G5 participants, read the gate records, update the gate rows and
+  `EVIDENCE.md`, then revisit `D4_RELEASE_DECISION.md` and release PR #112. No gate row moves
+  without a record from an independent runner. The owner PC is French (`fr-FR`), so the G4
+  Calculator harness stopped at `seven` (`Calculatrice` title); use an English Windows PC.
+
+## Earlier role notes (historical; superseded by the section above)
 
 ### Gate sprint (closed 2026-12-17; next window from `fed15d9`)
 
