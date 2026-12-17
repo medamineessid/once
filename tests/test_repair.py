@@ -215,6 +215,35 @@ def test_retry_refuses_an_override_for_a_different_workflow(tmp_path: Path) -> N
         )
 
 
+def test_run_desktop_approved_refuses_an_override_the_approval_never_saw(
+    tmp_path: Path,
+) -> None:
+    """A direct caller cannot swap an approved target after the gate."""
+    service, _, actions = setup(tmp_path)
+    flow = workflow(tmp_path / "marker.txt")
+    (tmp_path / "marker.txt").write_text("marker", encoding="utf-8")
+    approval = approve_desktop_workflow(flow)
+    actions.fail_click = False
+    unapproved = new_descriptor("Unapproved")
+    missing = new_descriptor()
+
+    with pytest.raises(WorkflowValidationError, match="not part of the approved workflow"):
+        service.run_desktop_approved(
+            approval,
+            allowed_root=tmp_path,
+            overrides={"click": unapproved},
+        )
+
+    with pytest.raises(WorkflowValidationError, match="not part of this workflow"):
+        service.run_desktop_approved(
+            approval,
+            allowed_root=tmp_path,
+            overrides={"missing": missing},
+        )
+
+    assert actions.calls == []
+
+
 def test_override_evidence_names_the_step(tmp_path: Path) -> None:
     _, connection, _, updated, run, _ = repaired(tmp_path)
 

@@ -181,6 +181,31 @@ def test_migration_2_creates_overrides_and_repairs(tmp_path: Path) -> None:
     connection.close()
 
 
+def test_migration_2_rolls_back_a_partial_schema(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure after the first CREATE leaves neither table behind."""
+    path = tmp_path / "once.db"
+    legacy = sqlite3.connect(path)
+    legacy.execute("PRAGMA user_version = 1")
+    legacy.execute("CREATE TABLE workflow_runs (run_id TEXT PRIMARY KEY)")
+    legacy.commit()
+    legacy.close()
+
+    first, _second = database._MIGRATION_2_STATEMENTS
+    monkeypatch.setattr(database, "_MIGRATION_2_STATEMENTS", (first, "CREATE TABLE repairs ("))
+
+    with pytest.raises(StorageError, match="original data was left unchanged"):
+        database.connect(path)
+
+    check = sqlite3.connect(path)
+    assert check.execute("PRAGMA user_version").fetchone()[0] == 1
+    tables = {row[0] for row in check.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "target_overrides" not in tables
+    assert "repairs" not in tables
+    check.close()
+
+
 def test_upgrading_a_v1_database_backs_it_up_before_migration_2(tmp_path: Path) -> None:
     path = tmp_path / "once.db"
     legacy = sqlite3.connect(path)
