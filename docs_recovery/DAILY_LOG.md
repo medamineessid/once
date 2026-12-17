@@ -1082,3 +1082,25 @@ Anton/Inter and 24x24 icons. Corrected `docs_recovery/evidence/u3-summary.md`: U
 (core flow, tests only), U3-9 is Partial (the failed/repair/retry link is stored and shown in the
 panel, but Activity has no grouped story or resolution evidence), U3-11 is still not done, and
 U3-12's captures are current. No gate is called and no live desktop run is claimed.
+
+## 2026-12-17 — Closing owner pass: #111/#125/#126 merged, gate sheets re-frozen at `fed15d9`
+
+- **Merged into `pilot/integration`:** #125 (`3806634`) and #126 (`64fc8a3`) docs PRs reviewed and
+  merged; PR #111 approved by User 3 (`@Hedi-Choukeni`) on the UI half and merged as `fed15d9`.
+  User 2's audit half of `docs/REVIEW_PR111.md` was not reviewed before merge; the two
+  non-blocking doc corrections from User 3's review (saved-row title label, `5 passed` in
+  `tests/test_parameters.py`) are applied to the review doc.
+- **Re-freeze:** no gate run had been made on `1ef35e1`, so the run sheets G2/G3/G4 and
+  TASK-025/TASK-026 now point at the code head `fed15d9`; `D4_RELEASE_DECISION.md`,
+  `REVIEW_QUEUE_2026-12-17.md`, `EVIDENCE.md`, `HANDOFF.md`, `RESUME.md` and `STATE.md` updated.
+- **Owner checks on `fed15d9`** (not gate evidence): `.venv/Scripts/python.exe -m pytest -q` ->
+  `1409 passed, 6 skipped in 158.51s` (exit 0); `.venv/Scripts/ruff.exe check .` -> `All checks
+  passed!`; `ruff format --check .` -> `412 files already formatted`;
+  `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0` (exit 0); `scripts/g1_review.py`
+  -> exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0; all four `accept_*.py --fake` -> `PASS` with
+  `acceptance_claim: false`; `grep -rn "Calculator" --include=*.py engine integrations controller
+  storage recorder` -> no matches.
+- **Gates:** no gate was called. G2, G3, G4 and G5 remain **not called**; the D4 decision stays
+  **G5 DEFER, release DEFER** (PR #112 unmerged; condition 1 now met, conditions 2–5 remain).
+  Not verified: any real Windows desktop run or gate sheet in this pass.

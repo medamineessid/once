@@ -1,21 +1,22 @@
 # Review PR #111 — 30 minutes, two reviewers
 
-Status: active, 2026-12-13 · **frozen head `1ef35e1`** (CI, `pr-guards`, SonarCloud green;
-`1395 passed, 6 skipped` locally)
+Status: completed 2026-12-17 · PR #111 merged as `fed15d9` into `pilot/integration`. User 3
+(`@Hedi-Choukeni`) APPROVED the UI half on `fea2d6c`; User 2's audit half was not reviewed before
+merge. The two doc corrections from that review are applied below; the audit-half checklist is
+kept for a follow-up review.
 Owner: User 1 · Reviewers: User 2 (backend/audit half), User 3 (UI half)
 
 PR #111 is `feat/ui-audit-harness` → `pilot/integration`. It contains the
 trustworthy UI audit, two real UI fixes, the tests for both, and the gate-sprint
-docs. Your review is the D1 step that lets the gates run: the runs are made on
-the **frozen hash**, and if a review comment changes code, the hash changes and
-the gates run again on the new one.
+docs. When this review ran (2026-12-13/17), the reviewed code head was `1ef35e1`;
+the PR was merged on 2026-12-17 after later docs-only commits.
 
 Review the behaviour, not the style. Ruff and pytest are already green; a
 comment is only worth blocking on if it is a defect, a safety problem, or a
 claim the code does not support. If you find one, REQUEST CHANGES with the file
 and line; the owner fixes it once and re-asks.
 
-## Both reviewers, 5 minutes
+## Both reviewers, 5 minutes (historical review state at `1ef35e1`)
 
 ```bash
 git fetch origin && git switch --detach 1ef35e1
@@ -65,19 +66,22 @@ Files: `ui/components/parameter_dialog.py`, `ui/styles/__init__.py`,
 - [ ] The parameter dialog's OK/Cancel are the shared `ActionButton`, not
       ad-hoc `QPushButton`s; the fields use `parameterField`; the dialog has a
       440px minimum width. Open it and try one long value.
-- [ ] The details heading reads "Review draft" and is not clipped at 100% or
-      150%. Open Automations → any saved row → check the title at both scales.
+- [ ] The saved-row details heading reads "Automation details" (and the draft
+      review page reads "Review draft"); both are unclipped at 100% and 150%.
 - [ ] The six captures match what you see when you open the app at the same
       scale. They are app-window only.
-- [ ] `pytest -q tests/test_parameters.py` — expect 27 passed.
+- [ ] `pytest -q tests/test_parameters.py` — expect 5 passed.
 - [ ] Anything visible that a person would call broken? Say it plainly; a
       REQUEST CHANGES with one screenshot path is enough.
 
 ## What happens after you approve
 
-The owner moves to the runs. G2 (User 2) and G3 (User 3) start from
-`1ef35e1`; neither waits for the other. Post the run record verbatim, then one
-daily line on PR #111: done / next / blocker.
+The owner moves to the runs. The next-window G2, G3 and G4 runs start from the
+re-frozen head `fed15d9`; none waits for another. Post the run record verbatim,
+then one daily line: done / next / blocker.
 
-If you cannot run your sheet on D1, say so in the same comment by 12:00 — the
-slot goes to any other independent person rather than slipping the day.
+Review notes from 2026-12-17: the Linux/WSL offscreen audit `findings: 7` at 100%
+was re-checked on Windows — `scripts/ui_audit.py --scale 100 --offscreen` reports
+`findings: 0`, exit 0 (owner check) — so it was an offscreen sampling artifact,
+not a regression. The audit-half checklist above was not signed by User 2 before
+the merge; a follow-up review is welcome and any finding goes in a new PR.

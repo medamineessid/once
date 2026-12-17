@@ -3691,3 +3691,27 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   green. No gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-17 — Merge #111/#125/#126 and re-freeze gate sheets at fed15d9   (commit: c8f223d)
+- Task: merge the two approved docs PRs (#125, #126) and the approved PR #111 into
+  `pilot/integration`, verify the merged code head `fed15d9`, and re-point the G2/G3/G4 run
+  sheets and TASK-025/026 at it without calling any gate.
+- AI contribution: owner review/merges for #125, #126 and #111; full verification run on
+  `fed15d9`; docs updates in `docs/RUN_SHEET_G2.md`, `G3`, `G4`, `docs/REVIEW_PR111.md`,
+  `tasks/TASK-025.md`, `TASK-026.md`, `docs/STATE.md`, `docs_recovery/` (D4 decision, review
+  queue, EVIDENCE, HANDOFF, RESUME, GATE_SPRINT_PLAN, DAILY_LOG).
+- Defect found: Hedi's #111 review flagged two doc inaccuracies in `docs/REVIEW_PR111.md`
+  (saved-row title label; `tests/test_parameters.py` has 5 tests, not 27); the Linux offscreen
+  audit `findings: 7` at 100% was re-checked on Windows (`findings: 0`, exit 0), confirming the
+  sampling-artifact explanation. User 2's audit-half review of #111 was not completed before
+  merge and is recorded as a follow-up.
+- Verification: on `fed15d9`, `.venv/Scripts/python.exe -m pytest -q` -> `1409 passed, 6 skipped
+  in 158.51s` (exit 0); `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+  `412 files already formatted`; `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`;
+  `scripts/g1_review.py` -> exit 0; `probe_policy_bypass.py` -> `REFUSED`; `probe_consent.py` ->
+  `0 network calls / 1 network call`; four `accept_*.py --fake` -> `PASS` with
+  `acceptance_claim: false`; `grep -rn "Calculator" --include=*.py engine integrations
+  controller storage recorder` -> no matches. Docs tests `26 passed`; ruff clean on the docs
+  commit. No real-desktop run and no gate called; G2-G5 remain not called.
+- Outcome: PASSED
+- Human review:

@@ -1,7 +1,7 @@
 # Review queue — 2026-12-17 (D4)
 
 Status: current, 2026-12-17
-Last verified: 2026-12-17 · `pilot/integration` @ `ce1025d`; `feat/ui-audit-harness` @ `f3fc710`
+Last verified: 2026-12-17 · `pilot/integration` code head `fed15d9` (#111/#125/#126 merged); docs commit follows
 Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 ## Merged today into `pilot/integration`
@@ -17,6 +17,9 @@ Owner: User 1 (owner). This is triage plus the owner review results for today.
 | #124 | Hedi | **MERGED** `f0b3615` | `docs/demo_checklist.md` refreshed against `bb2f645`: points at `docs/evidence/TEMPLATE.md` and `PRIVACY_CHECKLIST.md`; docs-only; CI/Sonar/pr-guards green |
 | #123 | Hedi | **MERGED** `ce1025d` | `docs/DEMO.md` + `docs/evidence/demo_run.md` refreshed against `bb2f645` (stale PR #120 text removed, 8 scenarios noted); docs-only; CI/Sonar/pr-guards green |
 | #121 | owner | **MERGED** `089f3a1` | Owner integration PR for #116, #113, #115 (commits cherry-picked with Hedi's authorship kept, no code rewritten): migration 2 atomic, `dict(row)` history read, approved-override guard. `pytest -q tests/test_migrations.py tests/test_storage_safety.py tests/test_history.py tests/test_repair.py tests/test_controller_service.py` -> `37 passed`; `ruff check .` clean; CI/Sonar/pr-guards green |
+| #125 | Hedi | **MERGED** `3806634` | Docs-only privacy-checklist link to `docs/evidence/TEMPLATE.md`; read diff; docs tests `26 passed`; CI/Sonar/pr-guards green |
+| #126 | Hedi | **MERGED** `64fc8a3` | Docs-only smart-replay design/review refresh (merged controller wiring, 17-variant lab); read diff; CI/Sonar/pr-guards green |
+| #111 | owner | **MERGED** `fed15d9` | User 3 (`@Hedi-Choukeni`) APPROVED the UI half on `fea2d6c`; two non-blocking doc corrections applied in this pass; User 2's audit half was not reviewed before merge. Owner verified on the merged head: full suite `1409 passed, 6 skipped`, Ruff clean, UI audit offscreen 100% `findings: 0`, G1 harness exit 0, four fake harnesses `PASS` with `acceptance_claim: false`, CI/Sonar/pr-guards green |
 
 #113, #115 and #116 were closed as superseded by #121 (they failed `pr-guards` structurally on owner-only paths).
 
@@ -24,8 +27,7 @@ Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 | PR | Author | Head | Needs |
 | --- | --- | --- | --- |
-| #111 | owner | `f3fc710` | **0 reviews** — branch merged with current `pilot/integration`; User 2 or User 3 must review with `docs/REVIEW_PR111.md`. The owner cannot self-approve |
-| #112 | Hedi | `pilot/integration` | Release PR to `main`. `REVIEW_REQUIRED`, `BLOCKED`, and now **DEFER** per `docs_recovery/D4_RELEASE_DECISION.md`. Merge #111 first, then revisit |
+| #112 | Hedi | `pilot/integration` | Release PR to `main`. **DEFER** per `docs_recovery/D4_RELEASE_DECISION.md`; conditions 2–5 still open (G2/G3 records, fresh head/CI, owner approval, new decision paragraph). No merge until they hold |
 
 
 ## Gate sprint outcome (2026-12-14 → 2026-12-17)
@@ -37,14 +39,14 @@ none. Therefore, by the sprint rules:
 - **G5 decision: DEFER** — 0 real participants observed.
 - **Release decision: DEFER** — written in `docs_recovery/D4_RELEASE_DECISION.md`; `#112`
   stays open and unmerged. Revisit conditions are listed there (starting with the #111 review).
-- **Gate freeze:** `1ef35e1` remains the code hash the run sheets name. Code merged to
-  `pilot/integration` after it (#121) does not change the frozen tree; a future run either
-  checks out `1ef35e1` detached or re-freezes a new hash explicitly.
+- **Gate freeze:** `fed15d9` is the code hash the run sheets now name (`1ef35e1` was superseded before any gate run); `#111`/`#125`/`#126` merged into `pilot/integration`. Docs after `fed15d9` are docs-only.
 
 ## Next actions
 
-1. User 2 or User 3: review PR #111 (30 min, `docs/REVIEW_PR111.md`).
-2. Hedi: fix the #114 capture claim, then the owner re-reviews.
-3. Owner: decide #110 (salvage or close), write the D4 release decision, then open the
-   release merge path once #111 lands.
-4. Independent runner: run G2 and G3 sheets on a clean desktop; the sheets remain valid.
+1. Independent runner: run G2 and G3 sheets from the frozen head `fed15d9` on a clean desktop,
+   then G4; post the record template verbatim.
+2. User 1 + independent observer: book G5 sessions with at least 3 people who did not write code.
+3. Owner: after G2/G3 records, update the gate rows and revisit the D4 release decision; only
+   then can #112 proceed.
+4. User 2 (optional): review the PR #111 audit half from `docs/REVIEW_PR111.md`; file any finding
+   as a new PR.

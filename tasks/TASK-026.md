@@ -5,10 +5,8 @@ Label: `lane/gate`, `gate/g3`
 
 ## Deadline
 
-**D1 of the gate sprint, Monday 2026-12-14** (plan:
-`docs_recovery/GATE_SPRINT_PLAN.md`), after your PR #111 review. If you cannot run it that
-day, say so by 12:00 and the slot goes to any other independent runner. One fix round on
-D2, no more.
+**Next window.** The 2026-12-14 → 2026-12-17 sprint closed with this gate not called; any
+independent runner may run this sheet now from the frozen head `fed15d9`.
 
 ## Goal
 
@@ -41,8 +39,7 @@ do not call the gate yourself and you do not edit the gate table.
 
 ```bash
 git fetch origin
-git switch feat/ui-audit-harness
-git pull --ff-only
+git switch --detach fed15d9
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_repair.py --fake
 ```
@@ -74,7 +71,8 @@ and is described in words.
 
 ## Notes
 
-- This branch is pushed so you can work from it without asking the owner.
+- The frozen head `fed15d9` is on `pilot/integration` and pushed, so you can check it out
+  without asking the owner.
 - The panel labels in the run sheet were checked against `ui/strings.py` on
   2026-12-13 (`Point at the control (Ctrl+Alt+P)`, `Save this target for this
   step`, `Approve and retry this step`, `Saved target restored`, `The saved

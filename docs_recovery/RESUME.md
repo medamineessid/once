@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-17 on `feat/ui-audit-harness` (head `c9f3e37`) and `pilot/integration` (`089f3a1`; #117-#121 merged; G2-G5 not called; PR #111 still needs a collaborator review)
+Last verified: 2026-12-17 on `pilot/integration` (code head `fed15d9`; #111/#125/#126 merged; PR #112 open, release DEFER; G2-G5 not called)
 Owner: owner
 
 
@@ -29,23 +29,23 @@ git pull --ff-only
 
 ## Current state (2026-12-17)
 
-- **D4 outcome:** #117 (evidence template), #118 (privacy checklist), #119 (pick-one dialog +
-  read-only run report), #120 (scenario-lab cases) and owner PR #121 (#116/#113/#115) merged
-  into `pilot/integration` (`089f3a1`). #113/#115/#116 closed as superseded; #114 has changes
-  requested (one capture claim). Full record: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
-- **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. #111
-  still has 0 reviews. Written D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER**
-  (0 participants) and **release DEFER** (PR #112 unmerged). #110 closed; PR #122 salvages
-  `docs/feasibility-study.md` + `docs/pilot-review.md`. The run sheets still name the frozen
-  hash `1ef35e1`.
+- **Merged on 2026-12-17:** #117–#124, then #125 (privacy checklist link), #126 (smart-replay
+  docs) and #111 (UI audit harness + fixes; User 3 approved the UI half; User 2's audit half was
+  not reviewed) into `pilot/integration`; code head `fed15d9`. Only #112 (release to `main`) stays open.
+- **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. Written
+  D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 participants) and
+  **release DEFER** (#112 unmerged). The run sheets and TASK-025/026 now point at the re-frozen
+  code head `fed15d9` (supersedes `1ef35e1`, on which no gate run was made). Pre-check on
+  `fed15d9`: full suite `1409 passed, 6 skipped`, Ruff clean, four fake harnesses `PASS` with
+  `acceptance_claim: false`, UI audit offscreen 100% `findings: 0`.
 
 ## Previous state (2026-12-14)
 
 - **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,
   SonarCloud) and clean. Personal data was neutralised in tracked docs, captures and
   probes; residuals are in `docs/known_limits.md`. `README.md`, `TASK-005` and `TASK-006`
-  were repaired. **PR #111 still has 0 reviews** — User 2 and User 3 are the only blocker
-  before G2/G3. The gate code freeze remains `1ef35e1` (later commits are docs/probes only).
+  were repaired. (That 2026-12-14 snapshot had PR #111 at 0 reviews and the freeze at
+  `1ef35e1`; both changed on 2026-12-17 above.)
 - `origin/pilot/integration` @ `56d732a`: the repair stack before the audit branch. The 14 repair commits were
   pushed on 2026-12-09 as a fast-forward of `5008f39`, and **PR #109 merged** as `31d5b75` (review
   commits `ad40b84`, `3e9ad63`, `2184fa8`, `1062d7b`, `8ce8d6d`); plan and checks in
