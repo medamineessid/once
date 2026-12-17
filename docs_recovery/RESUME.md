@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-17 on `pilot/integration` (code head `fed15d9`; #111/#125/#126 merged; PR #112 open, release DEFER; G2-G5 not called)
+Last verified: 2026-12-17 on `pilot/integration` (code head `e3e6c70`; #111/#125/#126/#129 merged; PR #112 open, release DEFER; G2-G5 not called)
 Owner: owner
 
 
@@ -30,14 +30,16 @@ git pull --ff-only
 ## Current state (2026-12-17)
 
 - **Merged on 2026-12-17:** #117–#124, then #125 (privacy checklist link), #126 (smart-replay
-  docs) and #111 (UI audit harness + fixes; User 3 approved the UI half; User 2's audit half was
-  not reviewed) into `pilot/integration`; code head `fed15d9`. Only #112 (release to `main`) stays open.
+  docs), #111 (UI audit harness + fixes; User 3 approved the UI half; User 2's audit half was
+  not reviewed), and #129 (UI polish: checkbox border/check mark, high-DPI icon DPR, EmptyState
+  action width, empty Details canvas) into `pilot/integration`; code head `e3e6c70`. Only #112
+  (release to `main`) stays open.
 - **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. Written
   D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 participants) and
   **release DEFER** (#112 unmerged). The run sheets and TASK-025/026 now point at the re-frozen
-  code head `fed15d9` (supersedes `1ef35e1`, on which no gate run was made). Pre-check on
-  `fed15d9`: full suite `1409 passed, 6 skipped`, Ruff clean, four fake harnesses `PASS` with
-  `acceptance_claim: false`, UI audit offscreen 100% `findings: 0`.
+  code head `e3e6c70` (it superseded `fed15d9`, which superseded `1ef35e1`, before any gate run).
+  Pre-check on `e3e6c70`: full suite `1412 passed, 6 skipped`, Ruff clean, four fake harnesses
+  `PASS` with `acceptance_claim: false`, real-Windows UI audit `total: 0`.
 - **Next steps for the two collaborators:** exact assignments are at the top of
   `docs_recovery/USER2_TASKS.md` (G2 first, G4 second) and `docs_recovery/USER3_TASKS.md`
   (G3 first, G4 second), and in `HANDOFF.md` "Next window assignments". Post records on PR #112.

@@ -3,13 +3,13 @@
 ## Current assignment — next window (2026-12-17)
 
 **Read this first.** The gate sprint closed with no gate record; G2–G5 are **not called** and the
-code head is `fed15d9` on `pilot/integration`. The two-week plan below is historical.
+code head is `e3e6c70` on `pilot/integration`. The two-week plan below is historical.
 
 1. **Run G3 — repair loop on a real desktop (first priority).**
    - Sheet: `docs/RUN_SHEET_G3.md`; brief: `tasks/TASK-026.md`.
    - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. You are eligible
      because you did not write the repair backend or panel; the owner is not.
-   - Freeze check: `git fetch origin`, then `git switch --detach fed15d9`. Paste
+   - Freeze check: `git fetch origin`, then `git switch --detach e3e6c70`. Paste
      `git log -1 --oneline` into the record.
    - Pre-checks: `.venv\Scripts\python.exe -m pytest -q` and
      `.venv\Scripts\python.exe scripts\accept_repair.py --fake` (expect `PASS`,

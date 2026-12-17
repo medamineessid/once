@@ -3,14 +3,14 @@
 ## Current assignment — next window (2026-12-17)
 
 **Read this first.** The gate sprint (2026-12-14 → 2026-12-17) closed with no gate record;
-G2–G5 are **not called** and the code head is `fed15d9` on `pilot/integration`. The two-week plan
+G2–G5 are **not called** and the code head is `e3e6c70` on `pilot/integration`. The two-week plan
 below is historical; these are your current tasks.
 
 1. **Run G2 — external application + the `Edit` click (first priority).**
    - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
    - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. You are eligible
      because you did not write the #102 `Edit` fix; the owner is not.
-   - Freeze check: `git fetch origin`, then `git switch --detach fed15d9`. Paste
+   - Freeze check: `git fetch origin`, then `git switch --detach e3e6c70`. Paste
      `git log -1 --oneline` into the record.
    - Pre-checks: `.venv\Scripts\python.exe -m pytest -q` and
      `.venv\Scripts\python.exe scripts\accept_notepad.py --fake`,

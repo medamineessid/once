@@ -3731,3 +3731,33 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   docs/ai_engineering_log.md --mode prefix` -> `PASS`. Docs-only. No gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-17 — UI polish from the 100%/150% screenshot recheck   (commit: e3e6c70)
+- Task: recheck the UI/UX with fresh real app captures, fix visible defects, and keep the gate
+  freeze and evidence honest without calling any gate.
+- AI contribution: `ui/components/phosphor_icons/__init__.py` (set the pixmap device pixel ratio
+  so fixed-size labels no longer clip high-DPI icons), `ui/styles/__init__.py` (`QCheckBox`
+  indicator border, hover/checked/disabled states, check-mark asset path), `ui/components/cards.py`
+  (left-align the EmptyState action so it keeps its natural width), `ui/pages/review.py` (hide the
+  blank canvas until a workflow or proposal is loaded); focused tests in `tests/test_icons.py`,
+  `tests/test_design_v4.py`, `tests/test_p2_components.py`, `tests/test_editor_canvas.py`; freeze
+  references moved from `fed15d9` to `e3e6c70` in `docs/STATE.md`, `docs_recovery/HANDOFF.md`,
+  `RESUME.md`, `EVIDENCE.md`, `D4_RELEASE_DECISION.md`, `REVIEW_QUEUE_2026-12-17.md`,
+  `GATE_SPRINT_PLAN.md`, `USER2_TASKS.md`, `USER3_TASKS.md`, the G2/G3/G4 run sheets and
+  TASK-025/TASK-026.
+- Defect found: four real visual defects in fresh captures: the Settings checkbox was invisible at
+  100% (faint grey at 150%); the Home Build arrow was clipped to a dash at 150% because
+  `render_icon_pixmap` scaled pixels without setting the pixmap DPR; Repair's "Go to Activity"
+  button stretched across the page; the empty Details page showed a large blank canvas.
+- Verification: `.venv/Scripts/python.exe -m pytest -q` -> `1412 passed, 6 skipped in 196.91s`
+  (exit 0); `ruff format --check .` -> `412 files already formatted`; `ruff check .` -> `All checks
+  passed!`; `scripts/ui_audit.py` (real Windows platform, 100/125/150%, 3 sizes) -> `total: 0`,
+  exit 0; 12 app-window captures at 100% and 150% plus fresh crops, the checked delete-dialog
+  capture and the Settings checkbox crop were viewed; `app.py --diagnose` reports Anton/Inter,
+  `devicePixelRatio=1.25`, 24x24 sidebar icons, 48x48 empty-state icon; `scripts/g1_review.py`
+  exit 0; `probe_policy_bypass.py` refused the mutating workflow and ran the read-only report;
+  `probe_consent.py` -> `0 network calls / 1 network call`; all four `accept_*.py --fake` ->
+  `PASS` with `acceptance_claim: false`. No real-desktop run and no gate called; G2-G5 remain not
+  called.
+- Outcome: PASSED
+- Human review:

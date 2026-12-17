@@ -52,6 +52,18 @@ Owner checks on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean; UI a
 the `Calculator` grep finds no product-code hits. No gate was called, G2–G5 stay **not called**,
 and no evidence level moves.
 
+UI polish pass 2026-12-17 (not a gate): PR #129 merged with code commit `e3e6c70`. Four visible
+defects found in the 100%/150% screenshot recheck were fixed: the invisible checkbox indicator,
+high-DPI icon DPR clipping (the Build arrow at 150%), the full-width EmptyState action, and the
+blank Details canvas. Checks on `e3e6c70`: full suite `1412 passed, 6 skipped in 196.91s`; Ruff
+format/check clean; real-Windows UI audit (3 scales × 3 sizes) `total: 0`; 12 app-window captures at
+100% and 150% plus the checked delete-dialog capture viewed; `g1_review.py` exit 0;
+`probe_policy_bypass.py` refused the mutating workflow and ran the read-only report;
+`probe_consent.py` `0 network calls / 1 network call`; all four `accept_*.py --fake` `PASS` with
+`acceptance_claim: false`. Gate sheets and TASK-025/026 re-frozen at `e3e6c70` (superseded
+`fed15d9`, which superseded `1ef35e1`; no gate run had used either earlier hash). No gate was
+called, G2–G5 stay **not called**, and no evidence level moves.
+
 ### G1 authorship note (2026-12-01)
 
 User 2 had no branch, PR, or comment on the pilot when this was written. To unblock G1, User 1
