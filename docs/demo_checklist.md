@@ -1,7 +1,7 @@
 # Demo checklist
 
 Status: current
-Last verified: 2026-12-17 · `pilot/integration` `6f71c22` (wiring checked in
+Last verified: 2026-12-17 · `pilot/integration` `bb2f645` (wiring checked in
 code; the demo itself was not run)
 Owner: lane C (proof and delivery)
 
@@ -80,6 +80,14 @@ remaining external-application tour is G2 (`docs/RUN_SHEET_G2.md`).
 
 ## After the demo
 
-Write the run ids and any failure text into `docs_recovery/EVIDENCE.md`, and
-tell the owner which claims are now **real desktop** instead of **tests only**.
-If the evidence template from TASK-015 has landed, use its fields too.
+Copy `docs/evidence/TEMPLATE.md` to `docs/evidence/run-YYYY-MM-DD-<slug>.md`
+and fill the copy — run identity, preconditions, one row per step with its
+observed result, exact commands and output, captures, gaps, and the signed
+attestation. Do not write a run into the template itself. Link the completed
+copy from `docs_recovery/EVIDENCE.md` and tell the owner which claims are now
+**real desktop** instead of **tests only**.
+
+Before committing any capture, evidence record or demo note, walk
+`docs/evidence/PRIVACY_CHECKLIST.md`. Record `Redaction checked: yes` for each
+image (or `no` with a reason, which keeps the lower evidence level) and write
+any `Removed:` note in the evidence copy.
