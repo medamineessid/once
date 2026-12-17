@@ -34,8 +34,10 @@ git pull --ff-only
   into `pilot/integration` (`089f3a1`). #113/#115/#116 closed as superseded; #114 has changes
   requested (one capture claim). Full record: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
 - **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. #111
-  still has 0 reviews. The release PR #112 stays blocked and the owner go/no-go decision is
-  still to be written. The run sheets still name the frozen hash `1ef35e1`.
+  still has 0 reviews. Written D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER**
+  (0 participants) and **release DEFER** (PR #112 unmerged). #110 closed; PR #122 salvages
+  `docs/feasibility-study.md` + `docs/pilot-review.md`. The run sheets still name the frozen
+  hash `1ef35e1`.
 
 ## Previous state (2026-12-14)
 

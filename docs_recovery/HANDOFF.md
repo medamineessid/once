@@ -13,12 +13,15 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   integration PR #121 (Hedi's #116 migration-2 atomicity, #113 history dict read, #115
   approved-override guard) -> head `089f3a1`. Checks and review notes are in
   `docs_recovery/REVIEW_QUEUE_2026-12-17.md` and the 2026-12-17 daily-log entry.
-- **Closed as superseded:** #113, #115, #116. **Changes requested:** #114 (one capture claim).
-- **Open:** #111 (owner, 0 reviews — User 2/3 must review), #110 (owner closeout, collides),
-  #112 (release PR to `main`, blocked on #111), #114 (author fix).
-- **Gates:** no independent runner posted a record. G2, G3, G4 and G5 remain **not called**;
-  the release PR stays open and the owner go/no-go decision is still to be written. The run
-  sheets still name the frozen hash `1ef35e1`.
+- **Closed as superseded:** #113, #115, #116, and #110 (salvaged as PR #122,
+  `docs/feasibility-study.md` + `docs/pilot-review.md` under TASK-027).
+  **Changes requested:** #114 (one capture claim).
+- **Open:** #111 (owner, 0 reviews — User 2/3 must review), #112 (release PR to `main`,
+  blocked), #114 (author fix), #122 (owner, docs salvage).
+- **Gates:** no independent runner posted a record. G2, G3, G4 and G5 remain **not called**.
+  The written D4 decision is `docs_recovery/D4_RELEASE_DECISION.md`: **G5 DEFER**
+  (0 participants) and **release DEFER** (PR #112 unmerged). The run sheets still name
+  the frozen hash `1ef35e1`.
 
 ## Where the code is
 

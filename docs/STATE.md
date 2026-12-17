@@ -10,8 +10,8 @@ session can continue from the repo alone.
 ## Last updated
 
 2026-12-17 — D4 owner review: #117-#121 merged into `pilot/integration` (`089f3a1`), #114
-changes requested, #113/#115/#116 superseded; no gate record arrived, so G2-G5 remain not called
-(`docs_recovery/REVIEW_QUEUE_2026-12-17.md`).
+changes requested, #113/#115/#116 superseded, #110 closed (salvaged as #122); no gate record
+arrived, so G2-G5 remain not called; D4 decision is **G5 DEFER, release DEFER** (`D4_RELEASE_DECISION.md`).
 
 2026-12-13 — `feat/ui-audit-harness`: audit fixes (hidden stacked pages, settled layout, designed
 `BAND_CROP_PX` overhang); real-platform audit 0 findings; parameter dialog and details title fixed.
@@ -63,9 +63,9 @@ Passed); post-release #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged (s
 
 ## Next steps
 
-1. Sprint window closed 2026-12-17 with no gate record: G2-G5 remain **not called**. PR #111
-   still needs User 2/User 3 review; #112 (release to `main`) is blocked on it; the owner
-   go/no-go decision is still to be written.
+1. Sprint window closed 2026-12-17 with no gate record: G2-G5 remain **not called**; D4 decision
+   is G5 DEFER and release DEFER (`docs_recovery/D4_RELEASE_DECISION.md`). PR #111 needs User 2/3
+   review; #112 (release to `main`) is blocked; #110 closed, PR #122 salvages two docs.
 2. Review `feat/ui-audit-harness` (replaces draft PR #12): audit clean, two real defects fixed.
 3. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
 4. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC; record it in a dated copy of `docs/evidence/TEMPLATE.md`.

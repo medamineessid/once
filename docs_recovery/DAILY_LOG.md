@@ -1038,3 +1038,27 @@ TASK-006 briefs. Verification: `ruff check .` -> `All checks passed!`;
 - **Gates:** no independent runner posted a record for G2, G3, G4 or G5. All four remain
   **not called**. The release PR #112 stays open; the owner decision is still to be written.
   #111 still has 0 reviews. Review queue: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
+
+## 2026-12-17 — D4 close: salvage #110, written release decision, preflight re-check
+
+- **#110 closed as superseded; PR #122 opened** (`docs/salvage-feasibility-review`). Brings
+  only `docs/feasibility-study.md` and `docs/pilot-review.md` from #110, with salvage status
+  lines, plus `tasks/TASK-027.md` and a log entry; it drops #110's overwrite of
+  `tasks/TASK-025.md`, its duplicate G4 sheet and its stale rewrites. On that branch:
+  `tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py
+  tests/test_team_plan_docs.py` -> `26 passed`; `ruff check .` -> `All checks passed!`;
+  `ruff format --check .` -> `393 files already formatted`.
+- **D4 decision written** (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 real
+  participants observed) and **release DEFER** (PR #112 unmerged), with the conditions to
+  revisit the release. `EVIDENCE.md`, `HANDOFF.md`, `RESUME.md` and `STATE.md` updated to match.
+- **Preflight re-check on `feat/ui-audit-harness` @ `a74e6cd`** (code still `1ef35e1`:
+  `git diff --name-only 1ef35e1..HEAD` has 0 files under code or test dirs):
+  `.venv/Scripts/python.exe -m pytest -q` -> `1395 passed, 6 skipped in 161.60s`;
+  `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `401 files already
+  formatted`; `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`;
+  `scripts/g1_review.py` -> both probes PASS; all four `accept_*.py --fake` -> `PASS` with
+  `acceptance_claim: false` (wiring only, never gate evidence). Note: the system Python
+  lacks `pynput`, so checks must use `.venv/Scripts/python.exe`; the earlier system-Python
+  `accept_repair.py --fake` failure was that environment gap, not a product defect.
+- **#114** still awaits the author's capture-claim fix; **#111** still has 0 reviews. No gate
+  was called.

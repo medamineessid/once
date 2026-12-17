@@ -1,7 +1,7 @@
 # Review queue — 2026-12-17 (D4)
 
 Status: current, 2026-12-17
-Last verified: 2026-12-17 · `pilot/integration` @ `089f3a1`; `feat/ui-audit-harness` @ `c9f3e37`
+Last verified: 2026-12-17 · `pilot/integration` @ `089f3a1`; `feat/ui-audit-harness` @ `a74e6cd`
 Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 ## Merged today into `pilot/integration`
@@ -20,9 +20,9 @@ Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 | PR | Author | Head | Needs |
 | --- | --- | --- | --- |
-| #111 | owner | `c9f3e37` | **0 reviews** — User 2 or User 3 must review with `docs/REVIEW_PR111.md`. The owner cannot self-approve |
-| #110 | owner | `6450975` | Collides with the sprint (overwrites TASK-025, duplicate G4 sheet, stale rewrites). Salvage `docs/feasibility-study.md` and `docs/pilot-review.md` on a fresh branch with TASK-027, or close as superseded |
-| #112 | Hedi | `pilot/integration` | Release PR to `main`. `REVIEW_REQUIRED`, `BLOCKED`. Merge #111 first, then this releases both in one PR |
+| #111 | owner | `a74e6cd` | **0 reviews** — User 2 or User 3 must review with `docs/REVIEW_PR111.md`. The owner cannot self-approve |
+| #122 | owner | `03a5856` | Salvage from #110: `docs/feasibility-study.md` + `docs/pilot-review.md` + TASK-027 only. Docs-only branch; #110 closed as superseded |
+| #112 | Hedi | `pilot/integration` | Release PR to `main`. `REVIEW_REQUIRED`, `BLOCKED`, and now **DEFER** per `docs_recovery/D4_RELEASE_DECISION.md`. Merge #111 first, then revisit |
 | #114 | Hedi | `pilot/u3-status-refresh` | **Changes requested.** Five of six captures changed; `shots/u3-evidence/consent-dialog-scale1.png` is byte-identical to the base, so the "all six regenerated / both scales" sentences must be narrowed or that capture regenerated |
 
 ## Gate sprint outcome (2026-12-14 → 2026-12-17)
@@ -31,8 +31,9 @@ No gate record was posted by any independent runner in the sprint window. Read r
 none. Therefore, by the sprint rules:
 
 - **G2, G3, G4, G5: not called** — no independent runner completed a run sheet.
-- **Release:** `#112` stays open and unmerged; it needs #111 merged first and a green CI run.
-  The owner go/no-go decision is still to be written.
+- **G5 decision: DEFER** — 0 real participants observed.
+- **Release decision: DEFER** — written in `docs_recovery/D4_RELEASE_DECISION.md`; `#112`
+  stays open and unmerged. Revisit conditions are listed there (starting with the #111 review).
 - **Gate freeze:** `1ef35e1` remains the code hash the run sheets name. Code merged to
   `pilot/integration` after it (#121) does not change the frozen tree; a future run either
   checks out `1ef35e1` detached or re-freezes a new hash explicitly.

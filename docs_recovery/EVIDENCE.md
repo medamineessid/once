@@ -38,7 +38,11 @@ artefact has been linked.
 | G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
-| G5 | Not called | — |  |
+| G5 | Not called | DEFER: 0 participants observed |  |
+
+D4 decision (2026-12-17): G5 is **DEFER** (fewer than three participants observed) and the
+release to `main` is **DEFER** (PR #112 unmerged). G2, G3 and G4 were not called because no
+independent runner posted a record. Full record: `docs_recovery/D4_RELEASE_DECISION.md`.
 
 ### G1 authorship note (2026-12-01)
 
