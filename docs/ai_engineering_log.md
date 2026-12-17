@@ -3715,3 +3715,19 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   commit. No real-desktop run and no gate called; G2-G5 remain not called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-17 — Next-window assignments for User 2 and User 3   (commit: 0d974e9)
+- Task: tell the two collaborators exactly what to do next in the Markdown files:
+  run G2/G3/G4 from frozen `fed15d9` on an English Windows PC, help with G5, and post records on
+  PR #112.
+- AI contribution: current assignment blocks at the top of `docs_recovery/USER2_TASKS.md` and
+  `USER3_TASKS.md`; a "Next window assignments" section in `HANDOFF.md`; pointer in
+  `RESUME.md`; record-posting lines in the G2/G3/G4 run sheets and TASK-025/TASK-026; daily-log
+  entry with the owner diagnostic finding (this PC is `fr-FR`, so G4 stopped on `Calculatrice`).
+- Defect found: none in docs; the owner PC language is French, so the G4 Calculator harness
+  cannot run there as written (the sheet requires English UI and says to stop on other languages).
+- Verification: docs tests -> `26 passed`; `ruff check .` -> `All checks passed!`; `ruff format
+  --check .` -> `412 files already formatted`; `check_log_append_only.py origin/main
+  docs/ai_engineering_log.md --mode prefix` -> `PASS`. Docs-only. No gate called.
+- Outcome: PASSED
+- Human review:
