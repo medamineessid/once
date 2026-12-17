@@ -24,7 +24,7 @@ Checked 2026-12-08 against `pilot/integration 57bf7cf`; the 2026-12-08 review PR
 | P0-05 moved/renamed control handling (pilot) | `PILOT_REQUIREMENTS.md` | PARTIAL (L0 + L2) | #69 merged `6c3cda2` | two contracted tests + scripted Calculator Standard → Scientific run, 2026-12-04; owner-authored, independent review pending; not G2 |
 | P0-08 safety classes and destructive refusal (pilot) | `PILOT_REQUIREMENTS.md` | DONE (L0) | PR #91 integrated as #93 `46366b2` | four contracted tests `4 passed`; targeted suites `187 passed, 1 skipped`; `g1_review.py` exit 0; local full suite `1311 passed, 6 skipped`; G1 not called, no real-desktop run |
 | A5 Chrome tab case | — | NOT STARTED | — | not verified |
-| B1 finish the UI audit tool | TASK-007 | IN PROGRESS | draft PR #12, issue #15 | not verified: the draft is open and not mergeable |
+| B1 finish the UI audit tool | TASK-007 | IN PROGRESS (harness green; 3 real defects found) | `feat/ui-audit-harness`, issue #15 | tests only + viewed captures: 10 harness tests; audit at 100% reports 9 findings (parameter-dialog contrast, clipped details title, list/label overlap, running-row contrast) |
 | B2 blocking defects V1, V2, V4 | TASK-008 | DONE (V1, V2, V4) | #29 (V1), #104 (V2/V4), issue #16 | tests only; captures viewed by the author |
 | B3 layout defects V3, V5, V8 | TASK-009 | DONE (V3, V5, V8) | #27, #36, #106 (V3), issue #17 | tests only |
 | B4 polish defects V6, V7, V9, V10 | TASK-010 | PARTIAL (V6, V7, V9; V10 not reproduced) | #106, issue #18 | tests + author-viewed captures; V10 open if it reappears |

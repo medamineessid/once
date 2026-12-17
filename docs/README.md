@@ -71,8 +71,9 @@ Everything in the table above must keep its header.
 
 ## Historical
 
-`docs/archive/` holds the rest, in full and unedited apart from a note at the top
-saying it is historical: the agent prompts (`AGENT_PROMPT`, `LANE_B_PROMPT`,
+`docs/archive/` holds the rest, in full apart from a note at the top saying it is
+historical and the 2026-12-14 redaction of personal machine paths and one
+mailbox: the agent prompts (`AGENT_PROMPT`, `LANE_B_PROMPT`,
 `SOLO_PROMPT`), the blocked/parked/questions notes, the autonomous decisions, the
 UX and button audits, the older progress files (`PROGRESS`, `PROGRESS-DESKTOP`,
 `PROGRESS-UI`), the lane B notes (`docs/archive/lane_b/`) and

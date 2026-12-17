@@ -3380,3 +3380,314 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   -> `393 files already formatted`. Docs only; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-09 — UI audit harness made trustworthy   (commit: 6f71c22)
+- Task: finish TASK-007 / draft PR #12: the six audit checks must fail on deliberately broken
+  fixtures and run cleanly against the real shell.
+- AI contribution: ported `scripts/ui_audit.py`, `scripts/ui_spec.py`, `scripts/build_ui_fixtures.py`,
+  `tests/test_ui_audit.py`, `tests/ui_fixtures/` and `docs/UI_SPEC.md` onto current integration;
+  rewrote visibility, colour sampling, containment, overlap, clipping and required-element
+  measurement; replaced stale spec names; corrected the hero rule to the right-hung design.
+- Defect found: the WIP harness measured the wrong things. `isVisibleTo` hid every child created
+  after `show()`; `widget.grab()` rendered transparent buttons black; scroll content below the fold
+  counted as off-screen; elided labels were reported as clipped; dialogs were measured in the main
+  window's coordinates; the spec still named controls that no longer exist.
+- Verification: `pytest -q tests/test_shell.py tests/test_docs_truth.py tests/test_ui_audit.py` ->
+  `45 passed in 12.80s`; `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `393 files
+  already formatted`; `python scripts/ui_audit.py --scale 100 --offscreen` -> 9 findings, exit 1
+  (parameter-dialog contrast 6, details title clipped 1, list/label overlap 1, running-row contrast
+  1). Captures viewed: details (title cut mid-word), activity (chips clear), parameter dialog
+  (OK/Cancel white on light).
+- Outcome: FAILED (the harness is trustworthy; the shell does not pass, so TASK-007 is not done)
+- Human review:
+
+## 2026-12-09 — UI audit harness: clear the SonarCloud new-code debt   (commit: a52eebf)
+- Task: clear the SonarCloud new-code issues on the UI audit harness PR #111 and record them:
+  unused rule parameters, the `--out` CLI path, suppression syntax, fixture teardown,
+  cognitive complexity and duplicated Finding construction.
+- AI contribution: `scripts/ui_audit.py` (rule signatures drop the unused `page`; the
+  `--out` option is removed and the audit child owns its temp folder; the `# noqa: S603`
+  syntax is fixed; `check_containment`, `check_text_clipped` and `check_buttons` are split
+  into `_containment_detail`, `_label_clip_detail`, `_button_clip_detail` and
+  `_button_problems`; every `Finding(...)` construction collapses into `_finding` /
+  `_widget_name`); `tests/test_ui_audit.py` (fixture teardown uses `return`);
+  `docs/UI_SPEC.md` (`--out` example removed).
+- Defect found: SonarCloud reported 20 open new-code issues on PR #111: S3776 cognitive
+  complexity 21/31/26 in check_containment/check_text_clipped/check_buttons, nine S1172
+  unused `page` rule parameters, S8705/S8707 path traversal and command argument injection
+  via `--out`, S7632 invalid suppression syntax, S9100 yield-based fixture, and a
+  duplicated-lines density of 5.2% > 3%.
+- Verification: `ruff format --check .` -> `393 files already formatted`; `ruff check .`
+  -> `All checks passed!`; `pytest -q` -> `1391 passed, 6 skipped in 153.21s`;
+  `pytest -q tests/test_ui_audit.py` -> `10 passed in 0.32s`;
+  `python scripts/ui_audit.py --scale 100 --offscreen` -> 9 findings (same as before the
+  refactor).
+- Outcome: UNRESOLVED (code fixes in; the Sonar re-analysis after push must confirm)
+- Human review:
+
+## 2026-12-13 — UI audit: measure only what is on screen, then fix the two real defects   (commit: 2cb1fd1)
+- Task: make the UI audit's findings trustworthy, make `--scale`/`--offscreen` mean what they say,
+  and clear the two defects the audit found on the real shell: the parameter dialog's unreadable
+  platform buttons and the details title cut mid-word at 960px.
+- AI contribution: `scripts/ui_audit.py` (`_on_hidden_stack_page` in `is_visible`, `_settle` before
+  measuring, a single-scale run re-execs itself with `--in-process` so `QT_SCALE_FACTOR` and
+  `QT_QPA_PLATFORM` are applied, `CLIP_TOLERANCE` in `check_text_clipped`, non-zero exit for a
+  single scale that finds something, `_scale_report` returns the report path); `scripts/ui_spec.py`
+  (`CLIP_TOLERANCE = {"pageTitle": BAND_CROP_PX}`); `ui/components/parameter_dialog.py` (tokenised
+  ActionButton OK/Cancel, `apply_theme`, 440px minimum width, `parameterField` fields);
+  `ui/styles/__init__.py` (`QDialog#parameterDialog`, `dialogBody`, `fieldLabel`,
+  `QLineEdit#parameterField`); `ui/strings.py` (`REVIEW_TITLE_DRAFT = "Review draft"`);
+  `tests/test_ui_audit.py` (+3: hidden stacked page, designed crop tolerance, token match);
+  `tests/test_parameters.py` (+1: the dialog answers with the app's buttons).
+- Defect found: three harness measurement bugs and two real UI defects. A widget on a stacked page
+  that was not current kept its last geometry and was compared with the visible page (a Home row
+  title "overlapped" the automations details label); a resize or page switch had not reached every
+  child, so a list that had grown was measured over the label below it and a button was cropped
+  from stale pixels (1.68:1); and `--scale`/`--offscreen` were recorded in the report but never
+  applied on the single-scale path, so "audit at 100% offscreen" ran at the desktop's 125% on the
+  windows platform. In the app, the parameter dialog used `QDialogButtonBox` (white text on a light
+  dialog, 1.08:1 and 1.89:1) and the details band cut "REVIEW RECORDED DRA…" at 960px.
+- Verification: `ruff format .` -> `393 files left unchanged`, `ruff check .` -> `All checks passed!`;
+  `pytest -q` -> `1395 passed, 6 skipped in 140.33s` (before the dialog minimum width, which was
+  verified after by `pytest -q tests/test_parameters.py` -> `5 passed in 0.12s`);
+  `pytest -q tests/test_styles.py tests/test_ui_audit.py` -> `15 passed in 0.35s`;
+  `python scripts/ui_audit.py` -> `total: 0`, `platforms: ["windows"]`, exit 0;
+  `python scripts/ui_audit.py --scale 100|125|150 --offscreen` -> `findings: 0` each, report
+  `"platform": "offscreen"`, scale as asked. Captures viewed: `app.py --screenshot` details and
+  automations at 100% and `QT_SCALE_FACTOR=1.5`, `--diagnose`; audit captures of the parameter
+  dialog at 100% and 150%. The title fits at both scales and the dialog reads as navy on lemon /
+  outlined navy with visible field borders.
+- Outcome: PASSED (audit clean on the real shell; TASK-007's "pass on the real shell" now met;
+  independent review still owed, and no gate is called)
+- Human review:
+
+## 2026-12-13 — 10-day gate sprint: rules and dated assignments   (commit: 395aee8)
+- Task: the pilot's two-week full-time plan does not match how the team works (the owner is
+  near-daily; Users 2 and 3 contribute in roughly one-day bursts and were last active on
+  2026-12-07), so replace the schedule rules with ones that can close G2–G5 by 2026-12-23.
+- AI contribution: `AGENTS.md` (GATES: sprint targets, "Independence is the only requirement",
+  one runner may clear two gates, head freeze, one fix round per gate, owner-only gate rows, daily
+  line, evidence format); `docs/COLLABORATOR.md` (gate-sprint section + AI-session block line);
+  new `docs_recovery/GATE_PLAN_10_DAYS.md` (rules, day-by-day with dates and named people,
+  per-person checklists, completion criteria, missed-slot escalation); dated "Superseded" banners
+  in `docs_recovery/USER1_TASKS.md`, `USER2_TASKS.md`, `USER3_TASKS.md` and `PILOT_PLAN.md`;
+  `docs_recovery/HANDOFF.md` (sprint block + dates); `docs/STATE.md` (next steps, still 80 lines);
+  deadlines in `tasks/TASK-025.md` and `tasks/TASK-026.md`.
+- Defect found: the live docs still presented a two-week full-time plan (10 days per person) as
+  current, while the gates had no runs and no dated owners; nothing said that any independent
+  person can run a sheet, which is the only way G2/G3 can close without waiting on one calendar.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q tests/test_governance_docs.py
+  tests/test_docs_truth.py tests/test_check_log_append_only.py tests/test_docs_index.py` ->
+  `44 passed in 2.26s`; `docs/STATE.md` 79 lines (limit 80). Docs-only change: no code test was
+  affected. No gate was called.
+- Outcome: PASSED (plan and rules recorded; the 10-day outcome now depends on the D2 runs)
+- Human review:
+
+## 2026-12-13 — sprint compressed to 4 days; G4 run sheet written   (commit: 896d569)
+- Task: close G2–G5 as early as the work honestly allows instead of on a padded 10-day
+  calendar, without weakening any gate rule or evidence requirement.
+- AI contribution: `docs_recovery/GATE_SPRINT_PLAN.md` (renamed from `GATE_PLAN_10_DAYS.md`;
+  D1 2026-12-14 reviews + G2/G3 runs, D2 G4 + G5 sessions, D3 decision pack + release PR,
+  D4 release/decision/retro; floor 3 days 2026-12-16 when the G5 sessions are pre-booked;
+  slip 5 days 2026-12-18 if the D1 review changes the head; floor rule: no gate skipped to
+  hit the date); new `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` through
+  `scripts/accept_second_app.py` in real mode, the `grep` proving no `Calculator` in product
+  code, 150% scaling, app-side history check, route note for the approval); `AGENTS.md`,
+  `docs/COLLABORATOR.md`, `docs/STATE.md`, `docs_recovery/HANDOFF.md` (gate table G4 row now
+  "Ready D2"), `PILOT_PLAN.md`, `USER{1,2,3}_TASKS.md`, `tasks/TASK-025/026.md` retargeted to
+  the 4-day dates (G2/G3 D1, G4 D2).
+- Defect found: the 10-day plan padded the calendar with weekend buffer and single-gate days
+  although each run is 1–3 h and G4 had no sheet at all; the long calendar, not the work,
+  was the main risk to finishing.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py tests/test_docs_truth.py tests/test_check_log_append_only.py`
+  -> `44 passed in 2.25s`; `docs/STATE.md` 79 lines; `accept_second_app.py --fake
+  --data-dir tmp/g4check` -> `PASS`, `acceptance_claim: false`, and it creates the folder the
+  sheet names; `grep -rn "Calculator" engine integrations controller storage recorder` -> no
+  matches (exit 1), so the sheet's "no app-specific code" check holds on this head.
+- Outcome: PASSED (plan and sheet recorded; no gate called, no real desktop touched)
+- Human review:
+
+## 2026-12-13 — Sonar red on PR #111: scale taint and duplicated fixtures   (commit: 1ef35e1)
+- Task: make PR #111 pass its own quality gate without suppressions, then freeze the code
+  hash the gates will run on.
+- AI contribution: `scripts/ui_audit.py` — `_checked_scale` maps the `--scale` value to a
+  constant before any path join or child argument, and the per-run folder is
+  `scale-<canonical>`; `scripts/capture_ui_defects.py` — deleted its copy of
+  `AUTOMATION_NAMES`, `UNREADABLE_FILES` and `build_fixtures` (~100 lines) and imports
+  `tests.ui_fixtures.build_ui_fixtures` instead.
+- Defect found: the PR's quality gate was **red** — `pythonsecurity:S8705` (command argument
+  injection) and `pythonsecurity:S8707` (path traversal) at `ui_audit.py`, because a value read
+  from `--scale` reached `out_root / str(scale)` and the audit child's argv, plus 4.8%
+  duplication on new code (required ≤3%) from the copied fixture builder. The duplication was
+  also a real defect: the images and the measurements could drift apart.
+- Verification: SonarCloud `Quality Gate passed`, `CI` success, `pr-guards` success on
+  `1ef35e1` (`gh api .../commits/1ef35e1/check-runs`); `ui_audit.py --scale 100 --offscreen`
+  -> `"findings": 0`, exit 0; `capture_ui_defects.py --out tmp/ui-defects-check` -> 10 PNGs;
+  `pytest -q tests/test_ui_audit.py` -> `13 passed`; docs tests -> `10 passed`; `ruff` clean.
+- Freeze: the **code** hash is `1ef35e1`. Docs commit after it (this entry included), so a run
+  checks out `git switch --detach 1ef35e1` rather than the moving branch tip; any later change
+  under `engine/`, `ui/`, `integrations/`, `tests/` or `scripts/` moves the freeze and repeats
+  the checks.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-13 — G5 decision pack with thresholds fixed before the sessions   (commit: a79bba8)
+- Task: G5 ("go/no-go from real user sessions") had no definition anywhere: no consent text,
+  no session script, no record shape, and no threshold, so any outcome could be argued after
+  the fact.
+- AI contribution: `docs_recovery/G5_DECISION_PACK.md` — the question G5 answers and its
+  preconditions; a read-aloud consent block (app-window captures only, no cloud, data deleted
+  on request, participants identified as `P1`…); a 35-minute session script with "do not touch
+  the keyboard" rules; one copyable row per participant; thresholds fixed in advance
+  (GO ≥3 of 5 unaided and median trust ≥4/5; GO WITH CONDITIONS; DEFER at 40–60%; STOP if any
+  run touched an unapproved target); what invalidates a session; and the owner-only steps
+  after the sessions. `docs_recovery/HANDOFF.md` G5 row and the sprint plan D3 row now point
+  at it.
+- Defect found: the gate table asked for a "go/no-go decision" with nothing to decide against,
+  while the sprint plan scheduled the decision for D3. The gap was not the missing session; it
+  was the missing pre-commitment.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q tests/test_docs_index.py
+  tests/test_governance_docs.py tests/test_docs_truth.py tests/test_check_log_append_only.py`
+  -> `44 passed in 4.19s`; `docs/STATE.md` 79 lines. Docs only: no product code, no test
+  affected, and no session was run.
+- Outcome: PASSED (pack prepared; G5 remains Not called)
+- Human review:
+
+## 2026-12-14 — personal-data neutralisation, repaired briefs, truthful README   (commit: b2e2c8f, f980bed, 0782241, b78edc2)
+- Task: remove the real mailbox and the owner's machine paths from the tracked tree, bring
+  `README.md` in line with `docs/STATE.md`, and repair the two local task briefs so a
+  reader can act on them.
+- AI contribution: `docs/archive/8266c03.diff` author line; placeholders across the
+  archive/living docs/evidence (`<once-repo>`, `<local-app-data>`, `<temp>`,
+  `<once-lane-b>`, `<once-desktop-checkout>`); `scripts/mvp_*probe*.py` now derive the
+  repo root from `__file__` and the data directory from `LOCALAPPDATA`;
+  `scripts/check_mvp.py`, `chrome_demo.py` and `notepad_demo.py` usage text; README
+  status; `tasks/TASK-005.md` rewritten to the docs-gate brief and `tasks/TASK-006.md`
+  paths/commands corrected; `docs/README.md` archive note and the `CHANGELOG.md` entry.
+- Defect found: TASK-005 held Python test code inside a Markdown brief; TASK-006 named
+  `docs/archive-8266c03.diff` (does not exist; the real file is
+  `docs/archive/8266c03.diff`) and ran `ruff` on Markdown; README still claimed smart
+  replay was unwired and the UI audit was draft PR #12; nine probe/demo scripts
+  hard-coded `C:\Users\DELL\once` or the owner's `LOCALAPPDATA`, and two evidence
+  captures plus the p0-13 build log carried the same machine path.
+- Verification: `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+  `399 files already formatted`; `.venv/Scripts/python.exe -m pytest -q` ->
+  `1395 passed, 6 skipped in 182.18s`; `git grep -nE 'musteducation\.tn|DELL' -- 
+  ':!docs/ai_engineering_log.md'` -> no output; both JSON captures reload.
+- Known gap: `docs/ai_engineering_log.md` keeps six older lines with machine paths
+  (one is a contributor's username). Editing them would break the append-only rule, so
+  they need an owner decision; the mailbox also remains in the commit-author metadata,
+  which only a history rewrite would remove.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-14 — record the docs pass in the handoff, limits and decisions   (commit: a79bba8)
+- Task: close the documentation loop after the neutralisation pass so a cold reader sees the
+  new head, the remaining review blocker and the personal-data residual without reading the chat.
+- AI contribution: `docs_recovery/HANDOFF.md` and `docs_recovery/RESUME.md` dated to `3ef6d21`
+  with the docs pass and the 0-review blocker; `docs/known_limits.md` gained "Personal data in
+  old records"; `docs/decisions.md` gained the 2026-12-14 redaction-vs-append-only decision.
+- Defect found: HANDOFF still listed `tasks/TASK-005.md`/`TASK-006.md` as untracked working-tree
+  noise after they were committed as repaired briefs, and no page disclosed the residual machine
+  paths in the append-only log or the mailbox in commit metadata.
+- Verification: `ruff check .` -> `All checks passed!`; `pytest -q` -> `1395 passed, 6 skipped
+  in 168.18s`; CI, `pr-guards` and SonarCloud on `3ef6d21` all success. Docs only; no gate called.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-14 — pin the gate run sheets, triage the open PRs   (commit: fba4ff2, a5f9e0b)
+- Task: make each gate run sheet self-sufficient on the one thing a runner cannot get wrong (the
+  head under test), and leave the owner a single page that says what each open PR changes, what was
+  actually run against it, and what decision it needs.
+- AI contribution: `docs/RUN_SHEET_G2.md`, `G3` and `G4` now name the frozen hash `1ef35e1`, give
+  the detached checkout command and the pristine-delta check, and record today's re-verification;
+  new `docs_recovery/REVIEW_QUEUE_2026-12-14.md`; a pointer block in `docs_recovery/HANDOFF.md`.
+- Defect found: the sheets never named `1ef35e1` even though `docs/REVIEW_PR111.md` froze it, so a
+  runner reading only their sheet could test the wrong head and void the run. `#110` reuses the
+  number `tasks/TASK-025.md` (the sprint assigned it to G2) and adds `docs/run-sheet-g4.md` next to
+  `docs/RUN_SHEET_G4.md`. `#114` says "all six captures were rewritten" while the 100% consent
+  capture is byte-identical to the base (`8751880`). `#113`/`#115`/`#116` fail `pr-guards` because
+  they touch `storage/`/`controller/`, which are owner-only, and no merge route is documented.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_check_log_append_only.py tests/test_team_plan_docs.py
+  tests/test_architecture.py` -> `67 passed in 3.58s`; `ruff check .` -> `All checks passed!`;
+  `ruff format --check .` -> `400 files already formatted`. Targeted runs on the collaborator
+  heads, each in a detached worktree: `#116 73dcd3b` -> `11 passed in 0.74s`; `#115 3140b80` ->
+  `22 passed in 2.22s`; `#113 e2d27dd` -> `7 passed in 0.72s`. The four fake harnesses on this tree
+  each report `status: PASS` with `acceptance_claim: false`; `scripts/g1_review.py` -> exit 0;
+  `probe_policy_bypass.py` refuses the mutating step; `probe_consent.py` -> 0 calls without
+  consent, 1 with. `git diff --name-only 1ef35e1..HEAD` has nothing under `engine/`, `controller/`,
+  `ui/`, `storage/`, `integrations/` or `tests/`.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-17 — D4 owner reviews: U3 PRs #117-#121 merged, gate outcome recorded   (commit: 3a22fcc)
+- Task: as owner (User 1), review the open collaborator PRs, merge what is green, and
+  record the D4 gate outcome without calling a gate.
+- AI contribution: owner reviews on #117-#120 (approved, merged), #114 (changes requested),
+  owner integration PR #121 cherry-picking Hedi's #116/#113/#115 commits with authorship kept;
+  `docs_recovery/REVIEW_QUEUE_2026-12-17.md`; daily-log, handoff, resume and STATE updates.
+- Defect found: #114 overclaimed a regenerated capture (the 100% consent image is identical to
+  the base); #113/#115/#116 failed `pr-guards` structurally on owner-only paths.
+- Verification: targeted tests locally — `tests/test_docs_truth.py` 1 passed (#117, #118);
+  `tests/test_run_report.py tests/test_shell.py tests/test_b4_status_labels.py
+  tests/test_contrast.py` 81 passed (#119, six captures viewed); `tests/test_scenarios_lab.py`
+  8 passed (#120); `tests/test_migrations.py tests/test_storage_safety.py tests/test_history.py
+  tests/test_repair.py tests/test_controller_service.py` 37 passed and `ruff check .` clean
+  (#121); CI, SonarCloud and pr-guards green on every merged PR; docs tests 26 passed.
+- Outcome: PASSED (reviews and merges only; G2-G5 remain not called; no real-desktop claim)
+- Human review:
+
+## 2026-12-17 — D4 close: salvage #110, release decision, preflight re-check   (commit: a79bba8)
+- Task: close out the D4 owner tasks without calling any gate: salvage the two useful docs from
+  #110, write the go/no-go and release decision, and re-run the owner preflight checks.
+- AI contribution: new `docs_recovery/D4_RELEASE_DECISION.md`; opened PR #122
+  (`docs/feasibility-study.md`, `docs/pilot-review.md`, `tasks/TASK-027.md`) and closed #110;
+  updated `EVIDENCE.md`, `HANDOFF.md`, `RESUME.md`, `STATE.md`, `REVIEW_QUEUE_2026-12-17.md`
+  and `DAILY_LOG.md`.
+- Defect found: the system Python lacks `pynput`, so `accept_repair.py --fake` failed with
+  `ModuleNotFoundError`; the project `.venv` has it and all four fake harnesses report `PASS`
+  with `acceptance_claim: false`. Also #110 could not merge because it overwrote TASK-025 and
+  duplicated the G4 sheet.
+- Verification: `.venv/Scripts/python.exe -m pytest -q` -> `1395 passed, 6 skipped in 161.60s`;
+  `.venv/Scripts/ruff.exe check .` -> `All checks passed!`; `.venv/Scripts/ruff.exe format
+  --check .` -> `401 files already formatted`; `scripts/ui_audit.py --scale 100 --offscreen` ->
+  `findings: 0`; `scripts/g1_review.py` -> both probes PASS; four `accept_*.py --fake` -> PASS;
+  `git diff --name-only 1ef35e1..HEAD` has 0 code/test files. Docs tests on the salvage branch
+  -> `26 passed`.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-17 — D4 fixes: unblock #111 merge and narrow the #114 claim   (commit: 980457f)
+- Task: clear the #111 merge conflict with `pilot/integration`, and fix the #114 evidence text that
+  claimed six regenerated captures when only five differ from the base.
+- AI contribution: merged `origin/pilot/integration` into `feat/ui-audit-harness` and rebuilt
+  `docs/ai_engineering_log.md` from the integration log plus the 12 branch-only entries; narrowed
+  five sentences in `docs_recovery/evidence/u3-summary.md` and `docs_recovery/DAILY_LOG.md` on
+  `pilot/u3-status-refresh` (commit `2cc79ca`).
+- Defect found: the branch log had rewritten earlier `(commit: ...)` labels, so the first merge
+  resolution failed the append-only check at byte 246; the #114 diff leaves
+  `shots/u3-evidence/consent-dialog-scale1.png` byte-identical to the base.
+- Verification: `check_log_append_only.py origin/main docs/ai_engineering_log.md --mode prefix` ->
+  `PASS`; docs tests -> `26 passed`; `ruff check .` -> `All checks passed!`; `ruff format --check .`
+  -> `410 files already formatted`. On `pilot/u3-status-refresh`: docs tests `26 passed`,
+  `ruff check .` clean before commit `2cc79ca`. Docs-only; no gate called.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-17 — Merge demo docs #123 and #124; keep #111 clean   (commit: f3fc710)
+- Task: review and merge Hedi's refreshed demo docs (#123, #124) and keep #111 current with
+  `pilot/integration`.
+- AI contribution: approved and merged #123 (`ce1025d`) after the stale PR #120 wording was
+  removed and #124 (`f0b3615`) after it pointed at the merged evidence template and privacy
+  checklist; merged integration into `feat/ui-audit-harness` (`f3fc710`) and updated the review
+  queue and D4 revisit log.
+- Defect found: #123 and #124 were first opened against old base `6f71c22` with stale text; Hedi
+  pushed refresh commits `0c93b4d` and `cdc32c4` before the merge.
+- Verification: `tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py
+  tests/test_team_plan_docs.py` -> `26 passed`; `check_log_append_only.py origin/main
+  docs/ai_engineering_log.md --mode prefix` -> `PASS`; docs-only PRs with CI/Sonar/pr-guards
+  green. No gate called.
+- Outcome: PASSED
+- Human review:

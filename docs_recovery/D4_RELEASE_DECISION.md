@@ -1,0 +1,113 @@
+# D4 release and go/no-go decision — 2026-12-17
+
+Status: recorded, 2026-12-17
+Last verified: 2026-12-17 · frozen code `1ef35e1`; `feat/ui-audit-harness` @ `a74e6cd`; `pilot/integration` @ `089f3a1`
+Owner: User 1 (owner)
+
+This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
+rule 8 ("the floor rule"). It records what happened in the four-day sprint
+window (2026-12-14 → 2026-12-17), not a product-readiness claim.
+
+## Decisions
+
+### G5 — DEFER
+
+- Participants observed: **0** (threshold: at least 3 who did not write code).
+- No G5 session was run in the sprint window. The G5 decision pack
+  (`docs_recovery/G5_DECISION_PACK.md`) was not filled in.
+- By the fixed thresholds in that pack, fewer than three participants is
+  **DEFER**. G5 remains **not called**; the reason is "no independent
+  participants observed".
+
+### Release to `main` — DEFER
+
+- PR #112 (`pilot/integration` → `main`) stays open and **unmerged**.
+- Reason: G2, G3 and G4 have no record from an independent runner, G5 is
+  deferred, and PR #111 (the UI-audit harness and its fixes) has not had a
+  collaborator review.
+- The first `main` release (G1, PR #86) is unaffected.
+
+### Conditions to revisit the release decision
+
+All of these must hold before #112 is merged. No exception is made to hit a
+date.
+
+1. PR #111 has an APPROVE review from User 2 or User 3 (per
+   `docs/REVIEW_PR111.md`) and is merged; the release PR then carries it.
+2. G2 and G3 each have a record from an independent runner, read by the owner,
+   with the gate rows updated. G4 is run or explicitly recorded as deferred.
+3. PR #112's head is up to date and CI, SonarCloud and pr-guards are green.
+4. The owner gives the code-owner approval on #112.
+5. A new decision paragraph is added below, signed and dated.
+
+## Gate state at the close of the sprint
+
+| Gate | State | Reason |
+| --- | --- | --- |
+| G0 | Prepared, not accepted | Scope and team agreement recorded in the daily log |
+| G1 | **Passed 2026-12-06** | Independent review by User 2 on `4d7dcec`; see `EVIDENCE.md` |
+| G2 | **Not called** | No independent runner posted a record |
+| G3 | **Not called** | No independent runner posted a record |
+| G4 | **Not called** | No independent runner posted a record |
+| G5 | **Not called** | DEFER: 0 participants observed |
+
+## What was verified on 2026-12-17 (owner checks)
+
+Run on `feat/ui-audit-harness` at `a74e6cd` with `.venv/Scripts/python.exe`.
+`git diff --name-only 1ef35e1..HEAD` has **0** files under `engine/`,
+`controller/`, `ui/`, `storage/`, `integrations/` or `tests/`, so the frozen
+code hash `1ef35e1` still describes the code under test.
+
+- Full suite: `.venv/Scripts/python.exe -m pytest -q` ->
+  `1395 passed, 6 skipped in 161.60s` (exit 0). The 6 skips include the
+  opt-in `ONCE_REAL_DESKTOP=1` tests and the symlink test.
+- Lint: `.venv/Scripts/ruff.exe check .` -> `All checks passed!`;
+  `ruff format --check .` -> `401 files already formatted`.
+- UI audit (offscreen, 100%): `scripts/ui_audit.py --scale 100 --offscreen` ->
+  `{"scale": 100, "findings": 0, ...}` (exit 0).
+- G1 mechanical harness: `scripts/g1_review.py` -> policy-bypass probe
+  `REFUSED`/PASS, consent probe `0 network calls / 1 network call`/PASS.
+- Fake acceptance harnesses: `accept_repair.py`, `accept_second_app.py`,
+  `accept_notepad.py`, `accept_f1.py` with `--fake` -> each reports
+  `"status": "PASS"` and `"acceptance_claim": false`. These are wiring checks
+  only and are **never gate evidence**.
+
+Not checked in this session: a real Windows desktop run, any gate sheet, or
+PR #112's CI on a new head (its head has not changed yet).
+
+## Why the gates were not called
+
+The sprint rules say a gate is called only from a reviewed real-desktop record
+made by a person who did not author the code under test. The owner's
+AI-assisted commits count as the owner's authorship, so the owner cannot run
+G2–G5 as evidence. No such record was posted by User 2, User 3 or any other
+independent person in the window. A fake run was not substituted.
+
+## What stays ready for the next window
+
+- Run sheets `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md` and
+  `docs/RUN_SHEET_G4.md` name the frozen hash `1ef35e1` and the detached
+  checkout command.
+- The review queue is `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
+- PR #122 salvages `docs/feasibility-study.md` and `docs/pilot-review.md`
+  under TASK-027 for the next review record; PR #110 is closed as superseded.
+
+## Next actions and owners
+
+| Action | Owner | Suggested date |
+| --- | --- | --- |
+| Review PR #111 with `docs/REVIEW_PR111.md` | User 2 or User 3 | next working day |
+| Fix the #114 capture claim, then re-review | Hedi (fix), User 1 (review) | next working day |
+| Run G2 and G3 sheets on a clean desktop, post records | any independent runner | next window |
+| Fill a G5 session table with ≥3 real participants | User 1 + independent observer | after G2/G3 |
+| Revisit this decision (see conditions above) | User 1 | after G2/G3 records |
+
+## Revisit log
+
+- 2026-12-17 — initial decision: G5 DEFER, release DEFER.
+- 2026-12-17 (later) — #114 merged as `bb2f645` after the owner wording fix `2cc79ca`; #111 merge
+  conflict with `pilot/integration` cleared (`980457f`). Release stays **DEFER**: no G2/G3
+  record and no collaborator review of #111 yet.
+- 2026-12-17 (final) — #123 (`ce1025d`) and #124 (`f0b3615`) merged after review; #111 merged the
+  latest integration docs (`f3fc710`) and waits for a collaborator review. Release still
+  **DEFER**.

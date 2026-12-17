@@ -38,7 +38,11 @@ artefact has been linked.
 | G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
 | G3 | Not called | — |  |
 | G4 | Not called | — |  |
-| G5 | Not called | — |  |
+| G5 | Not called | DEFER: 0 participants observed |  |
+
+D4 decision (2026-12-17): G5 is **DEFER** (fewer than three participants observed) and the
+release to `main` is **DEFER** (PR #112 unmerged). G2, G3 and G4 were not called because no
+independent runner posted a record. Full record: `docs_recovery/D4_RELEASE_DECISION.md`.
 
 ### G1 authorship note (2026-12-01)
 
@@ -227,7 +231,7 @@ same as a capability that can run.
 - Build: `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0, ending
   `Building COLLECT COLLECT-00.toc completed successfully` / `Build complete!`. Output:
   `evidence/p0-13-build.log` (local username redacted as `<user>`).
-- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir <temp>\once-p013-data`
   -> `EXIT=0`, and the data folder contained `logs`, `once.db`, `recordings`, `workflows`. No
   user-profile data directory was touched.
 - L1 test: `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` plus
@@ -322,7 +326,7 @@ Real run on 2026-12-07:
 
 ```text
 $env:ONCE_REAL_DESKTOP='1'
-C:\Users\DELL\once\.venv\Scripts\python.exe scripts\accept_f1.py
+<once-repo>\.venv\Scripts\python.exe scripts\accept_f1.py
 ```
 
 - Report: `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,

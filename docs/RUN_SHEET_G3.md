@@ -1,8 +1,16 @@
 # G3 run sheet — repair a failed step on a real desktop
 
-Status: prepared, not run
-Last verified: 2026-12-08 · branch `pilot/integration` (run `git log -1 --oneline`)
+Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
+Last verified: 2026-12-14 · **frozen code hash `1ef35e1`** (branch `feat/ui-audit-harness`; every
+commit after the freeze is docs/dev-probe only — `git diff --name-only 1ef35e1..HEAD` shows
+nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/` or `tests/`).
+`accept_repair.py --fake` reports `PASS` with `acceptance_claim: false`, and every panel label in
+this sheet was checked against `ui/strings.py`
 Owner: the independent reviewer who runs it
+
+**Frozen head:** check out `1ef35e1` detached before the first action —
+`git fetch origin && git switch --detach 1ef35e1` — and paste `git log -1 --oneline` into the
+record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** The
 repair panel exists now (`ui/pages/repair.py`), so the G3 loop can be driven by
@@ -45,7 +53,7 @@ about a real pick, a real control, or a real click. It is not G3 evidence.
 ## Preconditions
 
 - A clean checkout at the head under test; record `git log -1 --oneline`.
-- An authorized folder chosen in **Settings** (the path check needs it).
+- An authorized folder chosen in **Settings → Choose folder** (the path check needs it).
 - In that folder, a file named `once-g3-target.txt`.
 - A saved automation with three steps, in this order:
   1. focus the File Explorer window,
@@ -74,8 +82,9 @@ failed. Record the run id and the exact failure message.
 
 **Activity → Repair** on that failed run.
 
-- **Expected:** the panel names the automation, the failed step ("Open the
-  report"), the failure reason, and the old target if one was saved.
+- **Expected:** the panel names the automation, the failed step (the click step
+  you saved — in this setup, the step that clicks `once-g3-target.txt`), the
+  failure reason, and the old target if one was saved.
 - **Expected:** the button reads `Point at the control (Ctrl+Alt+P)`, and
   nothing is clicked or typed by opening the panel.
 - Write down the heading text you actually see.
@@ -102,8 +111,9 @@ Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
 
 - **Expected:** the click lands on the renamed file, then the verify step
   passes.
-- **Expected:** the result list shows step 1 as **Skipped — not repeated**, not
-  as succeeded.
+- **Expected:** the result list shows step 1 with the **Skipped** chip and the message
+  **Not repeated: completed in an earlier run.** (`engine/workflow.py:244`) — it is
+  never reported as succeeded.
 - **Expected:** the banner reports the retry's real status, and the history
   line at the bottom names the step and the date.
 - Record the retry run id from **Activity**.

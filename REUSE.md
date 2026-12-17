@@ -1,7 +1,7 @@
 # REUSE.md — desktop automation engine, once × microsoft/skill-recorder
 
 Reference repo path on this machine:
-`C:\Users\DELL\AppData\Local\SkillRecorder\versions\505c97ae47be5642c0e1b44ebb8d1c1530c298fa`
+`<local-app-data>\SkillRecorder\versions\505c97ae47be5642c0e1b44ebb8d1c1530c298fa`
 (that is the locally installed revision of `github:microsoft/skill-recorder`,
 version `0.8.0`, MIT license; LICENSE + MIT text already verified in this file's
 Phase 1 notes).

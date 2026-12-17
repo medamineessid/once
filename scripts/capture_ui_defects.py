@@ -28,7 +28,6 @@ import json
 import os
 import sys
 import tempfile
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,131 +39,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-AUTOMATION_NAMES: tuple[str, ...] = (
-    "Send the monthly invoice pack to every client in the north region",
-    "Rename screenshots",
-    "Organise downloaded invoices into supplier folders by month and year",
-    "Weekly backup",
-    "Collapse the quarterly expense spreadsheets into one workbook for finance",
-    "Open and close File Explorer",
-    "Extract totals from the supplier PDF batch and write a summary row",
-    "Tidy desktop",
-    "Réorganiser les fichiers du dossier partagé avec les accents conservés",
-    "Print labels",
-    "Collect the attendance sheets, rename them and move them into the archive",
-    "Nightly log rotation",
-    "Generate the accessibility report for the October release candidate build",
-)
-
-UNREADABLE_FILES: dict[str, str] = {
-    "vscode-session.json": json.dumps(
-        {
-            "schema_version": 3,
-            "workflow_id": "vscode-session",
-            "name": "Vs Code Session",
-            "steps": [
-                {
-                    "step_id": "s1",
-                    "name": "Open editor",
-                    "kind": "LAUNCH_APPLICATION",
-                    "message": "Launched Visual Studio Code.",
-                    "target": json.dumps({"application": "vscode"}),
-                }
-            ],
-        },
-        indent=2,
-    )
-    + "\n",
-    "broken-notes.json": '{"schema_version": 4, "workflow_id": "broken-notes",\n',
-}
+# One fixture builder for every synthetic folder: the audit, the capture script
+# and the build script all use this module instead of copying it, so a change to
+# the fixture data cannot drift between the images and the measurements.
+from tests.ui_fixtures import build_ui_fixtures  # noqa: E402
 
 SIZES: tuple[tuple[int, int], ...] = ((960, 600), (1920, 1020))
-
-
-def build_fixtures(root: Path) -> Path:
-    """Create a synthetic app-data folder and return it.
-
-    The folder holds thirteen saved automations, two files that cannot be read,
-    and three history rows (succeeded, failed, still running).
-    """
-    from engine.workflow import (
-        StepKind,
-        StepResult,
-        StepStatus,
-        Workflow,
-        WorkflowRun,
-        WorkflowStatus,
-        WorkflowStep,
-    )
-    from storage.database import connect
-    from storage.history import ExecutionHistory
-    from storage.workflows import save_workflow
-
-    workflows = root / "workflows"
-    workflows.mkdir(parents=True, exist_ok=True)
-    (root / "recordings").mkdir(parents=True, exist_ok=True)
-
-    for index, name in enumerate(AUTOMATION_NAMES, start=1):
-        step_count = 2 + (index % 3)
-        steps = tuple(
-            WorkflowStep(
-                step_id=f"s{position}",
-                name=f"Step {position}",
-                kind=StepKind.REPORT,
-                message=f"Reported {name}.",
-            )
-            for position in range(1, step_count + 1)
-        )
-        saved = Workflow(workflow_id=f"fixture-{index:02d}", name=name, steps=steps)
-        save_workflow(saved, workflows / f"fixture-{index:02d}.json")
-
-    for file_name, body in UNREADABLE_FILES.items():
-        (workflows / file_name).write_text(body, encoding="utf-8")
-
-    connection = connect(root / "once.db")
-    history = ExecutionHistory(connection)
-    base = datetime(2026, 11, 20, 9, 0, tzinfo=UTC)
-    runs = (
-        (
-            "run-succeeded",
-            "fixture-02",
-            WorkflowStatus.SUCCEEDED,
-            (StepResult("s1", StepStatus.SUCCEEDED, "Renamed 41 screenshots."),),
-        ),
-        (
-            "run-failed",
-            "fixture-07",
-            WorkflowStatus.FAILED,
-            (
-                StepResult(
-                    "s1",
-                    StepStatus.FAILED,
-                    "The identified window is ambiguous, so nothing was done.",
-                ),
-            ),
-        ),
-        (
-            "run-waiting",
-            "fixture-05",
-            WorkflowStatus.RUNNING,
-            (StepResult("s1", StepStatus.SUCCEEDED, "Waiting for approval."),),
-        ),
-    )
-    for offset, (run_id, workflow_id, status, results) in enumerate(runs):
-        started = base + timedelta(hours=offset)
-        history.record(
-            WorkflowRun(
-                run_id,
-                workflow_id,
-                status,
-                results,
-                started,
-                started + timedelta(seconds=6),
-            )
-        )
-    history.close()
-    connection.close()
-    return root
 
 
 def _approval_workflow():
@@ -207,7 +87,7 @@ def capture(out_dir: Path) -> list[tuple[str, int]]:
     from ui.shell import MainWindow, ShellPages
 
     app = QApplication.instance() or QApplication([sys.argv[0]])
-    fixtures = build_fixtures(Path(tempfile.mkdtemp(prefix="once-ui-captures-")))
+    fixtures = build_ui_fixtures(Path(tempfile.mkdtemp(prefix="once-ui-captures-")))
     service = WorkflowService.for_app_data(fixtures)
     window = MainWindow(service, None, app_data_dir=fixtures)
     saved: list[tuple[str, int]] = []

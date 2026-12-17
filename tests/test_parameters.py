@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from engine.workflow import StepKind, Workflow, WorkflowStep
+from ui.components.buttons import ActionButton
 from ui.components.parameter_dialog import ParameterDialog
 from ui.components.parameters import (
     apply_parameter_values,
@@ -58,6 +59,19 @@ def test_a_blank_or_nested_value_is_refused() -> None:
     assert missing_values(workflow, {"name": "   "}) == ("name",)
     assert missing_values(workflow, {"name": "{other}"}) == ("name",)
     assert missing_values(workflow, {"name": "today"}) == ()
+
+
+def test_the_dialog_answers_with_the_app_buttons(qtbot) -> None:
+    """Platform dialog buttons painted white on a light dialog; use ours."""
+    QApplication.instance() or QApplication([])
+    dialog = ParameterDialog(("name",), parent=None)
+    qtbot.addWidget(dialog)
+
+    assert dialog.objectName() == "parameterDialog"
+    assert dialog.ok_button.objectName() == "primaryActionButton"
+    assert dialog.cancel_button.objectName() == "secondaryActionButton"
+    assert isinstance(dialog.ok_button, ActionButton)
+    assert dialog.cancel_button.text() == "Cancel"
 
 
 def test_the_dialog_asks_one_field_per_value_and_refuses_blank_answers(qtbot) -> None:

@@ -10,7 +10,7 @@ the fixture is invalid, or the launch did not report a browser port. A failing
 step stops the run and is reported; the engine never improvises.
 
 Run with (Windows Python, only where a real Chrome exists):
-  C:\\Users\\DELL\\once\\.venv\\Scripts\\python.exe scripts\\check_mvp.py
+  <once-repo>\\.venv\\Scripts\\python.exe scripts\\check_mvp.py
 """
 
 from __future__ import annotations

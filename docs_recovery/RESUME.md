@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI runs on pushes to the branch)
+Last verified: 2026-12-17 on `feat/ui-audit-harness` (head `c9f3e37`) and `pilot/integration` (`089f3a1`; #117-#121 merged; G2-G5 not called; PR #111 still needs a collaborator review)
 Owner: owner
 
 
@@ -27,15 +27,42 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-09)
+## Current state (2026-12-17)
 
-- Branch/head when verified: `origin/pilot/integration` @ `56d732a`. The 14 repair commits were
+- **D4 outcome:** #117 (evidence template), #118 (privacy checklist), #119 (pick-one dialog +
+  read-only run report), #120 (scenario-lab cases) and owner PR #121 (#116/#113/#115) merged
+  into `pilot/integration` (`089f3a1`). #113/#115/#116 closed as superseded; #114 has changes
+  requested (one capture claim). Full record: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
+- **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. #111
+  still has 0 reviews. Written D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER**
+  (0 participants) and **release DEFER** (PR #112 unmerged). #110 closed; PR #122 salvages
+  `docs/feasibility-study.md` + `docs/pilot-review.md`. The run sheets still name the frozen
+  hash `1ef35e1`.
+
+## Previous state (2026-12-14)
+
+- **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,
+  SonarCloud) and clean. Personal data was neutralised in tracked docs, captures and
+  probes; residuals are in `docs/known_limits.md`. `README.md`, `TASK-005` and `TASK-006`
+  were repaired. **PR #111 still has 0 reviews** — User 2 and User 3 are the only blocker
+  before G2/G3. The gate code freeze remains `1ef35e1` (later commits are docs/probes only).
+- `origin/pilot/integration` @ `56d732a`: the repair stack before the audit branch. The 14 repair commits were
   pushed on 2026-12-09 as a fast-forward of `5008f39`, and **PR #109 merged** as `31d5b75` (review
   commits `ad40b84`, `3e9ad63`, `2184fa8`, `1062d7b`, `8ce8d6d`); plan and checks in
   `docs/integration-publish-plan.md`. Run `git log -1 --oneline` for the live head.
   `pytest -q` on this stack: `1381 passed, 6 skipped`. SonarCloud reports 0 open new-code issues and
   `new_reliability_rating=1.0` (A). **CI now runs on pushes to `pilot/integration`** as well as
   `main` and pull requests; the merge commit's push run `48245596926` passed in 6m18s.
+- **UI audit harness (TASK-007) is on the pushed `feat/ui-audit-harness` and now passes:** 13
+  tests; the real-platform audit (3 scales × 3 sizes) reports 0 findings. The two real defects it
+  found are fixed (parameter dialog buttons, details title), and the 1280x800 list/label overlap plus
+  the 1.68:1 running-row button turned out to be harness measurements (a hidden stacked page and an
+  unsettled layout), now fixed in the audit itself. `--scale`/`--offscreen` really apply. Draft PR
+  #12 is superseded by this branch. Full suite `1395 passed, 6 skipped`.
+- **G2 and G3 are ready and assigned, neither is called:** G2 → User 2 (`tasks/TASK-025.md`,
+  `docs/RUN_SHEET_G2.md`), G3 → User 3 (`tasks/TASK-026.md`, `docs/RUN_SHEET_G3.md`). All four
+  `accept_*.py --fake` runs are `PASS` with `acceptance_claim: false` (wiring only). The reviewer
+  records the sheet template in a PR comment; only the owner edits the gate table.
 - **Repair loop is implemented:** backend (`d753fbb`), `ui/pages/repair.py` (`08fc3d7`),
   covered-point click refusal (`32be044`), cancellable retry (`7d46884`), live-retry ownership at
   close/navigation (`56d0b19`), and saved-target restore after restart with a stale-target warning

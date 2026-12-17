@@ -89,11 +89,11 @@ Decisions D1–D10 below are copied verbatim from `AGENTS.md` (they are pre-made
 | Fact | Evidence (command) | Result |
 |---|---|---|
 | OS | `cmd //c ver` | Microsoft Windows [version 10.0.26300.9550] (Windows 11, build 26300) |
-| Python interpreters | `py -0p` | `-V:3.14 *` `C:\Python314\python.exe` (default); `-V:3.13` `C:\Python313\python.exe`; `-V:3.12` `C:\Users\DELL\AppData\Local\Programs\Python\Python312\python.exe` |
+| Python interpreters | `py -0p` | `-V:3.14 *` `C:\Python314\python.exe` (default); `-V:3.13` `C:\Python313\python.exe`; `-V:3.12` `<local-app-data>\Programs\Python\Python312\python.exe` |
 | Default interpreter | `python --version` | Python 3.14.3 |
 | 3.13 patch level via launcher | `py -3.13 -c "import sys; print(sys.version)"` | 3.13.5 |
 | git | `git --version` | git version 2.55.0.windows.4 |
-| Repo state | `git rev-parse --show-toplevel` (after Step 1 `git init`) | New project repo rooted at `C:\Users\DELL\once` (created as a fresh repo outside the parent home repo). |
+| Repo state | `git rev-parse --show-toplevel` (after Step 1 `git init`) | New project repo rooted at `<once-repo>` (created as a fresh repo outside the parent home repo). |
 | `st_birthtime` on Windows | `py -3.14 -c "import os; print(hasattr(os.stat('.'), 'st_birthtime'))"` and same on 3.13 | True on both (3.14.3 and 3.13.5). Creation time IS available on Windows; `FileEntry.birthtime_ns` needs no fallback on the target OS. Fallback `None` remains for non-Windows dev machines. |
 
 ### B. Current facts looked up (do not rely on memory) — all fetched 2026-10-21
@@ -194,7 +194,7 @@ Availability verified today (B.3); exact pins will be written into `requirements
 
 ## 2026-10-22 — Resume check
 
-The repository was confirmed at `C:\Users\DELL\once` and had no commits. `AGENTS.md`,
+The repository was confirmed at `<once-repo>` and had no commits. `AGENTS.md`,
 the Step 1 skeleton, and the pre-existing Phase 0 decision/log files were present.
 The repo-local Git identity remains unset in this project. The user may configure it later with a repo-local `git config user.name` and `git config user.email` if desired.
 The baseline command showed one fixture failure caused by Windows text newline
@@ -511,3 +511,22 @@ was added to the development requirements and installed successfully.
 - **Verification:** safety/mapping group `46 passed`; new provider tests `21 passed`; dispatch and
   legacy-provider tests `2 passed`; Windows fake `accept_f1` reports `PASS` with all nine steps
   `SUCCEEDED`.
+
+## 2026-12-14 — Redact personal data in place, keep the engineering log append-only
+
+- **Question:** should the tracked tree keep the author mailbox and the owner's
+  `C:\Users\<user>\...` paths in historical docs, or redact them even though
+  `docs/README.md` describes the archive as unedited?
+- **Choice:** redact the mailbox and the account name in place across the archive, living docs,
+  captures and dev probes; leave the six older `docs/ai_engineering_log.md` entries untouched
+  because the log is append-only; disclose the residual in `docs/known_limits.md` and
+  `CHANGELOG.md`.
+- **Reason:** the account name and mailbox add no evidentiary value to the paths, while a public
+  repository makes them a standing privacy risk. The append-only rule protects the audit trail,
+  so the residual is disclosed rather than silently rewritten.
+- **Boundary:** no product code changed and no gate was called. The mailbox in commit-author
+  metadata and any old log entry remain; removing them would need a history rewrite, which was
+  not done.
+- **Verification:** `ruff check .` -> `All checks passed!`; `pytest -q` ->
+  `1395 passed, 6 skipped in 182.18s`; the redaction grep is clean except the TASK-006 detection
+  pattern and the append-only log.

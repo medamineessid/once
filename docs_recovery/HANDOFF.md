@@ -1,13 +1,36 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-09
-Last verified: 2026-12-09 against `origin/pilot/integration` @ `56d732a` (PR #109 merged; CI now runs on pushes to the branch)
+Status: current, 2026-12-17
+Last verified: 2026-12-17 on the pushed `feat/ui-audit-harness` (head `c9f3e37`; CI/pr-guards/SonarCloud green; PR #111 still 0 reviews); `origin/pilot/integration` @ `089f3a1`; run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+## D4 outcome — 2026-12-17
+
+- **Merged to `pilot/integration` today:** #117 (evidence template), #118 (privacy checklist),
+  #119 (pick-one dialog + read-only run report), #120 (two scenario-lab cases), and owner
+  integration PR #121 (Hedi's #116 migration-2 atomicity, #113 history dict read, #115
+  approved-override guard) -> head `089f3a1`. Checks and review notes are in
+  `docs_recovery/REVIEW_QUEUE_2026-12-17.md` and the 2026-12-17 daily-log entry.
+- **Closed as superseded:** #113, #115, #116, and #110 (salvaged as PR #122,
+  `docs/feasibility-study.md` + `docs/pilot-review.md` under TASK-027).
+  **Changes requested:** #114 (one capture claim).
+- **Open:** #111 (owner, 0 reviews — User 2/3 must review), #112 (release PR to `main`,
+  blocked), #114 (author fix), #122 (owner, docs salvage).
+- **Gates:** no independent runner posted a record. G2, G3, G4 and G5 remain **not called**.
+  The written D4 decision is `docs_recovery/D4_RELEASE_DECISION.md`: **G5 DEFER**
+  (0 participants) and **release DEFER** (PR #112 unmerged). The run sheets still name
+  the frozen hash `1ef35e1`.
+
 ## Where the code is
 
+- **2026-12-14 docs pass:** `feat/ui-audit-harness` head `3ef6d21` is green on CI, `pr-guards` and
+  SonarCloud, and the PR is clean. The pass neutralised the author mailbox and the owner's machine
+  paths in tracked docs, captures and probes (residuals recorded in `docs/known_limits.md`),
+  refreshed `README.md` against `docs/STATE.md`, and repaired the `TASK-005`/`TASK-006` briefs.
+  PR #111 still has **0 reviews**; User 2 and User 3 are the only blocker before the G2/G3 runs.
+  The gate code freeze remains `1ef35e1` — every commit after it is docs or dev-probe only.
 - `origin/pilot/integration` is `56d732a` (PR #109 **merged** as `31d5b75` on 2026-12-09, then two
 documentation commits). The branch carries
 migration 2, saved targets, retry from the failed step, the repair panel, the covered-point click
@@ -69,6 +92,17 @@ branch. Run `git log -1 --oneline` for the live head rather than trusting a hash
   restarting Once restores a saved target only when applying it to the workflow file reproduces
   the fingerprint it was stored with; an edited workflow shows "The saved target is out of date"
   and leaves retry disabled. No gate, no real-desktop run.
+- **UI audit harness (TASK-007) is on `feat/ui-audit-harness`, not merged, and now passes:** the
+  six checks measure what a person sees, skip a stacked page that is not current, and wait for the
+  layout to settle; the band title may overhang by `BAND_CROP_PX` and no more. `--scale` and
+  `--offscreen` really apply now (a single-scale run re-execs itself). 13 tests pass; the full audit
+  on the real Windows platform (3 scales × 3 sizes) reports **0 findings**, and the offscreen runs
+  report 0 at 100%, 125% and 150%. The two real defects it found are fixed: the parameter dialog's
+  platform buttons (1.08:1 and 1.89:1) are now the tokenised buttons and field styles, and the
+  details title is "Review draft" instead of a word cut at 960px. The 1280x800 "list/label overlap"
+  and the 1.68:1 running-row button were harness measurements (a stale layout and a hidden stacked
+  page), not UI defects. Captures at 100%/150% viewed. A reviewer other than the author is still
+  owed before merge.
 - **G2/G3 run sheets are prepared:** `docs/RUN_SHEET_G2.md` and `docs/RUN_SHEET_G3.md`. They are
   instructions for an independent reviewer, not evidence. `scripts/accept_repair.py --fake` now
   drives the whole repair loop with inert adapters (`PASS`, `acceptance_claim: false`); it proves
@@ -93,6 +127,7 @@ branch. Run `git log -1 --oneline` for the live head rather than trusting a hash
 | `scripts/accept_second_app.py --fake` | `PASS`, `acceptance_claim: false` |
 | `scripts/accept_f1.py --fake` | On the rebuilt #85 head: `PASS`, `acceptance_claim: false` (five kinds now execute in fake mode); no real-desktop acceptance claimed |
 | `scripts/accept_repair.py --fake` | `PASS`, `acceptance_claim: false`: one run fails at the click, a target is saved, the updated workflow is approved through the real gate, and the retry reports the prior step `SKIPPED` with `override_applied=click`; `repairs_recorded: 1` |
+| `scripts/ui_audit.py` (2026-12-13) | Real Windows platform, 3 scales × 3 sizes: `total: 0`, platforms `["windows"]`, exit 0; offscreen 100/125/150 each `findings: 0` with `"platform": "offscreen"`; full suite `1395 passed, 6 skipped in 140.33s`; `app.py --screenshot` for details and automations at 100% and 150% viewed, `--diagnose` reports Anton/Inter and 24x24 icons |
 | Repair panel captures (2026-12-08) | `shots/repair/`: empty, picked and retried at 100% and 150%, plus a 728px narrow pass; viewed, no clipping, Anton/Inter correct, banner wraps at narrow width |
 | Settings screenshots, 100% and 150% | regenerated, viewed, `0` changed pixels each; `--diagnose` reports Anton/Inter and 24x24 icons |
 | `ONCE_REAL_DESKTOP=1 ... tests/test_smart_replay_real_desktop.py` | `1 passed in 11.71s`, re-ran `1 passed in 14.85s`, and on merged `abcde87` `1 passed in 16.22s`; Windows 11 build 10.0.26300.10075 (controlled local Qt window; A3, not G2/F1) |
@@ -110,13 +145,37 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | A real F1 tour on Character Map ran green (`status: PASS`, run `SUCCEEDED`, exit 0), but G2 is still not called. The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested; `docs/RUN_SHEET_G3.md` is prepared for an independent reviewer. No gate result exists |
-| G4 | Not called | Second app without app-specific code |
-| G5 | Not called | Go/no-go decision |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
+| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready D1 2026-12-14:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
+| G4 | Not called | Second UIA app without app-specific code. **Ready D2 2026-12-15:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
+| G5 | Not called | Go/no-go decision. **Pack ready D3 2026-12-16:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). No session has run |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
+
+### Ready to run: G2, G3, G4 (2026-12-13)
+
+All three are prepared and unblocked, and **none is called**. Runs start from the frozen head
+`1ef35e1`. Pre-check on this head:
+`accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` and
+`accept_repair.py --fake` each report `"status": "PASS"` with `"acceptance_claim": false` —
+wiring only, never evidence. The sheets' on-screen labels were checked against `ui/strings.py`,
+`requirements*.txt` exist, and the log path is `%LOCALAPPDATA%\Once\logs\once.log`.
+
+- **G2 → User 2:** `tasks/TASK-025.md` + `docs/RUN_SHEET_G2.md` (external app, Notepad `Edit`
+  click, wrong-window/stale/covered refusals, 150%, kill switch).
+- **G3 → User 3:** `tasks/TASK-026.md` + `docs/RUN_SHEET_G3.md` (repair loop, skipped prior step,
+  linked history, restart, stale-target refusal).
+- **G4 → User 2 or 3:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` through the real harness,
+  the `grep` proving no app-specific code, 150%). Its "no `Calculator` in product code" check
+  already holds on this head (`grep` exits 1).
+
+The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
+`feat/ui-audit-harness` is pushed to `origin` so both can work from it without a push of their own.
+
+Dates: G2 and G3 **D1 (2026-12-14)**, G4 **D2 (2026-12-15)**, G5 **D3 (2026-12-16)**,
+release **D4 (2026-12-17)**; plan `docs_recovery/GATE_SPRINT_PLAN.md`. A missed slot goes to
+any independent runner the next day; if none exists, D4 records the gate as not called.
 
 ### G1 review record (2026-12-06)
 
@@ -133,6 +192,30 @@ fallback is merged (#102) but still needs an independent real-desktop run. The U
 the review page are in the tree.
 
 ## Who does what next
+
+### Gate sprint (4 days: 2026-12-14 → 2026-12-17; floor 3)
+
+Plan: `docs_recovery/GATE_SPRINT_PLAN.md`; rules in `AGENTS.md` (Gate sprint rules) and
+`docs/COLLABORATOR.md`. Targets: **G2/G3 D1, G4 D2, G5 D3, release D4**. **Head frozen at
+`1ef35e1`** (CI, `pr-guards`, SonarCloud green; `1395 passed, 6 skipped`); reviewers work from
+`docs/REVIEW_PR111.md`; one fix round per gate on the next working day; only the owner moves a
+gate row; a daily line on PR #111; the floor is set by G5's real sessions, never by skipping.
+
+- **Open PRs:** `docs_recovery/REVIEW_QUEUE_2026-12-14.md` lists all six with the targeted test
+  run from today and the one decision each needs (triage, not review). `#113`/`#115`/`#116` fail
+  `pr-guards` structurally on owner-only paths; `#110` would overwrite `tasks/TASK-025.md` and add
+  a second G4 sheet; `#114` overclaims one regenerated capture.
+- **Run sheets:** `docs/RUN_SHEET_G2.md`, `G3` and `G4` now name the frozen hash and the detached
+  checkout, so a runner cannot test the wrong head by accident.
+
+- **User 1:** D1 reviews handled and the head frozen; D2 read the records, update
+  `EVIDENCE.md` and the gate rows; D3 decision pack and the collaborator release PR;
+  D4 approve/merge, G5 decision, retrospective.
+- **User 2:** D1 review PR #111 then run G2; D2 run G4; D3 policy answers; D4 retro.
+- **User 3:** D1 review PR #111 then run G3; D2 G4 runner or capture pack; D3 capture
+  pack; D4 retro.
+
+The numbered assignments in the three sections below still apply outside the sprint window.
 
 ### User 2 (`@AzerNaouai`)
 
@@ -269,7 +352,8 @@ workflow that mislabels a click READ_ONLY is not separately rejected there.
   timing change. The product timeout path itself is unchanged.
 - #74 is **fixed and closed**: `DesktopApproval` is no longer directly constructible, forged
   approvals are rejected, and the fix merged as `2411c32` (PR #79) before G1 passed on 2026-12-06.
-- Working tree noise that predates this work: `ui/pages/home.py` line endings; untracked `tasks/TASK-005.md`, `tasks/TASK-006.md`, `tmp/`.
+- Working tree noise that predates this work: `ui/pages/home.py` line endings and `tmp/`.
+  `tasks/TASK-005.md` and `tasks/TASK-006.md` were committed on 2026-12-14 as repaired briefs.
 - **Local launch / full-suite hang (root cause found 2026-12-07):** starting Windows Python through
   `cmd.exe /c` from WSL hangs or crashes (exit 9 = `0xC0000409`) at Qt initialisation. The same app
   and full suite work when started from PowerShell: `--smoke-test` exit 0, `--diagnose` and

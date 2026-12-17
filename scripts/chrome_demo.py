@@ -14,7 +14,7 @@ automated suite. Safety rules it follows:
 - the engine-launched browser is closed and its temp profile removed at the
   end via the provider's shutdown().
 
-Run with:  C:\\Users\\DELL\\once\\.venv\\Scripts\\python.exe scripts\\chrome_demo.py
+Run with:  <once-repo>\\.venv\\Scripts\\python.exe scripts\\chrome_demo.py
 """
 
 from __future__ import annotations
