@@ -910,7 +910,8 @@ fix is #113 (`dict(row)` in `_record`): `CI` pass (`1383 passed, 4 skipped`), So
 and one expected structural `pr-guards` failure because `storage/` is owner-only for collaborators.
 The release waits on the owner merging #113, then its body figures and checks will be refreshed.
 
-Regenerated the activity and consent captures on `6f71c22` at 100% and 150% and viewed all six.
+Regenerated five captures on `6f71c22` (activity at 100% and 150%, consent at 150%) and viewed all
+six; the 100% consent capture is unchanged from 2026-12-08.
 The old consent-button overlap is gone; the dialog now measures 520x458 at 100% and 780x584 at
 150%. `tests/test_contrast.py tests/test_ui_text.py` -> `33 passed`; `app.py --diagnose` reports
 Anton/Inter and 24x24 icons. Corrected `docs_recovery/evidence/u3-summary.md`: U3-8 is implemented

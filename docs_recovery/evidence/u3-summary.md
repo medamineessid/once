@@ -40,8 +40,9 @@ claims a live Windows desktop acceptance that was not run.
 - `tests/test_contrast.py tests/test_ui_text.py`: `33 passed` on 2026-12-10.
 - `app.py --diagnose` on 2026-12-10: Anton 128 px hero, Inter 16 px body, 24x24 sidebar icons.
 - Capture regeneration on 2026-12-10: `QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1` and `=1.5`
-  `python scripts/capture_u3_evidence.py shots/u3-evidence` exited 0; all six captures were
-  rewritten (activity at 960/1600 and consent dialog, each at 100%/150%) and viewed.
+  `python scripts/capture_u3_evidence.py shots/u3-evidence` exited 0; five captures were
+  rewritten (activity at 960/1600 at 100%/150% and the consent dialog at 150%) and viewed. The
+  100% consent capture is unchanged from 2026-12-08 (still viewed on 2026-12-10).
 
 ## Width, fonts and contrast
 
@@ -50,8 +51,8 @@ claims a live Windows desktop acceptance that was not run.
   wider than the page. The window is resizable (`setMinimumSize(960, 600)`), not fixed at 1280.
 - `app.py --diagnose`: hero in Anton 128 px, body in Inter 16 px, sidebar icons 24x24.
 - `tests/test_contrast.py` and `tests/test_ui_text.py`: `33 passed` on 2026-12-10.
-- Consent dialog: the 2026-12-10 captures show the two buttons separated at both scales (8 logical
-  px between them in the offscreen layout). The 2026-12-08 150% overlap does not reproduce after
+- Consent dialog: the 2026-12-10 150% capture shows the two buttons separated (8 logical px
+  between them in the offscreen layout). The 2026-12-08 150% overlap does not reproduce after
   the dialog-fit change; the captures are 520x458 px at 100% and 780x584 px at 150%.
 
 ## Screenshots
@@ -68,16 +69,18 @@ All captures are app-window only and under 300 KB each.
 - `shots/u3-evidence/activity-960-scale1.png` and `-scale1-5.png`: activity feed at 960 px,
   regenerated 2026-12-10; the failed run shows its reason and the `Repair` action.
 - `shots/u3-evidence/activity-1600-scale1.png` and `-scale1-5.png`: the same feed at 1600 px.
-- `shots/u3-evidence/consent-dialog-scale1.png` and `-scale1-5.png`: the cloud consent dialog,
-  regenerated 2026-12-10; the default is "Keep it local" and the two buttons no longer overlap.
+- `shots/u3-evidence/consent-dialog-scale1.png` and `-scale1-5.png`: the cloud consent dialog;
+  the 150% image was regenerated 2026-12-10, the 100% image is unchanged from 2026-12-08; the
+  default is "Keep it local" and the two buttons no longer overlap.
 - `shots/repair/repair-empty-100.png` and `-150.png`, `repair-picked.png` and `-150.png`,
   `repair-retried.png` and `-150.png`, plus the 728 px narrow captures: the repair panel before a
   pick, after a pick, and after a retry; viewed 2026-12-08 with no clipping and correct Anton/Inter
   text.
 
-Viewed on 2026-12-06 and 2026-12-08 (review and repair), and on 2026-12-10 (all six regenerated
-activity/consent images): no clipped text, no horizontal scrollbar at either width or scale, and
-no internal IDs or enum names in the visible text.
+Viewed on 2026-12-06 and 2026-12-08 (review and repair), and on 2026-12-10 (the five regenerated
+activity/consent images; the 100% consent capture is unchanged from 2026-12-08): no clipped text,
+no horizontal scrollbar at either width or scale, and no internal IDs or enum names in the
+visible text.
 
 Reproduce with:
 
