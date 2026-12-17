@@ -37,11 +37,11 @@ Paste the last lines, including `passed` and the final summary:
 
 - [ ] I read every `PASS` / `FAIL` line and can explain it.
 - [ ] The summary says `WRONG actions: 0`.
-- [ ] PR #120's `qt-chrome-tabs-push-plus` and `web-result-below-ads` were
-      present / **not verified** because the PR had not landed.
+- [ ] `qt-chrome-tabs-push-plus` and `web-result-below-ads` were present and I
+      read their lines.
 
-If the two new cases were not present, say so here. Do not describe them as
-tested on this run.
+If either case was not present, say so here. Do not describe it as tested on
+this run.
 
 ## Track B — app demo
 
@@ -100,7 +100,8 @@ Write the claims this run did **not** cover, for example:
 - G2 external-application tour.
 - G3 repair loop.
 - A5 Chrome/DevTools path.
-- A pick-one dialog in the app path (B6 is sample-fed; PR #119).
+- A pick-one dialog during replay (the dialog is sample-fed and not called by
+  a run).
 - The 150% display-scaling pass.
 
 ## Sign-off

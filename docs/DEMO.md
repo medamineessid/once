@@ -1,7 +1,8 @@
 # Once demo kit — record once, change the screen
 
 Status: draft — script only, not yet rehearsed
-Last verified: not run · drafted against `pilot/integration` `6f71c22`
+Last verified: 2026-12-17 · checked against `pilot/integration` `bb2f645`; the
+demo itself was not run
 Owner: lane C (proof and delivery)
 
 The finish line from `docs/PLAN.md`: **record once; change the screen (more tabs,
@@ -61,12 +62,12 @@ What to point at, in order:
    matrix is not self-congratulation.
 2. **The control moves.** `qt-tab-plus-moves` records the `+` on A and replays
    it while tabs push it right. `qt-chrome-tabs-push-plus` is the Chrome-style
-   sibling (a title and close control per tab); it is in PR #120 and is
-   **not verified** on this base until that PR lands.
+   sibling (a title and close control per tab), present in
+   `tests/scenarios/catalog.py` on this base.
 3. **The result moves.** `web-row-in-list` records `Invoice 1042` and replays it
    while adverts appear above the list. `web-result-below-ads` puts sponsored
-   rows inside the results so the wanted row drops lower; it is in PR #120 and
-   is **not verified** on this base until that PR lands.
+   rows inside the results so the wanted row drops lower; it is present in
+   `tests/scenarios/catalog.py` on this base.
 4. **Ambiguity asks.** A twin `+` (`qt-tab-plus-moves/D`) and duplicate rows
    (`qt-list-reorders/C`) produce `ASK_USER`, not a guess.
 5. **A missing target stops.** `qt-list-reorders/D`, `qt-dialog-sometimes/C`,
@@ -78,9 +79,8 @@ Say: "This is tests only. It proves the resolver finds the recorded control by
 identity, asks when it is ambiguous, or stops when it is gone. It does not prove
 a real desktop run."
 
-At drafting time the base printed `6 passed`; with PR #120's two cases the same
-suite printed `8 passed`. The count grows as cases land; the line that matters
-is `WRONG actions: 0`.
+On base `bb2f645` the suite prints `8 passed`, including the two new cases. The
+count grows as cases land; the line that matters is `WRONG actions: 0`.
 
 ## Track B — app demo (real desktop, about 8 minutes)
 
@@ -126,10 +126,10 @@ Repeat the run after one of these:
   it in the evidence file.
 - **Smart replay on (Settings → Enable smart replay):** a descriptor-bearing
   step may re-resolve the control by its recorded clues, or it may stop with a
-  plain reason. It does
-  **not** open a pick-one dialog on this base: the picker is sample-fed in PR
-  #119 and is not wired into the app path. Do not claim it asked unless you saw
-  a question on screen.
+  plain reason. The replay path does **not** open a pick-one dialog on this
+  base: the dialog is sample-fed only (`tests/test_run_report.py`) and nothing
+  calls it from a run. Do not claim it asked unless you saw a question on
+  screen.
 - **Either way:** nothing outside the recorded target may be touched. A failure
   that reports the miss is the honest outcome, not a demo failure.
 
@@ -144,10 +144,10 @@ Repeat the run after one of these:
 
 | Claim | Backing |
 | --- | --- |
-| Tabs push the `+` and replay still finds it | `tests/scenarios/catalog.py` `qt-tab-plus-moves`; Chrome-style sibling `qt-chrome-tabs-push-plus` in PR #120 |
-| Adverts push the wanted result lower | `tests/scenarios/catalog.py` `web-row-in-list`; lower-row sibling `web-result-below-ads` in PR #120 |
+| Tabs push the `+` and replay still finds it | `tests/scenarios/catalog.py` `qt-tab-plus-moves`; Chrome-style sibling `qt-chrome-tabs-push-plus` |
+| Adverts push the wanted result lower | `tests/scenarios/catalog.py` `web-row-in-list`; lower-row sibling `web-result-below-ads` |
 | A twin target asks instead of guessing | `qt-tab-plus-moves/D`, `qt-list-reorders/C`, `qt-destructive-delete/B` and `/C` |
-| A missing target stops with nothing performed | `qt-list-reorders/D`, `qt-dialog-sometimes/C`, `web-form-button/D`; `web-result-below-ads/D` in PR #120 |
+| A missing target stops with nothing performed | `qt-list-reorders/D`, `qt-dialog-sometimes/C`, `web-form-button/D`, `web-result-below-ads/D` |
 | The metric can fail | `tests/test_scenarios_lab.py::test_the_lab_counts_a_wrong_action_and_fails_the_variant` |
 | Both the bare resolver and smart replay are exercised | `tests/scenarios/lab.py` `run_matrix` and `run_matrix_through_smart_replay` |
 
@@ -159,8 +159,9 @@ input is sent by the lab.
 ## Where the evidence goes
 
 - Fill in `docs/evidence/demo_run.md` for every rehearsal or demo run.
-- If `docs/evidence/TEMPLATE.md` has landed (TASK-015, PR #117), use its fields
-  too. It is **not on this base** yet.
+- `docs/evidence/TEMPLATE.md` is on this base (TASK-015); use its fields and
+  rules too, and follow `docs/evidence/PRIVACY_CHECKLIST.md` before committing
+  any capture or note.
 - App-window captures only, one sentence per image, paths under `shots/demo/`.
   Never commit a full-desktop image.
 - Use neutral machine paths in the evidence: `<user>`, `<machine>`, and
@@ -171,7 +172,8 @@ input is sent by the lab.
 - Not G2, G3, G4, or G5.
 - Not a real Chrome/DevTools run; A5 is not started.
 - Not the repair loop; G3 is not called.
-- Not a pick-one dialog in the app; B6 is sample-fed and PR #119 is not wired.
+- Not a pick-one dialog during replay; B6's dialog and run report are
+  sample-fed and not wired into a run.
 - Not **real desktop** until a person has run every beat and recorded it.
 
 ## If the app demo cannot run
