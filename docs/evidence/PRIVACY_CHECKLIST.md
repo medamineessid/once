@@ -1,7 +1,7 @@
 # Privacy checklist — evidence, screenshots and demo notes
 
 Status: current
-Last verified: 2026-12-15 · `6f71c22` (`pilot/integration`) — checklist only; no bundle has been reviewed with it yet
+Last verified: 2026-12-17 · `bb2f645` (`pilot/integration`) — checklist only; no bundle has been reviewed with it yet
 Owner: lane C (proof and delivery)
 
 This is a human gate, not proof that the code redacts. The recorder clears text
@@ -53,8 +53,9 @@ If an artefact does not support a claim in the run sheet, do not commit it.
 - Not checked: `Redaction checked: no — <reason>`, and the run keeps its lower
   evidence level.
 
-TASK-015's evidence template carries the capture table and this column; link it
-here when it lands on this branch. Until then, these fields are the contract.
+`docs/evidence/TEMPLATE.md` carries the capture table and the
+`Redaction checked` column. Copy the template for a run and fill those fields
+in the copy, never in the template itself.
 
 ## Stops
 
