@@ -139,31 +139,40 @@ def _migration_1(connection: sqlite3.Connection) -> None:
         )
 
 
+_MIGRATION_2_STATEMENTS: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS target_overrides (
+        override_id          TEXT PRIMARY KEY,
+        workflow_id          TEXT NOT NULL,
+        workflow_fingerprint TEXT NOT NULL,
+        step_id              TEXT NOT NULL,
+        descriptor_json      TEXT NOT NULL,
+        source               TEXT NOT NULL,
+        created_at           TEXT NOT NULL,
+        UNIQUE (workflow_id, step_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS repairs (
+        repair_id      TEXT PRIMARY KEY,
+        workflow_id    TEXT NOT NULL,
+        failed_run_id  TEXT NOT NULL,
+        retry_run_id   TEXT,
+        step_id        TEXT NOT NULL,
+        override_id    TEXT NOT NULL,
+        created_at     TEXT NOT NULL
+    )
+    """,
+)
+
+
 def _migration_2(connection: sqlite3.Connection) -> None:
     """Add saved repair targets and the failed-run -> retry link."""
-    connection.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS target_overrides (
-            override_id          TEXT PRIMARY KEY,
-            workflow_id          TEXT NOT NULL,
-            workflow_fingerprint TEXT NOT NULL,
-            step_id              TEXT NOT NULL,
-            descriptor_json      TEXT NOT NULL,
-            source               TEXT NOT NULL,
-            created_at           TEXT NOT NULL,
-            UNIQUE (workflow_id, step_id)
-        );
-        CREATE TABLE IF NOT EXISTS repairs (
-            repair_id      TEXT PRIMARY KEY,
-            workflow_id    TEXT NOT NULL,
-            failed_run_id  TEXT NOT NULL,
-            retry_run_id   TEXT,
-            step_id        TEXT NOT NULL,
-            override_id    TEXT NOT NULL,
-            created_at     TEXT NOT NULL
-        );
-        """
-    )
+    # One execute per table. executescript would commit the runner's
+    # BEGIN IMMEDIATE first, so a later failure would leave a partial schema
+    # instead of the rollback the runner promises.
+    for statement in _MIGRATION_2_STATEMENTS:
+        connection.execute(statement)
 
 
 #: Ordered schema migrations. Append new migrations; never edit an old one.

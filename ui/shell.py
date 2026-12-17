@@ -28,13 +28,14 @@ from engine.desktop import DesktopApproval
 from engine.errors import OnceError
 from engine.workflow import Workflow
 from recorder.drafts import build_raw_draft
-from ui.components.banner import SEVERITY_WARNING, Banner
+from ui.components.banner import SEVERITY_SUCCESS, SEVERITY_WARNING, Banner
 from ui.components.footer import (
     FOOTER_ATTENTION,
     FOOTER_READY,
     FOOTER_RUNNING,
     StatusFooter,
 )
+from ui.components.pick_one_dialog import PickChoice, PickOneDialog
 from ui.components.sidebar_item import SidebarItem
 from ui.components.spacer import Spacer
 from ui.dialogs.cloud_consent import CloudConsentDialog
@@ -50,6 +51,7 @@ from ui.pages import (
     ReviewPage,
     SettingsPage,
 )
+from ui.pages.run_report import RunReport, RunReportPage
 from ui.strings import (
     ANALYSIS_LOCAL_BODY,
     ANALYSIS_LOCAL_TITLE,
@@ -66,6 +68,8 @@ from ui.strings import (
     EDITOR_RUN_OBSERVED,
     EDITOR_RUN_STARTED,
     EDITOR_RUN_SUCCEEDED,
+    PICK_ONE_SELECTED_BODY,
+    PICK_ONE_SELECTED_TITLE,
     RECORDING_SAVED_NEXT,
     REPAIR_BUSY_BODY,
     REPAIR_BUSY_TITLE,
@@ -90,6 +94,7 @@ class ShellPages:
     CREATE = 5  # stacked page without a sidebar entry; sidebar shows nothing checked
     EDITOR = 6
     REPAIR = 7  # opened from Activity; the Activity sidebar entry stays highlighted
+    RUN_REPORT = 8  # opened from Activity; the Activity sidebar entry stays highlighted
 
     @classmethod
     def all(cls):
@@ -166,7 +171,9 @@ class Sidebar(QToolBar):
         self._automations_button.setChecked(
             page in (ShellPages.MY_AUTOMATIONS, ShellPages.REVIEW, ShellPages.EDITOR)
         )
-        self._activity_button.setChecked(page in (ShellPages.ACTIVITY, ShellPages.REPAIR))
+        self._activity_button.setChecked(
+            page in (ShellPages.ACTIVITY, ShellPages.REPAIR, ShellPages.RUN_REPORT)
+        )
         self._settings_button.setChecked(page == ShellPages.SETTINGS)
         for btn in (
             self._home_button,
@@ -189,6 +196,8 @@ class Sidebar(QToolBar):
 class MainWindow(QMainWindow):
     """Native PySide6 shell for Once."""
 
+    pick_one_selected = Signal(int)
+
     def __init__(
         self,
         service: WorkflowService | None = None,
@@ -210,6 +219,7 @@ class MainWindow(QMainWindow):
         self._demo_thread: QThread | None = None
         self._editor_worker: WorkflowWorker | None = None
         self._editor_thread: QThread | None = None
+        self._pick_one_dialog: PickOneDialog | None = None
         # Register the bundled faces before styling, so display metrics use
         # Anton/Inter rather than a wider system fallback.
         load_fonts()
@@ -226,6 +236,7 @@ class MainWindow(QMainWindow):
         self.create_automation_page = CreateAutomationPage(self)
         self.editor_page = EditorPage(self)
         self.repair_page = RepairPage(self, pick_factory=self._build_pick_service)
+        self.run_report_page = RunReportPage(self)
         self.workspace.addWidget(self.home_page)
         self.workspace.addWidget(self.my_automations_page)
         self.workspace.addWidget(self.activity_page)
@@ -234,6 +245,7 @@ class MainWindow(QMainWindow):
         self.workspace.addWidget(self.create_automation_page)
         self.workspace.addWidget(self.editor_page)
         self.workspace.addWidget(self.repair_page)
+        self.workspace.addWidget(self.run_report_page)
         self.home_page.set_service(self._service)
         self.activity_page.set_service(self._service)
         self.my_automations_page.set_service(self._service)
@@ -344,6 +356,45 @@ class MainWindow(QMainWindow):
 
     def _show_page_settings(self) -> None:
         self._show_page(ShellPages.SETTINGS)
+
+    def show_run_report(self, report: RunReport) -> None:
+        """Show a run's read-only report; the Activity entry stays highlighted."""
+        self.run_report_page.show_report(report)
+        self._show_page(ShellPages.RUN_REPORT)
+
+    def show_pick_one(
+        self,
+        choices: tuple[PickChoice, ...],
+        *,
+        reason: str = "",
+    ) -> PickOneDialog:
+        """Open the non-modal picker without leaving the current page."""
+        if self._pick_one_dialog is not None:
+            self._pick_one_dialog.close()
+        dialog = PickOneDialog(tuple(choices), reason=reason, parent=self)
+        dialog.chosen.connect(self._pick_one_chosen)
+        dialog.finished.connect(lambda _result, opened=dialog: self._forget_pick_one(opened))
+        self._pick_one_dialog = dialog
+        # A child dialog is not guaranteed a parent-centred position on every
+        # platform, so place it explicitly before showing it.
+        dialog.adjustSize()
+        dialog.move(self.frameGeometry().center() - dialog.rect().center())
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+        return dialog
+
+    def _forget_pick_one(self, dialog: PickOneDialog) -> None:
+        if self._pick_one_dialog is dialog:
+            self._pick_one_dialog = None
+
+    def _pick_one_chosen(self, index: int) -> None:
+        self.pick_one_selected.emit(index)
+        self.banner.show_message(
+            SEVERITY_SUCCESS,
+            PICK_ONE_SELECTED_TITLE,
+            PICK_ONE_SELECTED_BODY,
+        )
 
     def _on_page_run_state(self, running: bool) -> None:
         """Mirror an automation page run in the always-visible footer."""

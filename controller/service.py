@@ -593,6 +593,11 @@ class WorkflowService:
         to outlive its approved run). Set `keep_browsers_after_run=True` only
         for a launch-only run whose DevTools port is deliberately handed to a
         later run; that later run closes the browser when it finishes.
+
+        Target overrides may only restate a target already present in the
+        approved workflow. A mismatch is refused before the first action, so a
+        caller cannot substitute a new target after the gate issued its
+        approval.
         """
         if not is_desktop_approval(approval):
             raise WorkflowValidationError(
@@ -600,6 +605,7 @@ class WorkflowService:
                 "run desktop actions."
             )
         workflow = workflow_for_desktop_execution(approval)
+        self._validate_approved_overrides(workflow, overrides)
         self.approve_workflow_applications(workflow)
         kill_switch = self._start_kill_switch()
 
@@ -788,6 +794,33 @@ class WorkflowService:
     def list_overrides(self, workflow_id: str) -> tuple[OverrideRecord, ...]:
         """Return every saved target for one workflow, oldest first."""
         return self._require_overrides().list_for_workflow(workflow_id)
+
+    @staticmethod
+    def _validate_approved_overrides(
+        workflow: Workflow,
+        overrides: Mapping[str, StepDescriptor] | None,
+    ) -> None:
+        """Refuse a target the approval did not contain.
+
+        ``workflow`` is the isolated copy of the exact workflow the gate
+        approved. An override may only restate one of its targets; accepting a
+        different descriptor here would let a caller change what the run does
+        without a new human decision.
+        """
+        if not overrides:
+            return
+        approved = {step.step_id: step for step in workflow.steps}
+        for step_id, descriptor in overrides.items():
+            step = approved.get(step_id)
+            if step is None:
+                raise WorkflowValidationError(
+                    f"Step {step_id} is not part of this workflow, so its saved target was refused."
+                )
+            if step.descriptor != descriptor:
+                raise WorkflowValidationError(
+                    "A saved target was not part of the approved workflow, so the run was "
+                    "refused. Approve the updated target first."
+                )
 
     def _require_failed_run(self, failed_run_id: str, workflow_id: str, step_id: str) -> None:
         """Refuse a retry whose earlier run did not fail at this step."""

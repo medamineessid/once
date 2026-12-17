@@ -270,3 +270,25 @@ REPAIR_NO_FAILURE_TITLE = "This run did not fail at one step"
 REPAIR_NO_FAILURE_BODY = (
     "Only a run that stopped on a step can be repaired. Choose another run in Activity."
 )
+
+# --- Pick one and run outcome ------------------------------------------------
+PICK_ONE_TITLE = "Which control did you mean?"
+PICK_ONE_BODY = (
+    "Once found more than one control that could match. Choose the one you meant; "
+    "nothing runs until the automation is approved again."
+)
+PICK_ONE_HINT = "Pick the control you meant; nothing is clicked right away."
+PICK_ONE_CHOOSE = "Use this control"
+PICK_ONE_CANCEL = "Keep looking"
+PICK_ONE_SELECTED_TITLE = "Control chosen"
+PICK_ONE_SELECTED_BODY = "Review the automation before it can run."
+
+RUN_REPORT_TITLE = "What happened"
+RUN_REPORT_SUBTITLE = "What Once did, step by step. Nothing on this page can run the automation."
+RUN_REPORT_STEPS_HEADING = "Steps"
+RUN_REPORT_STARTED = "Started"
+RUN_REPORT_FINISHED = "Finished"
+RUN_REPORT_READ_ONLY = "Read-only. This page only shows what was recorded."
+RUN_REPORT_UNTITLED = "Untitled automation"
+RUN_REPORT_STEP_FALLBACK = "Step"
+RUN_REPORT_UNKNOWN_OUTCOME = "Unknown outcome"

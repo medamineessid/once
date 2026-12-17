@@ -2,7 +2,7 @@
 
 Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 
-## 2026-11-07 — MVP integration: executable-path registry seam, PARTIALLY_PERFORMED run status, and live Windows verification   (commit: a79bba8)
+## 2026-11-07 — MVP integration: executable-path registry seam, PARTIALLY_PERFORMED run status, and live Windows verification   (commit: pending)
 - Task: reconcile the Lane A and Lane B desktop recording/review/registry merge (`5d7db6a`), wire the SQLite application-approval store into `PywinautoDesktopActions`, add `WorkflowStatus.PARTIALLY_PERFORMED` for mixed performed + observation runs, update stale `{"application": ...}` test targets to `{"executable": ...}`, and verify the live registry launch/close path on Windows.
 - AI contribution: bridged `DatabaseApplicationApprovalStore` (`controller/approvals.py`) and `SqliteApplicationRegistry` (`storage/app_registry.py`) and injected `approvals` into `PywinautoDesktopActions` in `WorkflowService` (`controller/service.py`); fixed `_recorded_executable` in `ai/provider.py` to read `executable_path`; added `WorkflowStatus.PARTIALLY_PERFORMED` (`engine/workflow.py`, `ui/components/formatting.py`, `ui/shell.py`, `docs/contracts/run-outcomes.md`); added `tests/test_desktop_registry_path.py` and `scripts/live_registry_probe.py`; updated `README.md`, `docs/demo_checklist.md`, and `docs/known_limits.md`.
 - Defect found: `RawDraftAction` stored `executable_path` while `ai/provider.py` read `action.executable`; `WorkflowService` did not pass `approvals` into `PywinautoDesktopActions`; `tests/test_windows_desktop.py` unconditionally replaced `sys.modules["pywinauto"]` with a stub module when `pywinauto` had not yet been imported, breaking `tests/test_replay.py` later in the suite.
@@ -10,7 +10,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review: 
 
-## 2026-11-06 — Lane B follow-up 2: a close step that cannot lie   (commit: a79bba8)
+## 2026-11-06 — Lane B follow-up 2: a close step that cannot lie   (commit: pending)
 - Task: close waits for a visible unowned window of the launched pid before asking anything to close, ignores hidden/owned windows, reports success only when that pid exited or has no visible window left, fails when nothing appears or the window ignores the request, and Chrome becomes launch-only.
 - AI contribution: rewritten close loop plus `_visible_windows`, an injected Win32 surface (`is_visible`, `has_owner`, `process_alive`), `LAUNCH_ONLY_APPLICATIONS`, and 21 adapter tests covering late/missing/hidden/owned/sticky windows and an already-exited process.
 - Defect found: the first live Chrome run reported SUCCEEDED with `windows_closed=0` before the window existed, and the second closed 8 hidden windows while the real frame stayed open; a diagnostic dump showed Chrome replacing its startup window with the real one, so pid-only close cannot be proven yet.
@@ -18,7 +18,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review: 
 
-## 2026-11-04 — B1: run truth (reports are not successes)   (commit: a79bba8)
+## 2026-11-04 — B1: run truth (reports are not successes)   (commit: pending)
 - Task: stop a REPORT-only workflow from reading as success. Add the
   `OBSERVED` step status and the `OBSERVATION_ONLY` run status, keep saved
   workflows and existing history rows loadable, and publish the contract
@@ -47,7 +47,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-04 — B2: Chrome as a registered desktop application   (commit: a79bba8)
+## 2026-11-04 — B2: Chrome as a registered desktop application   (commit: pending)
 - Task: let an approved workflow launch Chrome through the desktop registry,
   on its own disposable profile so the launched process is a separate browser
   whose PID can be tracked; say plainly what closing it would have to do.
@@ -75,7 +75,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (close/PROCESS_TO_APPLICATION: NOT IMPLEMENTED - names absent)
 - Human review:
 
-## 2026-11-04 — B3: proposal preview follows the desktop gate policy   (commit: a79bba8)
+## 2026-11-04 — B3: proposal preview follows the desktop gate policy   (commit: pending)
 - Task: `ai/approval.py::preview_proposal` used a bare `ReplayExecutor()`
   (read-only policy), so an approved desktop automation was previewed as
   UNSUPPORTED. It must reflect `DESKTOP_INTERACTION_POLICY`, still never
@@ -99,7 +99,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-04 — B4: plain-language label for observation-only runs   (commit: a79bba8)
+## 2026-11-04 — B4: plain-language label for observation-only runs   (commit: pending)
 - Task: an observation-only run must not surface as a status code. Label it
   "Observation only — nothing was performed" in the Activity page and in the
   Home "recent activity" list, without creating a second source of wording.
@@ -120,7 +120,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-06 — Lane B follow-up: Chrome is closable   (commit: a79bba8)
+## 2026-11-06 — Lane B follow-up: Chrome is closable   (commit: pending)
 - Task: let an approved workflow close the Chrome instance it launched (exact
   recorded PID only), fix the non-Chrome endpoint test, and keep the merged
   tree honest about observation-only runs.
@@ -143,7 +143,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — P6: Editor run action   (commit: a79bba8)
+## 2026-11-01 — P6: Editor run action   (commit: pending)
 - Task: Add a real saved-definition run action to the visual editor with inline
   feedback, edit locking, and Activity refresh.
 - AI contribution: wired the editor action to the existing shell worker path and
@@ -157,7 +157,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: IN PROGRESS
 - Human review:
 
-## 2026-11-01 — P9: Verify packaged executable   (commit: a79bba8)
+## 2026-11-01 — P9: Verify packaged executable   (commit: pending)
 - Task: build the existing one-folder PyInstaller package and smoke-test its
   real executable without writing into user data.
 - AI contribution: ran `once.spec` and verified the packaged executable in an
@@ -171,7 +171,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — P8/P9: Hardening baseline and release checklist   (commit: a79bba8)
+## 2026-11-01 — P8/P9: Hardening baseline and release checklist   (commit: pending)
 - Task: Add concrete hardening coverage and document the release gate without
   switching the default window prematurely.
 - AI contribution: added rejection tests for oversized workflows and text,
@@ -197,7 +197,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — P8: Bounded cancellation detach coverage   (commit: a79bba8)
+## 2026-11-01 — P8: Bounded cancellation detach coverage   (commit: pending)
 - Task: prove that window-close cancellation remains safe when a worker ignores
   the cooperative cancellation request.
 - AI contribution: added a focused Qt thread regression test for the bounded
@@ -209,7 +209,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: IN PROGRESS
 - Human review:
 
-## 2026-11-01 — P6: Functional saved-review editing   (commit: a79bba8)
+## 2026-11-01 — P6: Functional saved-review editing   (commit: pending)
 - Task: Remove the hidden dead Edit control from saved automation review.
 - AI contribution: wired the saved-workflow review action to the existing editor
   route and kept recorded proposals behind their explicit approval gate.
@@ -234,7 +234,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — P6: Safe editor cancellation   (commit: a79bba8)
+## 2026-11-01 — P6: Safe editor cancellation   (commit: pending)
 - Task: Make the editor's Cancel control safe and truthful during an active run.
 - AI contribution: changed the control to emit a cancellation request while
   running, connected it to `WorkflowWorker.cancel`, and added cancelled-run
@@ -247,7 +247,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: IN PROGRESS
 - Human review:
 
-## 2026-11-01 — P6: Live step states and evidence   (commit: a79bba8)
+## 2026-11-01 — P6: Live step states and evidence   (commit: pending)
 - Task: Show observable execution results on the editor canvas and in the
   selected-step inspector.
 - AI contribution: connected `WorkflowWorker.progress` to semantic canvas card
@@ -262,7 +262,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — P6: Mutating-step approval panel   (commit: a79bba8)
+## 2026-11-01 — P6: Mutating-step approval panel   (commit: pending)
 - Task: Prevent editor runs from bypassing the existing desktop approval policy
   and make the approval decision visible before execution.
 - AI contribution: added the inline approval panel, reused
@@ -305,7 +305,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — AI-assisted recorder specification amendment   (commit: a79bba8)
+## 2026-10-22 — AI-assisted recorder specification amendment   (commit: pending)
 - Task: Amend the product specification for AI-assisted recording while
   preserving deterministic execution, validation, privacy, and offline-first
   requirements.
@@ -423,7 +423,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Approved proposal execution boundary   (commit: a79bba8)
+## 2026-10-22 — Approved proposal execution boundary   (commit: pending)
 - Task: Ensure approved proposals have a dedicated controller execution path
   and document the complete local-first recording journey.
 - AI contribution: added `run_approved`, updated the README demo instructions,
@@ -435,7 +435,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Policy-gated read-only replay subset   (commit: a79bba8)
+## 2026-10-22 — Policy-gated read-only replay subset   (commit: pending)
 - Task: Provide a real, safe replay boundary with an explicit allowlist and
   dry-run behavior.
 - AI contribution: added `ReplayPolicy` and `ReplayExecutor`, allowing only
@@ -448,7 +448,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Controller and UI replay preview integration   (commit: a79bba8)
+## 2026-10-22 — Controller and UI replay preview integration   (commit: pending)
 - Task: Connect the replay allowlist to controller and Qt preview/execution
   actions with explicit authorized-folder selection and confirmation.
 - AI contribution: added replay previews, controller `preview_replay` and
@@ -461,7 +461,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Honest observed and inferred action presentation   (commit: a79bba8)
+## 2026-10-22 — Honest observed and inferred action presentation   (commit: pending)
 - Task: Make the recording-to-proposal boundary explicit without claiming
   unsupported clicks, keystrokes, or reports can be replayed.
 - AI contribution: labeled the recording timeline as observed/redacted data
@@ -473,7 +473,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Replay cancellation and persisted-history coverage   (commit: a79bba8)
+## 2026-10-22 — Replay cancellation and persisted-history coverage   (commit: pending)
 - Task: Verify replay cancellation, progress reporting, and history persistence
   through the controller boundary.
 - AI contribution: bounded replay preview eligibility by policy step limits and
@@ -486,7 +486,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — First verified Windows UI Automation inspection   (commit: a79bba8)
+## 2026-10-22 — First verified Windows UI Automation inspection   (commit: pending)
 - Task: Add one narrowly scoped, read-only UI Automation action with explicit
   window identity and no focus or input fallback.
 - AI contribution: added `INSPECT_WINDOW`, strict JSON target validation,
@@ -500,7 +500,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Runtime approval-gate hardening   (commit: a79bba8)
+## 2026-10-22 — Runtime approval-gate hardening   (commit: pending)
 - Task: Prevent callers from bypassing explicit proposal approval by ignoring
   the `ApprovedProposal` type annotation.
 - AI contribution: added runtime type checks to controller save and execution
@@ -512,7 +512,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Read-only UI element inspection   (commit: a79bba8)
+## 2026-10-22 — Read-only UI element inspection   (commit: pending)
 - Task: Identify one unique UI Automation control inside one verified window
   without focus, input, text access, or mutation.
 - AI contribution: added `INSPECT_UI_ELEMENT`, nested target validation,
@@ -527,7 +527,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Spec alignment with orchestrator vision   (commit: a79bba8)
+## 2026-10-22 — Spec alignment with orchestrator vision   (commit: pending)
 - Task: Align the authoritative scope and safety contract with the supervised
   test-and-fix product and define the Hotix synthetic-invoice target.
 - AI contribution: rewrote the primary product/scope sections, added
@@ -556,7 +556,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Gemini credential transport hardening   (commit: a79bba8)
+## 2026-10-22 — Gemini credential transport hardening   (commit: pending)
 - Task: Verify the official Gemini authentication guidance and prevent API keys
   from appearing in request URLs.
 - AI contribution: changed the REST adapter to use the documented
@@ -569,7 +569,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Local recording review and approval flow   (commit: a79bba8)
+## 2026-10-22 — Local recording review and approval flow   (commit: pending)
 - Task: Connect persisted recordings, deterministic raw drafts, bounded
   interviews, proposal previews, explicit approval, and controller persistence.
 - AI contribution: added recording listing/loading/deletion, proposal preview
@@ -648,7 +648,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Milestone A: GUI workflow vertical slice   (commit: a79bba8)
+## 2026-10-22 — Milestone A: GUI workflow vertical slice   (commit: pending)
 - Task: Make the real engine, workflow storage, and execution history usable
   through the Qt application without bypassing the controller boundary.
 - AI contribution: added controller-owned app-data wiring, saved workflow
@@ -757,7 +757,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-22 — Phase 0: Resume check   (commit: a79bba8)
+## 2026-10-22 — Phase 0: Resume check   (commit: pending)
 - Task: Confirm the repository boundary and resume state, preserve the existing Step 0 evidence, and establish progress tracking.
 - AI contribution: verified the workspace, Git state, environment pins, existing skeleton, and baseline quality results; added progress tracking.
 - Defect found: baseline fixture expected POSIX newline byte size on Windows; this is recorded for the Step 1 foundation fix.
@@ -1170,7 +1170,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Human review: left blank. Confirm the three untracked files (`app.spec`, `once-app.spec`, `ui/components/__init__.py`) should be landed or deleted, and consider a visual click-through of the new blue status label styling.
 
 
-## 2026-10-26 — UI migration Slice 2: Activity page wiring (read-only)   (commit: a79bba8)
+## 2026-10-26 — UI migration Slice 2: Activity page wiring (read-only)   (commit: pending)
 - Task: Wire the redesigned shell's ActivityPage to the controller service so it shows real persisted run history, read-only, reusing existing `WorkflowService.history()`.
 - AI contribution: new `tests/test_activity_page.py` (7 pytest-qt tests, written first); modifications in `ui/pages/activity.py` (runs cache, selection→details mapping fix, step-level detail lines, public `refresh()`) and `ui/shell.py` (service injected into the activity page at construction; list refreshed when the Activity page is shown).
 - Defect found: the details label mapped the selected row through `reversed(self._service.history())` while the list itself is populated newest-first, so selecting the newest run displayed the oldest run's details; fixed and pinned by `test_details_label_matches_selected_run`.
@@ -1178,7 +1178,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-26 — PHASE A: tooling fixes and slice 2 follow-up   (commit: a79bba8)
+## 2026-10-26 — PHASE A: tooling fixes and slice 2 follow-up   (commit: pending)
 - Task: Rewrite scripts/verify.ps1 as real PowerShell, audit .github/workflows/tests.yml, strengthen the slice 2 newest/oldest-row regression test, and update docs/PROGRESS.md status lines.
 - AI contribution: rewrote scripts/verify.ps1 (venv guard, offscreen QT_QPA_PLATFORM, 8 checks, summary table, exit semantics); no change needed to tests.yml; extended test_details_label_matches_selected_run with oldest-row assertions; PROGRESS.md P0-4/P1-1..4/S1/S2 marked DONE, next action S3.
 - Defect found: verify.ps1 was bash inside a .ps1 file (run_check(), if "$@"; then, [ ! -f ... ]) and could not parse under PowerShell; the slice 2 regression test did not assert the oldest row shows different details; PROGRESS.md still marked completed items TODO.
@@ -1320,7 +1320,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-31 — P4a coverage completion   (commit: a79bba8)
+## 2026-10-31 — P4a coverage completion   (commit: pending)
 - Task: Complete the P4a done-criteria tests without changing editor or engine
   behavior.
 - AI contribution: added per-operation undo/redo identity tests, seeded linear
@@ -1334,7 +1334,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-31 — P4b: editor layout record storage   (commit: a79bba8)
+## 2026-10-31 — P4b: editor layout record storage   (commit: pending)
 - Task: Persist node positions and notes outside workflow JSON through the
   existing SQLite schema mechanism, remove orphaned entries, and fall back to
   automatic layout with a visible warning when records are corrupt.
@@ -1350,7 +1350,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-31 — P4c: first editor page vertical slice   (commit: a79bba8)
+## 2026-10-31 — P4c: first editor page vertical slice   (commit: pending)
 - Task: Replace the create-flow dead end with a controller-backed editor that
   can create a linear automation, add a built-in REPORT step, save it, reopen
   it, run it, and show the result in Activity.
@@ -1366,7 +1366,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-10-31 — P4a validation-source correction   (commit: a79bba8)
+## 2026-10-31 — P4a validation-source correction   (commit: pending)
 - Task: Ensure controller editor mutations rely on the existing engine validator
   rather than duplicating workflow-field validation.
 - AI contribution: removed the controller-side field-type guard from
@@ -1506,7 +1506,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — A2d: interactive canvas and layout persistence   (commit: a79bba8)
+## 2026-11-01 — A2d: interactive canvas and layout persistence   (commit: pending)
 - Task: add usable canvas navigation and persist node movement as presentation
   metadata without changing workflow execution.
 - AI contribution: added bounded zoom, fit-to-screen, a minimap, draggable
@@ -1551,7 +1551,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — A2f: recorder discoverability in create flow   (commit: a79bba8)
+## 2026-11-01 — A2f: recorder discoverability in create flow   (commit: pending)
 - Task: expose the existing local recorder from the first-time create flow
   without pretending a raw event log is an executable workflow.
 - AI contribution: added Start/Stop recording controls, active/saved state
@@ -1566,7 +1566,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — A2g: Home first-run UX correction   (commit: a79bba8)
+## 2026-11-01 — A2g: Home first-run UX correction   (commit: pending)
 - Task: remove misleading demo content and make the first Home screen point to
   the two real creation paths.
 - AI contribution: replaced the demo card with manual-build and recording
@@ -1581,7 +1581,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — A2h: Separate manual and recording routes   (commit: a79bba8)
+## 2026-11-01 — A2h: Separate manual and recording routes   (commit: pending)
 - Task: make Home's two creation choices lead to distinct, functional
   destinations instead of the same intermediate page.
 - AI contribution: routed manual creation directly to the editor, added a
@@ -1595,7 +1595,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-01 — P5a: Recording to reviewable editor draft   (commit: a79bba8)
+## 2026-11-01 — P5a: Recording to reviewable editor draft   (commit: pending)
 - Task: connect a completed local recording to a reviewable proposal and an
   approved editable workflow without bypassing validation or approval.
 - AI contribution: added deterministic observation-step analysis, fixed the
@@ -1611,7 +1611,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-08 — Semantic UIA recording, desktop replay resilience, and UI/UX polish   (commit: a79bba8)
+## 2026-11-08 — Semantic UIA recording, desktop replay resilience, and UI/UX polish   (commit: pending)
 - Task: Upgrade UI/UX clarity across the Qt shell, canvas, inspector, and
   approval panels, and complete Lane B semantic UIA recording and desktop
   replay wiring (`CLICK_UI_ELEMENT`, `TYPE_TEXT`, `PRESS_SHORTCUT`,
@@ -1636,7 +1636,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-09 — Resilient window title targeting and titlebar close de-duplication (commit: a79bba8)
+## 2026-11-09 — Resilient window title targeting and titlebar close de-duplication (commit: pending)
 - Task: Fix recording replay failures caused by dynamic window title variations (e.g. search queries or folder navigation) and redundant close-button clicks generated alongside `CLOSE_APPLICATION`.
 - AI contribution: updated `window_matches` in `integrations/uia_targeting.py` to extract the application/window suffix across standard Windows title separators (`-`, `:`, `—`, `|`) and normalize Unicode replacement characters and whitespace; mapped titlebar close clicks (`automation_id="Close"`) to report observations in `ai/provider.py` and pruned redundant close-button clicks in `ai/analyze_recording.py` when `CLOSE_APPLICATION` is present.
 - Defect found: when recording File Explorer, the window title during search was `"lane-a - Résultats de la recherche dans Accueil : Explorateur de fichiers"`, whereas upon replay File Explorer opened as `"Accueil - Explorateur de fichiers"`. The previous `window_matches` split strictly on `" - "`, leaving the colon-separated search prefix attached to the suffix, causing element resolution to fail and subsequent close steps to be skipped.
@@ -1644,14 +1644,14 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-11-12 — Global replay kill switch, semantic input tracing, and UX safety hint (commit: a79bba8)
+## 2026-11-12 — Global replay kill switch, semantic input tracing, and UX safety hint (commit: pending)
 - Task: Complete controlled input replay safety (Roadmap Stage 10) by providing an out-of-band global hotkey kill switch, expanding clickable control types, and displaying the kill switch shortcut in the UI.
 - AI contribution: created HotkeyKillSwitch in integrations/kill_switch.py using Ctrl+Alt+Q (disjoint from allowlisted replay shortcuts); wired kill switch activation and status checking into WorkflowService.run_desktop_approved and run_replay; expanded _CLICKABLE_CONTROLS in ai/provider.py and _CLICKABLE_CONTROL_TYPES in integrations/windows_desktop.py to support TreeItem (with select interaction), SplitButton, and HeaderItem; added kill switch indicator note to ui/strings.py DESKTOP_APPROVAL_BINDING_NOTE.
 - Defect found: when testing WorkflowService cancel integration with run_replay, ReplayExecutor rejected plain REPORT steps under default replay policy; updated test to use allowlisted VERIFY_PATH_EXISTS steps.
 - Verification: targeted kill switch, controller service, and desktop provider tests passed (52 passed in 1.29s); full pytest suite passed (641 passed, 2 skipped); ruff check and ruff format passed.
 - Outcome: PASSED
 - Human review:
-## 2026-11-18 — Design v4: navy rail, lemon wordmark, banded page headers (commit: a79bba8)
+## 2026-11-18 — Design v4: navy rail, lemon wordmark, banded page headers (commit: pending)
 - Task: Make every screen share one intense, consistent system — navy sidebar with
   the lemon Anton wordmark and a lemon active pill, Anton page titles inside a
   colour band, one button system, real-data stat blocks, and motion that is
@@ -2303,7 +2303,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED
 - Human review:
 
-## 2026-12-01 — Step U1-4 follow-up: shared harness runner   (commit: a79bba8)
+## 2026-12-01 — Step U1-4 follow-up: shared harness runner   (commit: pending)
 - Task: clear the SonarCloud duplication gate on PR #47 without weakening the
   per-script verdicts.
 - AI contribution: moved the repeated parse/run/report body into
@@ -2612,7 +2612,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   required before re-review)
 - Human review:
 
-## 2026-12-04 — Pilot P0-13: one-folder packaging   (commit: a79bba8)
+## 2026-12-04 — Pilot P0-13: one-folder packaging   (commit: pending)
 - Task: verify the one-folder PyInstaller build launches, isolates `--data-dir`, and renders a
   non-blank window at 100% and 150%.
 - AI contribution: built `dist/Once/Once.exe`, ran the isolated smoke test, captured the packaged
@@ -2635,7 +2635,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (P0-13 L1 + L2; no gate called)
 - Human review:
 
-## 2026-12-05 — Handoff entrypoint docs   (commit: a79bba8)
+## 2026-12-05 — Handoff entrypoint docs   (commit: pending)
 - Task: make agent handoff reliable by adding a stable resume entrypoint and an explicit update protocol.
 - AI contribution: added `docs_recovery/RESUME.md`; updated `docs_recovery/HANDOFF.md` with current
   head, PR #77 owner-review verification, and a required per-PR/session update checklist.
@@ -2724,7 +2724,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (post-merge verification; G1 not called)
 - Human review:
 
-## 2026-12-06 — Mechanical G1 re-review harness   (commit: a79bba8)
+## 2026-12-06 — Mechanical G1 re-review harness   (commit: pending)
 - Task: make User 2's independent G1 re-review one mechanical command plus the required diff
   reading, without letting the owner or the harness call the gate.
 - AI contribution: added `scripts/g1_review.py` (prints HEAD; runs both probes and six named
@@ -2760,7 +2760,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (release audit only; G1 still not called)
 - Human review:
 
-## 2026-12-06 — G1 PASS and release readiness   (commit: a79bba8)
+## 2026-12-06 — G1 PASS and release readiness   (commit: pending)
 - Task: evaluate User 2's independent G1 result, record the gate with correct authorship provenance,
   and move the pilot to the first release step without admin bypass.
 - AI contribution: read the #50 review, checked the gate criteria against it, recorded G1 PASS and
@@ -2776,7 +2776,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (G1 called; first main release pending a collaborator-authored PR)
 - Human review:
 
-## 2026-12-06 — P0-05 independent rerun harness   (commit: a79bba8)
+## 2026-12-06 — P0-05 independent rerun harness   (commit: pending)
 - Task: make the pending P0-05 independent rerun one command, and refuse to report a pass when the
   real-desktop L2 test was skipped.
 - AI contribution: added `scripts/p0_05_review.py` (runs the two contracted L0 identity tests and
@@ -2797,7 +2797,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (tooling; P0-05 remains Partial until a real Windows opt-in run is commented)
 - Human review:
 
-## 2026-12-06 — Pilot U3-5 (part 2): recorded-event step mapping   (commit: a79bba8)
+## 2026-12-06 — Pilot U3-5 (part 2): recorded-event step mapping   (commit: pending)
 - Task: map recorded desktop events to the five U3 step kinds in `ai/provider.py`, with descriptors
   and safety, without writing a second safety classifier or claiming replay.
 - AI contribution: `deterministic_recording_provider` now maps a double-click to
@@ -2873,7 +2873,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (mapping + provider + dispatch, fake-verified) / NOT REAL-DESKTOP VERIFIED
 - Human review:
 
-## 2026-12-06 — Integrate U3 #44 mapping and replay execution   (commit: a79bba8)
+## 2026-12-06 — Integrate U3 #44 mapping and replay execution   (commit: pending)
 - Task: integrate User 3's recorded-event mapping, replay implementation and classifier fixes
   for #44 onto current post-release integration, plus the follow-up test escape fix.
 - AI contribution: rebuilt the owner integration branch on the post-#88 integration head,
@@ -2917,7 +2917,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (guard change; release flow now mechanically clean)
 - Human review:
 
-## 2026-12-06 — Full-suite hang handoff for the next coding agent   (commit: a79bba8)
+## 2026-12-06 — Full-suite hang handoff for the next coding agent   (commit: pending)
 - Task: hand the full-suite hang / CI fatal crash that blocks PR #85 to the next coding agent, and
   refresh the live-state docs.
 - AI contribution: updated `docs_recovery/HANDOFF.md` (known-gaps handoff entry), `docs/STATE.md`
@@ -2934,7 +2934,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: UNRESOLVED (full suite on the #85 head pending the CI rerun; PR #85 held)
 - Human review:
 
-## 2026-12-07 — U3-6 review merge and local launch root cause   (commit: a79bba8)
+## 2026-12-07 — U3-6 review merge and local launch root cause   (commit: pending)
 - Task: review and merge User 3's U3-6 review page; finish the launch/full-suite diagnosis so local
   runs are trustworthy again.
 - AI contribution: reviewed PR #87's diff and screenshots, approved and merged it as `d63e691`;
@@ -2953,7 +2953,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
     `d63e691`.
 - Outcome: PASSED (launch path and full suite verified via PowerShell; U3-6 merged)
 
-## 2026-12-06 - P0-08 safety classification fixes (#53/#56/#57/#60)   (commit: a79bba8)
+## 2026-12-06 - P0-08 safety classification fixes (#53/#56/#57/#60)   (commit: pending)
 - Task: make the safety classifier usable with real recorder objects, make PRESS_KEYS
   key-aware, stop smart-replay exceptions from escaping the runner, and wire the classifier
   into deterministic and AI workflow generation.
@@ -2980,7 +2980,7 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (implementation only; not committed, no PR, P0-08 gate still not called)
 - Human review:
 
-## 2026-12-06 - P0-08 safety enforcement completion (F1-F6)   (commit: a79bba8)
+## 2026-12-06 - P0-08 safety enforcement completion (F1-F6)   (commit: pending)
 - Task: close the remaining independently audited P0-08 gaps on top of the pending
   implementation above: deterministic-path safety enforcement (F1B), key blocking for
   backspace/refused/malformed combinations (F3), application-identity matching for
@@ -3365,6 +3365,20 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `storage/database.py` read to confirm the two tables, the `.v1.bak` backup and the newer-database
   refusal. Docs/CI tests -> `18 passed`; no code changed, so no new test was added.
 - Outcome: PASSED (prepared; the PR itself remains unopened and unauthored)
+- Human review:
+
+## 2026-12-17 — Salvage feasibility study and pilot-review template   (commit: 9badb84)
+- Task: keep the two useful docs from closed PR #110 on a fresh branch without colliding with the
+  merged sprint documents.
+- AI contribution: added `docs/feasibility-study.md` and `docs/pilot-review.md` (from PR #110,
+  unchanged except salvage status lines), new `tasks/TASK-027.md`.
+- Defect found: PR #110 overwrote `tasks/TASK-025.md`, added a duplicate G4 sheet and stale
+  rewrites, so it could not merge as-is.
+- Verification: `.venv/Scripts/python.exe -m pytest -q tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` ->
+  `26 passed`; `.venv/Scripts/ruff.exe check .` -> `All checks passed!`; `ruff format --check .`
+  -> `393 files already formatted`. Docs only; no gate called.
+- Outcome: PASSED
 - Human review:
 
 ## 2026-12-09 — UI audit harness made trustworthy   (commit: 6f71c22)
