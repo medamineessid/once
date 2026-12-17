@@ -3658,3 +3658,20 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   -> `26 passed`.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-17 — D4 fixes: unblock #111 merge and narrow the #114 claim   (commit: 980457f)
+- Task: clear the #111 merge conflict with `pilot/integration`, and fix the #114 evidence text that
+  claimed six regenerated captures when only five differ from the base.
+- AI contribution: merged `origin/pilot/integration` into `feat/ui-audit-harness` and rebuilt
+  `docs/ai_engineering_log.md` from the integration log plus the 12 branch-only entries; narrowed
+  five sentences in `docs_recovery/evidence/u3-summary.md` and `docs_recovery/DAILY_LOG.md` on
+  `pilot/u3-status-refresh` (commit `2cc79ca`).
+- Defect found: the branch log had rewritten earlier `(commit: ...)` labels, so the first merge
+  resolution failed the append-only check at byte 246; the #114 diff leaves
+  `shots/u3-evidence/consent-dialog-scale1.png` byte-identical to the base.
+- Verification: `check_log_append_only.py origin/main docs/ai_engineering_log.md --mode prefix` ->
+  `PASS`; docs tests -> `26 passed`; `ruff check .` -> `All checks passed!`; `ruff format --check .`
+  -> `410 files already formatted`. On `pilot/u3-status-refresh`: docs tests `26 passed`,
+  `ruff check .` clean before commit `2cc79ca`. Docs-only; no gate called.
+- Outcome: PASSED
+- Human review:

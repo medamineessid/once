@@ -1,7 +1,7 @@
 # Review queue — 2026-12-17 (D4)
 
 Status: current, 2026-12-17
-Last verified: 2026-12-17 · `pilot/integration` @ `089f3a1`; `feat/ui-audit-harness` @ `a74e6cd`
+Last verified: 2026-12-17 · `pilot/integration` @ `d0c50f5`; `feat/ui-audit-harness` @ `980457f`; `pilot/u3-status-refresh` @ `2cc79ca`
 Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 ## Merged today into `pilot/integration`
@@ -21,9 +21,9 @@ Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 | PR | Author | Head | Needs |
 | --- | --- | --- | --- |
-| #111 | owner | `a74e6cd` | **0 reviews** — User 2 or User 3 must review with `docs/REVIEW_PR111.md`. The owner cannot self-approve |
+| #111 | owner | `980457f` | **0 reviews** — branch merged with current `pilot/integration` (log conflict resolved); User 2 or User 3 must review with `docs/REVIEW_PR111.md`. The owner cannot self-approve |
 | #112 | Hedi | `pilot/integration` | Release PR to `main`. `REVIEW_REQUIRED`, `BLOCKED`, and now **DEFER** per `docs_recovery/D4_RELEASE_DECISION.md`. Merge #111 first, then revisit |
-| #114 | Hedi | `pilot/u3-status-refresh` | **Changes requested.** Five of six captures changed; `shots/u3-evidence/consent-dialog-scale1.png` is byte-identical to the base, so the "all six regenerated / both scales" sentences must be narrowed or that capture regenerated |
+| #114 | Hedi | `pilot/u3-status-refresh` | **Changes applied** `2cc79ca`: the summary and daily log now say five captures changed and the 100% consent image is unchanged from 2026-12-08; docs tests `26 passed`, `ruff check .` clean. Owner re-review pending |
 
 ## Gate sprint outcome (2026-12-14 → 2026-12-17)
 
