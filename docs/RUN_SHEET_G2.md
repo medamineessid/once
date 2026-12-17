@@ -127,7 +127,9 @@ Start a run, then press `Ctrl+Alt+Q` without touching Once.
 - No file was written by a run that only typed.
 - `%LOCALAPPDATA%\Once\logs\once.log` exists and contains no traceback.
 
-## Record this (copy into your review comment)
+## Record this (copy into a comment on PR #112)
+
+Post the completed block verbatim as a comment on PR #112 and tag `@medamineessid`.
 
 ```
 Reviewer:

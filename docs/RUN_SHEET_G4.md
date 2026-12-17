@@ -122,7 +122,9 @@ repeat steps 1–2 in a **new** data folder.
   folder, `%LOCALAPPDATA%\Once\logs\once.log`).
 - No file was written outside the data folder and `tmp\`.
 
-## Record this (copy into your review comment)
+## Record this (copy into a comment on PR #112)
+
+Post the completed block verbatim as a comment on PR #112 and tag `@medamineessid`.
 
 ```
 Reviewer:

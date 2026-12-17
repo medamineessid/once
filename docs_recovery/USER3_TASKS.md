@@ -1,8 +1,41 @@
 # User 3 tasks — recorder, review, repair, history
 
-> **Superseded for the gate sprint (2026-12-14 → 2026-12-17).** Follow
-> `docs_recovery/GATE_SPRINT_PLAN.md`. This file is the historical two-week plan;
-> its role and ownership sections still apply.
+## Current assignment — next window (2026-12-17)
+
+**Read this first.** The gate sprint closed with no gate record; G2–G5 are **not called** and the
+code head is `fed15d9` on `pilot/integration`. The two-week plan below is historical.
+
+1. **Run G3 — repair loop on a real desktop (first priority).**
+   - Sheet: `docs/RUN_SHEET_G3.md`; brief: `tasks/TASK-026.md`.
+   - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. You are eligible
+     because you did not write the repair backend or panel; the owner is not.
+   - Freeze check: `git fetch origin`, then `git switch --detach fed15d9`. Paste
+     `git log -1 --oneline` into the record.
+   - Pre-checks: `.venv\Scripts\python.exe -m pytest -q` and
+     `.venv\Scripts\python.exe scripts\accept_repair.py --fake` (expect `PASS`,
+     `acceptance_claim: false`, `run.repair` with `first_run_status: FAILED`,
+     `prior_step_status: SKIPPED`, `repairs_recorded: 1`).
+   - Preconditions: an authorized folder chosen in **Settings → Choose folder**, a file
+     `once-g3-target.txt` in it, no other File Explorer window open, and a saved automation with
+     the three steps in the sheet (focus Explorer, click the file, verify path exists).
+   - Follow the sheet end to end: baseline run, rename the file, failed run, Activity → Repair,
+     `Ctrl+Alt+P` on the renamed file plus the own-window and password refusals, save/approve/
+     retry, the skipped prior step message, linked history, restart, and stale-target refusal
+     after editing the workflow. Quote failure text verbatim.
+   - Paste the sheet's record template **verbatim** as a comment on PR #112 (tag
+     `@medamineessid`) and tell the owner. App-window captures only, each under 300 KB. Do
+     **not** edit the gate table. If a step fails, record exactly what you saw; do not edit the
+     panel, backend or a test to make it pass.
+
+2. **Run G4 if you are free (coordinate with User 2).**
+   - Sheet: `docs/RUN_SHEET_G4.md`; English UI required, 100% and 150%. Post the record on PR #112.
+
+3. **Help with G5 (after G2/G3).** Help book at least 3 people who did not write code for the
+   35-minute session in `docs_recovery/G5_DECISION_PACK.md`; observe a session on code you did
+   not write and record one row per participant (`P1`, `P2`, `P3`).
+
+> **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
+> sprint `docs_recovery/GATE_SPRINT_PLAN.md`; its role and ownership sections still apply.
 
 Status: proposed, 2026-11-29. Owner: **User 3 / `@Hedi-Choukeni`** (mapping agreed 2026-11-30).
 Read `PILOT_PLAN.md` §5 (interface contract) and `GUIDELINES.md` before starting.

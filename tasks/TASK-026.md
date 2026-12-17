@@ -73,6 +73,8 @@ and is described in words.
 
 - The frozen head `fed15d9` is on `pilot/integration` and pushed, so you can check it out
   without asking the owner.
+- Post the completed record template verbatim as a comment on PR #112 and tag
+  `@medamineessid`. Do not edit the gate table.
 - The panel labels in the run sheet were checked against `ui/strings.py` on
   2026-12-13 (`Point at the control (Ctrl+Alt+P)`, `Save this target for this
   step`, `Approve and retry this step`, `Saved target restored`, `The saved

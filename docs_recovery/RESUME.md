@@ -38,6 +38,9 @@ git pull --ff-only
   code head `fed15d9` (supersedes `1ef35e1`, on which no gate run was made). Pre-check on
   `fed15d9`: full suite `1409 passed, 6 skipped`, Ruff clean, four fake harnesses `PASS` with
   `acceptance_claim: false`, UI audit offscreen 100% `findings: 0`.
+- **Next steps for the two collaborators:** exact assignments are at the top of
+  `docs_recovery/USER2_TASKS.md` (G2 first, G4 second) and `docs_recovery/USER3_TASKS.md`
+  (G3 first, G4 second), and in `HANDOFF.md` "Next window assignments". Post records on PR #112.
 
 ## Previous state (2026-12-14)
 

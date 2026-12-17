@@ -137,7 +137,9 @@ Open the retry run's details in **Activity**.
   evidence.
 - **Expected:** no earlier step claims to have run again.
 
-## Record this (copy into your review comment)
+## Record this (copy into a comment on PR #112)
+
+Post the completed block verbatim as a comment on PR #112 and tag `@medamineessid`.
 
 ```
 Reviewer:
