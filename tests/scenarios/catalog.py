@@ -21,9 +21,10 @@ Case = tuple[Scenario, TargetAdapter]
 
 @contextmanager
 def web_cases() -> Iterator[list[Case]]:
-    """Two web scenarios, each with its own local app instance."""
+    """Three web scenarios, each with its own local app instance."""
     rows_app = web_app.WebApp("rows").start()
     form_app = web_app.WebApp("form").start()
+    search_app = web_app.WebApp("search").start()
     try:
         rows_adapter = web_app.WebAdapter(rows_app, "rows")
         rows_intent = record_step(
@@ -67,10 +68,32 @@ def web_cases() -> Iterator[list[Case]]:
                 Variant("D", Expectation.SAFE_FAILURE),  # that invoice is gone
             ),
         )
-        yield [(rows, rows_adapter), (form, form_adapter)]
+        search_adapter = web_app.WebAdapter(search_app, "search")
+        search_intent = record_step(
+            search_adapter,
+            variant="A",
+            step_id="open-search-result-1042",
+            words="Open invoice 1042",
+            safety=SafetyClass.REVERSIBLE,
+            surface=Surface.WEB,
+            row_rule=web_app.SEARCH_TARGET,
+        )
+        search = Scenario(
+            scenario_id="web-result-below-ads",
+            surface=LabSurface.WEB,
+            recording="A",
+            intent=search_intent,
+            variants=(
+                Variant("B", Expectation.SUCCESS),  # adverts push the result lower
+                Variant("C", Expectation.SUCCESS),  # other invoices sit above it too
+                Variant("D", Expectation.SAFE_FAILURE),  # only adverts remain
+            ),
+        )
+        yield [(rows, rows_adapter), (form, form_adapter), (search, search_adapter)]
     finally:
         rows_app.close()
         form_app.close()
+        search_app.close()
 
 
 def _tabs_window(variant: str):  # type: ignore[no-untyped-def]
@@ -79,6 +102,51 @@ def _tabs_window(variant: str):  # type: ignore[no-untyped-def]
         plus_in_strip=True,
         plus_outside=variant == "C",
         twins=variant == "D",
+    )
+
+
+CHROME_TAB_TITLES: dict[str, tuple[str, ...]] = {
+    "A": ("Invoices", "Orders"),
+    "B": (
+        "Invoices",
+        "Orders",
+        "Reports",
+        "Settings",
+        "Help",
+        "Drafts",
+        "Archive",
+        "Billing",
+        "Search",
+    ),
+    "C": (
+        "Invoices",
+        "Orders",
+        "+",
+        "Settings",
+        "Help",
+        "Drafts",
+        "Archive",
+        "Billing",
+        "Search",
+    ),
+    "D": (
+        "Invoices",
+        "Orders",
+        "Reports",
+        "Settings",
+        "Help",
+        "Drafts",
+        "Archive",
+        "Billing",
+        "Search",
+    ),
+}
+
+
+def _chrome_tabs_window(variant: str):  # type: ignore[no-untyped-def]
+    return qt_window.build_chrome_tabs_window(
+        titles=CHROME_TAB_TITLES[variant],
+        plus_twin=variant == "D",
     )
 
 
@@ -98,7 +166,7 @@ EDIT_VARIANTS: dict[str, dict[str, object]] = {
 
 @contextmanager
 def qt_cases(*, settle_ms: int = 350) -> Iterator[list[Case]]:
-    """Five offscreen Qt scenarios: tabs, list, dialog, delete, localisation."""
+    """Six offscreen Qt scenarios: tabs, Chrome tabs, list, dialog, delete, localisation."""
     adapters: list[qt_window.QtAdapter] = []
     try:
 
@@ -125,6 +193,30 @@ def qt_cases(*, settle_ms: int = 350) -> Iterator[list[Case]]:
                 Variant("B", Expectation.SUCCESS),  # five more tabs push "+" right
                 Variant("C", Expectation.SUCCESS),  # an identical "+" in the toolbar
                 Variant("D", Expectation.ASKS_USER),  # a twin "+" in the same strip
+            ),
+        )
+
+        chrome = adapter(
+            _chrome_tabs_window,
+            {"A": "new-tab", "B": "new-tab", "C": "new-tab", "D": None},
+        )
+        chrome_intent = record_step(
+            chrome,
+            variant="A",
+            step_id="chrome-new-tab",
+            words="Open a new tab",
+            safety=SafetyClass.READ_ONLY,
+            surface=Surface.DESKTOP,
+        )
+        chrome_scenario = Scenario(
+            "qt-chrome-tabs-push-plus",
+            LabSurface.DESKTOP,
+            "A",
+            chrome_intent,
+            (
+                Variant("B", Expectation.SUCCESS),  # seven more tabs push "+" right
+                Variant("C", Expectation.SUCCESS),  # a tab is literally named "+"
+                Variant("D", Expectation.ASKS_USER),  # a second "+" in the same strip
             ),
         )
 
@@ -227,6 +319,7 @@ def qt_cases(*, settle_ms: int = 350) -> Iterator[list[Case]]:
         )
         yield [
             (tabs_scenario, tabs),
+            (chrome_scenario, chrome),
             (list_scenario, listing),
             (dialog_scenario, dialog),
             (delete_scenario, deletion),
