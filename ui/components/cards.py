@@ -218,7 +218,7 @@ class EmptyState(QWidget):
             self._action = QPushButton(action_label, self)
             self._action.setObjectName("secondaryActionButton")
             self._action.clicked.connect(on_action)
-            layout.addWidget(self._action)
+            layout.addWidget(self._action, alignment=Qt.AlignmentFlag.AlignLeft)
 
     @property
     def heading_label(self) -> QLabel:

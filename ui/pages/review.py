@@ -144,6 +144,7 @@ class ReviewPage(QWidget):
         self._canvas = CanvasView(content)
         self._canvas.set_minimap_visible(False)
         self._canvas.setMinimumHeight(260)
+        self._canvas.setVisible(False)
         layout.addWidget(self._canvas)
 
         layout.addSpacing(SPACING_MD)
@@ -510,6 +511,7 @@ class ReviewPage(QWidget):
         self._steps_list.clear()
         self._banner.clear()
         self._canvas.set_workflow(workflow)
+        self._canvas.setVisible(workflow is not None)
         if workflow:
             for index, step in enumerate(workflow.steps, start=1):
                 self._add_step_row(index, step)
@@ -529,6 +531,7 @@ class ReviewPage(QWidget):
         self._delete_button.hide()
         self._band.set_title(REVIEW_TITLE_DRAFT)
         self._canvas.set_workflow(None)
+        self._canvas.setVisible(False)
         self._banner.clear()
         self._steps_list.clear()
         if proposal is None:
@@ -557,6 +560,7 @@ class ReviewPage(QWidget):
             return
         self._proposal = proposal
         self._canvas.set_workflow(proposal.workflow)
+        self._canvas.setVisible(True)
         replayability = classify_workflow_steps(proposal.workflow)
         labels = {item.step_id: item for item in replayability}
         observation_only = [item for item in replayability if not item.replayable]

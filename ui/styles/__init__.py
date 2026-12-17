@@ -13,6 +13,7 @@ destructive buttons.
 
 from __future__ import annotations
 
+from pathlib import Path
 from string import Template
 
 from PySide6.QtWidgets import QApplication
@@ -135,6 +136,9 @@ HERO_REVEAL_OFFSET_PX = 16
 DURATION_HOVER_MS = 120
 ARROW_SHIFT_PX = 4
 
+#: Mark drawn inside a checked checkbox, reusing the bundled Phosphor check SVG.
+_CHECK_ICON_PATH = Path(__file__).resolve().parents[2] / "assets" / "icons" / "bold" / "check.svg"
+
 COLOR_TOKENS = {
     "BG_APP": BG_APP,
     "BG_CANVAS": BG_CANVAS,
@@ -256,6 +260,7 @@ def _substitutions() -> dict[str, object]:
     substitutions: dict[str, object] = {name: value for name, value in COLOR_TOKENS.items()}
     substitutions.update(
         {
+            "CHECK_ICON_URL": _CHECK_ICON_PATH.as_posix(),
             "FONT_STACK": FONT_STACK,
             "DISPLAY_FONT_STACK": DISPLAY_FONT_STACK,
             "UI_FONT": UI_FONT,
@@ -996,6 +1001,37 @@ _STYLESHEET_TEMPLATE = Template("""
     }
 
     /* --- Inputs ---------------------------------------------------------- */
+    QCheckBox {
+        color: $TEXT_STRONG;
+        font-size: ${TYPE_BODY_PX}px;
+        font-family: $FONT_STACK;
+        spacing: ${SPACE_SM}px;
+    }
+    QCheckBox::indicator {
+        width: 18px;
+        height: 18px;
+        border: 2px solid $TEXT_BODY;
+        border-radius: 4px;
+        background: $SURFACE;
+    }
+    QCheckBox::indicator:hover {
+        border-color: $ACCENT;
+    }
+    QCheckBox::indicator:checked {
+        background: $LEMON;
+        border-color: $NAVY;
+        image: url("$CHECK_ICON_URL");
+    }
+    QCheckBox::indicator:checked:hover {
+        background: $LEMON_DEEP;
+    }
+    QCheckBox::indicator:disabled {
+        border-color: $BORDER_STRONG;
+        background: $SURFACE_ALT;
+    }
+    QCheckBox:disabled {
+        color: $TEXT_FAINT;
+    }
     QLineEdit#descriptionInput,
     QTextEdit#descriptionInput {
         background: $SURFACE;
