@@ -3607,3 +3607,20 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `ui/`, `storage/`, `integrations/` or `tests/`.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-17 — D4 owner reviews: U3 PRs #117-#121 merged, gate outcome recorded   (commit: 3a22fcc)
+- Task: as owner (User 1), review the open collaborator PRs, merge what is green, and
+  record the D4 gate outcome without calling a gate.
+- AI contribution: owner reviews on #117-#120 (approved, merged), #114 (changes requested),
+  owner integration PR #121 cherry-picking Hedi's #116/#113/#115 commits with authorship kept;
+  `docs_recovery/REVIEW_QUEUE_2026-12-17.md`; daily-log, handoff, resume and STATE updates.
+- Defect found: #114 overclaimed a regenerated capture (the 100% consent image is identical to
+  the base); #113/#115/#116 failed `pr-guards` structurally on owner-only paths.
+- Verification: targeted tests locally — `tests/test_docs_truth.py` 1 passed (#117, #118);
+  `tests/test_run_report.py tests/test_shell.py tests/test_b4_status_labels.py
+  tests/test_contrast.py` 81 passed (#119, six captures viewed); `tests/test_scenarios_lab.py`
+  8 passed (#120); `tests/test_migrations.py tests/test_storage_safety.py tests/test_history.py
+  tests/test_repair.py tests/test_controller_service.py` 37 passed and `ruff check .` clean
+  (#121); CI, SonarCloud and pr-guards green on every merged PR; docs tests 26 passed.
+- Outcome: PASSED (reviews and merges only; G2-G5 remain not called; no real-desktop claim)
+- Human review:
