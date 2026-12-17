@@ -105,3 +105,6 @@ independent person in the window. A fake run was not substituted.
 ## Revisit log
 
 - 2026-12-17 — initial decision: G5 DEFER, release DEFER.
+- 2026-12-17 (later) — #114 merged as `bb2f645` after the owner wording fix `2cc79ca`; #111 merge
+  conflict with `pilot/integration` cleared (`980457f`). Release stays **DEFER**: no G2/G3
+  record and no collaborator review of #111 yet.
