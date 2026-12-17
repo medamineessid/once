@@ -1014,3 +1014,27 @@ TASK-006 briefs. Verification: `ruff check .` -> `All checks passed!`;
   tests (`7`, `22`, `11 passed`) and fail `pr-guards` only on owner-only paths; #114 overclaims one
   regenerated capture; #110 reuses `tasks/TASK-025.md` and adds a second G4 sheet.
 - **Blocked:** PR #111 still has 0 reviews. No gate was called.
+
+## 2026-12-17 — D4: owner PR reviews, integration of U3 fixes, gate outcome
+
+- **Reviewed and merged to `pilot/integration`:** #117 (`21c6237`, evidence template),
+  #118 (`1c0d4bd`, privacy checklist), #119 (`92c3aa7`, pick-one dialog + read-only run
+  report), #120 (`dba8e9c`, two new scenario-lab cases). Each had CI, SonarCloud and
+  pr-guards green. Checks run locally by the owner: `tests/test_docs_truth.py` `1 passed`
+  (#117, #118); `tests/test_run_report.py tests/test_shell.py tests/test_b4_status_labels.py
+  tests/test_contrast.py` `81 passed` (#119); `tests/test_scenarios_lab.py` `8 passed`
+  (#120). All six #119 captures were viewed: no clipped text, no internal ids, Activity
+  highlight held. The audit script was not run for #119 because TASK-007 is not on that base.
+- **#113, #115, #116 integrated via owner PR #121** (`089f3a1`): Hedi's commits were
+  cherry-picked onto `pilot/integration` with authorship preserved; the three PRs failed
+  `pr-guards` structurally on owner-only paths. No code was rewritten. Local checks:
+  `tests/test_migrations.py tests/test_storage_safety.py tests/test_history.py
+  tests/test_repair.py tests/test_controller_service.py` -> `37 passed`; `ruff check .` ->
+  `All checks passed!`. #121 was green on CI, SonarCloud and pr-guards before merge.
+  Old PRs #113/#115/#116 closed as superseded.
+- **#114 reviewed: changes requested.** Only five of the six captures changed;
+  `consent-dialog-scale1.png` (100%) is byte-identical to the base, so the "all six
+  regenerated / both scales" sentences are not supported. Fix is the author's.
+- **Gates:** no independent runner posted a record for G2, G3, G4 or G5. All four remain
+  **not called**. The release PR #112 stays open; the owner decision is still to be written.
+  #111 still has 0 reviews. Review queue: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.

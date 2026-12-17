@@ -1,7 +1,7 @@
 # State — once (as of the UI audit branch)
 
 Status: current
-Last verified: 2026-12-13 · `feat/ui-audit-harness` @ `2cb1fd1` (audit clean; repair stack, G3 not called)
+Last verified: 2026-12-17 · `feat/ui-audit-harness` @ `c9f3e37` (audit clean; PR #111 open, 0 reviews); `pilot/integration` @ `089f3a1` (#117-#121 merged; G2-G5 not called)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -9,21 +9,20 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-13 — `feat/ui-audit-harness`: the audit skips hidden stacked pages and unsettled layouts,
-really applies `--scale`/`--offscreen`, and allows only the designed `BAND_CROP_PX` title overhang.
-Real-platform audit (3 scales × 3 sizes) 0 findings; the parameter dialog and details title fixed.
+2026-12-17 — D4 owner review: #117-#121 merged into `pilot/integration` (`089f3a1`), #114
+changes requested, #113/#115/#116 superseded; no gate record arrived, so G2-G5 remain not called
+(`docs_recovery/REVIEW_QUEUE_2026-12-17.md`).
 
-2026-12-08 — the repair loop is complete in the app: migration 2, saved targets,
-`workflow_fingerprint`, retry from the failed step, linked repairs, and `ui/pages/repair.py`.
-`accept_repair.py --fake` drives it with inert adapters (`PASS`); G3 not called; run sheets ready.
+2026-12-13 — `feat/ui-audit-harness`: audit fixes (hidden stacked pages, settled layout, designed
+`BAND_CROP_PX` overhang); real-platform audit 0 findings; parameter dialog and details title fixed.
 
-2026-12-08 — review PRs #101–#107 merged (U3 evidence, #96 click fallback, dialog fit, V2/V4/V3/
-V6/V7/V9/V11/V12, D5/D6, docs). Final head `32b35a7`: `1333 passed, 6 skipped`; both probes and
-the G1 harness exit 0. No gate was called.
+2026-12-08 — repair loop complete (migration 2, saved targets, retry-from-step, repair panel;
+fake harness `PASS`); review PRs #101–#107 merged; head `32b35a7` `1333 passed, 6 skipped`; G3
+not called.
 
 2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec`
-tree and recorded PASS on #50 (harness exit 0, both probes green, six named tests, all 13 mutating
-kinds refused, forged approvals rejected); the #74 fix was reviewed by User 1. P0-03 Passed.
+tree and recorded PASS on #50 (harness, both probes, six named tests, 13 mutating kinds refused,
+forged approvals rejected); the #74 fix was reviewed by User 1. P0-03 Passed.
 
 ## Capabilities
 
@@ -40,6 +39,8 @@ kinds refused, forged approvals rejected); the #74 fix was reviewed by User 1. P
 | P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
 | P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `once.spec` now collects `assets/fonts`; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100%/150% captures viewed, fonts correct (2026-12-04). Packaging evidence only; no gate |
 | UI audit harness and spec | Clean on the real shell | tests only + viewed captures | 13 harness tests; full audit (3 scales × 3 sizes, real Windows platform) 0 findings; hidden stacked pages, unsettled layouts and the designed title crop measured correctly; the parameter dialog and the details title are fixed. Draft PR #12 superseded |
+| Pick-one dialog and read-only run report | Merged to `pilot/integration` (#119) | tests only + viewed captures | Sample-fed views; non-modal picker, read-only report with no controls and no rendered internal ids; six captures at 960/1600 and 100%/150% viewed; not wired to a real resolver conflict yet |
+| Approved-override guard and atomic migration 2 | Merged to `pilot/integration` via #121 | tests only | `run_desktop_approved` refuses an override not identical to an approved target; migration 2 rolls back cleanly; `37 passed` targeted; Hedi's commits, owner integration PR |
 | Team workflow: branch protection, merge settings | Done | GitHub API output | required CI check, 1 review, code-owner review; squash and rebase disabled; branches auto-deleted |
 | File-management integration | Archived / historical | not verified | `docs/archive/`; not built in this line |
 
@@ -62,12 +63,12 @@ Passed); post-release #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged (s
 
 ## Next steps
 
-1. Sprint 2026-12-14 → 2026-12-17 (`docs_recovery/GATE_SPRINT_PLAN.md`): G2+G3 D1 (User 2 /
-   User 3), G4 D2, G5 D3, release D4; floor 3 days; one fix round per gate; owner moves a gate row.
-   The Character Map F1 tour is not G2.
+1. Sprint window closed 2026-12-17 with no gate record: G2-G5 remain **not called**. PR #111
+   still needs User 2/User 3 review; #112 (release to `main`) is blocked on it; the owner
+   go/no-go decision is still to be written.
 2. Review `feat/ui-audit-harness` (replaces draft PR #12): audit clean, two real defects fixed.
 3. Re-check V10 if the step-chip overlap reappears; capture it and reopen #18.
-4. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record it in `docs/TEMPLATE.md`.
+4. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC; record it in a dated copy of `docs/evidence/TEMPLATE.md`.
 
 ## How to read an evidence level
 

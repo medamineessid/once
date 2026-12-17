@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-14 on the pushed `feat/ui-audit-harness` (head `3ef6d21`, CI/pr-guards/SonarCloud green; reviews still owed; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
+Last verified: 2026-12-17 on `feat/ui-audit-harness` (head `c9f3e37`) and `pilot/integration` (`089f3a1`; #117-#121 merged; G2-G5 not called; PR #111 still needs a collaborator review)
 Owner: owner
 
 
@@ -27,7 +27,17 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-14)
+## Current state (2026-12-17)
+
+- **D4 outcome:** #117 (evidence template), #118 (privacy checklist), #119 (pick-one dialog +
+  read-only run report), #120 (scenario-lab cases) and owner PR #121 (#116/#113/#115) merged
+  into `pilot/integration` (`089f3a1`). #113/#115/#116 closed as superseded; #114 has changes
+  requested (one capture claim). Full record: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
+- **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. #111
+  still has 0 reviews. The release PR #112 stays blocked and the owner go/no-go decision is
+  still to be written. The run sheets still name the frozen hash `1ef35e1`.
+
+## Previous state (2026-12-14)
 
 - **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,
   SonarCloud) and clean. Personal data was neutralised in tracked docs, captures and

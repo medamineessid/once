@@ -1,10 +1,24 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-14
-Last verified: 2026-12-14 on the pushed `feat/ui-audit-harness` (head `3ef6d21`, CI/pr-guards/SonarCloud green; reviews still owed; G2/G3 run sheets assigned; run `git log -1 --oneline` for the head)
+Status: current, 2026-12-17
+Last verified: 2026-12-17 on the pushed `feat/ui-audit-harness` (head `c9f3e37`; CI/pr-guards/SonarCloud green; PR #111 still 0 reviews); `origin/pilot/integration` @ `089f3a1`; run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
+
+## D4 outcome — 2026-12-17
+
+- **Merged to `pilot/integration` today:** #117 (evidence template), #118 (privacy checklist),
+  #119 (pick-one dialog + read-only run report), #120 (two scenario-lab cases), and owner
+  integration PR #121 (Hedi's #116 migration-2 atomicity, #113 history dict read, #115
+  approved-override guard) -> head `089f3a1`. Checks and review notes are in
+  `docs_recovery/REVIEW_QUEUE_2026-12-17.md` and the 2026-12-17 daily-log entry.
+- **Closed as superseded:** #113, #115, #116. **Changes requested:** #114 (one capture claim).
+- **Open:** #111 (owner, 0 reviews — User 2/3 must review), #110 (owner closeout, collides),
+  #112 (release PR to `main`, blocked on #111), #114 (author fix).
+- **Gates:** no independent runner posted a record. G2, G3, G4 and G5 remain **not called**;
+  the release PR stays open and the owner go/no-go decision is still to be written. The run
+  sheets still name the frozen hash `1ef35e1`.
 
 ## Where the code is
 
