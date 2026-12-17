@@ -108,3 +108,6 @@ independent person in the window. A fake run was not substituted.
 - 2026-12-17 (later) — #114 merged as `bb2f645` after the owner wording fix `2cc79ca`; #111 merge
   conflict with `pilot/integration` cleared (`980457f`). Release stays **DEFER**: no G2/G3
   record and no collaborator review of #111 yet.
+- 2026-12-17 (final) — #123 (`ce1025d`) and #124 (`f0b3615`) merged after review; #111 merged the
+  latest integration docs (`f3fc710`) and waits for a collaborator review. Release still
+  **DEFER**.

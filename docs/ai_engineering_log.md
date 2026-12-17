@@ -3675,3 +3675,19 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `ruff check .` clean before commit `2cc79ca`. Docs-only; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-17 — Merge demo docs #123 and #124; keep #111 clean   (commit: f3fc710)
+- Task: review and merge Hedi's refreshed demo docs (#123, #124) and keep #111 current with
+  `pilot/integration`.
+- AI contribution: approved and merged #123 (`ce1025d`) after the stale PR #120 wording was
+  removed and #124 (`f0b3615`) after it pointed at the merged evidence template and privacy
+  checklist; merged integration into `feat/ui-audit-harness` (`f3fc710`) and updated the review
+  queue and D4 revisit log.
+- Defect found: #123 and #124 were first opened against old base `6f71c22` with stale text; Hedi
+  pushed refresh commits `0c93b4d` and `cdc32c4` before the merge.
+- Verification: `tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py
+  tests/test_team_plan_docs.py` -> `26 passed`; `check_log_append_only.py origin/main
+  docs/ai_engineering_log.md --mode prefix` -> `PASS`; docs-only PRs with CI/Sonar/pr-guards
+  green. No gate called.
+- Outcome: PASSED
+- Human review:
