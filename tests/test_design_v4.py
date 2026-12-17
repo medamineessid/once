@@ -240,6 +240,22 @@ def test_primary_button_is_lemon_with_navy_text():
     assert f"color: {NAVY}" in block
 
 
+def test_checkbox_indicator_has_a_visible_border_and_check_mark() -> None:
+    from ui.styles import LEMON, SURFACE, TEXT_BODY
+
+    sheet = render_stylesheet()
+    start = sheet.index("QCheckBox::indicator {")
+    block = sheet[start : sheet.index("}", start)]
+    assert f"border: 2px solid {TEXT_BODY}" in block
+    assert f"background: {SURFACE}" in block
+    checked_start = sheet.index("QCheckBox::indicator:checked {")
+    checked = sheet[checked_start : sheet.index("}", checked_start)]
+    assert f"background: {LEMON}" in checked
+    assert f"border-color: {NAVY}" in checked
+    assert "image: url(" in checked and "check.svg" in checked
+    assert (UI_ROOT.parent / "assets" / "icons" / "bold" / "check.svg").is_file()
+
+
 def test_secondary_and_destructive_buttons_are_outlined():
     sheet = render_stylesheet()
     for selector, colour in (

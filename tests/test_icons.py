@@ -92,6 +92,22 @@ def test_active_icon_fill_weight():
     assert pixmap.size().height() == int(24 * dpi)
 
 
+def test_icon_pixmap_reports_logical_size_at_high_dpi() -> None:
+    """The pixmap carries its DPR, so a fixed 16px box draws all 24 pixels."""
+    pixmap = render_icon_pixmap(
+        icon_name="arrow-right",
+        weight="Bold",
+        logical_size=16,
+        color=QColor(255, 255, 255),
+        device_pixel_ratio=1.5,
+    )
+    assert pixmap.width() == 24
+    assert pixmap.height() == 24
+    assert pixmap.devicePixelRatio() == pytest.approx(1.5)
+    assert pixmap.deviceIndependentSize().width() == pytest.approx(16.0)
+    assert pixmap.deviceIndependentSize().height() == pytest.approx(16.0)
+
+
 def test_no_emoji_icons():
     """Verify no emoji are used as icons.
 
