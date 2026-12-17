@@ -1,13 +1,20 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-17
-Last verified: 2026-12-17 on `pilot/integration` (code head `fed15d9`; full suite `1409 passed, 6 skipped`; PR #111/#125/#126 merged; only #112 open and **DEFER**); run `git log -1 --oneline` for the head
+Last verified: 2026-12-17 on `pilot/integration` (code head `e3e6c70`; full suite `1412 passed, 6 skipped`; PR #111/#125/#126/#129 merged; only #112 open and **DEFER**); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 ## D4 outcome — 2026-12-17
 
+- **UI polish pass:** PR #129 (`e3e6c70`) merged into `pilot/integration` after the 2026-12-17 UI
+  recheck. It fixes four visible defects without touching the gate paths: checkbox border and check
+  mark, high-DPI icon DPR clipping, EmptyState action width and the empty Details canvas. Verified
+  on `e3e6c70`: full suite `1412 passed, 6 skipped`; Ruff clean; real-Windows UI audit `total: 0`;
+  12 app-window captures at 100%/150% plus the checked dialog capture viewed; G1 harness, probes
+  and four fake harnesses green. The gate code freeze moves to `e3e6c70`; every commit after it is
+  docs/dev-probe only.
 - **Merged to `pilot/integration` today:** #117 (evidence template), #118 (privacy checklist),
   #119 (pick-one dialog + read-only run report), #120 (two scenario-lab cases), and owner
   integration PR #121 (Hedi's #116 migration-2 atomicity, #113 history dict read, #115
@@ -21,15 +28,23 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - **Gates:** no independent runner posted a record. G2, G3, G4 and G5 remain **not called**.
   The written D4 decision is `docs_recovery/D4_RELEASE_DECISION.md`: **G5 DEFER**
   (0 participants) and **release DEFER** (PR #112 unmerged). The run sheets and TASK-025/026
-  now name the re-frozen code head `fed15d9` (it superseded `1ef35e1` before any gate run).
+  now name the re-frozen code head `e3e6c70` (it superseded `fed15d9`, which superseded `1ef35e1`,
+  before any gate run).
 
 ## Where the code is
 
-- **2026-12-17 owner pass:** `pilot/integration` code head `fed15d9` merges #111, #125 and #126
+- **2026-12-17 UI polish pass:** PR #129 (`e3e6c70`) follows the 100%/150% screenshot recheck.
+  It fixes the checkbox border/check mark, high-DPI icon DPR clipping (the Build arrow at 150%),
+  the full-width EmptyState action on Repair, and hides the empty Details canvas. Pre-check on
+  `e3e6c70`: full suite `1412 passed, 6 skipped`; Ruff clean; real-Windows UI audit (3 scales ×
+  3 sizes) -> `total: 0`; `g1_review.py` exit 0; probes refused/allowed as designed; four
+  `accept_*.py --fake` -> `PASS` with `acceptance_claim: false`. The gate code freeze is
+  `e3e6c70`; every commit after it is docs/dev-probe only.
+- **2026-12-17 owner pass (earlier):** `pilot/integration` code head `fed15d9` merges #111, #125 and #126
   after #117–#124. Pre-check on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean;
   `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`; `g1_review.py` exit 0; four
-  `accept_*.py --fake` -> `PASS` with `acceptance_claim: false`. The gate code freeze is
-  `fed15d9`; every commit after it is docs/dev-probe only. The 2026-12-14 docs pass had
+  `accept_*.py --fake` -> `PASS` with `acceptance_claim: false`. That earlier freeze was
+  superseded by `e3e6c70`; every commit after `e3e6c70` is docs/dev-probe only. The 2026-12-14 docs pass had
   neutralised the author mailbox and owner paths in tracked docs, captures and probes
   (residuals in `docs/known_limits.md`) and refreshed `README.md`.
 - `origin/pilot/integration` was `56d732a` on 2026-12-09 (PR #109 **merged** as `31d5b75`, then
@@ -146,9 +161,9 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready next window from frozen head `fed15d9`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready next window from frozen head `fed15d9`:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
-| G4 | Not called | Second UIA app without app-specific code. **Ready next window from frozen head `fed15d9`:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready next window from frozen head `e3e6c70`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
+| G3 | Not called | The repair loop and linked history are implemented and tested. **Ready next window from frozen head `e3e6c70`:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3. No gate result exists |
+| G4 | Not called | Second UIA app without app-specific code. **Ready next window from frozen head `e3e6c70`:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 or 3. No gate result exists |
 | G5 | Not called | Go/no-go decision. **Pack ready D3 2026-12-16:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). No session has run |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
@@ -157,9 +172,9 @@ reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 ### Ready to run: G2, G3, G4 (re-frozen 2026-12-17)
 
 All three are prepared and unblocked, and **none is called**. Runs start from the frozen head
-`fed15d9` (it superseded `1ef35e1` before any gate run, so the sheets and TASK-025/026 now point
-at `fed15d9`). Pre-check on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean;
-`scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`; `g1_review.py` exit 0;
+`e3e6c70` (it superseded `fed15d9`, which superseded `1ef35e1`, before any gate run, so the sheets
+and TASK-025/026 now point at `e3e6c70`). Pre-check on `e3e6c70`: full suite `1412 passed, 6 skipped`;
+Ruff clean; real-Windows `scripts/ui_audit.py` (3 scales × 3 sizes) -> `total: 0`; `g1_review.py` exit 0;
 `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` and
 `accept_repair.py --fake` each report `"status": "PASS"` with `"acceptance_claim": false` —
 wiring only, never evidence. The sheets' on-screen labels match `ui/strings.py`,
@@ -174,12 +189,12 @@ wiring only, never evidence. The sheets' on-screen labels match `ui/strings.py`,
   already holds on this head (`grep` exits 1).
 
 The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
-`pilot/integration` (code head `fed15d9`) is pushed to `origin` so reviewers can check it out
+`pilot/integration` (code head `e3e6c70`) is pushed to `origin` so reviewers can check it out
 without a push of their own.
 
 The sprint dates below closed 2026-12-17 with no gate record; plan
 `docs_recovery/GATE_SPRINT_PLAN.md` is historical. The next window runs G2/G3/G4 from
-`fed15d9`, books G5 sessions with ≥3 real participants, and only then revisits the D4 release
+`e3e6c70`, books G5 sessions with ≥3 real participants, and only then revisits the D4 release
 decision. A missed slot goes to any independent runner; if none exists, the gates stay not
 called.
 
@@ -202,7 +217,7 @@ the review page are in the tree.
 Give these to the two collaborators; the same text is at the top of
 `docs_recovery/USER2_TASKS.md` and `docs_recovery/USER3_TASKS.md`. Post each completed record
 template as a comment on PR #112 and tag the owner (`@medamineessid`). Use the frozen code head
-`fed15d9` (`git fetch origin && git switch --detach fed15d9`) on an **English** Windows 10/11 PC.
+`e3e6c70` (`git fetch origin && git switch --detach e3e6c70`) on an **English** Windows 10/11 PC.
 
 - **User 2 (`@AzerNaouai`):** run G2 from `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md` first
   (Notepad tour, `Edit` click #96, refusals, 150%, kill switch); then G4 from
@@ -217,11 +232,11 @@ template as a comment on PR #112 and tag the owner (`@medamineessid`). Use the f
 
 ## Earlier role notes (historical; superseded by the section above)
 
-### Gate sprint (closed 2026-12-17; next window from `fed15d9`)
+### Gate sprint (closed 2026-12-17; next window from `e3e6c70`)
 
 The 2026-12-14 → 2026-12-17 sprint closed with no gate record (see `D4_RELEASE_DECISION.md`).
 `docs_recovery/GATE_SPRINT_PLAN.md` is the historical plan (its freeze was `1ef35e1`); the
-current freeze is `fed15d9`, and the run sheets + TASK-025/026 carry the detached checkout.
+current freeze is `e3e6c70`, and the run sheets + TASK-025/026 carry the detached checkout.
 Rules in `AGENTS.md` (Gate sprint rules) and `docs/COLLABORATOR.md` still apply: independent
 runner only, head freeze, one fix round per gate, only the owner moves a gate row, and the
 floor is set by G5's real sessions, never by skipping.

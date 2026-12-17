@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
 Status: recorded, 2026-12-17
-Last verified: 2026-12-17 · frozen code `fed15d9` (supersedes `1ef35e1` before any gate run; #111/#125/#126 merged into `pilot/integration`; docs after `fed15d9` are docs-only)
+Last verified: 2026-12-17 · frozen code `e3e6c70` (supersedes `fed15d9`, which superseded `1ef35e1`, before any gate run; #111/#125/#126/#129 merged into `pilot/integration`; docs after `e3e6c70` are docs-only)
 Owner: User 1 (owner)
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
@@ -108,7 +108,7 @@ independent person in the window. A fake run was not substituted.
 
 - Run sheets `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md` and
   `docs/RUN_SHEET_G4.md` (and `tasks/TASK-025.md` / `TASK-026.md`) name the
-  re-frozen hash `fed15d9` and the detached checkout command.
+  re-frozen hash `e3e6c70` and the detached checkout command.
 - The review queue is `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
 - PR #122 salvaged `docs/feasibility-study.md` and `docs/pilot-review.md`
   under TASK-027; PR #110 is closed as superseded.
@@ -117,7 +117,7 @@ independent person in the window. A fake run was not substituted.
 
 | Action | Owner | Suggested date |
 | --- | --- | --- |
-| Run G2, G3 and G4 sheets from `fed15d9`, post records | any independent runner | next window |
+| Run G2, G3 and G4 sheets from `e3e6c70`, post records | any independent runner | next window |
 | Fill a G5 session table with ≥3 real participants | User 1 + independent observer | after G2/G3 |
 | Follow-up review of the PR #111 audit half if desired | User 2 | next working day |
 | Revisit this decision (see conditions above) after G2/G3 records | User 1 | after G2/G3 records |
@@ -134,3 +134,7 @@ independent person in the window. A fake run was not substituted.
 - 2026-12-17 (closing pass) — User 3 approved PR #111 (UI half); #125, #126 and #111 merged into
   `pilot/integration` (`fed15d9`). Gate sheets re-frozen at `fed15d9`; suite `1409 passed, 6 skipped`.
   Condition 1 met; conditions 2–5 still open, so release stays **DEFER** and G2–G5 stay **not called**.
+- 2026-12-17 (UI polish) — PR #129 (`e3e6c70`) merged: checkbox border/check mark, high-DPI icon
+  DPR clipping, EmptyState action width, empty Details canvas. Suite `1412 passed, 6 skipped`; real-Windows
+  UI audit `total: 0`; 12 captures viewed. Gate sheets re-frozen at `e3e6c70`; no gate was called,
+  so release stays **DEFER** and G2–G5 stay **not called**.

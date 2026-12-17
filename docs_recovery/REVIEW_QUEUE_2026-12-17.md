@@ -1,7 +1,7 @@
 # Review queue — 2026-12-17 (D4)
 
 Status: current, 2026-12-17
-Last verified: 2026-12-17 · `pilot/integration` code head `fed15d9` (#111/#125/#126 merged); docs commit follows
+Last verified: 2026-12-17 · `pilot/integration` code head `e3e6c70` (#111/#125/#126/#129 merged); docs commit follows
 Owner: User 1 (owner). This is triage plus the owner review results for today.
 
 ## Merged today into `pilot/integration`
@@ -20,6 +20,7 @@ Owner: User 1 (owner). This is triage plus the owner review results for today.
 | #125 | Hedi | **MERGED** `3806634` | Docs-only privacy-checklist link to `docs/evidence/TEMPLATE.md`; read diff; docs tests `26 passed`; CI/Sonar/pr-guards green |
 | #126 | Hedi | **MERGED** `64fc8a3` | Docs-only smart-replay design/review refresh (merged controller wiring, 17-variant lab); read diff; CI/Sonar/pr-guards green |
 | #111 | owner | **MERGED** `fed15d9` | User 3 (`@Hedi-Choukeni`) APPROVED the UI half on `fea2d6c`; two non-blocking doc corrections applied in this pass; User 2's audit half was not reviewed before merge. Owner verified on the merged head: full suite `1409 passed, 6 skipped`, Ruff clean, UI audit offscreen 100% `findings: 0`, G1 harness exit 0, four fake harnesses `PASS` with `acceptance_claim: false`, CI/Sonar/pr-guards green |
+| #129 | owner | **MERGED** `e3e6c70` | UI polish from the 100%/150% screenshot recheck: checkbox border and check mark, high-DPI icon DPR clipping, EmptyState action width, empty Details canvas. Owner verified: full suite `1412 passed, 6 skipped`, Ruff clean, real-Windows UI audit `total: 0`, 12 app captures + checked dialog viewed, G1 harness exit 0, probes refused/allowed, four fake harnesses `PASS` with `acceptance_claim: false`; CI/Sonar/pr-guards green |
 
 #113, #115 and #116 were closed as superseded by #121 (they failed `pr-guards` structurally on owner-only paths).
 
@@ -39,11 +40,11 @@ none. Therefore, by the sprint rules:
 - **G5 decision: DEFER** — 0 real participants observed.
 - **Release decision: DEFER** — written in `docs_recovery/D4_RELEASE_DECISION.md`; `#112`
   stays open and unmerged. Revisit conditions are listed there (starting with the #111 review).
-- **Gate freeze:** `fed15d9` is the code hash the run sheets now name (`1ef35e1` was superseded before any gate run); `#111`/`#125`/`#126` merged into `pilot/integration`. Docs after `fed15d9` are docs-only.
+- **Gate freeze:** `e3e6c70` is the code hash the run sheets now name (`fed15d9` and `1ef35e1` were superseded before any gate run); `#111`/`#125`/`#126`/`#129` merged into `pilot/integration`. Docs after `e3e6c70` are docs-only.
 
 ## Next actions
 
-1. Independent runner: run G2 and G3 sheets from the frozen head `fed15d9` on a clean desktop,
+1. Independent runner: run G2 and G3 sheets from the frozen head `e3e6c70` on a clean desktop,
    then G4; post the record template verbatim.
 2. User 1 + independent observer: book G5 sessions with at least 3 people who did not write code.
 3. Owner: after G2/G3 records, update the gate rows and revisit the D4 release decision; only

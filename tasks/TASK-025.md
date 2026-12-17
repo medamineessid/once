@@ -6,7 +6,7 @@ Label: `lane/gate`, `gate/g2`
 ## Deadline
 
 **Next window.** The 2026-12-14 → 2026-12-17 sprint closed with this gate not called; any
-independent runner may run this sheet now from the frozen head `fed15d9`.
+independent runner may run this sheet now from the frozen head `e3e6c70`.
 
 ## Goal
 
@@ -37,7 +37,7 @@ do not call the gate yourself and you do not edit the gate table.
 
 ```bash
 git fetch origin
-git switch --detach fed15d9
+git switch --detach e3e6c70
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_notepad.py --fake
 .venv\Scripts\python.exe scripts\accept_second_app.py --fake
@@ -66,7 +66,7 @@ screenshot. A capture with personal data stays local and is described in words.
 
 ## Notes
 
-- The frozen head `fed15d9` is on `pilot/integration` and pushed, so you can check it out
+- The frozen head `e3e6c70` is on `pilot/integration` and pushed, so you can check it out
   without asking the owner.
 - Post the completed record template verbatim as a comment on PR #112 and tag
   `@medamineessid`. Do not edit the gate table.

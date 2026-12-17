@@ -1116,3 +1116,22 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   as an owner check stopped at `seven` because the window title was `Calculatrice`; the G4 sheet
   requires English UI and says to stop on another language. No code or harness was changed, the
   harness's Calculator was closed, no gate was called, and this is not gate evidence.
+
+## 2026-12-17 — UI polish merged (#129): UI recheck fixes and freeze moved to `e3e6c70`
+
+- **UI recheck:** fresh real `app.py` captures at 100% and 150% (`shots/tmp/ui-recheck-2026-12-17`,
+  ignored) and the full real-Windows audit (`total: 0`) found four visible defects: the invisible
+  Settings checkbox indicator, the clipped Home Build arrow at 150% (missing pixmap DPR), the
+  full-width Repair "Go to Activity" action, and the blank Details canvas.
+- **Fix (PR #129, code commit `e3e6c70`):** set the pixmap DPR in `render_icon_pixmap`; added
+  tokenised `QCheckBox` indicator styles with a visible border and check mark; left-aligned the
+  `EmptyState` action; hid the Details canvas until a workflow or proposal is loaded. Focused
+  tests cover the DPR, stylesheet/asset, action width and canvas visibility.
+- **Verification on `e3e6c70`** (not gate evidence): full suite `1412 passed, 6 skipped in 196.91s`
+  (exit 0); Ruff clean; real-Windows UI audit `total: 0`; 12 fresh app captures at 100%/150%,
+  crops, and the checked delete dialog capture viewed; `g1_review.py` exit 0; policy probe refused
+  mutating workflow, consent probe `0 / 1`; four fake harnesses `PASS` with `acceptance_claim:
+  false`. No gate called; G2-G5 remain **not called**, release stays **DEFER**.
+- **Freeze:** active run sheets, TASK-025/026 and state/handoff docs moved from `fed15d9` to
+  `e3e6c70`; `fed15d9` and `1ef35e1` were superseded before any gate run. Build this on a fresh
+  docs branch; code PR #129 is already merged.
