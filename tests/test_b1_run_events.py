@@ -19,6 +19,7 @@ from controller.run_events import (
     RunEventKind,
     RunEventStream,
 )
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepResult,
@@ -178,6 +179,7 @@ def test_retry_reports_one_final_result_with_attempt_evidence() -> None:
                 message="type",
                 target=target,
                 max_attempts=3,
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(step_id="note", name="Note", kind=StepKind.REPORT, message="done"),
         ),

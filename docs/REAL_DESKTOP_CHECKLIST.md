@@ -1,7 +1,7 @@
 # Real desktop checklist — a person runs this, never the AI
 
 Status: current
-Last verified: 2026-11-26 · `main 603a326` — never run; this is the template, not a result
+Last verified: 2026-12-15 · `6f71c22` (`pilot/integration`) — still never run; this is the checklist, not a result
 Owner: lane C (proof and delivery)
 
 Nothing on this page has a `real desktop` evidence level until a person has run
@@ -16,9 +16,9 @@ code behind each step; it may not tick a box.
 - **Do not touch the mouse or keyboard while a run is going.** If a run goes
   wrong, press `Ctrl+Alt+Q` (the kill switch, `integrations/kill_switch.py:28`)
   and write down what you saw. That is a result, not a failure.
-- Record every step in `docs/evidence/TEMPLATE.md`: date, machine, Windows
-  build, display scaling, what you did, what happened, and the run id shown in
-  **Activity**.
+- Copy `docs/evidence/TEMPLATE.md` to `docs/evidence/run-YYYY-MM-DD-<slug>.md`
+  and record every step there: date, machine, Windows build, display scaling,
+  what you did, what happened, and the run id shown in **Activity**.
 
 ## 1. Record a task once — pattern path
 
@@ -88,10 +88,14 @@ Start a run and press `Ctrl+Alt+Q` without touching the Once window.
 
 ## Where the result goes
 
-Fill `docs/evidence/TEMPLATE.md` (created by TASK-015). One file per run, one
-sentence per step, plus the path of any capture. Then set the capability's
-evidence level in `docs/STATE.md` to `real desktop` — only if every step above
-was actually run.
+Fill the copied `docs/evidence/run-YYYY-MM-DD-<slug>.md` during the run, then
+record the result in `docs_recovery/EVIDENCE.md` (one section per run: date,
+machine, Windows build, what you did, what happened, the run id, and a link to
+the filled template). One sentence per step, plus the path of any capture. For
+the G2 tour use `docs/RUN_SHEET_G2.md`; for the repair loop use
+`docs/RUN_SHEET_G3.md`. Then set the capability's evidence level in
+`docs/STATE.md` to `real desktop` — only if every step above was actually run;
+that page is the owner's to change, so ask for it.
 
 ## What this does not prove
 

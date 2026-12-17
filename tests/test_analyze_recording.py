@@ -9,6 +9,7 @@ from ai.analyze_recording import (
     analyze_recording,
 )
 from ai.models import AnalysisRequest, ProviderDraft
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind
 from recorder.drafts import RawDraft, RawDraftAction
 from recorder.models import RecordedEventKind
@@ -336,4 +337,58 @@ def test_redundant_close_button_click_pruned_when_close_application_present() ->
     assert [step.kind for step in proposal.workflow.steps] == [
         StepKind.LAUNCH_APPLICATION,
         StepKind.CLOSE_APPLICATION,
+    ]
+
+
+def test_ai_draft_safety_is_derived_from_the_validated_target() -> None:
+    save_target = json.dumps(
+        {
+            "window": {"title": "Invoice"},
+            "element": {"name": "Save", "control_type": "Button"},
+        }
+    )
+    delete_target = json.dumps(
+        {
+            "window": {"title": "Invoice"},
+            "element": {"name": "Delete", "control_type": "Button"},
+        }
+    )
+    answer = json.dumps(
+        {
+            "goal": "Save then delete",
+            "workflow": {
+                "workflow_id": "ai-safety",
+                "name": "Safety draft",
+                "steps": [
+                    {
+                        "step_id": "s1",
+                        "name": "Click Save",
+                        "kind": "CLICK_UI_ELEMENT",
+                        "message": "Click Save.",
+                        "target": save_target,
+                    },
+                    {
+                        "step_id": "s2",
+                        "name": "Click Delete",
+                        "kind": "CLICK_UI_ELEMENT",
+                        "message": "Click Delete.",
+                        "target": delete_target,
+                    },
+                ],
+            },
+        }
+    )
+    calls: list = []
+
+    proposal = analyze_recording(
+        AnalysisRequest(observation_draft()),
+        allow_cloud=True,
+        provider="gemini",
+        credentials={"GEMINI_API_KEY": "fake-key"},
+        poster=recording_poster(gemini_api_envelope(answer), calls),
+    )
+
+    assert [step.safety for step in proposal.workflow.steps] == [
+        SafetyClass.REVERSIBLE,
+        SafetyClass.DESTRUCTIVE,
     ]

@@ -19,7 +19,7 @@ import pytest
 
 from engine.errors import ExecutionError
 from engine.workflow import ApprovedApplication, StepStatus
-from integrations.windows_desktop import PywinautoDesktopActions, _window_token
+from integrations.windows_desktop import PointerInput, PywinautoDesktopActions, _window_token
 from integrations.windows_desktop import _executable_key as provider_launch_key
 
 # ---------------------------------------------------------------------------
@@ -235,7 +235,19 @@ class FakeApprovals:
         )
 
 
-def provider_with(children, *, windows=None, sleep=None, clock=None, mouse_click=None):
+def provider_with(
+    children,
+    *,
+    windows=None,
+    sleep=None,
+    clock=None,
+    mouse_click=None,
+    window_at_point=None,
+    mouse_double_click=None,
+    mouse_right_click=None,
+    mouse_scroll=None,
+    process_image=None,
+):
     """Build a provider bound to one fake desktop with fixed time."""
     if windows is None:
         windows = [
@@ -250,6 +262,13 @@ def provider_with(children, *, windows=None, sleep=None, clock=None, mouse_click
             )
         ]
     desktop = FakeDesktop(windows)
+    if window_at_point is None:
+        # The fake desktop has no z-order; the first window is under any point
+        # unless a test injects a covering window.
+        def first_window_at_point(_x, _y):
+            return windows[0]
+
+        window_at_point = first_window_at_point
     if clock is None:
         clock = Clock()
     if sleep is None:
@@ -260,7 +279,14 @@ def provider_with(children, *, windows=None, sleep=None, clock=None, mouse_click
         popen=lambda argv: FakeProcess(),
         sleep=sleep,
         clock=clock,
-        mouse_click=mouse_click,
+        pointer=PointerInput(
+            click=mouse_click,
+            window_at_point=window_at_point,
+            double_click=mouse_double_click,
+            right_click=mouse_right_click,
+            scroll=mouse_scroll,
+        ),
+        process_image=process_image,
     )
     return provider, clock
 
@@ -477,20 +503,24 @@ def test_click_invoke_performs_and_records_pattern() -> None:
 
 
 def test_click_refuses_controls_without_pattern_support() -> None:
-    text = FakeWrapper(
-        FakeElementInfo(class_name="DemoEditClass", control_type="Document"),
+    # Text surfaces (Edit/Document) now use the verified centre fallback; every
+    # other control that cannot be invoked is still refused rather than clicked.
+    pane = FakeWrapper(
+        FakeElementInfo(class_name="DemoPaneClass", control_type="Pane"),
         has_invoke=False,
     )
-    provider, _clock = provider_with([text])
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([pane], mouse_click=lambda x, y: clicks.append((x, y)))
     with pytest.raises(Exception, match="does not support invoke"):
         provider.click_element(
             json.dumps(
                 {
                     "window": WINDOW_IDENTITY,
-                    "element": TEXT_ELEMENT,
+                    "element": {"class_name": "DemoPaneClass", "control_type": "Pane"},
                 }
             )
         )
+    assert clicks == []
 
 
 def test_click_toggle_refused_on_a_button() -> None:
@@ -585,6 +615,160 @@ def test_click_falls_back_to_center_coordinates_when_invoke_pattern_unsupported(
     assert clicks == [(120, 220)]
     assert "click_method=coordinate_fallback" in result.evidence
     assert "coords=120,220" in result.evidence
+
+
+def test_click_edit_falls_back_to_verified_center() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 240, 260),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([edit], mouse_click=lambda x, y: clicks.append((x, y)))
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.SUCCEEDED
+    assert clicks == [(170, 230)]
+    assert "click_method=coordinate_fallback" in result.evidence
+    assert "target_verified=true" in result.evidence
+    assert "topmost=verified" in result.evidence
+    assert "control_type=Edit" in result.evidence
+
+
+def test_the_default_point_reader_returns_none_when_uia_cannot_read_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unreadable point must refuse the click, never fall back to a blind one."""
+    from integrations.windows_desktop import PywinautoDesktopActions
+
+    class BrokenDesktop:
+        def __init__(self, backend=None) -> None:
+            raise RuntimeError(f"no {backend} backend")
+
+    module = types.ModuleType("pywinauto")
+    module.Desktop = BrokenDesktop
+    monkeypatch.setitem(sys.modules, "pywinauto", module)
+
+    assert PywinautoDesktopActions._default_window_at_point(10, 20) is None
+
+
+def test_click_edit_fallback_refuses_when_another_window_covers_the_point() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 240, 260),
+    )
+    covering = FakeWindow(
+        FakeElementInfo(name="Something else", class_name="Dialog", process_id=7), []
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [edit],
+        mouse_click=lambda x, y: clicks.append((x, y)),
+        window_at_point=lambda _x, _y: covering,
+    )
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.FAILED
+    assert "another window is in front" in result.message
+    assert "topmost=covered" in result.evidence
+    assert clicks == []
+
+
+def test_click_edit_fallback_refuses_when_the_point_cannot_be_inspected() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 240, 260),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [edit],
+        mouse_click=lambda x, y: clicks.append((x, y)),
+        window_at_point=lambda _x, _y: None,
+    )
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.FAILED
+    assert "could not confirm which window is under" in result.message
+    assert "topmost=unreadable" in result.evidence
+    assert clicks == []
+
+
+def test_click_document_falls_back_to_verified_center() -> None:
+    document = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Document"),
+        has_invoke=False,
+        rect=FakeRect(40, 80, 140, 160),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([document], mouse_click=lambda x, y: clicks.append((x, y)))
+    result = provider.click_element(
+        json.dumps({"window": WINDOW_IDENTITY, "element": TEXT_ELEMENT})
+    )
+    assert result.status is StepStatus.SUCCEEDED
+    assert clicks == [(90, 120)]
+    assert "click_method=coordinate_fallback" in result.evidence
+    assert "target_verified=true" in result.evidence
+    assert "control_type=Document" in result.evidence
+
+
+def test_click_edit_fallback_refuses_when_identity_is_ambiguous() -> None:
+    first = FakeWrapper(FakeElementInfo(class_name="DemoEditClass", control_type="Edit"))
+    second = FakeWrapper(FakeElementInfo(class_name="DemoEditClass", control_type="Edit"))
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [first, second], mouse_click=lambda x, y: clicks.append((x, y))
+    )
+    with pytest.raises(ExecutionError, match="More than one"):
+        provider.click_element(
+            json.dumps(
+                {
+                    "window": WINDOW_IDENTITY,
+                    "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+                }
+            )
+        )
+    assert clicks == []
+
+
+def test_click_edit_fallback_refuses_zero_size() -> None:
+    edit = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit"),
+        has_invoke=False,
+        rect=FakeRect(100, 200, 100, 200),
+    )
+    clicks: list[tuple[int, int]] = []
+    provider, _clock = provider_with([edit], mouse_click=lambda x, y: clicks.append((x, y)))
+    result = provider.click_element(
+        json.dumps(
+            {
+                "window": WINDOW_IDENTITY,
+                "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+            }
+        )
+    )
+    assert result.status is StepStatus.FAILED
+    assert "zero or negative size" in result.message
+    assert clicks == []
 
 
 def test_click_fallback_refuses_zero_size_rectangle() -> None:
@@ -1108,3 +1292,207 @@ def test_close_declines_the_save_prompt_of_its_own_window() -> None:
     assert result.status is StepStatus.SUCCEEDED
     assert prompt_buttons[1].clicked is True, "the discard button must be the one clicked"
     assert prompt_buttons[0].clicked is False, "the run must never choose to save"
+
+
+# ---------------------------------------------------------------------------
+# U3 event replay: focus, pointer gestures, scroll, and key combinations.
+# ---------------------------------------------------------------------------
+
+
+def demo_window(
+    *,
+    title: str = WINDOW_IDENTITY["title"],
+    process_id: int = 99,
+    children: list[FakeWrapper] | None = None,
+) -> FakeWindow:
+    return FakeWindow(
+        FakeElementInfo(
+            name=title,
+            class_name="DemoEditor",
+            control_type="Window",
+            process_id=process_id,
+        ),
+        children or [],
+    )
+
+
+def element_payload(**overrides: object) -> str:
+    payload = {
+        "window": WINDOW_IDENTITY,
+        "element": {"automation_id": "okButton", "control_type": "Button"},
+    }
+    payload.update(overrides)
+    return json.dumps(payload)
+
+
+def test_focus_window_focuses_one_matching_window() -> None:
+    window = demo_window()
+    provider, _clock = provider_with(
+        [], windows=[window], process_image=lambda _pid: r"C:\Apps\DemoEditor.exe"
+    )
+
+    result = provider.focus_window(
+        json.dumps({"title": WINDOW_IDENTITY["title"], "process_name": "DemoEditor.exe"})
+    )
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert window.focused_keys == ["focus"]
+    assert "process_id=99" in result.evidence
+
+
+def test_focus_window_refuses_an_ambiguous_title() -> None:
+    first = demo_window(process_id=99)
+    second = demo_window(process_id=100)
+    provider, _clock = provider_with([], windows=[first, second])
+
+    result = provider.focus_window(json.dumps({"title": WINDOW_IDENTITY["title"]}))
+
+    assert result.status is StepStatus.FAILED
+    assert "More than one window" in result.message
+    assert first.focused_keys == []
+    assert second.focused_keys == []
+
+
+def test_focus_window_refuses_a_different_process() -> None:
+    window = demo_window()
+    provider, _clock = provider_with(
+        [], windows=[window], process_image=lambda _pid: r"C:\Other\other.exe"
+    )
+
+    result = provider.focus_window(
+        json.dumps({"title": WINDOW_IDENTITY["title"], "process_name": "DemoEditor.exe"})
+    )
+
+    assert result.status is StepStatus.FAILED
+    assert "not found" in result.message
+    assert window.focused_keys == []
+
+
+def test_double_click_uses_the_element_centre() -> None:
+    button = FakeWrapper(
+        FakeElementInfo(automation_id="okButton", control_type="Button"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    calls: list[tuple[int, int]] = []
+    provider, _clock = provider_with([button], mouse_double_click=lambda x, y: calls.append((x, y)))
+
+    result = provider.double_click_element(element_payload())
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert calls == [(60, 40)]
+    assert "target_verified=true" in result.evidence
+
+
+def test_right_click_uses_the_element_centre_and_the_right_button() -> None:
+    button = FakeWrapper(
+        FakeElementInfo(automation_id="okButton", control_type="Button"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    left_calls: list[tuple[int, int]] = []
+    double_calls: list[tuple[int, int]] = []
+    right_calls: list[tuple[int, int]] = []
+    provider, _clock = provider_with(
+        [button],
+        mouse_click=lambda x, y: left_calls.append((x, y)),
+        mouse_double_click=lambda x, y: double_calls.append((x, y)),
+        mouse_right_click=lambda x, y: right_calls.append((x, y)),
+    )
+
+    result = provider.right_click_element(element_payload())
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert right_calls == [(60, 40)]
+    assert left_calls == []
+    assert double_calls == []
+
+
+@pytest.mark.parametrize(("direction", "expected"), (("up", 3), ("down", -3)))
+def test_scroll_sends_bounded_wheel_notches_at_the_element_centre(
+    direction: str, expected: int
+) -> None:
+    file_list = FakeWrapper(
+        FakeElementInfo(automation_id="fileList", control_type="List"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    calls: list[tuple[int, int, int]] = []
+    provider, _clock = provider_with(
+        [file_list], mouse_scroll=lambda x, y, wheel: calls.append((x, y, wheel))
+    )
+    target = {
+        "window": WINDOW_IDENTITY,
+        "element": {"automation_id": "fileList", "control_type": "List"},
+        "direction": direction,
+        "notches": 3,
+    }
+
+    result = provider.scroll_element(json.dumps(target))
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert calls == [(60, 40, expected)]
+    assert f"direction={direction}" in result.evidence
+    assert "notches=3" in result.evidence
+
+
+@pytest.mark.parametrize("notches", (0, 11, True))
+def test_scroll_refuses_an_out_of_bounds_notch_count(notches: object) -> None:
+    file_list = FakeWrapper(
+        FakeElementInfo(automation_id="fileList", control_type="List"),
+        rect=FakeRect(10, 20, 110, 60),
+    )
+    calls: list[tuple[int, int, int]] = []
+    provider, _clock = provider_with(
+        [file_list], mouse_scroll=lambda x, y, wheel: calls.append((x, y, wheel))
+    )
+    target = {
+        "window": WINDOW_IDENTITY,
+        "element": {"automation_id": "fileList", "control_type": "List"},
+        "direction": "down",
+        "notches": notches,
+    }
+
+    with pytest.raises(ExecutionError, match="notch count"):
+        provider.scroll_element(json.dumps(target))
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("keys", "code"),
+    (
+        ("ctrl+end", "^{END}"),
+        ("f5", "{F5}"),
+        ("delete", "{DELETE}"),
+        ("shift+tab", "+{TAB}"),
+        ("a", "a"),
+        ("ctrl+shift+s", "^+s"),
+    ),
+)
+def test_press_keys_maps_to_the_engine_key_vocabulary(keys: str, code: str) -> None:
+    window = demo_window()
+    provider, _clock = provider_with([], windows=[window])
+
+    result = provider.press_keys(json.dumps({"window": WINDOW_IDENTITY, "keys": keys}))
+
+    assert result.status is StepStatus.SUCCEEDED
+    assert window.focused_keys == ["focus", code]
+    assert "untargeted_injection=false" in result.evidence
+
+
+@pytest.mark.parametrize("keys", ("alt+f4", "alt+tab", "ctrl+alt+delete", "ctrl+shift+escape"))
+def test_press_keys_refuses_operating_system_combinations(keys: str) -> None:
+    window = demo_window()
+    provider, _clock = provider_with([], windows=[window])
+
+    with pytest.raises(ExecutionError, match="not allowed"):
+        provider.press_keys(json.dumps({"window": WINDOW_IDENTITY, "keys": keys}))
+    assert window.focused_keys == []
+
+
+def test_press_keys_refuses_an_ambiguous_window() -> None:
+    first = demo_window(process_id=99)
+    second = demo_window(process_id=100)
+    provider, _clock = provider_with([], windows=[first, second])
+
+    with pytest.raises(ExecutionError, match="ambiguous"):
+        provider.press_keys(json.dumps({"window": WINDOW_IDENTITY, "keys": "ctrl+end"}))
+    assert first.focused_keys == []
+    assert second.focused_keys == []

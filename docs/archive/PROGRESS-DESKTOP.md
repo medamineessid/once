@@ -7,7 +7,7 @@ Owner: none (archive)
 > Historical, kept for the record. Not current guidance.
 
 Branch: desktop-automation-engine @ e196f5c (carried from the repo; this is the
-first-pass session resuming it). Worktree: /c/Users/DELL/once-desktop (recreated
+first-pass session resuming it). Worktree: <once-desktop-checkout> (recreated
 cleanly this session because the old orphan dir was not a usable git worktree and
 `desktop-automation-engine` did not exist as a branch yet here).
 
@@ -40,7 +40,7 @@ CHECKLIST (strictly required for that one flow; everything else is out of scope)
 - [x] 5. Run persisted — `record_runs` appends run snapshots to the history SQLite
       database and prints the DB path + run id; verified by `test_check_mvp.py`
       against a tmp db, and by a live run appending to
-      `C:\Users\DELL\AppData\Local\Once\history.db`.
+      `<local-app-data>\Once\history.db`.
 - [x] 6. Cold-start twice consecutively — the check was run twice in a row on this
       machine and both PASSed; the history DB grew by one launch + one flow per run
       (rows went from 8 runs / 36 step rows before the first check this session to
@@ -55,7 +55,7 @@ one pass/fail check command.
 
 Licensed reference note (Phase 1): the only external repo consulted was
 microsoft/skill-recorder, installed locally at
-`C:\Users\DELL\AppData\Local\SkillRecorder\versions\505c97ae47be5642c0e1b44ebb8d1c1530c298fa`
+`<local-app-data>\SkillRecorder\versions\505c97ae47be5642c0e1b44ebb8d1c1530c298fa`
 (version 0.8.0, MIT). It was read-only for analysis. No file was copied. The only
 output from that consultation is the reuse decision record in REUSE.md and the
 licensing note below.
@@ -74,7 +74,7 @@ DEMO (MVP verified complete 2026-11-03)
 Exact command (Windows console, needs a real Chrome installed at the default
 location and any Python 3.12+; the repo's Windows venv works):
 
-    C:\Users\DELL\once\.venv\Scripts\python.exe C:\Users\DELL\once-desktop\scripts\check_mvp.py
+    <once-repo>\.venv\Scripts\python.exe <once-desktop-checkout>\scripts\check_mvp.py
 
 What you will see, end to end, unattended:
 
@@ -83,7 +83,7 @@ What you will see, end to end, unattended:
 3. Ordered step report:
    navigate -> wait-page -> inspect -> find -> click -> type -> wait-status -> verify,
    each `SUCCEEDED`/`VERIFIED` with evidence.
-4. `history: run snapshots recorded in C:\Users\DELL\AppData\Local\Once\history.db`
+4. `history: run snapshots recorded in <local-app-data>\Once\history.db`
 5. `CHECK: PASS - run <uuid> verified end to end.` and exit code 0. The engine
    closes the isolated browser and the fixture server; no windows left open.
 
@@ -142,7 +142,7 @@ What I verified this session (exact commands + results)
   Conclusion: useful as a conceptual map only; no code copied.
 - `THIRD-PARTY-NOTICES.md` added with the mandatory MIT notice + full MIT text.
 - Live run on a real Chrome on this machine:
-  `.venv/Scripts/python.exe C:/Users/DELL/once-desktop/scripts/check_mvp.py` ->
+  `.venv/Scripts/python.exe <once-repo>/scripts/check_mvp.py` ->
   `CHECK: PASS - run 6bcbb598-6e30-4a2c-b609-d59fc09e8ea3 verified end to end.`
   and exit 0. Per-step output:
 
@@ -183,7 +183,7 @@ What I verified this session (exact commands + results)
           disabled=false
           matches=1
           element_text=button was clicked
-  history: run snapshots recorded in C:\Users\DELL\AppData\Local\Once\history.db
+  history: run snapshots recorded in <local-app-data>\Once\history.db
   CHECK: PASS - run 6bcbb598-6e30-4a2c-b609-d59fc09e8ea3 verified end to end.
   cleanup: the engine-launched browser was closed and its profile removed.
   cleanup: the local fixture server was stopped.

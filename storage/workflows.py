@@ -247,6 +247,16 @@ def _descriptor_from_dict(value: object) -> StepDescriptor | None:
     return StepDescriptor(surface=surface, clues=tuple(clues), position_hint=position_hint)
 
 
+def descriptor_to_dict(descriptor: StepDescriptor | None) -> dict[str, object] | None:
+    """Return the stored form of a descriptor for another storage module."""
+    return _descriptor_to_dict(descriptor)
+
+
+def descriptor_from_dict(value: object) -> StepDescriptor | None:
+    """Parse a stored descriptor, rejecting unknown or missing fields."""
+    return _descriptor_from_dict(value)
+
+
 def _expected_from_dict(value: object) -> ExpectedOutcome | None:
     if value is None:
         return None

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 from typing import override
@@ -24,15 +25,17 @@ from controller.recording import RecordingService
 from controller.service import WorkflowService
 from controller.verifier_config import VerifierConfig
 from engine.desktop import DesktopApproval
+from engine.errors import OnceError
 from engine.workflow import Workflow
 from recorder.drafts import build_raw_draft
-from ui.components.banner import Banner
+from ui.components.banner import SEVERITY_SUCCESS, SEVERITY_WARNING, Banner
 from ui.components.footer import (
     FOOTER_ATTENTION,
     FOOTER_READY,
     FOOTER_RUNNING,
     StatusFooter,
 )
+from ui.components.pick_one_dialog import PickChoice, PickOneDialog
 from ui.components.sidebar_item import SidebarItem
 from ui.components.spacer import Spacer
 from ui.dialogs.cloud_consent import CloudConsentDialog
@@ -44,9 +47,11 @@ from ui.pages import (
     EditorPage,
     HomePage,
     MyAutomationsPage,
+    RepairPage,
     ReviewPage,
     SettingsPage,
 )
+from ui.pages.run_report import RunReport, RunReportPage
 from ui.strings import (
     ANALYSIS_LOCAL_BODY,
     ANALYSIS_LOCAL_TITLE,
@@ -63,7 +68,11 @@ from ui.strings import (
     EDITOR_RUN_OBSERVED,
     EDITOR_RUN_STARTED,
     EDITOR_RUN_SUCCEEDED,
+    PICK_ONE_SELECTED_BODY,
+    PICK_ONE_SELECTED_TITLE,
     RECORDING_SAVED_NEXT,
+    REPAIR_BUSY_BODY,
+    REPAIR_BUSY_TITLE,
     RUN_CANCELLED_MESSAGE,
     SIDEBAR_ACTIVITY,
     SIDEBAR_AUTOMATIONS,
@@ -72,6 +81,8 @@ from ui.strings import (
 )
 from ui.styles import SIDEBAR_WIDTH, SPACING_LG, SPACING_MD, apply_theme
 from ui.workers import WorkflowWorker, cancel_and_join
+
+logger = logging.getLogger(__name__)
 
 
 class ShellPages:
@@ -82,6 +93,8 @@ class ShellPages:
     REVIEW = 4
     CREATE = 5  # stacked page without a sidebar entry; sidebar shows nothing checked
     EDITOR = 6
+    REPAIR = 7  # opened from Activity; the Activity sidebar entry stays highlighted
+    RUN_REPORT = 8  # opened from Activity; the Activity sidebar entry stays highlighted
 
     @classmethod
     def all(cls):
@@ -158,7 +171,9 @@ class Sidebar(QToolBar):
         self._automations_button.setChecked(
             page in (ShellPages.MY_AUTOMATIONS, ShellPages.REVIEW, ShellPages.EDITOR)
         )
-        self._activity_button.setChecked(page == ShellPages.ACTIVITY)
+        self._activity_button.setChecked(
+            page in (ShellPages.ACTIVITY, ShellPages.REPAIR, ShellPages.RUN_REPORT)
+        )
         self._settings_button.setChecked(page == ShellPages.SETTINGS)
         for btn in (
             self._home_button,
@@ -181,6 +196,8 @@ class Sidebar(QToolBar):
 class MainWindow(QMainWindow):
     """Native PySide6 shell for Once."""
 
+    pick_one_selected = Signal(int)
+
     def __init__(
         self,
         service: WorkflowService | None = None,
@@ -202,6 +219,7 @@ class MainWindow(QMainWindow):
         self._demo_thread: QThread | None = None
         self._editor_worker: WorkflowWorker | None = None
         self._editor_thread: QThread | None = None
+        self._pick_one_dialog: PickOneDialog | None = None
         # Register the bundled faces before styling, so display metrics use
         # Anton/Inter rather than a wider system fallback.
         load_fonts()
@@ -217,6 +235,8 @@ class MainWindow(QMainWindow):
         self.review_page = ReviewPage(self)
         self.create_automation_page = CreateAutomationPage(self)
         self.editor_page = EditorPage(self)
+        self.repair_page = RepairPage(self, pick_factory=self._build_pick_service)
+        self.run_report_page = RunReportPage(self)
         self.workspace.addWidget(self.home_page)
         self.workspace.addWidget(self.my_automations_page)
         self.workspace.addWidget(self.activity_page)
@@ -224,12 +244,15 @@ class MainWindow(QMainWindow):
         self.workspace.addWidget(self.review_page)
         self.workspace.addWidget(self.create_automation_page)
         self.workspace.addWidget(self.editor_page)
+        self.workspace.addWidget(self.repair_page)
+        self.workspace.addWidget(self.run_report_page)
         self.home_page.set_service(self._service)
         self.activity_page.set_service(self._service)
         self.my_automations_page.set_service(self._service)
         self.settings_page.set_service(self._service)
         self.editor_page.set_service(self._service)
         self.review_page.set_service(self._service)
+        self.repair_page.set_service(self._service)
         self.settings_page.configure(
             app_data_dir=self._app_data_dir, verifier_config=self._verifier_config
         )
@@ -283,7 +306,11 @@ class MainWindow(QMainWindow):
         self.review_page.run_requested.connect(self._run_from_editor)
         self.review_page.automation_deleted.connect(self._on_automation_deleted)
         self.activity_page.rerun_requested.connect(self._rerun_from_activity)
+        self.activity_page.repair_requested.connect(self._open_repair)
+        self.repair_page.cancelled.connect(self._show_page_activity)
+        self.repair_page.retry_finished.connect(self._repair_retry_finished)
         self.my_automations_page.run_state_changed.connect(self._on_page_run_state)
+        self.my_automations_page.run_recorded.connect(self._refresh_history_views)
         self.status_footer.stop_requested.connect(self._stop_active_run)
         self._finalise_initial_state()
         self._show_page(ShellPages.HOME)
@@ -330,9 +357,53 @@ class MainWindow(QMainWindow):
     def _show_page_settings(self) -> None:
         self._show_page(ShellPages.SETTINGS)
 
+    def show_run_report(self, report: RunReport) -> None:
+        """Show a run's read-only report; the Activity entry stays highlighted."""
+        self.run_report_page.show_report(report)
+        self._show_page(ShellPages.RUN_REPORT)
+
+    def show_pick_one(
+        self,
+        choices: tuple[PickChoice, ...],
+        *,
+        reason: str = "",
+    ) -> PickOneDialog:
+        """Open the non-modal picker without leaving the current page."""
+        if self._pick_one_dialog is not None:
+            self._pick_one_dialog.close()
+        dialog = PickOneDialog(tuple(choices), reason=reason, parent=self)
+        dialog.chosen.connect(self._pick_one_chosen)
+        dialog.finished.connect(lambda _result, opened=dialog: self._forget_pick_one(opened))
+        self._pick_one_dialog = dialog
+        # A child dialog is not guaranteed a parent-centred position on every
+        # platform, so place it explicitly before showing it.
+        dialog.adjustSize()
+        dialog.move(self.frameGeometry().center() - dialog.rect().center())
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+        return dialog
+
+    def _forget_pick_one(self, dialog: PickOneDialog) -> None:
+        if self._pick_one_dialog is dialog:
+            self._pick_one_dialog = None
+
+    def _pick_one_chosen(self, index: int) -> None:
+        self.pick_one_selected.emit(index)
+        self.banner.show_message(
+            SEVERITY_SUCCESS,
+            PICK_ONE_SELECTED_TITLE,
+            PICK_ONE_SELECTED_BODY,
+        )
+
     def _on_page_run_state(self, running: bool) -> None:
         """Mirror an automation page run in the always-visible footer."""
         self.status_footer.set_state(FOOTER_RUNNING if running else FOOTER_READY)
+
+    def _refresh_history_views(self) -> None:
+        """Activity and Home read the same history as a My automations run (D6)."""
+        self.activity_page.refresh()
+        self.home_page.refresh()
 
     def _stop_active_run(self) -> None:
         """Stop whichever run is live, from the footer or Ctrl+Alt+Q.
@@ -340,7 +411,12 @@ class MainWindow(QMainWindow):
         Cancellation is cooperative: the engine checks the flag before every
         step, so the current step finishes instead of being torn off mid-way.
         """
-        workers = (self._editor_worker, self._demo_worker, self.my_automations_page.worker)
+        workers = (
+            self._editor_worker,
+            self._demo_worker,
+            self.my_automations_page.worker,
+            self.repair_page.worker,
+        )
         for worker in workers:
             if worker is not None:
                 worker.cancel()
@@ -360,6 +436,56 @@ class MainWindow(QMainWindow):
             return
         self._show_page_automations()
         self.my_automations_page.run_saved(saved)
+
+    @staticmethod
+    def _build_pick_service(on_pick):
+        """Build the panel-scoped pick mode; imports stay lazy for a light start."""
+        from controller.pick import PickService
+        from integrations.pick_mode import PickMode
+        from integrations.recorder import UIAElementProvider
+
+        return PickService(PickMode(UIAElementProvider(), on_pick=on_pick))
+
+    def _saved_workflow_by_id(self, workflow_id: str) -> Workflow | None:
+        """Find one saved automation by id, skipping files that cannot be read."""
+        for path in self._service.list_saved():
+            try:
+                workflow = self._service.load(path)
+            except (OnceError, OSError) as error:
+                logger.info("Skipping unreadable saved workflow %s: %s", path.name, error)
+                continue
+            if workflow.workflow_id == workflow_id:
+                return workflow
+        return None
+
+    def _open_repair(self, run: object) -> None:
+        """Repair the step a failed run stopped on, never a guessed one."""
+        if self.repair_page.worker is not None:
+            # Opening another run now would replace the panel under the live
+            # results, so the retry is reported against the wrong step. Keep
+            # the running repair visible and say why nothing changed.
+            self.banner.show_message(SEVERITY_WARNING, REPAIR_BUSY_TITLE, REPAIR_BUSY_BODY)
+            self._show_page(ShellPages.REPAIR)
+            return
+        workflow = self._saved_workflow_by_id(getattr(run, "workflow_id", ""))
+        if workflow is None:
+            self.banner.show_message(
+                "warning",
+                "That automation is gone",
+                "Its saved file was deleted, so its steps cannot be repaired. "
+                "Choose another run in Activity.",
+            )
+            self._show_page_activity()
+            return
+        if not self.repair_page.open_for(workflow, run):
+            self._show_page_activity()
+            return
+        self._show_page(ShellPages.REPAIR)
+
+    def _repair_retry_finished(self, run: object) -> None:
+        """Refresh the history views as soon as a retry is persisted."""
+        self.activity_page.refresh()
+        self.home_page.refresh()
 
     def _finalise_initial_state(self) -> None:
         """Called after all signals are connected so the initial HOME page
@@ -627,6 +753,7 @@ class MainWindow(QMainWindow):
             cancel_and_join(self._editor_thread, self._editor_worker)
             self._on_editor_thread_finished()
         self.my_automations_page.shutdown_worker()
+        self.repair_page.shutdown()
         self._service.close()
         super().closeEvent(event)
 

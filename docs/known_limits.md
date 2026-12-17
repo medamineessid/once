@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-14 · `feat/ui-audit-harness`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;
@@ -12,6 +12,12 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 - **Windows 10/11 x64 only.** The desktop adapter is Windows UI Automation
   (`integrations/uia_adapter.py`, `integrations/windows_desktop.py`); nothing
   else exists.
+- **Local run invocation.** Launch Windows Python from a native Windows shell
+  (PowerShell). Starting it through `cmd.exe /c` from WSL hangs or exits 9
+  (`0xC0000409`) at Qt initialisation; the same suite/commands work via
+  PowerShell (2026-12-07: full suite `1196 passed, 6 skipped in 178.23s`,
+  exit 0; `--smoke-test`, `--diagnose` and `--screenshot` exit 0). Full-suite
+  gate evidence is still taken from CI (Windows runner).
 - **The kill switch only works while a run is live.** `Ctrl+Alt+Q` is armed
   during a run (`integrations/kill_switch.py:28`) and does nothing otherwise.
 
@@ -64,7 +70,10 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 
 ## Files and history
 
-- No permanent deletion and no silent overwrite anywhere in the app.
+- Deleting a saved automation removes its JSON file; choosing to delete its runs
+  removes those rows and their step results. Both happen only after the
+  confirmation dialog, a running automation refuses deletion, and nothing is
+  deleted automatically.
 - Run history and approvals live in `%LOCALAPPDATA%\Once`; deleting that folder
   loses them, and nothing is synced.
 
@@ -73,3 +82,11 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 - The only real-desktop proof in the repository is the Notepad launch/close flow
   and the kill switch (`shots/after/*.json`). Everything else is **tests only**
   or **not verified**.
+
+## Personal data in old records
+
+- The 2026-12-14 pass removed the author mailbox from the historical diff and the owner's
+  account name from current docs, captures and probe scripts. Six older
+  `docs/ai_engineering_log.md` entries still contain machine paths (the log is append-only),
+  and the mailbox remains in commit-author metadata. No history rewrite has been done; treat
+  records older than 2026-12-14 as potentially containing the account name.

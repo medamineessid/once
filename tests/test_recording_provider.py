@@ -6,6 +6,7 @@ import json
 
 from ai.models import AnalysisRequest, ProviderDraft
 from ai.provider import deterministic_recording_provider
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, WorkflowRunner
 from recorder.drafts import RawDraft, RawDraftAction, build_raw_draft
 from recorder.models import RecordedEvent, RecordedEventKind, Recording, UIElementInfo
@@ -441,3 +442,336 @@ def test_title_changes_never_become_steps_in_a_draft() -> None:
     proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
 
     assert [step.kind for step in proposal.workflow.steps] == [StepKind.LAUNCH_APPLICATION]
+
+
+def _app_action(
+    sequence: int,
+    description: str,
+    source_event: RecordedEventKind,
+    *,
+    executable: str,
+    process: str = "app.exe",
+    title: str = "Example App",
+    **kwargs: object,
+) -> RawDraftAction:
+    return RawDraftAction(
+        sequence,
+        description,
+        source_event,
+        process_name=process,
+        window_title=title,
+        executable_path=executable,
+        **kwargs,
+    )
+
+
+def test_recorded_save_shortcut_makes_the_later_close_reversible() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe,
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    save = next(step for step in proposal.workflow.steps if step.kind is StepKind.PRESS_SHORTCUT)
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert save.safety is SafetyClass.REVERSIBLE
+    assert close.safety is SafetyClass.REVERSIBLE
+
+
+def test_recorded_save_click_makes_the_later_close_reversible() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Click the 'Save' Button.",
+                RecordedEventKind.MOUSE_CLICK,
+                executable=exe,
+                element=UIElementInfo(name="Save", control_type="Button"),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert close.safety is SafetyClass.REVERSIBLE
+
+
+def test_close_without_a_recorded_save_stays_destructive() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert close.safety is SafetyClass.DESTRUCTIVE
+
+
+def test_a_recorded_click_on_delete_is_destructive() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Click the 'Delete' Button.",
+                RecordedEventKind.MOUSE_CLICK,
+                executable=exe,
+                element=UIElementInfo(name="Delete", control_type="Button"),
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    click = next(step for step in proposal.workflow.steps if step.kind is StepKind.CLICK_UI_ELEMENT)
+    assert click.safety is SafetyClass.DESTRUCTIVE
+
+
+def _closes(proposal) -> list:
+    return [step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION]
+
+
+def test_a_save_in_another_application_does_not_authorize_the_close() -> None:
+    exe_a = r"C:\Program Files\Alpha\alpha.exe"
+    exe_b = r"C:\Program Files\Beta\beta.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An alpha.exe window opened: Alpha.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe_a,
+                process="alpha.exe",
+                title="Alpha",
+            ),
+            _app_action(
+                2,
+                "A beta.exe window opened: Beta.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe_b,
+                process="beta.exe",
+                title="Beta",
+            ),
+            _app_action(
+                3,
+                "Press Ctrl+S in Beta.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe_b,
+                process="beta.exe",
+                title="Beta",
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                4,
+                "The alpha.exe window closed: Alpha.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe_a,
+                process="alpha.exe",
+                title="Alpha",
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_a_save_after_the_close_does_not_authorize_that_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+            _app_action(
+                3,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe,
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                4,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [
+        SafetyClass.DESTRUCTIVE,
+        SafetyClass.REVERSIBLE,
+    ]
+
+
+def test_a_save_as_click_does_not_authorize_the_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Click the 'Save As' Button.",
+                RecordedEventKind.MOUSE_CLICK,
+                executable=exe,
+                element=UIElementInfo(name="Save As", control_type="Button"),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_conflicting_application_identity_does_not_authorize_the_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe,
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+                process="other.exe",
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_a_save_with_no_application_identity_does_not_authorize_the_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            RawDraftAction(
+                2,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                window_title="Example App",
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]

@@ -192,3 +192,22 @@ def test_run_again_emits_the_workflow_id(qtbot, tmp_path):
     row.rerun_button.click()
 
     assert requested == ["demo-local-workflow"]
+
+
+def test_the_run_list_is_as_tall_as_the_rows_it_holds(qtbot, tmp_path) -> None:
+    """A fixed ROW_HEIGHT per run left a tall empty box under the last row."""
+    service = make_service(tmp_path)
+    for _ in range(3):
+        service.run_demo()
+    page = ActivityPage()
+    qtbot.addWidget(page)
+    page.set_service(service)
+    page.resize(900, 700)
+    page.show()
+    qtbot.wait(30)
+
+    measured = (
+        sum(page._history_list.sizeHintForRow(index) for index in range(page._history_list.count()))
+        + 2 * page._history_list.frameWidth()
+    )
+    assert page._history_list.height() == measured

@@ -136,9 +136,12 @@ def test_review_page_canvas_renders_chain(qtbot, app):
 
     page = ReviewPage()
     qtbot.addWidget(page)
+    assert page._canvas.isHidden()
     page.show_workflow(canvas_workflow(8))
 
     assert len(page._canvas.nodes) == 10  # start + 8 steps + finish
     assert page._steps_list.count() == 8
+    assert not page._canvas.isHidden()
     page.show_workflow(None)
     assert page._canvas.nodes == {}
+    assert page._canvas.isHidden()

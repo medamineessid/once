@@ -21,6 +21,7 @@ if str(REPO / "scripts") not in sys.path:
 
 from accept_common import run_harness  # noqa: E402
 
+from engine.resolve.models import SafetyClass  # noqa: E402
 from engine.workflow import StepKind, Workflow, WorkflowStep  # noqa: E402
 
 SCRIPT_NAME = "accept_second_app"
@@ -33,6 +34,9 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
     """A generic button sequence; no Calculator-specific engine code."""
     del scratch  # the run uses only the scratch data directory, no document
     executable = str(Path(sys.executable).resolve()) if fake else "C:\\Windows\\System32\\calc.exe"
+    # Every mutating step declares REVERSIBLE: in fake mode this harness
+    # simulates an already-approved ordinary sequence; it never touches a
+    # real desktop.
     return Workflow(
         "accept-second-app",
         "Second application: calculate 7 + 8",
@@ -43,6 +47,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.LAUNCH_APPLICATION,
                 "Calculator opened.",
                 target=json.dumps({"executable": executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "seven",
@@ -50,6 +55,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.CLICK_UI_ELEMENT,
                 "7 was entered.",
                 target=json.dumps({"window": WINDOW, "element": {"name": "Seven"}}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "plus",
@@ -57,6 +63,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.CLICK_UI_ELEMENT,
                 "+ was entered.",
                 target=json.dumps({"window": WINDOW, "element": {"name": "Plus"}}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "eight",
@@ -64,6 +71,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.CLICK_UI_ELEMENT,
                 "8 was entered.",
                 target=json.dumps({"window": WINDOW, "element": {"name": "Eight"}}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "equals",
@@ -71,6 +79,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.CLICK_UI_ELEMENT,
                 "= was pressed.",
                 target=json.dumps({"window": WINDOW, "element": {"name": "Equals"}}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "verify",
@@ -85,6 +94,7 @@ def workflow(scratch: Path, fake: bool) -> Workflow:
                 StepKind.CLOSE_APPLICATION,
                 "Calculator was closed.",
                 target=json.dumps({"executable": executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
         ),
     )

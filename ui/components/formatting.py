@@ -66,8 +66,13 @@ _ACTION_LABELS: dict[str, str] = {
     "LAUNCH_APPLICATION": "Open app",
     "CLOSE_APPLICATION": "Close app",
     "CLICK_UI_ELEMENT": "Click element",
+    "DOUBLE_CLICK_UI_ELEMENT": "Double-click",
+    "RIGHT_CLICK_UI_ELEMENT": "Right-click",
+    "SCROLL_UI_ELEMENT": "Scroll",
     "TYPE_TEXT": "Type text",
     "PRESS_SHORTCUT": "Press shortcut",
+    "PRESS_KEYS": "Press keys",
+    "FOCUS_WINDOW": "Switch window",
     "WAIT_WINDOW": "Wait for window",
     "INSPECT_WINDOW": "Check window",
     "INSPECT_UI_ELEMENT": "Check element",
@@ -142,6 +147,15 @@ def clean_step_message(message: str) -> str:
 _TARGET_PARSE_ERRORS = (TypeError, ValueError)
 
 
+def _executable_stem(executable: str) -> str:
+    """The application name from a POSIX or Windows path on any host OS."""
+    from pathlib import Path, PureWindowsPath
+
+    if "\\" in executable or (len(executable) > 1 and executable[1] == ":"):
+        return PureWindowsPath(executable).stem
+    return Path(executable).stem
+
+
 def friendly_step_display(step: object) -> tuple[str, str, str]:
     """Return ``(friendly_title, action_label, clean_description)`` for a WorkflowStep."""
     import json
@@ -183,6 +197,146 @@ def friendly_step_display(step: object) -> tuple[str, str, str]:
         title = f'Close "{title[6:]}"'
 
     return title, action_label, raw_msg
+
+
+#: Desktop steps that target one control, so their saved identity matters.
+_ELEMENT_STEP_KINDS = frozenset(
+    {
+        "CLICK_UI_ELEMENT",
+        "DOUBLE_CLICK_UI_ELEMENT",
+        "RIGHT_CLICK_UI_ELEMENT",
+        "SCROLL_UI_ELEMENT",
+        "TYPE_TEXT",
+    }
+)
+
+
+def _target_mapping(step: object) -> dict:
+    """Parse a step target for presentation, returning {} on malformed input."""
+    import json
+
+    raw = getattr(step, "target", None)
+    if not isinstance(raw, str) or not raw.strip():
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except _TARGET_PARSE_ERRORS:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _plain_element(element: object) -> str:
+    """Name a control without exposing an automation ID or raw target JSON."""
+    if not isinstance(element, dict):
+        return "the recorded control"
+    kind = element.get("control_type")
+    kind_text = (
+        kind.replace("_", " ").strip().lower()
+        if isinstance(kind, str) and kind.strip()
+        else "control"
+    )
+    name = element.get("name")
+    if isinstance(name, str) and name.strip():
+        return f'the "{name.strip()}" {kind_text}'
+    return f"the recorded {kind_text}"
+
+
+def _plain_window(window: object) -> str:
+    """Name a window by title, or say it is the recorded window."""
+    if isinstance(window, dict):
+        title = window.get("title")
+        if isinstance(title, str) and title.strip():
+            return f'"{title.strip()}"'
+    return "the recorded window"
+
+
+def step_effect_sentence(step: object) -> str:
+    """One plain sentence saying what a recorded step will do.
+
+    The sentence is built from the saved target but never shows JSON, an
+    automation ID, a step ID, or an enum name. Unknown shapes fall back to a
+    neutral sentence rather than leaking the raw target.
+    """
+    kind_val = getattr(getattr(step, "kind", None), "value", str(getattr(step, "kind", "")))
+    target = _target_mapping(step)
+    element = _plain_element(target.get("element"))
+    window = _plain_window(target.get("window"))
+
+    if kind_val == "LAUNCH_APPLICATION":
+        executable = target.get("executable")
+        if isinstance(executable, str) and executable.strip():
+            return f'It will open "{_executable_stem(executable)}".'
+        return "It will open the recorded application."
+    if kind_val == "CLOSE_APPLICATION":
+        return "It will close the recorded application."
+    if kind_val == "CLICK_UI_ELEMENT":
+        return f"It will click {element} in {window}."
+    if kind_val == "DOUBLE_CLICK_UI_ELEMENT":
+        return f"It will double-click {element} in {window}."
+    if kind_val == "RIGHT_CLICK_UI_ELEMENT":
+        return f"It will right-click {element} in {window}."
+    if kind_val == "SCROLL_UI_ELEMENT":
+        direction = target.get("direction")
+        notches = target.get("notches")
+        if (
+            direction in {"up", "down"}
+            and isinstance(notches, int)
+            and not isinstance(notches, bool)
+        ):
+            noun = "notch" if notches == 1 else "notches"
+            return f"It will scroll {direction} {notches} {noun} in {element}."
+        return f"It will scroll {element}."
+    if kind_val == "TYPE_TEXT":
+        return f"It will type the recorded text into {element} in {window}."
+    if kind_val in {"PRESS_SHORTCUT", "PRESS_KEYS"}:
+        keys = target.get("keys")
+        if isinstance(keys, str) and keys.strip():
+            return f'It will press "{keys.strip()}" in {window}.'
+        return "It will press the recorded keys."
+    if kind_val == "FOCUS_WINDOW":
+        title = target.get("title")
+        if isinstance(title, str) and title.strip():
+            return f'It will switch to "{title.strip()}".'
+        return "It will switch to the recorded application."
+    if kind_val == "WAIT_WINDOW":
+        return f"It will wait for {window} to appear."
+    if kind_val == "REPORT":
+        return "It will keep a note for context; nothing is performed."
+    if kind_val == "FAIL":
+        return "It will stop and show the recorded message."
+    if kind_val == "INSPECT_WINDOW":
+        return f"It will check that {window} is open."
+    if kind_val in {"INSPECT_UI_ELEMENT", "INSPECT_PAGE", "FIND_PAGE_ELEMENT"}:
+        return "It will check the recorded element without changing it."
+    if kind_val in {"INSPECT_PATH", "VERIFY_PATH_EXISTS", "VERIFY_FILE_TEXT"}:
+        return "It will check the recorded file or folder without changing it."
+    if kind_val == "LAUNCH_BROWSER":
+        return "It will open the browser."
+    if kind_val == "NAVIGATE_BROWSER":
+        return "It will open the recorded page."
+    if kind_val == "INTERACT_PAGE_ELEMENT":
+        return "It will click the recorded page element."
+    return "Once will perform this recorded step."
+
+
+def step_review_notes(step: object, *, replayable: bool | None = None) -> tuple[str, ...]:
+    """Honesty marks a reviewer must see beside a recorded step.
+
+    A step Once cannot repeat is marked as an observation. A replayable step
+    without a saved identity descriptor is marked as position-only, because
+    its target may not survive a layout or theme change.
+    """
+    if replayable is False:
+        return ("Once recorded this but cannot repeat it.",)
+    kind_val = getattr(getattr(step, "kind", None), "value", str(getattr(step, "kind", "")))
+    if kind_val in _ELEMENT_STEP_KINDS:
+        descriptor = getattr(step, "descriptor", None)
+        clues = getattr(descriptor, "clues", ()) if descriptor is not None else ()
+        if not clues:
+            return (
+                "Once will find this control by its position. It may not survive a layout change.",
+            )
+    return ()
 
 
 def run_status_display(run: object) -> tuple[str, str]:
@@ -247,7 +401,6 @@ def is_generic_automation_name(name: str | None) -> bool:
 def _meaningful_phrases(steps: Iterable[object]) -> list[str]:
     """Short verb phrases for the steps that actually act on the desktop."""
     import json
-    from pathlib import Path
 
     phrases: list[str] = []
     for step in steps:
@@ -262,7 +415,7 @@ def _meaningful_phrases(steps: Iterable[object]) -> list[str]:
             except _TARGET_PARSE_ERRORS:
                 target = {}
             if isinstance(target, dict) and target.get("executable"):
-                executable = Path(str(target["executable"])).stem
+                executable = _executable_stem(str(target["executable"]))
         if kind_val == "LAUNCH_APPLICATION" and executable:
             phrases.append(f"Open {executable}")
         elif kind_val == "CLOSE_APPLICATION":

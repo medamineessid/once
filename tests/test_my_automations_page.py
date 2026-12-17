@@ -71,6 +71,7 @@ class FakeService:
         self.run_error: OnceError | None = None
         self.non_executable_workflows: set[str] = set()
         self.unreadable_ids: set[str] = set()
+        self.unreadable_reasons: dict[str, str] = {}
         self.load_error: WorkflowValidationError | None = None
         self._first_run_started = Event()
         # Real WorkflowService interface: the shell's Settings page reads the
@@ -105,6 +106,13 @@ class FakeService:
                 if path.stem == workflow_id:
                     return candidate.name
         return None if workflow is None else workflow.name
+
+    def unreadable_workflows(self) -> tuple[tuple[str, str], ...]:
+        """Mirror WorkflowService.unreadable_workflows for the banner."""
+        return tuple(
+            (f"{workflow_id}.json", self.unreadable_reasons.get(workflow_id, "cannot be opened."))
+            for workflow_id in sorted(self.unreadable_ids)
+        )
 
     def preview_replay(self, workflow: Workflow) -> ReplayPreview:
         self.call_log.append(("preview", workflow))
@@ -504,3 +512,47 @@ def test_shell_injects_service_into_page(qtbot):
     qtbot.addWidget(window)
 
     assert window.my_automations_page._service is window._service
+
+
+def test_the_unreadable_banner_names_each_file_and_its_reason(qtbot) -> None:
+    """V9: "some files could not be read" left the user nothing to act on."""
+    service = FakeService(two_saved_workflows())
+    service.unreadable_ids = {"alpha-workflow"}
+    service.unreadable_reasons = {"alpha-workflow": "the file is not valid JSON."}
+    page = make_page(qtbot, service)
+
+    body = page._banner.body_text
+    assert "alpha-workflow.json" in body
+    assert "the file is not valid JSON." in body
+    assert "beta-workflow.json" not in body
+
+
+def test_the_toolbar_hides_while_nothing_is_saved(qtbot) -> None:
+    """Preview and Clear drafts act on the list; with no rows they only erred."""
+    empty = make_page(qtbot, FakeService({}))
+    assert empty._toolbar.isHidden() is True
+
+    filled = make_page(qtbot, FakeService(two_saved_workflows()))
+    assert filled._toolbar.isHidden() is False
+
+
+def test_a_finished_run_announces_that_history_changed(qtbot) -> None:
+    """D6: Activity and Home must hear about a run started from this page."""
+    service = FakeService(two_saved_workflows())
+    page = make_page(qtbot, service)
+    run = make_run(two_saved_workflows()[Path("alpha-workflow.json")])
+
+    with qtbot.waitSignal(page.run_recorded, timeout=1000):
+        page._on_run_finished(run)
+
+
+def test_a_failed_run_shows_the_plain_message_not_an_error_prefix(qtbot) -> None:
+    """D5: the details line read like a log line with a raw Error: prefix."""
+    service = FakeService(two_saved_workflows())
+    page = make_page(qtbot, service)
+
+    page._on_run_failed("The automation file could not be read.")
+
+    text = page._details_label.text()
+    assert text == "The automation file could not be read."
+    assert not text.startswith("Error:")

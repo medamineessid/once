@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 
 from engine.resolve import Candidate, Clue, ClueKind, SafetyClass, Surface, TargetDescriptor
+from engine.resolve.models import POSITION_HINT_TOLERANCE_PX
 from tests.scenarios.catalog import qt_cases, web_cases
 from tests.scenarios.lab import (
     run_matrix,
@@ -89,6 +90,54 @@ def test_the_qt_matrix_is_unchanged_through_the_flag_gated_integration(
 
     assert report.wrong_actions == 0, [result.line for result in report.failures]
     assert not report.failures, [result.line for result in report.failures]
+
+
+def _case(cases, scenario_id: str):  # type: ignore[no-untyped-def]
+    return next(
+        (scenario, adapter) for scenario, adapter in cases if scenario.scenario_id == scenario_id
+    )
+
+
+def test_the_chrome_case_really_pushes_the_plus_further_than_the_recording() -> None:
+    with qt_cases() as cases:
+        scenario, adapter = _case(cases, "qt-chrome-tabs-push-plus")
+        recorded = scenario.intent.descriptor
+        recorded_ordinal = next(
+            int(clue.value) for clue in recorded.clues if clue.kind is ClueKind.ORDINAL
+        )
+        adapter.prepare("B")
+        moved = next(
+            candidate
+            for candidate in adapter.snapshot("B", scenario.intent.row_rule)
+            if candidate.candidate_id == adapter.truth_id("B")
+        )
+
+    assert recorded.position_hint is not None
+    assert moved.position is not None
+    assert moved.position[0] - recorded.position_hint[0] > POSITION_HINT_TOLERANCE_PX
+    assert moved.ordinal != recorded_ordinal
+
+
+def test_the_web_case_really_puts_the_result_below_the_adverts() -> None:
+    with web_cases() as cases:
+        scenario, adapter = _case(cases, "web-result-below-ads")
+        adapter.prepare("A")
+        before = next(
+            candidate
+            for candidate in adapter.snapshot("A", scenario.intent.row_rule)
+            if candidate.candidate_id == adapter.truth_id("A")
+        )
+        adapter.prepare("B")
+        after = next(
+            candidate
+            for candidate in adapter.snapshot("B", scenario.intent.row_rule)
+            if candidate.candidate_id == adapter.truth_id("B")
+        )
+
+    assert before.position is not None
+    assert after.position is not None
+    assert after.ordinal > before.ordinal
+    assert after.position[1] - before.position[1] > POSITION_HINT_TOLERANCE_PX
 
 
 class _WrongElementAdapter:

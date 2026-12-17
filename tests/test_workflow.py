@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from engine.errors import WorkflowValidationError
+from engine.replay import DESKTOP_INTERACTION_POLICY, ReplayExecutor
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     RETRY_DELAY_SECONDS,
+    DesktopActions,
     PostconditionKind,
     StepKind,
+    StepResult,
     StepStatus,
     Workflow,
     WorkflowRunner,
@@ -291,3 +297,271 @@ def test_missing_control_message_names_the_control_and_window() -> None:
     assert _element_label({}) is None
     assert _window_label({"title": "Notepad"}) == "Notepad"
     assert _window_label({}) is None
+
+
+# ------------------------------------- smart-replay provider failures (#56)
+
+
+class _RaisingSmartReplay:
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+        self.run_calls = 0
+
+    def handles(self, step: WorkflowStep) -> bool:
+        return True
+
+    def run_step(self, step: WorkflowStep, cancel_check) -> None:
+        self.run_calls += 1
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    "error",
+    (
+        OSError("boom"),
+        RuntimeError("boom"),
+        ValueError("boom"),
+    ),
+)
+def test_smart_replay_errors_become_failed_step_results(error: Exception) -> None:
+    provider = _RaisingSmartReplay(error)
+
+    run = WorkflowRunner().run(
+        make_workflow(StepKind.REPORT, StepKind.REPORT),
+        smart_replay=provider,
+    )
+
+    assert run.status is WorkflowStatus.FAILED
+    assert run.results[0].status is StepStatus.FAILED
+    assert "boom" in run.results[0].message
+    assert run.results[1].status is StepStatus.SKIPPED
+    assert provider.run_calls == 1
+
+
+class _RaisingHandlesSmartReplay:
+    def handles(self, step: WorkflowStep) -> bool:
+        raise ValueError("cannot decide")
+
+    def run_step(self, step: WorkflowStep, cancel_check) -> None:
+        raise AssertionError("run_step must not be called when handles() fails")
+
+
+def test_smart_replay_handles_errors_do_not_escape() -> None:
+    run = WorkflowRunner().run(
+        make_workflow(StepKind.REPORT),
+        smart_replay=_RaisingHandlesSmartReplay(),
+    )
+
+    assert run.status is WorkflowStatus.FAILED
+    assert run.results[0].status is StepStatus.FAILED
+    assert "cannot decide" in run.results[0].message
+
+
+def test_smart_replay_error_after_cancellation_reports_cancelled() -> None:
+    checks = iter((False, True))
+
+    run = WorkflowRunner().run(
+        make_workflow(StepKind.REPORT, StepKind.REPORT),
+        smart_replay=_RaisingSmartReplay(OSError("boom")),
+        cancel_check=lambda: next(checks, True),
+    )
+
+    assert run.status is WorkflowStatus.CANCELLED
+    assert run.results[0].status is StepStatus.FAILED
+    assert run.results[1].status is StepStatus.SKIPPED
+
+
+@pytest.mark.parametrize("error", (OSError("boom"), RuntimeError("boom")))
+def test_smart_replay_handles_operational_errors_do_not_escape(error: Exception) -> None:
+    class RaisingHandles:
+        def handles(self, step: WorkflowStep) -> bool:
+            raise error
+
+        def run_step(self, step: WorkflowStep, cancel_check) -> None:
+            raise AssertionError("run_step must not be called when handles() fails")
+
+    run = WorkflowRunner().run(
+        make_workflow(StepKind.REPORT),
+        smart_replay=RaisingHandles(),
+    )
+
+    assert run.status is WorkflowStatus.FAILED
+    assert run.results[0].status is StepStatus.FAILED
+    assert "boom" in run.results[0].message
+
+
+def test_smart_replay_failure_exhausts_retries_without_succeeding() -> None:
+    provider = _RaisingSmartReplay(RuntimeError("boom"))
+    step = WorkflowStep(
+        "step-1",
+        "Step 1",
+        StepKind.REPORT,
+        "Message 1",
+        max_attempts=2,
+        safety=SafetyClass.READ_ONLY,
+    )
+    workflow = Workflow("test-workflow", "Test workflow", (step,))
+
+    run = WorkflowRunner().run(workflow, smart_replay=provider)
+
+    assert run.status is WorkflowStatus.FAILED
+    assert run.results[0].status is StepStatus.FAILED
+    assert provider.run_calls == 2
+
+
+# ------------------------- deterministic safety enforcement (F1B)
+
+
+class _RecordingDesktopActions(DesktopActions):
+    """Fake deterministic provider that records every call it receives."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    def click_element(self, target_json: str) -> StepResult:
+        self.calls.append(("CLICK_UI_ELEMENT", target_json))
+        return StepResult("", StepStatus.SUCCEEDED, "The element was clicked.")
+
+    def wait_window(self, target_json: str, timeout_seconds: float) -> StepResult:
+        self.calls.append(("WAIT_WINDOW", target_json))
+        return StepResult("", StepStatus.SUCCEEDED, "The window appeared.")
+
+
+_DELETE_TARGET = json.dumps(
+    {
+        "window": {"title": "Invoice"},
+        "element": {
+            "name": "Delete",
+            "control_type": "Button",
+            "automation_id": "deleteButton",
+        },
+        "interaction": "invoke",
+    }
+)
+
+
+def _click_step(safety: SafetyClass | None, step_id: str = "click") -> WorkflowStep:
+    return WorkflowStep(
+        step_id,
+        "Click Delete",
+        StepKind.CLICK_UI_ELEMENT,
+        "Click Delete.",
+        target=_DELETE_TARGET,
+        safety=safety,
+    )
+
+
+def test_a_destructive_deterministic_click_never_reaches_the_provider() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow(
+        "w",
+        "W",
+        (
+            _click_step(SafetyClass.DESTRUCTIVE),
+            WorkflowStep("after", "After", StepKind.REPORT, "After.", safety=SafetyClass.READ_ONLY),
+        ),
+    )
+
+    run = WorkflowRunner().run(workflow, desktop_actions=actions)
+
+    assert run.status is WorkflowStatus.FAILED
+    assert run.results[0].status is StepStatus.FAILED
+    assert "delete or change data" in run.results[0].message
+    assert run.results[1].status is StepStatus.SKIPPED
+    assert actions.calls == []
+
+
+def test_a_reversible_deterministic_click_reaches_the_provider() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow("w", "W", (_click_step(SafetyClass.REVERSIBLE),))
+
+    run = WorkflowRunner().run(workflow, desktop_actions=actions)
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert actions.calls == [("CLICK_UI_ELEMENT", _DELETE_TARGET)]
+
+
+def test_a_read_only_wait_window_reaches_the_provider() -> None:
+    actions = _RecordingDesktopActions()
+    step = WorkflowStep(
+        "wait",
+        "Wait for window",
+        StepKind.WAIT_WINDOW,
+        "Wait.",
+        target=json.dumps({"title": "Invoice"}),
+        safety=SafetyClass.READ_ONLY,
+    )
+    workflow = Workflow("w", "W", (step,))
+
+    run = WorkflowRunner().run(workflow, desktop_actions=actions)
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert actions.calls == [("WAIT_WINDOW", json.dumps({"title": "Invoice"}))]
+
+
+def test_a_read_only_label_on_a_click_fails_closed() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow("w", "W", (_click_step(SafetyClass.READ_ONLY),))
+
+    run = WorkflowRunner().run(workflow, desktop_actions=actions)
+
+    assert run.status is WorkflowStatus.FAILED
+    assert actions.calls == []
+
+
+def test_a_step_with_unknown_safety_fails_closed() -> None:
+    actions = _RecordingDesktopActions()
+    step = _click_step(SafetyClass.REVERSIBLE)
+    object.__setattr__(step, "safety", None)
+    workflow = Workflow("w", "W", (step,))
+
+    run = WorkflowRunner().run(workflow, desktop_actions=actions)
+
+    assert run.status is WorkflowStatus.FAILED
+    assert actions.calls == []
+
+
+def test_a_step_with_forged_safety_value_is_rejected_by_validation() -> None:
+    step = _click_step(SafetyClass.REVERSIBLE)
+    object.__setattr__(step, "safety", "WHATEVER")
+    workflow = Workflow("w", "W", (step,))
+
+    with pytest.raises(WorkflowValidationError):
+        WorkflowRunner().run(workflow, desktop_actions=_RecordingDesktopActions())
+
+
+class _DecliningSmartReplay:
+    def handles(self, step: WorkflowStep) -> bool:
+        return False
+
+    def run_step(self, step: WorkflowStep, cancel_check) -> None:
+        raise AssertionError("a declining provider must not be asked to run")
+
+
+def test_switching_execution_paths_cannot_bypass_the_destructive_gate() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow("w", "W", (_click_step(SafetyClass.DESTRUCTIVE),))
+
+    run = ReplayExecutor(DESKTOP_INTERACTION_POLICY).execute(
+        workflow,
+        allowed_root=None,
+        desktop_actions=actions,
+        smart_replay=_DecliningSmartReplay(),
+    )
+
+    assert run.status is WorkflowStatus.FAILED
+    assert actions.calls == []
+
+
+def test_cancellation_still_wins_over_a_destructive_step() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow("w", "W", (_click_step(SafetyClass.DESTRUCTIVE),))
+
+    run = WorkflowRunner().run(
+        workflow,
+        desktop_actions=actions,
+        cancel_check=lambda: True,
+    )
+
+    assert run.status is WorkflowStatus.CANCELLED
+    assert actions.calls == []

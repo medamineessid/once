@@ -24,6 +24,7 @@ from collections.abc import Callable
 
 from engine.errors import AIProviderError, WorkflowValidationError
 from engine.replay import DESKTOP_INTERACTION_POLICY
+from engine.safety import classify_safety
 from engine.workflow import StepKind
 from recorder.drafts import RawDraft
 from storage.workflows import SCHEMA_VERSION, workflow_from_dict
@@ -271,10 +272,11 @@ def _is_redundant_close_click(kind: object, target: object) -> bool:
 def _normalize_workflow(recording_id: str, workflow_data: dict) -> dict:
     """Reshape the untrusted draft onto the current schema; validator stays strict.
 
-    The intent fields are left empty: a provider may not claim a safety class or
-    a recorded descriptor, so an AI step falls back to the derived class (which
-    is DESTRUCTIVE for anything that can change state) and to the existing
-    target-identity replay path.
+    The intent fields are left empty except for safety: a provider may not claim
+    a safety class or a recorded descriptor, so Once derives the class from the
+    step kind and its validated target. An ordinary click becomes REVERSIBLE; a
+    destructive label, a delete keystroke, or a close without recorded save
+    proof stays DESTRUCTIVE.
     """
     steps = workflow_data.get("steps")
     if not isinstance(steps, list):
@@ -292,6 +294,14 @@ def _normalize_workflow(recording_id: str, workflow_data: dict) -> dict:
         if has_close_app and _is_redundant_close_click(kind, target_str):
             continue
         index = len(normalized_steps) + 1
+        safety = classify_safety(
+            {
+                "kind": kind,
+                "target": target_str,
+                "name": raw.get("name"),
+                "message": raw.get("message"),
+            }
+        )
         normalized_steps.append(
             {
                 "step_id": raw.get("step_id") or f"step-{index}",
@@ -303,7 +313,7 @@ def _normalize_workflow(recording_id: str, workflow_data: dict) -> dict:
                 "timeout_seconds": raw.get("timeout_seconds", 10.0),
                 "descriptor": None,
                 "expected": None,
-                "safety": None,
+                "safety": safety.value,
                 "wait": None,
             }
         )

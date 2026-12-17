@@ -100,6 +100,20 @@ def test_dialog_has_no_clipped_text_or_overflow(qtbot, width: int) -> None:
         assert label.geometry().right() <= dialog.width(), label.text()
 
 
+def test_dialog_grows_to_fit_its_layout_and_buttons_stay_apart(qtbot) -> None:
+    """A word-wrapped dialog must not squeeze its last two items together."""
+    dialog = CloudConsentDialog("gemini", ENDPOINT)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.wait(60)
+
+    layout = dialog.layout()
+    assert dialog.height() >= layout.totalHeightForWidth(dialog.width())
+    local, send = dialog.local_button, dialog.send_button
+    gap = send.geometry().top() - local.geometry().bottom() - 1
+    assert gap >= 0, f"buttons overlap by {-gap} px"
+
+
 def test_local_choice_calls_the_service_with_false() -> None:
     service = FakeService()
     proposal = analyze_with_consent(

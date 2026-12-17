@@ -723,3 +723,14 @@ def test_sidebar_buttons_resist_stuck_repeats(qtbot, window):
     assert window.sidebar._automations_button.autoRepeat() is False
     assert window.sidebar._activity_button.autoRepeat() is False
     assert window.sidebar._settings_button.autoRepeat() is False
+
+
+def test_a_run_from_my_automations_refreshes_activity_and_home(qtbot, window) -> None:
+    """D6: Activity kept the pre-run list after a run started on that page."""
+    calls: list[str] = []
+    window.activity_page.refresh = lambda: calls.append("activity")
+    window.home_page.refresh = lambda: calls.append("home")
+
+    window.my_automations_page.run_recorded.emit()
+
+    assert calls == ["activity", "home"]
