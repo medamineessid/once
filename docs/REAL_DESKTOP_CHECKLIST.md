@@ -102,8 +102,14 @@ was actually run.
   exercises a saved workflow against a controlled local Qt window. Run it from
   an interactive Windows session with
   `$env:ONCE_REAL_DESKTOP = "1"; py -3.12 -m pytest tests/test_smart_replay_real_desktop.py -q`.
+  The test's existence is not evidence that it passed; record the real-desktop
+  result only after a person runs and reviews it.
 
 ### Recorded smart-replay result (2026-12-04)
+
+> Historical record: this result is from 2026-12-04 and the code has changed
+> since. It is not a statement about the current build; re-run the opt-in test
+> before relying on it.
 
 On Windows 11 build 10.0.26300.10075 the opt-in test passed:
 

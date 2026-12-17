@@ -190,7 +190,7 @@ def test_saved_approved_workflow_resolves_after_the_target_moves(tmp_path: Path)
             result = run.results[0]
             assert result.status is StepStatus.SUCCEEDED, result.message
             assert result.resolution is not None
-            assert result.resolution.decision == ResolutionDecision.RESOLVED
+            assert result.resolution.decision is ResolutionDecision.RESOLVED
         recorded = {run.run_id: run for run in service.history()}
         assert set(recorded) == {first_run.run_id, second_run.run_id}
         assert all(run.workflow_id == workflow.workflow_id for run in recorded.values())
