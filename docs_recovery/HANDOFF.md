@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-17
-Last verified: 2026-12-17 on `pilot/integration` (code head `e3e6c70`; full suite `1412 passed, 6 skipped`; PR #111/#125/#126/#129 merged; only #112 open and **DEFER**); run `git log -1 --oneline` for the head
+Status: current, 2026-12-18
+Last verified: 2026-12-18 (docs handover) on `pilot/integration` (code head `e3e6c70`; full suite `1412 passed, 6 skipped` on 2026-12-17; PR #111/#125/#126/#129 merged; only #112 open and **DEFER**; 5-day handover window 2026-12-18 → 2026-12-22); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -212,23 +212,33 @@ TASK-023 (retry/repair backend). TASK-024 harness isolation is merged (#99), and
 fallback is merged (#102) but still needs an independent real-desktop run. The U3 mapping/replay and
 the review page are in the tree.
 
-## Next window assignments (2026-12-17)
+## Next window assignments — 5-day window (2026-12-18 → 2026-12-22)
 
-Give these to the two collaborators; the same text is at the top of
+Users 2 and 3 take the remaining work; the owner accepts their proposal because the
+contribution is uneven. The full plan, with the contribution snapshot, the day-by-day split and
+the rules, is `docs_recovery/NEXT_WINDOW_PLAN.md`. The same short list is at the top of
 `docs_recovery/USER2_TASKS.md` and `docs_recovery/USER3_TASKS.md`. Post each completed record
-template as a comment on PR #112 and tag the owner (`@medamineessid`). Use the frozen code head
-`e3e6c70` (`git fetch origin && git switch --detach e3e6c70`) on an **English** Windows 10/11 PC.
+template on PR #112 and tag the owner (`@medamineessid`). Use the frozen code head `e3e6c70`
+(`git fetch origin && git switch --detach e3e6c70`) on an **English** Windows 10/11 PC.
+Window: D1 Fri 2026-12-18 → D5 Tue 2026-12-22, hard stop 18:00 on D5.
 
-- **User 2 (`@AzerNaouai`):** run G2 from `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md` first
-  (Notepad tour, `Edit` click #96, refusals, 150%, kill switch); then G4 from
-  `docs/RUN_SHEET_G4.md` if free; help book G5 participants; optional PR #111 audit-half review.
-- **User 3 (`@Hedi-Choukeni`):** run G3 from `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md` first
-  (baseline, rename file, repair panel, `Ctrl+Alt+P`, refusals, retry, skipped prior step,
-  history, restart, stale target); then G4 if free; help book G5 participants.
-- **Owner (User 1):** book 3+ G5 participants, read the gate records, update the gate rows and
-  `EVIDENCE.md`, then revisit `D4_RELEASE_DECISION.md` and release PR #112. No gate row moves
-  without a record from an independent runner. The owner PC is French (`fr-FR`), so the G4
-  Calculator harness stopped at `seven` (`Calculatrice` title); use an English Windows PC.
+- **User 2 (`@AzerNaouai`):** D1 run G2 (`docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`: Notepad
+  tour, `Edit` click #96, refusals, 150%, kill switch) and book 2 G5 participants; D2 run G4
+  (`docs/RUN_SHEET_G4.md`); D3–D4 observe G5 sessions P1–P2 (only a flow you did not write);
+  D5 hand over the record list. If a gate fails, take one fix round and ask a non-author to re-run
+  that gate.
+- **User 3 (`@Hedi-Choukeni`):** D1 run G3 (`docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`:
+  baseline, rename file, repair panel, `Ctrl+Alt+P`, refusals, retry, skipped prior step,
+  history, restart, stale target) and book 2 G5 participants; D2 keep PR #112 fresh (run G4 only
+  if User 2 cannot); D3–D4 observe G5 sessions P3–P4 (only a flow you did not write); D5 keep
+  #112 ready for the decision. If a gate fails, take one fix round and ask a non-author to re-run
+  that gate.
+- **Owner (User 1):** read each record within one working day, update the gate rows and
+  `EVIDENCE.md` only from read records, review fix/PRs as code owner, fill the G5 decision from
+  the rows, and write the dated release decision. The owner does not run G2–G5 as evidence. The
+  owner PC is French (`fr-FR`), so the G4 Calculator harness stopped at `seven` (`Calculatrice`
+  title); use an English Windows PC. No gate row moves without a record from an independent
+  runner.
 
 ## Earlier role notes (historical; superseded by the section above)
 
@@ -237,7 +247,7 @@ template as a comment on PR #112 and tag the owner (`@medamineessid`). Use the f
 The 2026-12-14 → 2026-12-17 sprint closed with no gate record (see `D4_RELEASE_DECISION.md`).
 `docs_recovery/GATE_SPRINT_PLAN.md` is the historical plan (its freeze was `1ef35e1`); the
 current freeze is `e3e6c70`, and the run sheets + TASK-025/026 carry the detached checkout.
-Rules in `AGENTS.md` (Gate sprint rules) and `docs/COLLABORATOR.md` still apply: independent
+Rules in `AGENTS.md` (Gate run rules) and `docs/COLLABORATOR.md` still apply: independent
 runner only, head freeze, one fix round per gate, only the owner moves a gate row, and the
 floor is set by G5's real sessions, never by skipping.
 

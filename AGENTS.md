@@ -122,35 +122,24 @@ immutable domain types from `engine`, never UI or controller.
 | G4 | Not called | A second UIA-capable app with no app-specific code |
 | G5 | Not called | Go/no-go from real user sessions |
 
-Sprint target (2026-12-14 → 2026-12-17): **G2/G3 D1, G4 D2, G5 D3, release D4**. The floor
-is 3 days (2026-12-16) and no gate is skipped to hit the date. The plan is
-`docs_recovery/GATE_SPRINT_PLAN.md`; the rules below govern it.
+Window (2026-12-18 → 2026-12-22, 5 days): Users 2 and 3 take the remaining work (G2/G3/G4 runs, G5 sessions, PR #112 upkeep); the owner reads records and decides. Hard stop 18:00 on 2026-12-22 and no gate is skipped to hit the date. The plan is `docs_recovery/NEXT_WINDOW_PLAN.md`; the rules below govern it. The closed 2026-12-14 → 2026-12-17 sprint plan (`docs_recovery/GATE_SPRINT_PLAN.md`) is historical.
 
 A gate is called only from reviewed real-desktop evidence. A green fake run, a
 scripted harness, or backend tests are not gate evidence. The author of a fix
 cannot be its independent reviewer (the owner's AI-assisted commits count as the
 owner's authorship).
 
-### Gate sprint rules (2026-12-14 → 2026-12-17)
+### Gate run rules (5-day handover window, 2026-12-18 → 2026-12-22)
 
-- **Independence is the only requirement to run a gate.** Any person who did not
-author the code under test may run a sheet. The named runner in a brief is the
-default, not a requirement, and the owner cannot self-clear G2–G5.
-- **One runner may clear two gates in one sitting** when independent of both
-fixes (G2 then G3), to keep the calendar short.
-- **Head freeze.** Paste `git log -1 --oneline` into the record before the first
-action. Do not push the tested branch while a run is in flight; if the head
-changes, the run is void and repeated.
-- **One fix round per gate, on the next working day.** A failed gate gets one fix and
-one re-run. A second failure stops the sprint and goes to the owner's cut list; the
-pilot is not extended silently, and no gate is skipped to protect the date.
-- **Only the owner moves a gate row**, after reading the record. A reviewer
-never edits the gate table, `docs/STATE.md` or `docs_recovery/EVIDENCE.md`.
-- **Daily line.** Every person posts done / next / blocker on PR #111 each
-working day; silence by 18:00 is treated as a blocker.
-- **Evidence format.** Paste the run sheet's record template verbatim with real
-values. `--fake` output never counts. App-window captures only, each under
-300 KB.
+Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`. Users 2 and 3 take the remaining work (G2, G3, G4, G5 sessions, PR #112 upkeep); the owner reads records, reviews as code owner and decides.
+
+- **Independence is the only requirement to run a gate.** Any person who did not author the code under test may run a sheet. The named runner in a brief is the default, not a requirement, and the owner cannot self-clear G2–G5. If a collaborator authors a fix for a failed gate, the other collaborator or another non-author re-runs that gate; the fix author cannot run or review their own fix.
+- **One runner may clear two gates in one sitting** when independent of both fixes (G2 then G3), to keep the calendar short.
+- **Head freeze.** Paste `git log -1 --oneline` into the record before the first action, on the frozen code head `e3e6c70`. Do not push the tested branch while a run is in flight; if the head changes, the run is void and repeated.
+- **One fix round per gate, on the next day.** A failed gate gets one fix and one re-run. A second failure stops that gate and goes to the owner's cut list; the window is not extended silently, and no gate is skipped to protect the date (hard stop 18:00 on 2026-12-22).
+- **Only the owner moves a gate row**, after reading the record. A reviewer never edits the gate table, `docs/STATE.md` or `docs_recovery/EVIDENCE.md`.
+- **Daily line.** Every person posts done / next / blocker on PR #112 each day D1–D5 by 18:00; silence is treated as a blocker.
+- **Evidence format.** Paste the run sheet's record template verbatim with real values. `--fake` output never counts. App-window captures only, each under 300 KB.
 
 # TECH STACK AND VERSION POLICY
 

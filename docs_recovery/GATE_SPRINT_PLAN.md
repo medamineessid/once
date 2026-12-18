@@ -5,6 +5,8 @@ Last verified: 2026-12-13 · head `0322360`; audit clean; four fake harnesses `P
 Post-sprint note (2026-12-17): the window closed with no gate record (see
 `D4_RELEASE_DECISION.md`). The next-window gate freeze is `e3e6c70` (it superseded `fed15d9`,
 which superseded `1ef35e1`; no gate run used an earlier hash); this page is historical.
+Successor plan (2026-12-18): the 5-day handover window 2026-12-18 → 2026-12-22 gives the
+remaining work to Users 2 and 3; see `docs_recovery/NEXT_WINDOW_PLAN.md`.
 Owner: User 1 · Default runners: User 2 (G2, G4), User 3 (G3)
 **Frozen head: `1ef35e1`** on `feat/ui-audit-harness` (pushed; PR #111). CI, `pr-guards`
 and SonarCloud are green there and `pytest -q` is `1395 passed, 6 skipped`. A fix that
@@ -14,7 +16,7 @@ Supersedes, for this sprint: the day plans in `docs_recovery/USER1_TASKS.md`,
 
 This plan closes G2, G3, G4, the G5 decision and the release decision. It is a plan,
 not evidence: **no gate is called until its record is read by the owner**. The rules
-added to `AGENTS.md` (Gate sprint rules) and `docs/COLLABORATOR.md` govern it.
+added to `AGENTS.md` (Gate sprint rules; now Gate run rules) and `docs/COLLABORATOR.md` govern it.
 
 ## Why four days, and why not fewer
 

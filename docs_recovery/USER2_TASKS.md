@@ -1,45 +1,44 @@
 # User 2 tasks — engine, resolver, replay, policy
 
-## Current assignment — next window (2026-12-17)
+## Current assignment — 5-day window (2026-12-18 → 2026-12-22)
 
-**Read this first.** The gate sprint (2026-12-14 → 2026-12-17) closed with no gate record;
-G2–G5 are **not called** and the code head is `e3e6c70` on `pilot/integration`. The two-week plan
-below is historical; these are your current tasks.
+**Read this first.** Users 2 and 3 take the remaining work. Full plan, contribution snapshot and
+rules: `docs_recovery/NEXT_WINDOW_PLAN.md`. The gate sprint closed on 2026-12-17 with no gate
+record; **G2–G5 are not called** and the frozen code head is `e3e6c70` on `pilot/integration`.
+The two-week plan below is historical.
 
-1. **Run G2 — external application + the `Edit` click (first priority).**
+1. **D1 (Fri 2026-12-18): run G2 — external application + the `Edit` click.**
    - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
-   - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. You are eligible
-     because you did not write the #102 `Edit` fix; the owner is not.
-   - Freeze check: `git fetch origin`, then `git switch --detach e3e6c70`. Paste
-     `git log -1 --oneline` into the record.
-   - Pre-checks: `.venv\Scripts\python.exe -m pytest -q` and
-     `.venv\Scripts\python.exe scripts\accept_notepad.py --fake`,
-     `accept_second_app.py --fake`, `accept_f1.py --fake` (each `PASS` with
-     `acceptance_claim: false`).
+   - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. Freeze check:
+     `git fetch origin`, then `git switch --detach e3e6c70`; paste `git log -1 --oneline` into
+     the record. Pre-checks: `pytest -q` and the three `accept_*.py --fake` scripts (each
+     `PASS`, `acceptance_claim: false`).
    - Follow the sheet end to end: Notepad record/approve/run, the `Edit` menu click (#96),
      wrong-window/stale/covered refusals, 150% scaling, kill switch, nothing left behind.
-   - Paste the sheet's record template **verbatim** with real values as a comment on PR #112
-     (tag `@medamineessid`) and tell the owner. App-window captures only, each under 300 KB.
-     Do **not** edit the gate table. If a step fails, record the exact message; do not edit the
-     harness or the fix to make it pass.
+   - Paste the record template **verbatim** with real values on PR #112, tag
+     `@medamineessid`, and post your daily line there by 18:00. App-window captures only, each
+     under 300 KB. Do **not** edit the gate table. If a step fails, record the exact message; do
+     not edit the harness or the fix to make it pass.
+   - Book 2 G5 participants (people who wrote no code) for D3.
 
-2. **Run G4 — Calculator, no app-specific code (second priority; coordinate with User 3).**
-   - Sheet: `docs/RUN_SHEET_G4.md`. Requires **English UI** (`Seven`, `Plus`, `Eight`, `Equals`)
-     and 100% and 150% passes.
-   - `.venv\Scripts\python.exe scripts\accept_second_app.py --data-dir tmp\g4-data`, then open
-     `app.py --data-dir tmp\g4-data` and capture Activity; run the `Calculator` grep from the
-     sheet and paste the record template on PR #112.
+2. **D2 (Sat 2026-12-19): run G4 — Calculator, no app-specific code.**
+   - Sheet: `docs/RUN_SHEET_G4.md`; requires **English UI** (`Seven`, `Plus`, `Eight`, `Equals`)
+     and 100% and 150% passes. Post the record on PR #112.
+   - If G2 failed, take the one fix round inside your lane on D2 and ask User 3 (or another
+     non-author) to re-run G2; you cannot re-run a gate for your own fix.
 
-3. **Help with G5 (after G2/G3).** Help book at least 3 people who did not write code for the
-   35-minute session in `docs_recovery/G5_DECISION_PACK.md`. You may observe a session on code
-   you did not write; record one row per participant (`P1`, `P2`, `P3`).
+3. **D3–D4 (Sun–Mon): G5 sessions P1–P2.** Observe only a session on a flow you did not write
+   (if the flow includes your code, User 3 observes); read the consent script; record rows `P1`
+   and `P2` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. Also review or
+   re-run a gate after a User 3 fix (if any).
 
-4. **Optional follow-up:** review the PR #111 audit half from `docs/REVIEW_PR111.md` (PR #111 is
-   merged; the audit half was not reviewed). File any finding as a new PR. Issue #96 closes only
-   after your independent real-desktop `Edit` run in step 1.
+4. **D5 (Tue 2026-12-22): handoff.** Give the owner the final record list and post your retro
+   line. Optional follow-up: review the PR #111 audit half from `docs/REVIEW_PR111.md`; file
+   any finding as a new PR. Issue #96 closes only after an independent real-desktop `Edit` run.
 
 > **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
-> sprint `docs_recovery/GATE_SPRINT_PLAN.md`; its role and ownership sections still apply.
+> sprint `docs_recovery/GATE_SPRINT_PLAN.md` and the 5-day handover plan
+> `docs_recovery/NEXT_WINDOW_PLAN.md`; its role and ownership sections still apply.
 
 Status: proposed, 2026-11-29. Owner: **User 2 / `@AzerNaouai`** (mapping agreed 2026-11-30).
 Read `PILOT_PLAN.md` §5 (interface contract) and `GUIDELINES.md` before starting.

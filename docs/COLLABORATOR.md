@@ -1,8 +1,8 @@
 # Collaborator guide
 
 Status: current
-Last verified: 2026-12-13 · gate sprint rules added; calendar in
-`docs_recovery/GATE_SPRINT_PLAN.md` (4 days, floor 3)
+Last verified: 2026-12-18 · 5-day handover window rules added; plan in
+`docs_recovery/NEXT_WINDOW_PLAN.md`
 Owner: owner
 
 
@@ -55,20 +55,26 @@ Read `docs/PLAN.md` for the three-lane order, task sizes and evidence levels.
 `.github/CODEOWNERS` records the owner review for each of these areas. It is a
 review map, not permission to edit an owner-only path.
 
-## Gate sprint (2026-12-14 → 2026-12-17, floor 3 days)
+## 5-day handover window (2026-12-18 → 2026-12-22)
 
-The sprint adds no features; it closes the gates. Follow
-`docs_recovery/GATE_SPRINT_PLAN.md`.
+Users 2 and 3 take the remaining work: G2, G3, G4, G5 sessions and PR #112 upkeep.
+Follow `docs_recovery/NEXT_WINDOW_PLAN.md`. The 2026-12-14 → 2026-12-17 sprint is
+closed and its plan (`docs_recovery/GATE_SPRINT_PLAN.md`) is historical.
 
 - You may run a gate sheet only if you did not author the code under test. The
-owner's AI-assisted commits count as the owner's, so the owner cannot.
+owner's AI-assisted commits count as the owner's, so the owner cannot run a gate.
+- If you author a fix for a failed gate, the other collaborator (or another
+non-author) re-runs that gate. You cannot run or review your own fix.
 - Paste `git log -1 --oneline` into the record before the first action, and do
 not push the tested branch while a run is in flight.
-- Paste the sheet's record template verbatim with real values. `--fake` output is
-never evidence.
-- Only the owner moves a gate row. Reviewers review; they do not tick.
-- Post one line per working day (done / next / blocker) on PR #111.
-- In this sprint, work from the pinned head in the plan, not from `main`.
+- Paste the sheet's record template verbatim with real values on PR #112. `--fake`
+output is never evidence.
+- Only the owner moves a gate row and edits `docs/STATE.md`,
+`docs_recovery/EVIDENCE.md`, `HANDOFF.md`, `RESUME.md` and the engineering log.
+- Post one line per day D1–D5 (done / next / blocker) on PR #112 by 18:00.
+- Work from the pinned head `e3e6c70` (`git fetch origin && git switch --detach
+e3e6c70`), not from `main`. One fix round per gate, on the next day.
+- Hard stop: 18:00 on Tue 2026-12-22. No gate is skipped to hit the date.
 
 ## How your work reaches main
 

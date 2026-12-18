@@ -3761,3 +3761,23 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-18 — 5-day handover plan for Users 2 and 3   (commit: pending)
+- Task: accept the Users 2/3 proposal to take the remaining work after the uneven contribution,
+  record the contribution snapshot, and split the work and rules for a 5-day window
+  (2026-12-18 → 2026-12-22).
+- AI contribution: new `docs_recovery/NEXT_WINDOW_PLAN.md` (contribution table, day-by-day split,
+  window rules); updated `AGENTS.md`, `docs/COLLABORATOR.md`, `docs/STATE.md`,
+  `docs_recovery/USER2_TASKS.md`, `USER3_TASKS.md`, `HANDOFF.md`, `RESUME.md`,
+  `D4_RELEASE_DECISION.md`, `GATE_SPRINT_PLAN.md` and `REVIEW_QUEUE_2026-12-17.md`; appended this
+  entry and the daily-log entry.
+- Defect found: none (docs-only). The earlier 90.4% owner share already included the 87
+  Copilot-trailer and 12 Codebuff-trailer owner-authored commits; without AI co-authors the
+  owner's direct commits are 494 of 656 (75.3%).
+- Verification: `.venv/Scripts/python.exe -m pytest -q tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` ->
+  `26 passed in 1.40s`; `ruff check .` -> `All checks passed!`; `ruff format --check .` ->
+  `413 files already formatted`; `docs/STATE.md` 80 lines (limit 80). Code untouched at
+  `e3e6c70`; no gate called.
+- Outcome: PASSED
+- Human review:

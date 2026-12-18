@@ -44,6 +44,10 @@ none. Therefore, by the sprint rules:
 
 ## Next actions
 
+Superseded on 2026-12-18 by the 5-day handover window (`docs_recovery/NEXT_WINDOW_PLAN.md`):
+Users 2 and 3 run G2/G3/G4, book and observe G5 sessions, and keep PR #112 fresh; the owner reads
+records, updates the gate rows and decides. The old list below is kept for history.
+
 1. Independent runner: run G2 and G3 sheets from the frozen head `e3e6c70` on a clean desktop,
    then G4; post the record template verbatim.
 2. User 1 + independent observer: book G5 sessions with at least 3 people who did not write code.

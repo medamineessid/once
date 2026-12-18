@@ -5,8 +5,9 @@ Label: `lane/gate`, `gate/g2`
 
 ## Deadline
 
-**Next window.** The 2026-12-14 → 2026-12-17 sprint closed with this gate not called; any
-independent runner may run this sheet now from the frozen head `e3e6c70`.
+**Next window (2026-12-18 → 2026-12-22).** The 2026-12-14 → 2026-12-17 sprint closed with this
+gate not called; any independent runner may run this sheet from the frozen head `e3e6c70`.
+Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; hard stop 18:00 on 2026-12-22.
 
 ## Goal
 
