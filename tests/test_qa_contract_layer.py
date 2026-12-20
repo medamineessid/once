@@ -213,6 +213,22 @@ def test_evidence_contract_round_trips_and_rejects_malformed_records() -> None:
         evidence_from_dict({**evidence, "status": "MAYBE"})
 
 
+def test_contract_ci_invokes_gated_qa_profiles_and_keeps_evidence() -> None:
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    qa_lines = [line.strip() for line in workflow.splitlines() if "python -m qa" in line]
+    assert qa_lines, "CI must invoke the QA runner"
+    assert any(
+        "run --profile" in line
+        and all(name in line for name in ("fast", "integration", "safety", "extended"))
+        for line in qa_lines
+    ), "CI must run the required non-desktop QA profiles through their gates"
+    assert "real-desktop" not in "\n".join(qa_lines)
+    assert "ONCE_REAL_DESKTOP" not in workflow
+    assert "Upload QA evidence" in workflow
+    assert "qa-evidence/summary.json" in workflow
+    assert "if: always()" in workflow
+
+
 def test_parse_junit_contract_keeps_skipped_outside_passed(tmp_path: Path) -> None:
     junit = tmp_path / "sample.junit.xml"
     junit.write_text(

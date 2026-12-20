@@ -47,6 +47,28 @@ jobs:
             exit $LASTEXITCODE
           }
 
+      - name: Run QA verification profiles and gates
+        shell: powershell
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m qa --evidence-dir qa-evidence run --profile "fast,integration,safety,extended"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "QA verification gates failed with exit code $LASTEXITCODE"
+            exit $LASTEXITCODE
+          }
+
+      - name: Upload QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-evidence
+          path: |
+            qa-evidence/*.evidence.json
+            qa-evidence/summary.json
+            qa-evidence/summary.md
+          if-no-files-found: ignore
+
   pr-guards:
     name: pr-guards
     if: github.event_name == 'pull_request'
