@@ -52,6 +52,10 @@ DEFAULT_EVIDENCE_DIR = Path("qa-evidence")
 MAX_FUTURE_SKEW = timedelta(minutes=5)
 
 
+class GitAttributionError(RuntimeError):
+    """Raised when Git attribution fails before valid evidence can be built."""
+
+
 @dataclass(frozen=True)
 class SuiteRunResult:
     """Returned evidence plus the paths written for one suite run."""
@@ -176,7 +180,15 @@ def run_suite(
     started_at = _utc_now()
     start_monotonic = time.monotonic()
     injected_environment = environment is not None
-    environment = dict(environment) if environment is not None else collect_environment(repo_root)
+    if injected_environment:
+        environment = dict(environment)  # type: ignore[arg-type]
+    else:
+        try:
+            environment = collect_environment(repo_root)
+        except Exception as error:
+            raise GitAttributionError(
+                f"Pre-run Git attribution failed: {type(error).__name__}: {error}"
+            ) from error
     # A child opt-in flag must match explicit consent and the shell opt-in.
     # Non-desktop profiles always report opt-in as false.
     ambient_opt_in = os.environ.get(REAL_DESKTOP_ENV) == "1"
@@ -204,6 +216,7 @@ def run_suite(
     command: list[str] = []
     desktop_status = RealDesktopStatus.NOT_REQUESTED
     git_after_values: tuple[str | None, str | None, bool | None] = (None, None, None)
+    attribution_error: str | None = None
 
     blockers = _desktop_blocker(
         spec,
@@ -333,35 +346,70 @@ def run_suite(
                 )
 
             git_after: dict[str, Any] | None = None
-            if git_state_probe is not None:
-                git_after = dict(git_state_probe())
-            elif not injected_environment:
-                git_after = collect_git_info(repo_root)
-            if git_after is not None:
-                after_sha = str(git_after.get("git_sha", "UNKNOWN"))
-                after_branch = str(git_after.get("git_branch", "UNKNOWN"))
-                raw_dirty = git_after.get("git_dirty")
-                after_dirty = raw_dirty if isinstance(raw_dirty, bool) else None
-                before = (
-                    str(environment.get("git_sha", "UNKNOWN")),
-                    str(environment.get("git_branch", "UNKNOWN")),
-                    environment.get("git_dirty"),
+            try:
+                if git_state_probe is not None:
+                    git_after = dict(git_state_probe())
+                elif not injected_environment:
+                    git_after = collect_git_info(repo_root)
+            except Exception as error:
+                attribution_error = (
+                    f"Post-run Git attribution failed: {type(error).__name__}: {error}"
                 )
-                after = (after_sha, after_branch, after_dirty)
-                if after_dirty is not None:
-                    git_after_values = (after_sha, after_branch, after_dirty)
-                if after != before:
-                    notes.append(
-                        "Git state changed while the suite ran: "
-                        f"before=(sha={before[0]!r}, branch={before[1]!r}, dirty={before[2]!r}), "
-                        f"after=(sha={after[0]!r}, branch={after[1]!r}, dirty={after[2]!r}). "
-                        "This evidence does not describe the starting commit."
+            if git_after is not None:
+                after_sha = git_after.get("git_sha")
+                after_branch = git_after.get("git_branch")
+                after_dirty = git_after.get("git_dirty")
+                if (
+                    not isinstance(after_sha, str)
+                    or not after_sha
+                    or not isinstance(after_branch, str)
+                    or not after_branch
+                    or not isinstance(after_dirty, bool)
+                ):
+                    attribution_error = (
+                        "Post-run Git attribution returned incomplete values: "
+                        f"sha={after_sha!r}, branch={after_branch!r}, dirty={after_dirty!r}"
                     )
-                    if not interrupted and not timed_out:
-                        status = Status.NOT_VERIFIED
-                        failure_class = FailureClass.ENVIRONMENT
-                    if spec.requires_real_desktop and desktop_status is RealDesktopStatus.PASSED:
-                        desktop_status = RealDesktopStatus.FAILED
+                else:
+                    git_after_values = (after_sha, after_branch, after_dirty)
+
+            before_sha = str(environment.get("git_sha") or "UNKNOWN")
+            before_branch = str(environment.get("git_branch") or "UNKNOWN")
+            before_dirty = environment.get("git_dirty")
+            after_known = git_after_values[0] is not None
+            changed = after_known and git_after_values != (
+                before_sha,
+                before_branch,
+                before_dirty,
+            )
+            incomplete = (
+                attribution_error is not None
+                or not after_known
+                or not isinstance(before_dirty, bool)
+                or before_sha == "UNKNOWN"
+                or before_branch == "UNKNOWN"
+            )
+            if incomplete or changed:
+                original_status = status
+                original_failure = failure_class
+                detail = attribution_error or (
+                    "Git state changed while the suite ran: "
+                    f"before=(sha={before_sha!r}, branch={before_branch!r}, "
+                    f"dirty={before_dirty!r}), "
+                    f"after=(sha={git_after_values[0]!r}, "
+                    f"branch={git_after_values[1]!r}, dirty={git_after_values[2]!r})."
+                )
+                notes.append(
+                    f"{detail} Original suite outcome: {original_status.value} "
+                    f"({counts.passed} passed, {counts.failed} failed, "
+                    f"{counts.errors} errors, {counts.skipped} skipped, "
+                    f"failure_class={original_failure.value})."
+                )
+                if original_status is Status.PASSED and not interrupted and not timed_out:
+                    status = Status.NOT_VERIFIED
+                    failure_class = FailureClass.ENVIRONMENT
+                if spec.requires_real_desktop and desktop_status is RealDesktopStatus.PASSED:
+                    desktop_status = RealDesktopStatus.FAILED
 
     finished_at = _utc_now()
     artifacts: dict[str, str] = {}
@@ -395,6 +443,7 @@ def run_suite(
         git_sha_after=git_after_values[0],
         git_branch_after=git_after_values[1],
         git_dirty_after=git_after_values[2],
+        git_attribution_error=attribution_error,
     )
     write_evidence_json(evidence_path, evidence)
     if interrupted:
@@ -700,6 +749,7 @@ def write_summary(
 
 __all__ = [
     "DEFAULT_EVIDENCE_DIR",
+    "GitAttributionError",
     "SuiteRunResult",
     "build_pytest_command",
     "child_environment",

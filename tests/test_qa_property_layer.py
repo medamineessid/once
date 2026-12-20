@@ -214,6 +214,9 @@ def test_evidence_json_round_trip_property_for_generated_records() -> None:
             real_desktop_opt_in=False,
             artifacts={},
             notes=(f"note-{index}",),
+            git_sha_after="a" * 40,
+            git_branch_after="test",
+            git_dirty_after=False,
         )
 
         parsed = evidence_from_dict(evidence)

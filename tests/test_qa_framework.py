@@ -55,6 +55,10 @@ from qa.runner import (
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+def _unchanged_git() -> dict[str, object]:
+    return {"git_sha": "a" * 40, "git_branch": "test-branch", "git_dirty": False}
+
+
 def _env(*, sha: str = "a" * 40, os_name: str = "Windows", dirty: bool = False) -> dict[str, Any]:
     return {
         "captured_at": "2026-12-19T00:00:00+00:00",
@@ -134,6 +138,9 @@ def _evidence(
         real_desktop_opt_in=opt_in,
         artifacts={},
         notes=(),
+        git_sha_after=sha,
+        git_branch_after="test-branch",
+        git_dirty_after=dirty,
     )
 
 
@@ -207,12 +214,14 @@ def test_runner_passing_suite_writes_valid_json_junit_and_unique_ids(tmp_path: P
         repo_root=tmp_path,
         evidence_dir=evidence_dir,
         environment=_env(),
+        git_state_probe=_unchanged_git,
     )
     second = run_suite(
         _spec(test_path=test_file),
         repo_root=tmp_path,
         evidence_dir=evidence_dir,
         environment=_env(),
+        git_state_probe=_unchanged_git,
     )
     assert isinstance(first, SuiteRunResult)
     evidence = first.evidence
@@ -257,6 +266,7 @@ def test_runner_skipped_test_is_not_counted_as_passed_and_fails_gate(tmp_path: P
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_env(),
+        git_state_probe=_unchanged_git,
     )
     evidence = result.evidence
     assert evidence["status"] == "SKIPPED"
@@ -280,6 +290,7 @@ def test_runner_failure_reports_redacted_details_and_fails_gate(tmp_path: Path) 
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_env(),
+        git_state_probe=_unchanged_git,
     )
     evidence = result.evidence
     assert evidence["status"] == "FAILED"
@@ -309,6 +320,7 @@ def test_runner_timeout_is_failed_not_passed(tmp_path: Path) -> None:
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_env(),
+        git_state_probe=_unchanged_git,
         timeout_seconds=1,
     )
     evidence = result.evidence
@@ -341,6 +353,7 @@ def test_runner_interrupt_writes_failed_evidence_before_reraising(
             repo_root=tmp_path,
             evidence_dir=evidence_dir,
             environment=_env(),
+            git_state_probe=_unchanged_git,
         )
     files = list(evidence_dir.glob("*.evidence.json"))
     assert len(files) == 1
@@ -397,6 +410,7 @@ def test_non_desktop_run_strips_ambient_real_desktop_environment(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_env(),
+        git_state_probe=_unchanged_git,
     )
     assert result.evidence["status"] == "PASSED"
     assert result.evidence["real_desktop_opt_in"] is False
@@ -419,6 +433,7 @@ def test_real_desktop_profile_is_blocked_without_opt_in_or_consent(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_env(),
+        git_state_probe=_unchanged_git,
         real_desktop_consent=False,
     )
     evidence = result.evidence
@@ -452,6 +467,7 @@ def test_real_desktop_positive_path_requires_both_opt_in_and_consent(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence-blocked",
         environment=_env(),
+        git_state_probe=_unchanged_git,
         real_desktop_consent=True,
     )
     assert no_shell_opt_in.evidence["status"] == "BLOCKED"
@@ -461,6 +477,7 @@ def test_real_desktop_positive_path_requires_both_opt_in_and_consent(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_env(),
+        git_state_probe=_unchanged_git,
         real_desktop_consent=True,
     )
     evidence = positive.evidence
@@ -708,6 +725,7 @@ def test_summary_reporting_marks_release_not_verified_without_desktop(tmp_path: 
         repo_root=tmp_path,
         evidence_dir=evidence_dir,
         environment=_env(),
+        git_state_probe=_unchanged_git,
     )
     assert result.evidence["status"] == "PASSED"
     blocked_desktop = _evidence(

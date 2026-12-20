@@ -43,6 +43,10 @@ def _environment() -> dict[str, Any]:
     }
 
 
+def _unchanged_git() -> dict[str, object]:
+    return {"git_sha": "a" * 40, "git_branch": "test-branch", "git_dirty": False}
+
+
 def _spec(tmp_path: Path) -> SuiteSpec:
     test_file = tmp_path / "tests" / "test_probe.py"
     test_file.parent.mkdir(parents=True, exist_ok=True)
@@ -66,6 +70,7 @@ def test_runner_start_failure_is_blocked_with_evidence(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_environment(),
+        git_state_probe=_unchanged_git,
     )
 
     evidence = result.evidence
@@ -90,6 +95,7 @@ def test_runner_clean_exit_without_junit_never_reports_success(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_environment(),
+        git_state_probe=_unchanged_git,
     )
 
     evidence = result.evidence
@@ -124,6 +130,7 @@ def test_real_desktop_ambient_opt_in_does_not_make_a_normal_run_pass_desktop(
         repo_root=tmp_path,
         evidence_dir=tmp_path / "evidence",
         environment=_environment(),
+        git_state_probe=_unchanged_git,
     )
 
     assert result.evidence["status"] == Status.PASSED.value

@@ -301,6 +301,7 @@ def build_evidence(
     git_sha_after: str | None = None,
     git_branch_after: str | None = None,
     git_dirty_after: bool | None = None,
+    git_attribution_error: str | None = None,
 ) -> dict[str, Any]:
     """Build the serialised evidence dictionary for a run."""
     return {
@@ -317,9 +318,11 @@ def build_evidence(
         "started_at": started_at,
         "finished_at": finished_at,
         "duration_seconds": round(duration_seconds, 3),
-        "git_sha": str(environment.get("git_sha", "UNKNOWN")),
-        "git_branch": str(environment.get("git_branch", "UNKNOWN")),
-        "git_dirty": bool(environment.get("git_dirty", False)),
+        "git_sha": str(environment.get("git_sha") or "UNKNOWN"),
+        "git_branch": str(environment.get("git_branch") or "UNKNOWN"),
+        "git_dirty": (
+            environment.get("git_dirty") if isinstance(environment.get("git_dirty"), bool) else None
+        ),
         "environment": environment,
         "counts": counts.to_dict(),
         "coverage": None if coverage is None else coverage.to_dict(),
@@ -332,4 +335,5 @@ def build_evidence(
         "git_sha_after": git_sha_after,
         "git_branch_after": git_branch_after,
         "git_dirty_after": git_dirty_after,
+        "git_attribution_error": git_attribution_error,
     }

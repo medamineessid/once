@@ -186,6 +186,9 @@ def _evidence_record(
         real_desktop_opt_in=False,
         artifacts={},
         notes=(),
+        git_sha_after="a" * 40,
+        git_branch_after="test",
+        git_dirty_after=False,
     )
 
 

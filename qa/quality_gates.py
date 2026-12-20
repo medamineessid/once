@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from qa.models import (
+    SUPPORTED_SCHEMA_VERSIONS,
     FailureClass,
     RealDesktopStatus,
     Status,
@@ -101,20 +102,42 @@ def _finite_float(value: object) -> float | None:
     return None
 
 
-def _check_git_state_unchanged(checks: list[GateCheck], evidence: dict[str, Any]) -> None:
+def _check_post_run_attribution(
+    checks: list[GateCheck], evidence: dict[str, Any], *, allow_stale: bool
+) -> None:
     after = (
         evidence.get("git_sha_after"),
         evidence.get("git_branch_after"),
         evidence.get("git_dirty_after"),
     )
-    if all(value is None for value in after):
-        return
     before = (evidence.get("git_sha"), evidence.get("git_branch"), evidence.get("git_dirty"))
+    attribution_error = evidence.get("git_attribution_error")
+    if allow_stale:
+        if all(value is None for value in after):
+            return
+        _check(
+            checks,
+            "git_state_unchanged",
+            after == before,
+            f"before={before!r}, after={after!r}",
+        )
+        return
+    post_run_ok = (
+        evidence.get("schema_version") == 2
+        and all(value is not None for value in after)
+        and isinstance(after[2], bool)
+        and isinstance(before[2], bool)
+        and after == before
+        and after[0] != "UNKNOWN"
+        and after[1] != "UNKNOWN"
+        and attribution_error is None
+    )
     _check(
         checks,
-        "git_state_unchanged",
-        after == before,
-        f"before={before!r}, after={after!r}",
+        "post_run_git_verified",
+        post_run_ok,
+        f"schema={evidence.get('schema_version')!r}, before={before!r}, "
+        f"after={after!r}, attribution_error={attribution_error!r}",
     )
 
 
@@ -159,7 +182,7 @@ def evaluate_profile_gate(
     _check(
         checks,
         "schema_version",
-        evidence.get("schema_version") == 1,
+        evidence.get("schema_version") in SUPPORTED_SCHEMA_VERSIONS,
         f"schema_version={evidence.get('schema_version')!r}",
     )
     status_value = evidence.get("status")
@@ -198,6 +221,13 @@ def evaluate_profile_gate(
         f"passed={passed!r}, required_min={required_min}",
     )
     evidence_sha = str(evidence.get("git_sha", ""))
+    evidence_dirty = evidence.get("git_dirty")
+    _check(
+        checks,
+        "git_dirty_known",
+        isinstance(evidence_dirty, bool),
+        f"git_dirty={evidence_dirty!r}",
+    )
     if allow_stale:
         _check(
             checks,
@@ -241,7 +271,7 @@ def evaluate_profile_gate(
         )
     if expected_profile == "extended":
         _check_extended_coverage(checks, evidence)
-    _check_git_state_unchanged(checks, evidence)
+    _check_post_run_attribution(checks, evidence, allow_stale=allow_stale)
 
     failed_checks = [check for check in checks if not check.passed]
     reasons = tuple(f"{check.name}: {check.detail}" for check in failed_checks)
@@ -251,7 +281,9 @@ def evaluate_profile_gate(
         except ValueError:
             raw_status = Status.FAILED
         attribution_failed = any(
-            check.name.startswith(("current_git_sha", "git_state_")) for check in failed_checks
+            check.name.startswith(("current_git_sha", "git_state_", "post_run_git"))
+            or check.name == "git_dirty_known"
+            for check in failed_checks
         )
         if raw_status in {Status.BLOCKED, Status.NOT_VERIFIED, Status.NOT_RUN} or (
             raw_status is Status.PASSED and attribution_failed
@@ -411,6 +443,7 @@ def evaluate_release_gate(
                 and (
                     "current_git_sha" in check.detail
                     or "git_state_unchanged" in check.detail
+                    or "post_run_git_verified" in check.detail
                     or "evidence_valid" in check.detail
                 )
             )

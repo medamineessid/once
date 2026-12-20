@@ -33,7 +33,12 @@ REAL_DESKTOP_ENV = "ONCE_REAL_DESKTOP"
 REAL_DESKTOP_CONSENT_ENV = "ONCE_QA_REAL_DESKTOP_CONSENT"
 
 
-def _git(repo_root: Path, *arguments: str) -> str | None:
+def _git_result(repo_root: Path, *arguments: str) -> tuple[str | None, str | None]:
+    """Run one Git query, returning its output or a diagnostic on failure.
+
+    The distinction between an empty successful output (``""``) and a failed
+    command (``None``) is preserved for every caller.
+    """
     try:
         completed = subprocess.run(  # noqa: S603 - fixed git argv, no shell
             ["git", *arguments],  # noqa: S607 - git from PATH is intended
@@ -45,22 +50,49 @@ def _git(repo_root: Path, *arguments: str) -> str | None:
             timeout=10,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError):
-        return None
+    except (OSError, subprocess.SubprocessError) as error:
+        return None, f"git {' '.join(arguments)} could not run: {error}"
     if completed.returncode != 0:
-        return None
-    return completed.stdout.strip()
+        detail = (completed.stderr or completed.stdout or "").strip()
+        return (
+            None,
+            f"git {' '.join(arguments)} failed with exit code "
+            f"{completed.returncode}: {detail or 'no diagnostic output'}",
+        )
+    return completed.stdout.strip(), None
+
+
+def _git(repo_root: Path, *arguments: str) -> str | None:
+    value, _error = _git_result(repo_root, *arguments)
+    return value
 
 
 def collect_git_info(repo_root: Path) -> dict[str, Any]:
-    """Return Git attribution for the exact working tree under test."""
-    sha = _git(repo_root, "rev-parse", "HEAD")
-    branch = _git(repo_root, "branch", "--show-current")
-    porcelain = _git(repo_root, "status", "--porcelain")
+    """Return Git attribution for the exact working tree under test.
+
+    ``git_dirty`` is ``True``/``False`` only when ``git status`` succeeded;
+    otherwise it is ``None`` (unknown), never a false claim of cleanliness.
+    """
+    sha, sha_error = _git_result(repo_root, "rev-parse", "HEAD")
+    branch, branch_error = _git_result(repo_root, "branch", "--show-current")
+    porcelain, status_error = _git_result(repo_root, "status", "--porcelain")
+    if porcelain is None:
+        dirty: bool | None = None
+    else:
+        dirty = bool(porcelain)
+    if branch is None:
+        branch_name = "UNKNOWN"
+    elif branch == "":
+        # A successful empty branch name means detached HEAD.
+        branch_name = "DETACHED" if sha else "UNKNOWN"
+    else:
+        branch_name = branch
+    errors = tuple(error for error in (sha_error, branch_error, status_error) if error is not None)
     return {
         "git_sha": sha or "UNKNOWN",
-        "git_branch": branch or ("DETACHED" if sha else "UNKNOWN"),
-        "git_dirty": bool(porcelain),
+        "git_branch": branch_name,
+        "git_dirty": dirty,
+        "git_errors": list(errors),
     }
 
 
@@ -92,6 +124,7 @@ def collect_environment(repo_root: Path) -> dict[str, Any]:
         "git_sha": git_info["git_sha"],
         "git_branch": git_info["git_branch"],
         "git_dirty": git_info["git_dirty"],
+        "git_errors": git_info["git_errors"],
         "dependencies": _dependency_versions(),
         "qt_qpa_platform": os.environ.get("QT_QPA_PLATFORM"),
         "real_desktop_opt_in": os.environ.get(REAL_DESKTOP_ENV) == "1",

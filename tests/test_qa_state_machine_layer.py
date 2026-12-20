@@ -143,6 +143,7 @@ def _evidence(
         environment={
             "os": "Windows",
             "git_sha": "a" * 40,
+            "git_branch": "test-branch",
             "git_dirty": False,
             "dependencies": {},
             "real_desktop_opt_in": False,
@@ -155,6 +156,9 @@ def _evidence(
         real_desktop_opt_in=False,
         artifacts={},
         notes=(),
+        git_sha_after="a" * 40,
+        git_branch_after="test-branch",
+        git_dirty_after=False,
     )
 
 
@@ -214,6 +218,7 @@ def test_release_gate_moves_between_unverified_and_passed_only_with_full_evidenc
         environment={
             "os": "Windows",
             "git_sha": sha,
+            "git_branch": "test-branch",
             "git_dirty": False,
             "dependencies": {},
             "real_desktop_opt_in": True,
@@ -226,6 +231,9 @@ def test_release_gate_moves_between_unverified_and_passed_only_with_full_evidenc
         real_desktop_opt_in=True,
         artifacts={},
         notes=(),
+        git_sha_after=sha,
+        git_branch_after="test-branch",
+        git_dirty_after=False,
     )
     ready = evaluate_release_gate(evidence_by_profile, current_git_sha=sha, current_git_dirty=False)
     assert ready.passed is True

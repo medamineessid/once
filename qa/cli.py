@@ -14,6 +14,7 @@ from qa.profiles import PROFILES, UnknownProfileError, describe_profiles, get_pr
 from qa.quality_gates import evaluate_profile_gate, evaluate_release_gate
 from qa.runner import (
     DEFAULT_EVIDENCE_DIR,
+    GitAttributionError,
     latest_evidence_by_profile,
     run_profile,
     write_summary,
@@ -78,6 +79,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
         except KeyboardInterrupt:
             print("interrupted: evidence was written before exit", file=sys.stderr)
             return 130
+        except GitAttributionError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
         results.extend(result.evidence for result in run_results)
     else:
         for name in names:
@@ -92,6 +96,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
             except KeyboardInterrupt:
                 print("interrupted: evidence was written before exit", file=sys.stderr)
                 return 130
+            except GitAttributionError as error:
+                print(f"error: {error}", file=sys.stderr)
+                return 2
             results.extend(result.evidence for result in run_results)
     current_environment = collect_environment(repo_root)
     current_sha = current_environment.get("git_sha")

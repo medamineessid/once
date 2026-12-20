@@ -9,7 +9,10 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+#: Schema 1 is legacy evidence that predates post-run Git attribution. It stays
+#: readable for historical inspection but cannot qualify for current verification.
+SUPPORTED_SCHEMA_VERSIONS = (1, 2)
 
 
 class Status(StrEnum):
@@ -157,6 +160,7 @@ class SuiteEvidence:
     git_sha_after: str | None = None
     git_branch_after: str | None = None
     git_dirty_after: bool | None = None
+    git_attribution_error: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return evidence_to_dict(self)
@@ -197,6 +201,7 @@ def evidence_to_dict(evidence: SuiteEvidence) -> dict[str, Any]:
         "git_sha_after": evidence.git_sha_after,
         "git_branch_after": evidence.git_branch_after,
         "git_dirty_after": evidence.git_dirty_after,
+        "git_attribution_error": evidence.git_attribution_error,
     }
 
 
@@ -278,7 +283,7 @@ def validate_evidence(data: object) -> tuple[str, ...]:
         problems.append("missing keys: " + ", ".join(missing))
 
     schema = data.get("schema_version")
-    if schema is not None and (not _is_int(schema) or schema != SCHEMA_VERSION):
+    if schema is not None and (not _is_int(schema) or schema not in SUPPORTED_SCHEMA_VERSIONS):
         problems.append(f"unsupported schema_version: {schema!r}")
 
     for key in ("run_id", "profile", "suite", "git_branch"):
@@ -296,8 +301,9 @@ def validate_evidence(data: object) -> tuple[str, ...]:
         problems.append("git_sha must be a non-empty string")
     elif git_sha != "UNKNOWN" and not is_full_git_sha(git_sha):
         problems.append(f"git_sha must be a full 40-character SHA or UNKNOWN: {git_sha!r}")
-    if not isinstance(data.get("git_dirty"), bool):
-        problems.append("git_dirty must be a boolean")
+    dirty_value = data.get("git_dirty")
+    if not isinstance(dirty_value, bool) and dirty_value is not None:
+        problems.append("git_dirty must be a boolean or null")
     if not isinstance(data.get("environment"), dict):
         problems.append("environment must be an object")
 
@@ -494,6 +500,22 @@ def validate_evidence(data: object) -> tuple[str, ...]:
                 problems.append("git_branch_after must be a non-empty string")
             if not isinstance(after_dirty, bool):
                 problems.append("git_dirty_after must be a boolean")
+    attribution_error = data.get("git_attribution_error")
+    if attribution_error is not None and (
+        not isinstance(attribution_error, str) or not attribution_error.strip()
+    ):
+        problems.append("git_attribution_error must be a non-empty string or null")
+    if (
+        schema == 2
+        and all(value is None for value in after_values)
+        and status not in {Status.BLOCKED, Status.NOT_RUN}
+        and not (isinstance(attribution_error, str) and attribution_error.strip())
+    ):
+        problems.append(
+            "schema 2 evidence requires post-run git attribution "
+            "(git_sha_after, git_branch_after, git_dirty_after) unless the run was "
+            "BLOCKED/NOT_RUN or an explicit git_attribution_error is recorded"
+        )
 
     return tuple(problems)
 
@@ -503,7 +525,7 @@ def evidence_from_dict(data: dict[str, Any]) -> SuiteEvidence:
     if not isinstance(data, dict):
         raise ValueError("evidence must be a JSON object")
     schema = data.get("schema_version")
-    if isinstance(schema, int) and schema != SCHEMA_VERSION:
+    if isinstance(schema, int) and schema not in SUPPORTED_SCHEMA_VERSIONS:
         raise ValueError(f"unsupported evidence schema_version: {schema}")
     problems = validate_evidence(data)
     if problems:
@@ -513,7 +535,7 @@ def evidence_from_dict(data: dict[str, Any]) -> SuiteEvidence:
     after_branch = data.get("git_branch_after")
     after_dirty = data.get("git_dirty_after")
     return SuiteEvidence(
-        schema_version=SCHEMA_VERSION,
+        schema_version=int(data["schema_version"]),
         run_id=str(data["run_id"]),
         profile=str(data["profile"]),
         suite=str(data["suite"]),
@@ -528,7 +550,7 @@ def evidence_from_dict(data: dict[str, Any]) -> SuiteEvidence:
         duration_seconds=float(data["duration_seconds"]),
         git_sha=str(data["git_sha"]),
         git_branch=str(data["git_branch"]),
-        git_dirty=bool(data["git_dirty"]),
+        git_dirty=None if data["git_dirty"] is None else bool(data["git_dirty"]),
         environment=dict(data["environment"]),
         counts=Counts.from_dict(dict(data["counts"])),
         coverage=(
@@ -543,4 +565,9 @@ def evidence_from_dict(data: dict[str, Any]) -> SuiteEvidence:
         git_sha_after=None if after_sha is None else str(after_sha),
         git_branch_after=None if after_branch is None else str(after_branch),
         git_dirty_after=None if after_dirty is None else bool(after_dirty),
+        git_attribution_error=(
+            None
+            if data.get("git_attribution_error") is None
+            else str(data["git_attribution_error"])
+        ),
     )

@@ -32,7 +32,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 def make_evidence(**overrides: Any) -> dict[str, Any]:
     """A complete, internally consistent evidence mapping built from literals."""
     record: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "run_id": "run-1",
         "profile": "fast",
         "suite": "fast",
@@ -59,6 +59,9 @@ def make_evidence(**overrides: Any) -> dict[str, Any]:
         "notes": [],
     }
     record.update(overrides)
+    record.setdefault("git_sha_after", record["git_sha"])
+    record.setdefault("git_branch_after", record["git_branch"])
+    record.setdefault("git_dirty_after", record["git_dirty"])
     return record
 
 
@@ -294,7 +297,7 @@ MALFORMED_EVIDENCE: list[tuple[str, dict[str, Any]]] = [
     ("invalid timestamp", make_evidence(finished_at="yesterday")),
     ("naive timestamp", make_evidence(finished_at="2026-01-01T00:00:10")),
     ("reversed timestamps", make_evidence(finished_at="2025-12-31T00:00:00+00:00")),
-    ("unknown schema", make_evidence(schema_version=2)),
+    ("unknown schema", make_evidence(schema_version=99)),
     ("profile suite mismatch", make_evidence(suite="integration")),
     ("unknown status", make_evidence(status="MAYBE")),
     ("unknown failure class", make_evidence(failure_class="mystery")),
@@ -670,7 +673,7 @@ def test_run_is_not_verified_when_git_state_changes(tmp_path: Path) -> None:
     assert any("Git state changed" in note for note in evidence["notes"])
     gate = evaluate_profile_gate(evidence, profile="git-probe", current_git_sha=SHA)
     assert gate.passed is False
-    assert any("git_state_unchanged" in reason for reason in gate.reasons)
+    assert any("post_run_git_verified" in reason for reason in gate.reasons)
 
 
 def test_run_records_unchanged_git_state(tmp_path: Path) -> None:
