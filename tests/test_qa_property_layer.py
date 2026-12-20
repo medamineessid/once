@@ -261,8 +261,10 @@ def test_outcome_mapping_property_never_turns_failure_or_skip_into_pass() -> Non
         if counts.failed or counts.errors:
             assert status is Status.FAILED
             continue
-        if counts.skipped and not allow_skips:
+        if counts.skipped:
             assert status is not Status.PASSED
+            if exit_code == 0:
+                assert status is Status.SKIPPED
             continue
         if exit_code == 0 and counts.total > 0:
             assert status is Status.PASSED

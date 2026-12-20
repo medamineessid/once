@@ -87,11 +87,56 @@ def write_evidence_json(path: Path, evidence: dict[str, Any]) -> None:
     atomic_write_text(path, serialized)
 
 
+def _declared_junit_count(suite: ET.Element, attribute: str) -> int | None:
+    """Return one declared JUnit count, rejecting malformed values."""
+    raw = suite.attrib.get(attribute)
+    if raw is None:
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"JUnit {attribute} attribute is not an integer: {raw!r}") from error
+    if value < 0:
+        raise ValueError(f"JUnit {attribute} attribute is negative: {value}")
+    return value
+
+
+def _validate_declared_junit_counts(root: ET.Element) -> None:
+    """Cross-check declared suite counts against parsed testcase outcomes.
+
+    Aggregate suites that contain nested testsuite elements are skipped: their
+    counts describe descendants that are validated on the leaf suites.
+    """
+    for suite in root.iter("testsuite"):
+        testcases = [child for child in suite if child.tag == "testcase"]
+        if any(child.tag == "testsuite" for child in suite):
+            continue
+        observed = {
+            "tests": len(testcases),
+            "failures": sum(
+                1 for testcase in testcases for child in testcase if child.tag == "failure"
+            ),
+            "errors": sum(
+                1 for testcase in testcases for child in testcase if child.tag == "error"
+            ),
+            "skipped": sum(
+                1 for testcase in testcases for child in testcase if child.tag == "skipped"
+            ),
+        }
+        for attribute, actual in observed.items():
+            declared = _declared_junit_count(suite, attribute)
+            if declared is not None and declared != actual:
+                raise ValueError(
+                    f"JUnit testsuite declares {attribute}={declared} but {actual} were parsed"
+                )
+
+
 def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
     """Parse JUnit XML into counts and bounded failure details.
 
     Counts are derived from testcase elements so skipped tests are never
-    folded into passed.
+    folded into passed. Duplicate test cases, missing names and declared-count
+    mismatches are rejected instead of being repaired.
     """
     path = Path(path)
     if not path.is_file():
@@ -108,10 +153,17 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
     errors = 0
     skipped = 0
     failures: list[FailureDetail] = []
+    seen: set[tuple[str, str]] = set()
     for testcase in root.iter("testcase"):
         total += 1
         classname = testcase.attrib.get("classname", "")
         name = testcase.attrib.get("name", "")
+        if not name:
+            raise ValueError("JUnit testcase is missing a non-empty name attribute")
+        identity = (classname, name)
+        if identity in seen:
+            raise ValueError(f"JUnit report contains a duplicate test case: {classname}::{name}")
+        seen.add(identity)
         nodeid = f"{classname}::{name}" if classname else name
         for child in testcase:
             if child.tag == "failure":
@@ -148,6 +200,7 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
                     )
                 )
     passed = max(0, total - failed - errors - skipped)
+    _validate_declared_junit_counts(root)
     counts = Counts(
         total=total,
         passed=passed,
@@ -204,6 +257,8 @@ def interpret_outcome(
 
     Skipped tests are never counted as passed. A run that executed nothing
     cannot pass, and an interrupted or timed-out process never reports success.
+    ``allow_skips`` only adds an informational note: it never turns a run with
+    skipped tests into PASSED or gate-eligible evidence.
     """
     notes: list[str] = []
     if timed_out:
@@ -232,17 +287,15 @@ def interpret_outcome(
                 FailureClass.ENVIRONMENT,
                 ("No tests were collected or executed.",),
             )
-        if counts.skipped > 0 and not allow_skips:
-            return (
-                Status.SKIPPED,
-                FailureClass.EXPLICIT_SKIP,
-                (
-                    f"{counts.skipped} test(s) were skipped; skipped tests are not counted "
-                    "as passed.",
-                ),
-            )
         if counts.skipped > 0:
-            notes.append(f"{counts.skipped} test(s) skipped as allowed.")
+            notes.append(
+                f"{counts.skipped} test(s) were skipped; skipped tests are never counted as passed."
+            )
+            if allow_skips:
+                notes.append(
+                    "Skip-tolerant reporting is informational only and is not gate-eligible."
+                )
+            return Status.SKIPPED, FailureClass.EXPLICIT_SKIP, tuple(notes)
         return Status.PASSED, FailureClass.NONE, tuple(notes)
     if exit_code == 2:
         return (

@@ -240,7 +240,13 @@ def _cmd_report(args: argparse.Namespace) -> int:
         current_git_dirty=dirty if isinstance(dirty, bool) else None,
     )
     print(json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False))
-    return 0
+    release = dict(summary.get("release", {}))
+    if bool(release.get("passed")):
+        return 0
+    status = str(release.get("status", ""))
+    if status in {Status.NOT_VERIFIED.value, Status.BLOCKED.value, Status.NOT_RUN.value}:
+        return 2
+    return 1
 
 
 def build_parser() -> argparse.ArgumentParser:
