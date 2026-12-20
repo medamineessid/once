@@ -3,10 +3,11 @@
 Thresholds were established only after measuring the repository baseline:
 full automated suite at base commit 897310d produced 1414 passed, 4 opt-in
 real-desktop skips, and 89.09% combined coverage over engine/storage/controller
-(engine 90.00%, storage 90.98%, controller 86.63%). After adding the QA layers,
-the extended profile measured 1475 passed, 0 skipped, and 89.18% combined
-coverage (engine 90.09%, storage 91.12%, controller 86.71%). The thresholds
-below are floors, not targets, and never count skipped tests as passed.
+(engine 90.00%, storage 90.98%, controller 86.63%). After adding the QA layers
+and the Git-attribution regressions, the extended profile measured 1582
+passed, 0 skipped, and 89.18% combined coverage (engine 90.09%, storage 91.12%,
+controller 86.71%). The thresholds below are floors, not targets, and never
+count skipped tests as passed.
 """
 
 from __future__ import annotations
@@ -35,10 +36,10 @@ MIN_PACKAGE_COVERAGE_PERCENT: dict[str, float] = {
 # Updated from measured profile baselines in this QA change. A gate fails if a
 # profile silently loses passed tests compared with the measured baseline.
 MIN_PASSED_BY_PROFILE: dict[str, int] = {
-    "fast": 269,
+    "fast": 299,
     "integration": 89,
-    "safety": 400,
-    "extended": 1552,
+    "safety": 430,
+    "extended": 1582,
     "real-desktop": 4,
 }
 
