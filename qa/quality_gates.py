@@ -34,10 +34,10 @@ MIN_PACKAGE_COVERAGE_PERCENT: dict[str, float] = {
 # Updated from measured profile baselines in this QA change. A gate fails if a
 # profile silently loses passed tests compared with the measured baseline.
 MIN_PASSED_BY_PROFILE: dict[str, int] = {
-    "fast": 193,
+    "fast": 269,
     "integration": 89,
-    "safety": 324,
-    "extended": 1476,
+    "safety": 400,
+    "extended": 1552,
     "real-desktop": 4,
 }
 
