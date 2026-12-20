@@ -56,6 +56,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
     consent = bool(args.allow_real_desktop)
+    allow_stale = bool(getattr(args, "allow_stale", False))
     results: list[dict[str, Any]] = []
     worst = 0
     # Handle aggregate release profile first/alone to avoid duplicate work.
@@ -92,8 +93,15 @@ def _cmd_run(args: argparse.Namespace) -> int:
                 print("interrupted: evidence was written before exit", file=sys.stderr)
                 return 130
             results.extend(result.evidence for result in run_results)
-    current_sha = collect_environment(repo_root).get("git_sha")
-    write_summary(evidence_dir, current_git_sha=current_sha)
+    current_environment = collect_environment(repo_root)
+    current_sha = current_environment.get("git_sha")
+    current_dirty = current_environment.get("git_dirty")
+    write_summary(
+        evidence_dir,
+        current_git_sha=current_sha,
+        current_git_dirty=current_dirty if isinstance(current_dirty, bool) else None,
+        allow_stale=allow_stale,
+    )
     for evidence in results:
         print(
             f"{evidence['profile']}: {evidence['status']} "
@@ -107,9 +115,19 @@ def _cmd_run(args: argparse.Namespace) -> int:
     latest = latest_evidence_by_profile(evidence_dir)
     for name in assessed_profiles:
         gate = (
-            evaluate_release_gate(latest, current_git_sha=current_sha)
+            evaluate_release_gate(
+                latest,
+                current_git_sha=current_sha,
+                current_git_dirty=current_dirty if isinstance(current_dirty, bool) else None,
+                allow_stale=allow_stale,
+            )
             if name == "release"
-            else _evaluate_latest(name, evidence_dir)
+            else _evaluate_latest(
+                name,
+                evidence_dir,
+                current_git_sha=current_sha,
+                allow_stale=allow_stale,
+            )
         )
         print(json.dumps(gate.to_dict(), indent=2, sort_keys=True))
         if not gate.passed:
@@ -124,7 +142,13 @@ def _resolve(repo_root: Path, evidence_dir: Path) -> Path:
     return evidence_dir if evidence_dir.is_absolute() else repo_root / evidence_dir
 
 
-def _evaluate_latest(profile: str, evidence_dir: Path):
+def _evaluate_latest(
+    profile: str,
+    evidence_dir: Path,
+    *,
+    current_git_sha: str | None = None,
+    allow_stale: bool = False,
+):
     latest = latest_evidence_by_profile(evidence_dir)
     evidence = latest.get(profile)
     if evidence is None:
@@ -137,7 +161,12 @@ def _evaluate_latest(profile: str, evidence_dir: Path):
             failure_class=FailureClass.UNAVAILABLE_CAPABILITY,
             reasons=(f"missing evidence for profile {profile}",),
         )
-    return evaluate_profile_gate(evidence, profile=profile)
+    return evaluate_profile_gate(
+        evidence,
+        profile=profile,
+        current_git_sha=current_git_sha,
+        allow_stale=allow_stale,
+    )
 
 
 def _cmd_gate(args: argparse.Namespace) -> int:
@@ -149,13 +178,17 @@ def _cmd_gate(args: argparse.Namespace) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
     current_sha = collect_environment(repo_root).get("git_sha")
+    current_dirty = collect_environment(repo_root).get("git_dirty")
+    allow_stale = bool(getattr(args, "allow_stale", False))
     latest = latest_evidence_by_profile(evidence_dir)
     worst = 0
     for name in names:
         if name == "release":
             gate = evaluate_release_gate(
                 latest,
-                current_git_sha=current_sha if args.require_current_sha else None,
+                current_git_sha=current_sha,
+                current_git_dirty=current_dirty if isinstance(current_dirty, bool) else None,
+                allow_stale=allow_stale,
             )
         else:
             evidence = latest.get(name)
@@ -174,7 +207,12 @@ def _cmd_gate(args: argparse.Namespace) -> int:
                 )
                 worst = max(worst, 2)
                 continue
-            gate = evaluate_profile_gate(evidence, profile=name)
+            gate = evaluate_profile_gate(
+                evidence,
+                profile=name,
+                current_git_sha=current_sha,
+                allow_stale=allow_stale,
+            )
         print(json.dumps(gate.to_dict(), indent=2, sort_keys=True))
         if not gate.passed:
             worst = max(
@@ -187,8 +225,13 @@ def _cmd_gate(args: argparse.Namespace) -> int:
 def _cmd_report(args: argparse.Namespace) -> int:
     repo_root = Path(args.repo_root).resolve()
     evidence_dir = _resolve(repo_root, Path(args.evidence_dir))
-    current_sha = collect_environment(repo_root).get("git_sha")
-    summary = write_summary(evidence_dir, current_git_sha=current_sha)
+    environment = collect_environment(repo_root)
+    dirty = environment.get("git_dirty")
+    summary = write_summary(
+        evidence_dir,
+        current_git_sha=environment.get("git_sha"),
+        current_git_dirty=dirty if isinstance(dirty, bool) else None,
+    )
     print(json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False))
     return 0
 
@@ -225,14 +268,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Explicit consent for the real-desktop profile (also needs ONCE_REAL_DESKTOP=1)",
     )
     run.add_argument("--timeout", type=int, default=None, help="Override suite timeout seconds")
+    run.add_argument(
+        "--allow-stale",
+        action="store_true",
+        help="Inspect evidence from other commits; never establishes release readiness",
+    )
     run.set_defaults(func=_cmd_run)
 
     gate = subparsers.add_parser("gate", help="Evaluate gates from existing evidence")
     gate.add_argument("--profile", action="append", required=True, help="Profile name(s)")
     gate.add_argument(
+        "--allow-stale",
+        action="store_true",
+        help="Inspect evidence from other commits; never establishes release readiness",
+    )
+    gate.add_argument(
         "--require-current-sha",
         action="store_true",
-        help="Release gate only: require evidence from the current Git SHA and clean tree",
+        help="Deprecated: current-SHA checking is now the default for gates",
     )
     gate.set_defaults(func=_cmd_gate)
 

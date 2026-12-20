@@ -207,14 +207,22 @@ def test_evidence_directory_selects_newest_valid_record_and_summarises(
     )
     write_evidence_json(evidence_dir / "fast-older.evidence.json", older)
     write_evidence_json(evidence_dir / "fast-newer.evidence.json", newer)
-    (evidence_dir / "fast-broken.evidence.json").write_text("{not-json", encoding="utf-8")
-    (evidence_dir / "fast-not-object.evidence.json").write_text("[]", encoding="utf-8")
 
     latest = latest_evidence_by_profile(evidence_dir)
     assert latest["fast"]["run_id"] == "newer"
 
+    # A corrupt record invalidates the profile instead of silently falling
+    # back to the older passing record.
+    (evidence_dir / "fast-broken.evidence.json").write_text("{not-json", encoding="utf-8")
+    (evidence_dir / "fast-not-object.evidence.json").write_text("[]", encoding="utf-8")
+
+    invalid = latest_evidence_by_profile(evidence_dir)
+    assert invalid["fast"]["status"] == "NOT_VERIFIED"
+    assert invalid["fast"]["run_id"] is None
+    assert invalid["fast"]["_validation_errors"]
+
     summary = write_summary(evidence_dir)
-    assert summary["profiles"]["fast"]["counts"]["passed"] == 3
+    assert summary["profiles"]["fast"]["status"] == "NOT_VERIFIED"
     assert summary["release"]["passed"] is False
     assert summary["release"]["status"] == "NOT_VERIFIED"
     assert (evidence_dir / "summary.json").is_file()

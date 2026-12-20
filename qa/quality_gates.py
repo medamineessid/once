@@ -11,10 +11,17 @@ below are floors, not targets, and never count skipped tests as passed.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from qa.models import FailureClass, RealDesktopStatus, Status
+from qa.models import (
+    FailureClass,
+    RealDesktopStatus,
+    Status,
+    is_full_git_sha,
+    validate_evidence,
+)
 from qa.profiles import REQUIRED_RELEASE_PROFILES
 
 MIN_TOTAL_COVERAGE_PERCENT = 89.0
@@ -76,7 +83,39 @@ def _check(checks: list[GateCheck], name: str, passed: bool, detail: str) -> Non
 
 
 def _counts(evidence: dict[str, Any]) -> dict[str, int]:
-    return {str(key): int(value) for key, value in dict(evidence.get("counts", {})).items()}
+    raw = evidence.get("counts")
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        str(key): int(value)
+        for key, value in raw.items()
+        if isinstance(value, int) and not isinstance(value, bool)
+    }
+
+
+def _finite_float(value: object) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+        if math.isfinite(number):
+            return number
+    return None
+
+
+def _check_git_state_unchanged(checks: list[GateCheck], evidence: dict[str, Any]) -> None:
+    after = (
+        evidence.get("git_sha_after"),
+        evidence.get("git_branch_after"),
+        evidence.get("git_dirty_after"),
+    )
+    if all(value is None for value in after):
+        return
+    before = (evidence.get("git_sha"), evidence.get("git_branch"), evidence.get("git_dirty"))
+    _check(
+        checks,
+        "git_state_unchanged",
+        after == before,
+        f"before={before!r}, after={after!r}",
+    )
 
 
 def evaluate_profile_gate(
@@ -84,11 +123,33 @@ def evaluate_profile_gate(
     *,
     profile: str | None = None,
     min_passed: int | None = None,
+    current_git_sha: str | None = None,
+    allow_stale: bool = False,
 ) -> GateResult:
-    """Evaluate required quality checks for one profile's evidence."""
-    actual_profile = str(evidence.get("profile", ""))
-    expected_profile = profile or actual_profile
+    """Evaluate required quality checks for one profile's evidence.
+
+    Evidence is validated before any value is trusted. Unless ``allow_stale``
+    is set, the evidence must match ``current_git_sha`` exactly.
+    """
     checks: list[GateCheck] = []
+    actual_profile = str(evidence.get("profile", "")) if isinstance(evidence, dict) else ""
+    expected_profile = profile or actual_profile
+    problems = validate_evidence(evidence)
+    _check(
+        checks,
+        "evidence_valid",
+        not problems,
+        "; ".join(problems) if problems else "evidence is complete and consistent",
+    )
+    if problems:
+        return GateResult(
+            profile=expected_profile,
+            passed=False,
+            status=Status.NOT_VERIFIED,
+            failure_class=FailureClass.TEST,
+            checks=tuple(checks),
+            reasons=tuple(f"evidence_valid: {problem}" for problem in problems),
+        )
     _check(
         checks,
         "profile_matches",
@@ -120,29 +181,44 @@ def evaluate_profile_gate(
         "interrupted/timed_out must both be false",
     )
     counts = _counts(evidence)
-    skipped = counts.get("skipped", 0)
-    failed = counts.get("failed", 0)
-    errors = counts.get("errors", 0)
-    passed = counts.get("passed", 0)
-    _check(checks, "no_failed_tests", failed == 0, f"failed={failed}")
-    _check(checks, "no_error_tests", errors == 0, f"errors={errors}")
-    _check(checks, "no_skipped_tests", skipped == 0, f"skipped={skipped}")
+    skipped = counts.get("skipped")
+    failed = counts.get("failed")
+    errors = counts.get("errors")
+    passed = counts.get("passed")
+    _check(checks, "no_failed_tests", failed == 0, f"failed={failed!r}")
+    _check(checks, "no_error_tests", errors == 0, f"errors={errors!r}")
+    _check(checks, "no_skipped_tests", skipped == 0, f"skipped={skipped!r}")
     required_min = (
         MIN_PASSED_BY_PROFILE.get(expected_profile, 1) if min_passed is None else min_passed
     )
     _check(
         checks,
         "enough_passed_tests",
-        passed >= required_min,
-        f"passed={passed}, required_min={required_min}",
+        passed is not None and passed >= required_min,
+        f"passed={passed!r}, required_min={required_min}",
     )
-    git_sha = str(evidence.get("git_sha", ""))
-    _check(
-        checks,
-        "git_sha_present",
-        bool(git_sha) and git_sha != "UNKNOWN",
-        f"git_sha={git_sha!r}",
-    )
+    evidence_sha = str(evidence.get("git_sha", ""))
+    if allow_stale:
+        _check(
+            checks,
+            "git_sha_present",
+            is_full_git_sha(evidence_sha),
+            f"git_sha={evidence_sha!r}",
+        )
+    else:
+        current_valid = is_full_git_sha(current_git_sha)
+        _check(
+            checks,
+            "current_git_sha_available",
+            current_valid,
+            f"current_git_sha={current_git_sha!r}",
+        )
+        _check(
+            checks,
+            "current_git_sha",
+            current_valid and evidence_sha == current_git_sha,
+            f"evidence={evidence_sha!r}, current={current_git_sha!r}",
+        )
     desktop_status = evidence.get("real_desktop_status")
     if expected_profile == "real-desktop":
         _check(
@@ -165,6 +241,7 @@ def evaluate_profile_gate(
         )
     if expected_profile == "extended":
         _check_extended_coverage(checks, evidence)
+    _check_git_state_unchanged(checks, evidence)
 
     failed_checks = [check for check in checks if not check.passed]
     reasons = tuple(f"{check.name}: {check.detail}" for check in failed_checks)
@@ -173,12 +250,21 @@ def evaluate_profile_gate(
             raw_status = Status(str(status_value))
         except ValueError:
             raw_status = Status.FAILED
-        if raw_status in {Status.BLOCKED, Status.NOT_VERIFIED, Status.NOT_RUN}:
+        attribution_failed = any(
+            check.name.startswith(("current_git_sha", "git_state_")) for check in failed_checks
+        )
+        if raw_status in {Status.BLOCKED, Status.NOT_VERIFIED, Status.NOT_RUN} or (
+            raw_status is Status.PASSED and attribution_failed
+        ):
             return GateResult(
                 profile=expected_profile,
                 passed=False,
-                status=raw_status,
-                failure_class=_failure_class(failure_class),
+                status=Status.NOT_VERIFIED,
+                failure_class=(
+                    FailureClass.ENVIRONMENT
+                    if attribution_failed
+                    else _failure_class(failure_class)
+                ),
                 checks=tuple(checks),
                 reasons=reasons,
             )
@@ -213,16 +299,30 @@ def _check_extended_coverage(checks: list[GateCheck], evidence: dict[str, Any]) 
         _check(checks, "coverage_present", False, "coverage report missing")
         return
     _check(checks, "coverage_present", True, "coverage report present")
-    total = float(coverage.get("total_percent", 0.0))
-    _check(
-        checks,
-        "coverage_total",
-        total >= MIN_TOTAL_COVERAGE_PERCENT,
-        f"total={total:.2f}%, required>={MIN_TOTAL_COVERAGE_PERCENT:.2f}%",
-    )
-    packages = dict(coverage.get("packages", {}))
+    total = _finite_float(coverage.get("total_percent"))
+    if total is None or not 0 <= total <= 100:
+        _check(checks, "coverage_total", False, "total_percent is not a finite percentage")
+    else:
+        _check(
+            checks,
+            "coverage_total",
+            total >= MIN_TOTAL_COVERAGE_PERCENT,
+            f"total={total:.2f}%, required>={MIN_TOTAL_COVERAGE_PERCENT:.2f}%",
+        )
+    packages = coverage.get("packages")
+    if not isinstance(packages, dict):
+        _check(checks, "coverage_packages", False, "packages is not an object")
+        return
     for package, minimum in sorted(MIN_PACKAGE_COVERAGE_PERCENT.items()):
-        actual = float(packages.get(package, 0.0))
+        actual = _finite_float(packages.get(package))
+        if actual is None or not 0 <= actual <= 100:
+            _check(
+                checks,
+                f"coverage_{package}",
+                False,
+                f"{package} is not a finite percentage",
+            )
+            continue
         _check(
             checks,
             f"coverage_{package}",
@@ -235,12 +335,44 @@ def evaluate_release_gate(
     evidence_by_profile: dict[str, dict[str, Any] | None],
     *,
     current_git_sha: str | None = None,
+    current_git_dirty: bool | None = None,
+    allow_stale: bool = False,
 ) -> GateResult:
-    """Release readiness requires every required profile and real-desktop evidence."""
+    """Release readiness requires every required profile and real-desktop evidence.
+
+    Current-SHA matching and a clean tree are enforced by default. With
+    ``allow_stale`` the evidence can be inspected historically, but the result
+    never establishes release readiness.
+    """
     checks: list[GateCheck] = []
-    # The release gate itself is only available when each member profile has a
-    # separate passing gate result. Callers store those results alongside the
-    # evidence; here we evaluate every required profile directly.
+    if allow_stale:
+        _check(
+            checks,
+            "release_readiness_current",
+            False,
+            "allow_stale permits historical inspection only; it does not establish "
+            "release readiness",
+        )
+    else:
+        current_valid = is_full_git_sha(current_git_sha)
+        _check(
+            checks,
+            "current_git_sha_available",
+            current_valid,
+            f"current_git_sha={current_git_sha!r}",
+        )
+        _check(
+            checks,
+            "current_tree_state_available",
+            isinstance(current_git_dirty, bool),
+            f"current_git_dirty={current_git_dirty!r}",
+        )
+        _check(
+            checks,
+            "current_tree_clean",
+            current_git_dirty is False,
+            f"current_git_dirty={current_git_dirty!r}",
+        )
     for profile in REQUIRED_RELEASE_PROFILES:
         evidence = evidence_by_profile.get(profile)
         if evidence is None:
@@ -251,29 +383,37 @@ def evaluate_release_gate(
                 f"missing evidence for profile {profile}",
             )
             continue
-        result = evaluate_profile_gate(evidence, profile=profile)
+        result = evaluate_profile_gate(
+            evidence,
+            profile=profile,
+            current_git_sha=current_git_sha,
+            allow_stale=allow_stale,
+        )
         _check(checks, f"gate_{profile}", result.passed, "; ".join(result.reasons) or "passed")
-        if current_git_sha is not None:
-            same_sha = str(evidence.get("git_sha", "")) == current_git_sha
-            _check(
-                checks,
-                f"same_git_sha_{profile}",
-                same_sha,
-                f"evidence={evidence.get('git_sha')!r}, current={current_git_sha!r}",
-            )
-            dirty = bool(evidence.get("git_dirty", False))
+        if not allow_stale:
+            dirty = evidence.get("git_dirty")
             _check(
                 checks,
                 f"clean_tree_{profile}",
-                not dirty,
-                f"git_dirty={dirty}",
+                dirty is False,
+                f"git_dirty={dirty!r}",
             )
     failed_checks = [check for check in checks if not check.passed]
     if failed_checks:
         reasons = tuple(f"{check.name}: {check.detail}" for check in failed_checks)
         missing_or_not_verified = any(
-            check.name.startswith(("evidence_", "same_git_sha_", "clean_tree_"))
-            or check.name == "gate_real-desktop"
+            check.name.startswith(
+                ("evidence_", "same_git_sha_", "clean_tree_", "current_", "git_state_")
+            )
+            or check.name in {"gate_real-desktop", "release_readiness_current"}
+            or (
+                check.name.startswith("gate_")
+                and (
+                    "current_git_sha" in check.detail
+                    or "git_state_unchanged" in check.detail
+                    or "evidence_valid" in check.detail
+                )
+            )
             for check in failed_checks
         )
         status = Status.NOT_VERIFIED if missing_or_not_verified else Status.FAILED

@@ -23,17 +23,38 @@ MAX_FAILURE_MESSAGE = 600
 MAX_JUNIT_BYTES = 10 * 1024 * 1024
 MAX_COVERAGE_BYTES = 10 * 1024 * 1024
 
-_SECRET = re.compile(r"(?i)(api[_-]?key|secret|token|password|authorization)\s*[:=]\s*([^\s,;]+)")
+_PRIVATE_KEY = re.compile(
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
+    re.DOTALL,
+)
+_KNOWN_TOKEN = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,})\b"
+)
 _BEARER = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
+_BASIC = re.compile(r"(?i)\b(Authorization\s*[:=]\s*)Basic\s+[A-Za-z0-9+/=]+")
+_ASSIGNMENT = re.compile(
+    r"(?i)\b([A-Za-z0-9_.-]*(?<![A-Za-z])"
+    r"(?:secret|token|password|passwd|api[_-]?key|access[_-]?key|private[_-]?key"
+    r"|credential|authorization)"
+    r"(?![A-Za-z])[A-Za-z0-9_.-]*)\s*[:=]\s*([^\s,;]+)"
+)
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 
 _KNOWN_COVERAGE_PACKAGES = ("controller", "engine", "storage")
 
 
 def redact_text(value: str) -> str:
-    """Redact secrets, bearer tokens and email addresses from evidence text."""
-    redacted = _BEARER.sub("Bearer [REDACTED_SECRET]", value)
-    redacted = _SECRET.sub(r"\1=[REDACTED_SECRET]", redacted)
+    """Redact common credential shapes and email addresses from evidence text.
+
+    Redaction is pattern-based and best effort: it reduces accidental exposure,
+    it does not guarantee that every possible secret is detected. Callers must
+    still avoid putting credentials into evidence in the first place.
+    """
+    redacted = _PRIVATE_KEY.sub("[REDACTED_SECRET]", value)
+    redacted = _KNOWN_TOKEN.sub("[REDACTED_SECRET]", redacted)
+    redacted = _BEARER.sub("Bearer [REDACTED_SECRET]", redacted)
+    redacted = _BASIC.sub(r"\1Basic [REDACTED_SECRET]", redacted)
+    redacted = _ASSIGNMENT.sub(r"\1=[REDACTED_SECRET]", redacted)
     return _EMAIL.sub("[REDACTED_EMAIL]", redacted)
 
 
@@ -277,6 +298,9 @@ def build_evidence(
     real_desktop_opt_in: bool,
     artifacts: dict[str, str],
     notes: list[str] | tuple[str, ...],
+    git_sha_after: str | None = None,
+    git_branch_after: str | None = None,
+    git_dirty_after: bool | None = None,
 ) -> dict[str, Any]:
     """Build the serialised evidence dictionary for a run."""
     return {
@@ -305,4 +329,7 @@ def build_evidence(
         "real_desktop_opt_in": real_desktop_opt_in,
         "artifacts": dict(artifacts),
         "notes": list(notes),
+        "git_sha_after": git_sha_after,
+        "git_branch_after": git_branch_after,
+        "git_dirty_after": git_dirty_after,
     }

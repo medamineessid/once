@@ -8,8 +8,9 @@ import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from qa.environment import (
     REAL_DESKTOP_CONSENT_ENV,
     REAL_DESKTOP_ENV,
     collect_environment,
+    collect_git_info,
     validate_environment,
 )
 from qa.evidence import (
@@ -34,8 +36,11 @@ from qa.models import (
     FailureClass,
     RealDesktopStatus,
     Status,
+    parse_evidence_timestamp,
+    validate_evidence,
 )
 from qa.profiles import (
+    PROFILES,
     RELEASE_MEMBERS,
     REQUIRED_RELEASE_PROFILES,
     SuiteSpec,
@@ -44,6 +49,7 @@ from qa.profiles import (
 
 DEFAULT_TIMEOUT_SECONDS = 1800
 DEFAULT_EVIDENCE_DIR = Path("qa-evidence")
+MAX_FUTURE_SKEW = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -152,11 +158,14 @@ def run_suite(
     extra_pytest_args: tuple[str, ...] = (),
     python_executable: str | None = None,
     run_id: str | None = None,
+    git_state_probe: Callable[[], dict[str, Any]] | None = None,
 ) -> SuiteRunResult:
     """Run one suite, always writing evidence even for blocked/interrupted runs.
 
     ``environment`` may be injected by tests; production callers leave it None
-    and the runner captures the real OS/Python/Git environment.
+    and the runner captures the real OS/Python/Git environment. When the real
+    environment is used, Git state is captured again after the suite so a
+    mid-run change cannot be attributed to the starting commit.
     """
     repo_root = Path(repo_root).resolve()
     evidence_dir = Path(evidence_dir)
@@ -166,6 +175,7 @@ def run_suite(
     actual_run_id = run_id or new_run_id()
     started_at = _utc_now()
     start_monotonic = time.monotonic()
+    injected_environment = environment is not None
     environment = dict(environment) if environment is not None else collect_environment(repo_root)
     # A child opt-in flag must match explicit consent and the shell opt-in.
     # Non-desktop profiles always report opt-in as false.
@@ -193,6 +203,7 @@ def run_suite(
     output_tail = ""
     command: list[str] = []
     desktop_status = RealDesktopStatus.NOT_REQUESTED
+    git_after_values: tuple[str | None, str | None, bool | None] = (None, None, None)
 
     blockers = _desktop_blocker(
         spec,
@@ -321,6 +332,37 @@ def run_suite(
                     else RealDesktopStatus.NOT_REQUESTED
                 )
 
+            git_after: dict[str, Any] | None = None
+            if git_state_probe is not None:
+                git_after = dict(git_state_probe())
+            elif not injected_environment:
+                git_after = collect_git_info(repo_root)
+            if git_after is not None:
+                after_sha = str(git_after.get("git_sha", "UNKNOWN"))
+                after_branch = str(git_after.get("git_branch", "UNKNOWN"))
+                raw_dirty = git_after.get("git_dirty")
+                after_dirty = raw_dirty if isinstance(raw_dirty, bool) else None
+                before = (
+                    str(environment.get("git_sha", "UNKNOWN")),
+                    str(environment.get("git_branch", "UNKNOWN")),
+                    environment.get("git_dirty"),
+                )
+                after = (after_sha, after_branch, after_dirty)
+                if after_dirty is not None:
+                    git_after_values = (after_sha, after_branch, after_dirty)
+                if after != before:
+                    notes.append(
+                        "Git state changed while the suite ran: "
+                        f"before=(sha={before[0]!r}, branch={before[1]!r}, dirty={before[2]!r}), "
+                        f"after=(sha={after[0]!r}, branch={after[1]!r}, dirty={after[2]!r}). "
+                        "This evidence does not describe the starting commit."
+                    )
+                    if not interrupted and not timed_out:
+                        status = Status.NOT_VERIFIED
+                        failure_class = FailureClass.ENVIRONMENT
+                    if spec.requires_real_desktop and desktop_status is RealDesktopStatus.PASSED:
+                        desktop_status = RealDesktopStatus.FAILED
+
     finished_at = _utc_now()
     artifacts: dict[str, str] = {}
     if junit_path.is_file():
@@ -350,6 +392,9 @@ def run_suite(
         real_desktop_opt_in=bool(environment.get("real_desktop_opt_in", False)),
         artifacts=artifacts,
         notes=notes,
+        git_sha_after=git_after_values[0],
+        git_branch_after=git_after_values[1],
+        git_dirty_after=git_after_values[2],
     )
     write_evidence_json(evidence_path, evidence)
     if interrupted:
@@ -471,37 +516,136 @@ def _blocked_evidence_record(
     return SuiteRunResult(body, path, None, None)
 
 
+def _profile_from_filename(name: str) -> str | None:
+    stem = name[: -len(".evidence.json")] if name.endswith(".evidence.json") else name
+    for profile in sorted(PROFILES, key=len, reverse=True):
+        if stem == profile or stem.startswith(f"{profile}-"):
+            return profile
+    return None
+
+
+def _invalid_evidence_marker(profile: str, problems: list[str]) -> dict[str, Any]:
+    return {
+        "schema_version": None,
+        "run_id": None,
+        "profile": profile,
+        "suite": profile,
+        "status": Status.NOT_VERIFIED.value,
+        "failure_class": FailureClass.TEST.value,
+        "interrupted": False,
+        "timed_out": False,
+        "exit_code": None,
+        "command": [],
+        "started_at": "",
+        "finished_at": "",
+        "duration_seconds": 0.0,
+        "git_sha": "",
+        "git_branch": "",
+        "git_dirty": None,
+        "environment": {},
+        "counts": {},
+        "coverage": None,
+        "failures": [],
+        "output_tail": "",
+        "real_desktop_status": RealDesktopStatus.NOT_VERIFIED.value,
+        "real_desktop_opt_in": False,
+        "artifacts": {},
+        "notes": list(problems),
+        "_validation_errors": list(problems),
+    }
+
+
 def latest_evidence_by_profile(evidence_dir: Path | str) -> dict[str, dict[str, Any]]:
-    """Load the newest valid evidence file per profile from ``evidence_dir``."""
+    """Load the newest valid evidence file per profile from ``evidence_dir``.
+
+    Selection policy, deliberately fail-closed:
+
+    - every record is structurally validated first;
+    - timestamps are parsed as timezone-aware datetimes and ranked
+      chronologically, with the filename as a deterministic tie-break;
+    - timestamps more than five minutes in the future are rejected;
+    - a profile with any unreadable, invalid, duplicated or future-dated
+      record is reported as an invalid NOT_VERIFIED marker instead of falling
+      back to an older passing record.
+    """
     directory = Path(evidence_dir)
-    latest: dict[str, dict[str, Any]] = {}
     if not directory.is_dir():
-        return latest
+        return {}
+    now = datetime.now(UTC)
+    valid: dict[str, tuple[datetime, str, dict[str, Any]]] = {}
+    invalid: dict[str, list[str]] = {}
+    run_id_files: dict[str, list[tuple[str, str]]] = {}
+
     for path in sorted(directory.glob("*.evidence.json")):
+        filename_profile = _profile_from_filename(path.name)
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError) as error:
+            if filename_profile:
+                invalid.setdefault(filename_profile, []).append(
+                    f"{path.name}: unreadable evidence JSON ({error})"
+                )
             continue
         if not isinstance(data, dict):
+            if filename_profile:
+                invalid.setdefault(filename_profile, []).append(
+                    f"{path.name}: evidence is not a JSON object"
+                )
             continue
-        profile = str(data.get("profile", ""))
+        profile = str(data.get("profile", "")).strip() or (filename_profile or "")
         if not profile:
             continue
-        previous = latest.get(profile)
-        if previous is None or str(data.get("finished_at", "")) >= str(
-            previous.get("finished_at", "")
-        ):
-            latest[profile] = data
-    return latest
+        problems = list(validate_evidence(data))
+        if filename_profile is not None and filename_profile != profile:
+            problems.append(
+                f"filename profile {filename_profile!r} does not match evidence profile {profile!r}"
+            )
+            invalid.setdefault(filename_profile, []).append(
+                f"{path.name}: filename profile disagrees with evidence profile {profile!r}"
+            )
+        finished = parse_evidence_timestamp(data.get("finished_at"))
+        if finished is None:
+            problems.append("finished_at is not a valid timezone-aware timestamp")
+        elif finished > now + MAX_FUTURE_SKEW:
+            problems.append(f"finished_at is in the future: {finished.isoformat()}")
+        run_id = str(data.get("run_id", "")).strip()
+        if run_id:
+            run_id_files.setdefault(run_id, []).append((path.name, profile))
+        if problems:
+            invalid.setdefault(profile, []).append(f"{path.name}: {'; '.join(problems)}")
+            continue
+        if finished is None:  # defensive: already recorded as a problem above
+            continue
+        key = (finished, path.name)
+        previous = valid.get(profile)
+        if previous is None or key > (previous[0], previous[1]):
+            valid[profile] = (finished, path.name, data)
+
+    for run_id, entries in run_id_files.items():
+        if len(entries) > 1:
+            files = ", ".join(name for name, _profile in entries)
+            for _name, profile in entries:
+                invalid.setdefault(profile, []).append(
+                    f"run_id {run_id!r} appears in multiple evidence files: {files}"
+                )
+
+    result = {profile: item[2] for profile, item in valid.items()}
+    for profile, problems in invalid.items():
+        result[profile] = _invalid_evidence_marker(profile, problems)
+    return result
 
 
 def write_summary(
-    evidence_dir: Path | str, *, current_git_sha: str | None = None
+    evidence_dir: Path | str,
+    *,
+    current_git_sha: str | None = None,
+    current_git_dirty: bool | None = None,
+    allow_stale: bool = False,
 ) -> dict[str, Any]:
     """Write summary JSON/Markdown and return the summary mapping.
 
-    When ``current_git_sha`` is supplied, the release gate also requires the
-    evidence to come from that exact commit and from a clean working tree.
+    Unless ``allow_stale`` is set, the release gate also requires the evidence
+    to come from ``current_git_sha`` and from a clean working tree.
     """
     from qa.quality_gates import evaluate_profile_gate, evaluate_release_gate
     from qa.reporting import render_markdown
@@ -513,13 +657,23 @@ def write_summary(
     for profile in REQUIRED_RELEASE_PROFILES:
         if profile in latest:
             gate_results[profile] = evaluate_profile_gate(
-                latest[profile], profile=profile
+                latest[profile],
+                profile=profile,
+                current_git_sha=current_git_sha,
+                allow_stale=allow_stale,
             ).to_dict()
-    release = evaluate_release_gate(latest, current_git_sha=current_git_sha)
+    release = evaluate_release_gate(
+        latest,
+        current_git_sha=current_git_sha,
+        current_git_dirty=current_git_dirty,
+        allow_stale=allow_stale,
+    )
     summary = {
         "generated_at": _utc_now(),
         "evidence_dir": str(directory),
         "current_git_sha": current_git_sha,
+        "current_git_dirty": current_git_dirty,
+        "allow_stale": allow_stale,
         "profiles": {
             profile: {
                 "run_id": evidence.get("run_id"),

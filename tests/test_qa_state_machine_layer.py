@@ -162,7 +162,9 @@ def _evidence(
 def test_profile_gate_passes_only_the_passed_state(status: Status) -> None:
     evidence = _evidence(profile="fast", status=status)
 
-    gate = evaluate_profile_gate(evidence, profile="fast", min_passed=1)
+    gate = evaluate_profile_gate(
+        evidence, profile="fast", min_passed=1, current_git_sha=evidence["git_sha"]
+    )
 
     assert gate.passed is (status is Status.PASSED)
     if status is not Status.PASSED:
@@ -178,19 +180,21 @@ def test_release_gate_moves_between_unverified_and_passed_only_with_full_evidenc
         packages={"engine": 90.2, "storage": 91.0, "controller": 87.0},
     )
     evidence_by_profile: dict[str, dict[str, Any] | None] = {
-        "fast": _evidence(profile="fast", status=Status.PASSED, passed=193),
-        "integration": _evidence(profile="integration", status=Status.PASSED, passed=89),
-        "safety": _evidence(profile="safety", status=Status.PASSED, passed=324),
+        "fast": _evidence(profile="fast", status=Status.PASSED, passed=1000),
+        "integration": _evidence(profile="integration", status=Status.PASSED, passed=1000),
+        "safety": _evidence(profile="safety", status=Status.PASSED, passed=1000),
         "extended": _evidence(
             profile="extended",
             status=Status.PASSED,
-            passed=1476,
+            passed=10000,
             coverage=baseline_coverage,
         ),
         "real-desktop": None,
     }
 
-    initial = evaluate_release_gate(evidence_by_profile, current_git_sha=sha)
+    initial = evaluate_release_gate(
+        evidence_by_profile, current_git_sha=sha, current_git_dirty=False
+    )
     assert initial.passed is False
     assert initial.status is Status.NOT_VERIFIED
 
@@ -223,7 +227,7 @@ def test_release_gate_moves_between_unverified_and_passed_only_with_full_evidenc
         artifacts={},
         notes=(),
     )
-    ready = evaluate_release_gate(evidence_by_profile, current_git_sha=sha)
+    ready = evaluate_release_gate(evidence_by_profile, current_git_sha=sha, current_git_dirty=False)
     assert ready.passed is True
     assert ready.status is Status.PASSED
 
@@ -256,6 +260,8 @@ def test_release_gate_moves_between_unverified_and_passed_only_with_full_evidenc
         artifacts={},
         notes=("blocked",),
     )
-    blocked = evaluate_release_gate(evidence_by_profile, current_git_sha=sha)
+    blocked = evaluate_release_gate(
+        evidence_by_profile, current_git_sha=sha, current_git_dirty=False
+    )
     assert blocked.passed is False
     assert blocked.status is Status.NOT_VERIFIED

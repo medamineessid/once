@@ -235,7 +235,9 @@ def test_runner_passing_suite_writes_valid_json_junit_and_unique_ids(tmp_path: P
     counts, failures = parse_junit(first.junit_path)
     assert counts == Counts(total=1, passed=1)
     assert failures == ()
-    gate = evaluate_profile_gate(evidence, profile="self", min_passed=1)
+    gate = evaluate_profile_gate(
+        evidence, profile="self", min_passed=1, current_git_sha=evidence["git_sha"]
+    )
     assert gate.passed is True
     parsed = evidence_from_dict(stored)
     assert parsed.run_id == evidence["run_id"]
@@ -261,7 +263,9 @@ def test_runner_skipped_test_is_not_counted_as_passed_and_fails_gate(tmp_path: P
     assert evidence["failure_class"] == "explicit_skip"
     assert evidence["counts"]["passed"] == 0
     assert evidence["counts"]["skipped"] == 1
-    gate = evaluate_profile_gate(evidence, profile="self", min_passed=1)
+    gate = evaluate_profile_gate(
+        evidence, profile="self", min_passed=1, current_git_sha=evidence["git_sha"]
+    )
     assert gate.passed is False
     assert any("no_skipped_tests" in reason for reason in gate.reasons)
 
@@ -288,7 +292,9 @@ def test_runner_failure_reports_redacted_details_and_fails_gate(tmp_path: Path) 
     assert "SECRET123" not in encoded
     assert "alice@example.com" not in encoded
     assert "[REDACTED_SECRET]" in encoded or "[REDACTED_EMAIL]" in encoded
-    gate = evaluate_profile_gate(evidence, profile="self", min_passed=1)
+    gate = evaluate_profile_gate(
+        evidence, profile="self", min_passed=1, current_git_sha=evidence["git_sha"]
+    )
     assert gate.passed is False
     assert any("no_failed_tests" in reason for reason in gate.reasons)
 
@@ -311,7 +317,12 @@ def test_runner_timeout_is_failed_not_passed(tmp_path: Path) -> None:
     assert evidence["failure_class"] == "infrastructure"
     assert evidence["counts"]["passed"] == 0
     assert evidence["duration_seconds"] < 6.0
-    assert evaluate_profile_gate(evidence, profile="self", min_passed=1).passed is False
+    assert (
+        evaluate_profile_gate(
+            evidence, profile="self", min_passed=1, current_git_sha=evidence["git_sha"]
+        ).passed
+        is False
+    )
 
 
 def test_runner_interrupt_writes_failed_evidence_before_reraising(
@@ -417,7 +428,9 @@ def test_real_desktop_profile_is_blocked_without_opt_in_or_consent(
     assert evidence["real_desktop_opt_in"] is False
     assert evidence["counts"]["passed"] == 0
     assert any("ONCE_REAL_DESKTOP" in note for note in evidence["notes"])
-    gate = evaluate_profile_gate(evidence, profile="real-desktop", min_passed=1)
+    gate = evaluate_profile_gate(
+        evidence, profile="real-desktop", min_passed=1, current_git_sha=evidence["git_sha"]
+    )
     assert gate.passed is False
 
 
@@ -454,7 +467,9 @@ def test_real_desktop_positive_path_requires_both_opt_in_and_consent(
     assert evidence["status"] == "PASSED"
     assert evidence["real_desktop_status"] == "PASSED"
     assert evidence["real_desktop_opt_in"] is True
-    gate = evaluate_profile_gate(evidence, profile="real-desktop", min_passed=1)
+    gate = evaluate_profile_gate(
+        evidence, profile="real-desktop", min_passed=1, current_git_sha=evidence["git_sha"]
+    )
     assert gate.passed is True
 
 
@@ -530,7 +545,12 @@ def test_evidence_round_trip_validation_and_atomic_write(
 
 def test_gates_reject_insufficient_evidence() -> None:
     base = _evidence("fast")
-    assert evaluate_profile_gate(base, profile="fast", min_passed=10).passed is True
+    assert (
+        evaluate_profile_gate(
+            base, profile="fast", min_passed=10, current_git_sha=base["git_sha"]
+        ).passed
+        is True
+    )
 
     cases = [
         _evidence("fast", status=Status.FAILED, exit_code=1, failed=1),
@@ -551,10 +571,20 @@ def test_gates_reject_insufficient_evidence() -> None:
         ),
     ]
     for evidence in cases:
-        assert evaluate_profile_gate(evidence, profile="fast", min_passed=10).passed is False
+        assert (
+            evaluate_profile_gate(
+                evidence, profile="fast", min_passed=10, current_git_sha=evidence["git_sha"]
+            ).passed
+            is False
+        )
 
     extended_without_coverage = _evidence("extended")
-    result = evaluate_profile_gate(extended_without_coverage, profile="extended", min_passed=1)
+    result = evaluate_profile_gate(
+        extended_without_coverage,
+        profile="extended",
+        min_passed=1,
+        current_git_sha=extended_without_coverage["git_sha"],
+    )
     assert result.passed is False
     assert any("coverage_present" in reason for reason in result.reasons)
 
@@ -564,7 +594,11 @@ def test_gates_reject_insufficient_evidence() -> None:
         missing=500,
         packages={"engine": 89.9, "storage": 90.9, "controller": 86.5},
     )
-    low = evaluate_profile_gate(_evidence("extended", coverage=low_coverage), profile="extended")
+    low = evaluate_profile_gate(
+        _evidence("extended", coverage=low_coverage),
+        profile="extended",
+        current_git_sha="a" * 40,
+    )
     assert low.passed is False
     assert any("coverage_total" in reason for reason in low.reasons)
 
@@ -572,11 +606,14 @@ def test_gates_reject_insufficient_evidence() -> None:
         _evidence("extended", coverage=_full_coverage()),
         profile="extended",
         min_passed=1,
+        current_git_sha="a" * 40,
     )
     assert good.passed is True
 
     below_baseline = evaluate_profile_gate(
-        _evidence("extended", coverage=_full_coverage(), passed=10), profile="extended"
+        _evidence("extended", coverage=_full_coverage(), passed=10),
+        profile="extended",
+        current_git_sha="a" * 40,
     )
     assert below_baseline.passed is False
     assert any("enough_passed_tests" in reason for reason in below_baseline.reasons)
@@ -589,26 +626,38 @@ def test_gates_reject_insufficient_evidence() -> None:
         exit_code=None,
         passed=0,
     )
-    assert evaluate_profile_gate(blocked_desktop, profile="real-desktop").passed is False
+    assert (
+        evaluate_profile_gate(
+            blocked_desktop, profile="real-desktop", current_git_sha="a" * 40
+        ).passed
+        is False
+    )
     passed_desktop = _evidence(
         "real-desktop",
         passed=4,
         real_status=RealDesktopStatus.PASSED,
         opt_in=True,
     )
-    assert evaluate_profile_gate(passed_desktop, profile="real-desktop").passed is True
+    assert (
+        evaluate_profile_gate(
+            passed_desktop, profile="real-desktop", current_git_sha="a" * 40
+        ).passed
+        is True
+    )
 
 
 def test_release_gate_requires_every_profile_real_desktop_and_same_sha() -> None:
     sha = "a" * 40
     evidence_by_profile: dict[str, dict[str, Any] | None] = {
-        "fast": _evidence("fast", sha=sha, passed=193),
-        "integration": _evidence("integration", sha=sha, passed=89),
-        "safety": _evidence("safety", sha=sha, passed=324),
-        "extended": _evidence("extended", sha=sha, passed=1476, coverage=_full_coverage()),
+        "fast": _evidence("fast", sha=sha, passed=1000),
+        "integration": _evidence("integration", sha=sha, passed=1000),
+        "safety": _evidence("safety", sha=sha, passed=1000),
+        "extended": _evidence("extended", sha=sha, passed=10000, coverage=_full_coverage()),
         "real-desktop": None,
     }
-    missing_desktop = evaluate_release_gate(evidence_by_profile, current_git_sha=sha)
+    missing_desktop = evaluate_release_gate(
+        evidence_by_profile, current_git_sha=sha, current_git_dirty=False
+    )
     assert missing_desktop.passed is False
     assert missing_desktop.status is Status.NOT_VERIFIED
     assert any("evidence_real-desktop" in reason for reason in missing_desktop.reasons)
@@ -620,19 +669,19 @@ def test_release_gate_requires_every_profile_real_desktop_and_same_sha() -> None
         real_status=RealDesktopStatus.PASSED,
         opt_in=True,
     )
-    ready = evaluate_release_gate(evidence_by_profile, current_git_sha=sha)
+    ready = evaluate_release_gate(evidence_by_profile, current_git_sha=sha, current_git_dirty=False)
     assert ready.passed is True
     assert ready.status is Status.PASSED
 
     wrong_sha = dict(evidence_by_profile)
-    wrong_sha["fast"] = _evidence("fast", sha="b" * 40, passed=193)
-    stale = evaluate_release_gate(wrong_sha, current_git_sha=sha)
+    wrong_sha["fast"] = _evidence("fast", sha="b" * 40, passed=1000)
+    stale = evaluate_release_gate(wrong_sha, current_git_sha=sha, current_git_dirty=False)
     assert stale.passed is False
     assert stale.status is Status.NOT_VERIFIED
 
     dirty = dict(evidence_by_profile)
-    dirty["safety"] = _evidence("safety", sha=sha, passed=324, dirty=True)
-    dirty_result = evaluate_release_gate(dirty, current_git_sha=sha)
+    dirty["safety"] = _evidence("safety", sha=sha, passed=1000, dirty=True)
+    dirty_result = evaluate_release_gate(dirty, current_git_sha=sha, current_git_dirty=False)
     assert dirty_result.passed is False
     assert dirty_result.status is Status.NOT_VERIFIED
 
@@ -646,7 +695,7 @@ def test_release_gate_requires_every_profile_real_desktop_and_same_sha() -> None
         exit_code=None,
         passed=0,
     )
-    blocked = evaluate_release_gate(failed_desktop, current_git_sha=sha)
+    blocked = evaluate_release_gate(failed_desktop, current_git_sha=sha, current_git_dirty=False)
     assert blocked.passed is False
     assert blocked.status is Status.NOT_VERIFIED
 

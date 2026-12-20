@@ -144,20 +144,33 @@ def test_workflow_json_round_trip_property_for_generated_report_and_fail_steps()
 def test_evidence_json_round_trip_property_for_generated_records() -> None:
     rng = Random(2026)  # noqa: S311 - deterministic test generator
     for index in range(20):
-        passed = rng.randint(0, 50)
-        failed = rng.randint(0, 3)
-        errors = rng.randint(0, 2)
-        skipped = rng.randint(0, 4)
-        counts = Counts(
-            total=passed + failed + errors + skipped,
-            passed=passed,
-            failed=failed,
-            errors=errors,
-            skipped=skipped,
-        )
-        status = rng.choice(tuple(Status))
-        failure_class = rng.choice(tuple(FailureClass))
-        desktop_status = rng.choice(tuple(RealDesktopStatus))
+        status = rng.choice((Status.PASSED, Status.FAILED, Status.SKIPPED))
+        if status is Status.PASSED:
+            passed = rng.randint(1, 50)
+            counts = Counts(total=passed, passed=passed)
+            failure_class = FailureClass.NONE
+            exit_code: int | None = 0
+            interrupted = False
+            timed_out = False
+        elif status is Status.SKIPPED:
+            passed = rng.randint(0, 5)
+            skipped = rng.randint(1, 4)
+            counts = Counts(total=passed + skipped, passed=passed, skipped=skipped)
+            failure_class = FailureClass.EXPLICIT_SKIP
+            exit_code = 0
+            interrupted = False
+            timed_out = False
+        else:
+            passed = rng.randint(0, 5)
+            failed = rng.randint(1, 3)
+            errors = rng.randint(0, 2)
+            counts = Counts(
+                total=passed + failed + errors, passed=passed, failed=failed, errors=errors
+            )
+            failure_class = rng.choice((FailureClass.PRODUCT, FailureClass.TEST))
+            exit_code = rng.choice((1, 2, 5))
+            interrupted = bool(index % 7 == 0)
+            timed_out = bool(index % 9 == 0)
         coverage = (
             None
             if index % 2 == 0
@@ -178,9 +191,9 @@ def test_evidence_json_round_trip_property_for_generated_records() -> None:
             suite="fast",
             status=status,
             failure_class=failure_class,
-            interrupted=bool(index % 3 == 0),
-            timed_out=bool(index % 5 == 0),
-            exit_code=rng.choice((None, 0, 1, 2, 5)),
+            interrupted=interrupted,
+            timed_out=timed_out,
+            exit_code=exit_code,
             command=["python", "-m", "pytest"],
             started_at="2026-12-19T00:00:00+00:00",
             finished_at="2026-12-19T00:00:01+00:00",
@@ -188,6 +201,8 @@ def test_evidence_json_round_trip_property_for_generated_records() -> None:
             environment={
                 "os": "Windows",
                 "git_sha": "a" * 40,
+                "git_branch": "test",
+                "git_dirty": False,
                 "dependencies": {},
                 "real_desktop_opt_in": False,
             },
@@ -195,8 +210,8 @@ def test_evidence_json_round_trip_property_for_generated_records() -> None:
             coverage=coverage,
             failures=(),
             output_tail=f"tail-{index}",
-            real_desktop_status=desktop_status,
-            real_desktop_opt_in=bool(index % 2),
+            real_desktop_status=RealDesktopStatus.NOT_REQUESTED,
+            real_desktop_opt_in=False,
             artifacts={},
             notes=(f"note-{index}",),
         )
