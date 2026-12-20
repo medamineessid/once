@@ -28,6 +28,7 @@ FAQ_LAYER_TESTS: tuple[str, ...] = (
     "tests/test_qa_state_machine_layer.py",
     "tests/test_qa_adversarial_regressions.py",
     "tests/test_qa_git_attribution_regressions.py",
+    "tests/test_qa_report_junit_skip_regressions.py",
 )
 
 
@@ -82,6 +83,7 @@ SAFETY_TESTS: tuple[str, ...] = (
     "tests/test_qa_property_layer.py",
     "tests/test_qa_adversarial_regressions.py",
     "tests/test_qa_git_attribution_regressions.py",
+    "tests/test_qa_report_junit_skip_regressions.py",
     "tests/test_architecture.py",
     "tests/test_safety_invariants.py",
     "tests/test_safety_interface.py",

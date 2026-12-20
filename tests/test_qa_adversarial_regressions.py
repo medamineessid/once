@@ -245,7 +245,7 @@ def test_cli_gate_requires_current_sha_by_default(tmp_path: Path) -> None:
         "fast-stale.evidence.json",
         make_evidence(
             git_sha=OTHER_SHA,
-            counts={"total": 300, "passed": 300, "failed": 0, "errors": 0, "skipped": 0},
+            counts={"total": 500, "passed": 500, "failed": 0, "errors": 0, "skipped": 0},
         ),
     )
     common = [

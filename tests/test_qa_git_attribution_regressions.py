@@ -49,7 +49,7 @@ def evidence(**overrides: Any) -> dict[str, Any]:
         "git_branch": "audit",
         "git_dirty": False,
         "environment": {"os": "Windows", "git_sha": SHA},
-        "counts": {"total": 300, "passed": 300, "failed": 0, "errors": 0, "skipped": 0},
+        "counts": {"total": 500, "passed": 500, "failed": 0, "errors": 0, "skipped": 0},
         "coverage": None,
         "failures": [],
         "output_tail": "",
