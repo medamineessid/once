@@ -14,6 +14,13 @@ Owner: the independent reviewer who runs it
 `git fetch origin && git switch --detach e3e6c70` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
+**Sheet correction 2026-12-20 (before the first run):** the original preconditions asked one
+file to be both renamed away and verified, and the visual editor cannot add `FOCUS_WINDOW` to a
+fresh step (`ui/editor/inspector.py:187-209`). The verified file is now a second, untouched file
+(`once-g3-verify.txt`), and the setup below explains how to obtain the `FOCUS_WINDOW` step from a
+short recording. It also spells out the real Explorer window title and UIA element name, which
+are matched exactly (`integrations/uia_targeting.py:50-92`). The frozen code head is unchanged.
+
 This is a run sheet, not a result. **No gate is called by this file.** The
 repair panel exists now (`ui/pages/repair.py`), so the G3 loop can be driven by
 a person; nothing in this file has been run on a real desktop yet.
@@ -56,25 +63,55 @@ about a real pick, a real control, or a real click. It is not G3 evidence.
 
 - A clean checkout at the head under test; record `git log -1 --oneline`.
 - An authorized folder chosen in **Settings → Choose folder** (the path check needs it).
-- In that folder, a file named `once-g3-target.txt`.
+- In that folder, two files:
+  - `once-g3-target.txt` — the file the click step opens; step 2 renames it; and
+  - `once-g3-verify.txt` — an untouched file the verify step checks after the retry.
 - A saved automation with three steps, in this order:
   1. focus the File Explorer window,
   2. click `once-g3-target.txt` in that window,
-  3. verify that the file exists.
+  3. verify that `once-g3-verify.txt` exists.
 - No other File Explorer window open. Do not touch the mouse or keyboard while
   a run is live; press `Ctrl+Alt+Q` to stop.
+
+### How to create the three-step automation
+
+The editor's kind list does not offer `FOCUS_WINDOW` for a newly added step
+(`ui/editor/inspector.py:187-209`), so obtain that step from a short recording:
+
+1. Open the authorized folder in File Explorer and leave its window open.
+2. Start a recording in Once, switch focus to that File Explorer window, and stop the recording.
+   Save the local draft. A recorded window-focus event becomes a `FOCUS_WINDOW` step
+   (`ai/provider.py:382-385,445-459`).
+3. In **My automations**, select the saved automation, click **Open**, then **Edit automation**.
+   Edit it so it has exactly these three steps (the `Target` field takes JSON verbatim):
+   - **Step 1 — `FOCUS_WINDOW`:** keep the step created from the recording. Its target uses the
+     window's real title, which in Explorer is the folder name in the title bar (for
+     `...\g3-run` it is `g3-run`, not `File Explorer`) plus the captured process name
+     (`explorer.exe`).
+   - **Step 2 — `CLICK_UI_ELEMENT`:** add a step, choose this kind, and enter the target:
+     ```json
+     {"window":{"title":"<window title from step 1>"},"element":{"name":"<actual UIA name>","control_type":"ListItem"},"interaction":"invoke"}
+     ```
+     For `once-g3-target.txt`, the actual UIA name is `once-g3-target` when Explorer hides known
+     file extensions (Windows' default `HideFileExt=1`); it is not `once-g3-target.txt` in that
+     case. Window title and element name must both match exactly
+     (`integrations/uia_targeting.py:50-92`).
+   - **Step 3 — `VERIFY_PATH_EXISTS`:** add a step, choose this kind, and enter the absolute path
+     to `once-g3-verify.txt` inside the authorized folder, for example
+     `C:\Users\<you>\Desktop\g3-run\once-g3-verify.txt` (`engine/workflow.py:1266-1269,1816-1852`).
+4. Save the automation.
 
 ## Steps
 
 ### 1. Baseline
 
 Run the saved automation. **Expected:** **Succeeded**, the click step opens the
-file, and the verify step reports the file exists. Record the run id.
+target file, and the verify step reports that `once-g3-verify.txt` exists. Record the run id.
 
 ### 2. Break the target
 
 In File Explorer, rename `once-g3-target.txt` to `once-g3-target-renamed.txt`.
-Do not edit the saved automation.
+Leave `once-g3-verify.txt` untouched. Do not edit the saved automation.
 
 Run it again. **Expected:** the click step **fails** with a plain "control not
 found" style message; the verify step is skipped; Activity shows the run as
@@ -111,8 +148,8 @@ Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
    record what you saw: a cancelled retry is reported **Cancelled**, nothing after
    the current step runs, and the repair is still linked in history.
 
-- **Expected:** the click lands on the renamed file, then the verify step
-  passes.
+- **Expected:** the click lands on the renamed file, then the verify step passes
+  for the untouched `once-g3-verify.txt`.
 - **Expected:** the result list shows step 1 with the **Skipped** chip and the message
   **Not repeated: completed in an earlier run.** (`engine/workflow.py:244`) — it is
   never reported as succeeded.
@@ -162,6 +199,7 @@ override_applied present (yes/no):
 History link visible (yes/no):
 Survived restart (yes/no):
 Stale target refused after the edit (yes/no, verbatim):
+Sheet correction made (what/why):
 What I could not check:
 ```
 
