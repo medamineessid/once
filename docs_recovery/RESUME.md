@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-21 (G2 frozen-head docs) on `pilot/integration` (code head `e3e6c70`; suite `1412 passed, 6 skipped` on 2026-12-17; #111/#125/#126/#129 merged; issue #132 resolved; TASK-028 QA Framework authorized; PR #112 open, release DEFER; G2-G5 not called; 5-day handover plan active)
+Last verified: 2026-12-21 (re-freeze after PR #134) on `pilot/integration` (code head `6585635`, merged as `414415c`; suite `1436 passed, 6 skipped` on 2026-12-21; #134 merged; G3 dry-run blockers fixed; PR #112 open and refreshed, release DEFER; G2–G5 not called; acceleration plan active)
 Owner: owner
 
 
@@ -27,34 +27,33 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-21)
+## Current state (2026-12-21, re-freeze after PR #134)
 
-- **5-day handover window (2026-12-18 → 2026-12-22):** Users 2 and 3 take the remaining work
-  because the contribution is uneven (owner 593 of 656 non-merge commits, 90.4%, including 99
-  owner-instructed AI co-authored commits; User 3 54, User 2 7, Copilot-author 2). The full
-  day-by-day split and rules are in `docs_recovery/NEXT_WINDOW_PLAN.md`; the short list is at
-  the top of `docs_recovery/USER2_TASKS.md` and `docs_recovery/USER3_TASKS.md` and in
-  `HANDOFF.md` "Next window assignments".
-- **Code unchanged:** `pilot/integration` code head is still `e3e6c70` (#111/#125/#126/#129
-  merged; only #112, the release to `main`, stays open). Pre-check on `e3e6c70`: full suite
-  `1412 passed, 6 skipped`, Ruff clean, four fake harnesses `PASS` with
-  `acceptance_claim: false`, real-Windows UI audit `total: 0`.
-- **G2 docs unblocked (2026-12-21):** issue #132 is resolved. `e3e6c70` is the authoritative
-  gate code head; active run sheets and TASK-025/026 say to read the sheet and brief from the
-  docs head on `origin/pilot/integration`, not from the checked-out frozen tree
-  (`docs_recovery/GATE_FREEZE.md`, guard `tests/test_gate_freeze_docs.py`). G2 baseline on
-  `e3e6c70`: `1412 passed, 6 skipped`; three fake harnesses `PASS` with `acceptance_claim:
-  false`. QA Framework v1.1/v1.2 local stacked work is authorized by `tasks/TASK-028.md` but
-  not pushed; no gate called.
+- **Frozen code head `6585635`** (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, PR #134 code commit,
+  merged as `414415c`; superseded `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run;
+  `docs_recovery/GATE_FREEZE.md`). PR #134 is owner-authored (AI-assisted; disclosed, not
+  independent gate evidence). It fixes the G3 dry-run blockers: editor kind selector and
+  `FOCUS_WINDOW`, authorized-folder forwarding/persistence, retry target with smart replay off,
+  real process clue, unnamed password refusal, failed-retry label, inspector styling/no
+  horizontal scroll, read-only `scripts/show_run_evidence.py` for run ids/`override_applied`.
+  `tasks/TASK-029.md` records the scope.
+- **Verification on `6585635`** (owner checks only): full suite `1436 passed, 6 skipped`; Ruff
+  clean; four `accept_*.py --fake` `PASS` with `acceptance_claim: false`; `probe_policy_bypass.py`
+  `REFUSED`; `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0;
+  `app.py --diagnose` exit 0; 100% app captures of editor/repair viewed (offscreen width checks
+  layout-only because bundled fonts are unavailable offscreen). No real-desktop run.
+- **Acceleration plan (2026-12-21):** `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` replaces
+  the remaining D1–D4 schedule: G2 (User 2) and G3 (User 3) run in parallel today on `6585635`
+  (read sheets/briefs from `origin/pilot/integration`, not the frozen tree); G4 follows G2 in
+  the same sitting (User 2, basis stated in the record) or by another independent runner; G5
+  recruitment starts now and sessions start after the G2 record is read; owner reads records
+  within 2 hours, updates gate rows/`EVIDENCE.md` only from records, reviews/approves #112 as
+  code owner, and writes the dated decision by 17:00 on 2026-12-22. Hard stop 18:00.
 - **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. Written
   D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 participants) and
-  **release DEFER** (#112 unmerged). The run sheets and TASK-025/026 point at `e3e6c70`.
-- **QA Framework:** `tasks/TASK-028.md` authorizes the v1.1/v1.2 stacked PRs (baseline,
-  evidence integrity, Git attribution, JUnit parser hardening, protected CI/test changes); the
-  branches stay local until the brief is on `pilot/integration`.
-- **New roles in this window:** Users 2/3 run G2/G3/G4, book and observe G5 sessions (P1–P4),
-  and keep #112 fresh. The owner reads records, updates the gate rows/`EVIDENCE.md`, reviews as
-  code owner and writes the final decision. Post records and daily lines on PR #112.
+  **release DEFER** (#112 unmerged). Active sheets and TASK-025/026 point at `6585635`.
+- **Other current items:** `tasks/TASK-028.md` authorizes QA Framework v1.1/v1.2 stacked work
+  (branches local); issue #132 resolved; posts records and daily lines on PR #112.
 
 ## Previous state (2026-12-14)
 

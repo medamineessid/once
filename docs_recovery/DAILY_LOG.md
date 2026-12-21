@@ -1178,3 +1178,43 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   passed!`; `ruff format --check .` `416 files already formatted`; `docs/STATE.md` 80 lines.
   Code unchanged at `e3e6c70`; no gate called; G2–G5 remain **not called**; D4 stays **G5
   DEFER, release DEFER**.
+
+## 2026-12-21 — G3 dry-run blockers fixed; freeze moved to `6585635`; acceleration plan
+
+- **Owner-side fix (not gate evidence):** PR #134 (`6585635`, merged as `414415c`; `tasks/TASK-029.md`)
+  is owner-authored (AI-assisted; disclosed, independent review owed). It fixes User 3's
+  2026-12-20 G3 dry-run blockers: editor kind selector and `FOCUS_WINDOW`, authorized-folder
+  forwarding/persistence, repair retry with smart replay off (picked element identity copied
+  into deterministic target), real process clue (`explorer.exe`), refusal of unnamed password
+  fields via UIA property `30019`, honest failed-retry label, readable inspector combos and no
+  horizontal scrollbar, and read-only `scripts/show_run_evidence.py` for run ids/`override_applied`.
+- **Checks on `6585635`** (owner checks only; no real-desktop run): `.venv/Scripts/python.exe -m
+  pytest -q` -> `1436 passed, 6 skipped in 218.86s` (exit 0); `ruff check .` -> `All checks
+  passed!`; `ruff format --check .` -> `418 files already formatted`; four `accept_*.py --fake`
+  -> `PASS` with `acceptance_claim: false` (repair block `first_run_status: FAILED`,
+  `prior_step_status: SKIPPED`, `repairs_recorded: 1`, `real_pick: false`, `real_click: false`);
+  `probe_policy_bypass.py` -> `REFUSED` (exit 0); `probe_consent.py` -> `0 network calls / 1
+  network call` (exit 0); `g1_review.py` -> exit 0; `app.py --diagnose` -> exit 0 (Anton/Inter,
+  24x24 icons). 100% app captures of the editor inspector and failed-retry repair history were
+  viewed under `shots/tmp/g3-fixes/`; offscreen 960/1600 and 150% captures were layout-only
+  because the offscreen platform has no bundled fonts; 150% native on this PC is screen-height
+  constrained. No real desktop was touched.
+- **Re-freeze:** `docs_recovery/GATE_FREEZE.md` now names `6585635`
+  (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, superseded `e3e6c70`, `fed15d9`, `1ef35e1`
+  before any gate run); G2/G3/G4 sheets and TASK-025/026 updated together (G3 sheet covers the
+  real editor, Explorer row picking, evidence helper and honest history); PR #112 refreshed and
+  announced.
+- **Acceleration plan:** `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` issued — G2 (User 2) and
+  G3 (User 3) in parallel today; G4 after G2 in the same sitting (User 2, basis stated) or
+  another independent runner; G5 recruitment now and sessions after G2 is read; owner reads
+  records within 2 hours and writes the dated decision by 17:00 on 2026-12-22; hard stop 18:00.
+- **Docs verification:** targeted `pytest -q tests/test_gate_freeze_docs.py tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` -> `29
+  passed in 0.17s`; `docs/STATE.md` 78 lines (limit 80); `docs/PLAN.md` 119 lines (limit 120);
+  `ruff check .` `All checks passed!`; `ruff format --check .` `420 files already formatted`.
+- **Gates:** no gate was called; **G2–G5 remain not called**; PR #112 stays open and **DEFER**
+  (G5 DEFER, release DEFER).
+- **Owner daily line 2026-12-21:** done — PR #134 merged, freeze `6585635`, docs and acceleration
+  plan, #112 announcement; next — read G2/G3/G4 records within 2 hours, update rows/evidence,
+  review #112 when green, read G5 rows; blocker — no gate runs posted yet and no G5 participant
+  bookings yet; Users 2/3 to run G2/G3/G4 and recruit now.

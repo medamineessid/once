@@ -1,9 +1,18 @@
 # Next window plan — 5 days, 2026-12-18 → 2026-12-22
 
-Status: active plan, 2026-12-18
-Last verified: 2026-12-21 (G2 docs head rule) · `pilot/integration` code head `e3e6c70`
-(docs after it are docs-only; `1412 passed, 6 skipped` on 2026-12-17); G2–G5 not called
+Status: active plan, updated 2026-12-21; remaining-hours schedule in
+`docs_recovery/ACCELERATION_PLAN_2026-12-21.md`
+Last verified: 2026-12-21 (re-freeze after PR #134) · `pilot/integration` code head `6585635`
+(`6585635999b29629dff85a8b0bd9ee455ab2c3c3`; merged as `414415c`; docs after it are docs-only;
+`1436 passed, 6 skipped` on 2026-12-21); G2–G5 not called
 Owner: User 1 (`@medamineessid`)
+
+> **2026-12-21 acceleration:** PR #134 fixed the G3 dry-run runtime blockers and the freeze
+> moved to `6585635` before any gate run. G2 (User 2) and G3 (User 3) run in parallel; G4
+> follows G2 in the same sitting (User 2) or by another independent runner; G5 recruitment
+> starts now and sessions start after the G2 record is read. The dated lanes, checkpoints and
+> G4 independence basis are in `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; its checkpoints
+> replace the D1–D4 table below for the hours left in the window. No gate is skipped.
 
 Users 2 and 3 proposed to take the remaining work because the contribution is uneven. The
 owner accepts. The remaining work is gate evidence, G5 sessions and release-PR upkeep. The
@@ -36,6 +45,9 @@ Contribution snapshot from `git log --all --no-merges` on 2026-12-18:
 
 ## The window
 
+For the remaining hours (2026-12-21 → 2026-12-22), use the checkpoints in
+`docs_recovery/ACCELERATION_PLAN_2026-12-21.md`. The table below is the original D1–D5 plan.
+
 | Day | Date | Hard checkpoint (18:00) |
 | --- | --- | --- |
 | D1 | Fri 2026-12-18 | G2 and G3 runs started or done; records or blockers posted on PR #112 |
@@ -51,7 +63,7 @@ No extension without a written owner decision.
 
 | Day | User 2 (`@AzerNaouai`) | User 3 (`@Hedi-Choukeni`) | Owner (`@medamineessid`) |
 | --- | --- | --- | --- |
-| D1 | Run G2 from `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md` on an English Windows PC from `e3e6c70`; post the record on PR #112; book 2 G5 participants | Run G3 from `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md` on an English Windows PC from `e3e6c70`; post the record on PR #112; book 2 G5 participants | Read any posted record within one working day; answer blockers; no gate runs |
+| D1 | Run G2 from `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md` on an English Windows PC from `6585635`; post the record on PR #112; book 2 G5 participants | Run G3 from `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md` on an English Windows PC from `6585635`; post the record on PR #112; book 2 G5 participants | Read any posted record within one working day; answer blockers; no gate runs |
 | D2 | Run G4 from `docs/RUN_SHEET_G4.md`; post the record. If G2 failed, take the one fix round inside your lane and hand the re-run to a non-author | Refresh PR #112 head if code or docs moved; run G4 only if User 2 cannot. If G3 failed, take the one fix round inside your lane and hand the re-run to a non-author | Read records; update gate rows and `EVIDENCE.md` only from read records |
 | D3 | Observe G5 sessions P1–P2 once the G2 record is read; app-window captures only, with consent | Observe G5 sessions P3–P4; capture pack | Check G5 rows against the fixed thresholds; review any fix PR |
 | D4 | Finish G5 rows; review or re-run a gate after a User 3 fix (if any) | Finish G5 rows; review or re-run a gate after a User 2 fix (if any) | Fill the G5 decision from the rows; check `#112` is fresh and green |
@@ -67,11 +79,13 @@ who did not write the code the participant uses; the owner may be present or rea
    AI-assisted commits count as the owner's authorship. If a collaborator authors a fix for a
    failed gate, the other collaborator (or another non-author) must re-run that gate. The fix
    author cannot run or review their own fix. The owner cannot self-clear.
-2. **Head freeze.** `git fetch origin && git switch --detach e3e6c70`; paste
+2. **Head freeze.** `git fetch origin && git switch --detach 6585635`; paste
    `git log -1 --oneline` into the record before the first action. The freeze applies to
    code and tests; read the active run sheet and task brief from the docs head on
    `origin/pilot/integration`, not from the checked-out frozen tree (`docs_recovery/GATE_FREEZE.md`).
    Do not push the tested branch during a run. A changed head voids the run, and it is repeated.
+   The freeze moved from `e3e6c70` to `6585635` on 2026-12-21 through PR #134 before any gate
+   run; the new head was announced on PR #112 before any run on it.
 3. **One fix round per gate, on the next day.** A second failure stops that gate and goes to
    the owner's cut list. No gate is skipped to hit 2026-12-22.
 4. **Evidence format.** Paste the run-sheet record template verbatim with real values on

@@ -4,17 +4,19 @@ Lane: `real-desktop` · Difficulty: `normal` · Owner review required: `yes` ·
 Label: `lane/gate`, `gate/g2`
 
 > **Read this brief and the run sheet from the docs head on `origin/pilot/integration`.**
-> The frozen code commit `e3e6c70` predates the docs refresh. Its copies of this
-> brief and `docs/RUN_SHEET_G2.md` still name the superseded `fed15d9`; those copies
-> are historical. Check out `e3e6c70` detached for the run, and read the current
+> The frozen code commit `6585635` predates the docs refresh. Its copies of this
+> brief and `docs/RUN_SHEET_G2.md` still name the earlier `e3e6c70`; those copies
+> are historical. Check out `6585635` detached for the run, and read the current
 > text from `origin/pilot/integration` (`git show origin/pilot/integration:tasks/TASK-025.md`
 > and `:docs/RUN_SHEET_G2.md`). See `docs_recovery/GATE_FREEZE.md`.
 
 ## Deadline
 
-**Next window (2026-12-18 → 2026-12-22).** The 2026-12-14 → 2026-12-17 sprint closed with this
-gate not called; any independent runner may run this sheet from the frozen head `e3e6c70`.
-Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; hard stop 18:00 on 2026-12-22.
+**Next window (2026-12-18 → 2026-12-22), accelerated plan issued 2026-12-21.** The
+2026-12-14 → 2026-12-17 sprint closed with this gate not called; any independent runner may run
+this sheet from the frozen head `6585635` (PR #134 code commit, merged as `414415c`).
+Plan: `docs_recovery/NEXT_WINDOW_PLAN.md` and
+`docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; hard stop 18:00 on 2026-12-22.
 
 ## Goal
 
@@ -28,10 +30,11 @@ do not call the gate yourself and you do not edit the gate table.
 
 ## Who may run it and environment
 
-You must not have authored the code under test (PR #102/#103/#104/#106; the
-owner's AI-assisted commits count as the owner's). The owner cannot run G2 as
-evidence. Run on your own **English** Windows 10/11 x64 PC, signed in as yourself,
-with a normal desktop; first pass at 100% scaling, second at 150%.
+You must not have authored the code under test (PR #102/#103/#104/#106 or the
+owner-side PR #134; the owner's AI-assisted commits count as the owner's). The
+owner cannot run G2 as evidence. Run on your own **English** Windows 10/11 x64 PC,
+signed in as yourself, with a normal desktop; first pass at 100% scaling, second at
+150%.
 
 ## Files allowed
 
@@ -52,16 +55,19 @@ with a normal desktop; first pass at 100% scaling, second at 150%.
 
 ```bash
 git fetch origin
-git switch --detach e3e6c70
+git switch --detach 6585635
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_notepad.py --fake
 .venv\Scripts\python.exe scripts\accept_second_app.py --fake
 .venv\Scripts\python.exe scripts\accept_f1.py --fake
 ```
 
-Expected full suite on `e3e6c70`: `1412 passed, 6 skipped` (exit 0). Each fake
+Expected full suite on `6585635`: `1436 passed, 6 skipped` (exit 0). Each fake
 report must say `"status": "PASS"` and `"acceptance_claim": false`. Fake output is
-wiring only; it is never G2 evidence.
+wiring only; it is never G2 evidence. PR #134 fixed G3 runtime blockers (editor kind
+selector, allowed-folder forwarding/persistence, repair retry with smart replay off,
+process clue, unnamed password fields, failed-retry label); the Notepad `Edit` path is
+unchanged. PR #134 is owner-authored and is not gate evidence.
 
 Then follow `docs/RUN_SHEET_G2.md` end to end: the Notepad record/approve/run,
 the `Edit` click, the wrong-window and stale-target checks, 150% scaling, the
@@ -82,9 +88,9 @@ screenshot. A capture with personal data stays local and is described in words.
 
 ## Notes
 
-- The frozen head `e3e6c70` is on `pilot/integration` and pushed, so you can check it out
+- The frozen head `6585635` is on `pilot/integration` and pushed, so you can check it out
   without asking the owner. Read this brief and the sheet from
-  `origin/pilot/integration`, not from the checked-out `e3e6c70` tree.
+  `origin/pilot/integration`, not from the checked-out `6585635` tree.
 - Post the completed record template verbatim as a comment on PR #112 and tag
   `@medamineessid`. Do not edit the gate table.
 - The on-screen labels in the run sheet were checked against `ui/strings.py` on

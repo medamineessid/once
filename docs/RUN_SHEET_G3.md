@@ -1,47 +1,55 @@
 # G3 run sheet — repair a failed step on a real desktop
 
-> **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
-> code commit `e3e6c70` predates the docs refresh, so its copy of this sheet and
-> `tasks/TASK-026.md` still name the superseded `fed15d9`. Those copies are
-> historical; do not follow them. Check out `e3e6c70` detached for the run and read
-> the current sheet and brief from `origin/pilot/integration`:
+> **Read this sheet and `tasks/TASK-026.md` from the docs head on
+> `origin/pilot/integration`.** The frozen code commit `6585635` predates this docs
+> refresh, so its copy of this sheet and `tasks/TASK-026.md` still name the earlier
+> `e3e6c70`. Those copies are historical; do not follow them. Check out `6585635`
+> detached for the run and read the current sheet and brief from the docs head:
 > `git show origin/pilot/integration:docs/RUN_SHEET_G3.md` and
 > `:tasks/TASK-026.md`. See `docs_recovery/GATE_FREEZE.md`.
 
 Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
-Last verified: 2026-12-17 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
-`fed15d9`, which superseded `1ef35e1`, before any gate run. Every commit after `e3e6c70` is
-docs/dev-probe only — `git diff --name-only e3e6c70..HEAD` shows nothing under `engine/`,
-`controller/`, `ui/`, `storage/`, `integrations/`, `recorder/` or `tests/`). On `e3e6c70`
-`accept_repair.py --fake` reports `PASS` with `acceptance_claim: false`, the full suite is
-`1412 passed, 6 skipped`, the real-Windows UI audit is `total: 0`, and every panel label in this
-sheet was checked against `ui/strings.py`
+Last verified: 2026-12-21 · **frozen code hash `6585635`** (`pilot/integration`; code commit
+of PR #134, merged as `414415c`; superseded `e3e6c70`, `fed15d9` and `1ef35e1` before any
+gate run. Every commit after `6585635` is docs/dev-probe only — `git diff --name-only
+6585635..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`,
+`integrations/`, `recorder/` or `tests/`). On `6585635` `accept_repair.py --fake` reports
+`PASS` with `acceptance_claim: false`, the full suite is `1436 passed, 6 skipped`, and the
+panel labels in this sheet were checked against `ui/strings.py` and the owner's 100% app
+captures (owner checks only, not gate evidence)
 Owner: the independent reviewer who runs it
 
-**Frozen head:** check out `e3e6c70` detached before the first action —
-`git fetch origin && git switch --detach e3e6c70` — and paste `git log -1 --oneline` into the
-record. A run on any other head is void.
+**Frozen head:** check out `6585635` detached before the first action —
+`git fetch origin && git switch --detach 6585635` — and paste `git log -1 --oneline` into
+the record. A run on any other head is void.
 
-**Sheet correction 2026-12-20 (before the first run):** the original preconditions asked one
-file to be both renamed away and verified, and the visual editor cannot add `FOCUS_WINDOW` to a
-fresh step (`ui/editor/inspector.py:187-209`). The verified file is now a second, untouched file
-(`once-g3-verify.txt`), and the setup below explains how to obtain the `FOCUS_WINDOW` step from a
-short recording. It also spells out the real Explorer window title and UIA element name, which
-are matched exactly (`integrations/uia_targeting.py:50-92`). The frozen code head is unchanged.
+**Sheet correction 2026-12-21 (before the first run):** User 3's 2026-12-20 dry-runs on
+`e3e6c70` found runtime blockers. PR #134 (`6585635`) fixes them: the editor kind selector
+now applies changes, offers `FOCUS_WINDOW`, and uses an absolute default path target; the
+authorized folder is forwarded and persists across restart; the repair retry works with
+smart replay at its default-off setting; the process clue uses the real image name
+(`explorer.exe`); unnamed password fields are refused through the UIA password property;
+and a failed retry is shown as Failed, not as repaired. This sheet now describes the real
+editor path, the Explorer row-picking detail and how to read run ids and
+`override_applied` evidence without changing the UI. The frozen code head was re-cut to
+`6585635` and announced on PR #112 before any run.
 
-This is a run sheet, not a result. **No gate is called by this file.** The
-repair panel exists now (`ui/pages/repair.py`), so the G3 loop can be driven by
-a person; nothing in this file has been run on a real desktop yet.
+**Earlier sheet correction 2026-12-20 (historical):** the verified file is a second,
+untouched file (`once-g3-verify.txt`); Explorer's window title is the folder name and its
+file-row UIA name may omit `.txt` when extensions are hidden. Those facts still apply.
+
+This is a run sheet, not a result. **No gate is called by this file.** The repair panel
+exists (`ui/pages/repair.py`), and G3 has **not** been run on a real desktop.
 
 ## What G3 has to answer
 
-1. When a saved automation fails at one step because its control changed, can
-   the person point at the new control, save it for that step only, approve the
-   updated target, and retry from that step?
-2. Does the retry report the earlier steps as **not repeated** instead of
-   claiming they ran?
-3. Is every repair linked in history, and is a stale target refused after the
-   workflow changes?
+1. When a saved automation fails at one step because its control changed, can the person
+   point at the new control, save it for that step only, approve the updated target, and
+   retry from that step?
+2. Does the retry report the earlier steps as **not repeated** instead of claiming they
+   ran?
+3. Is every repair linked in history, and is a stale target refused after the workflow
+   changes?
 
 ## The pieces this exercises (all real, none simulated)
 
@@ -53,68 +61,76 @@ a person; nothing in this file has been run on a real desktop yet.
 | Saved target + fingerprint | `storage/overrides.py`, `engine/workflow.py` |
 | Retry from the failed step, fresh approval | `controller/service.py` (`retry_from_step`) |
 | Repair link in history | `storage/overrides.py` (`RepairStore`) |
+| Read-only run ids/evidence | `scripts/show_run_evidence.py` |
 
 ## Mechanical pre-check
 
 ```bash
+.venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_repair.py --fake
 ```
 
-Expected: `status: PASS`, `acceptance_claim: false`, and a `run.repair` block
-with `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
+Expected: full suite `1436 passed, 6 skipped` (exit 0); repair report
+`status: PASS`, `acceptance_claim: false`, with `run.repair` block
+`first_run_status: FAILED`, `prior_step_status: SKIPPED`,
 `repairs_recorded: 1`, `real_pick: false`, `real_click: false`.
 
-That proves the backend contract with inert adapters. It proves **nothing**
+That proves the backend contract with inert adapters only. It proves **nothing**
 about a real pick, a real control, or a real click. It is not G3 evidence.
 
 ## Preconditions
 
 - A clean checkout at the head under test; record `git log -1 --oneline`.
-- An authorized folder chosen in **Settings → Choose folder** (the path check needs it).
+- An authorized folder chosen in **Settings → Choose folder**. On `6585635` the chosen
+  folder is forwarded to runs and persists across a restart; confirm it is still shown
+  after restart at step 6.
 - In that folder, two files:
   - `once-g3-target.txt` — the file the click step opens; step 2 renames it; and
   - `once-g3-verify.txt` — an untouched file the verify step checks after the retry.
-- A saved automation with three steps, in this order:
+- A **new** saved automation (not one left from a dry-run) with three steps, in this order:
   1. focus the File Explorer window,
   2. click `once-g3-target.txt` in that window,
   3. verify that `once-g3-verify.txt` exists.
-- No other File Explorer window open. Do not touch the mouse or keyboard while
-  a run is live; press `Ctrl+Alt+Q` to stop.
+- One File Explorer window open on that folder; close other Explorer windows. Do not touch
+  the mouse or keyboard while a run is live; press `Ctrl+Alt+Q` to stop.
+- Close any sign-in/password window you opened only for the password-refusal check.
 
 ### How to create the three-step automation
 
-The editor's kind list does not offer `FOCUS_WINDOW` for a newly added step
-(`ui/editor/inspector.py:187-209`), so obtain that step from a short recording:
+The visual editor now offers `FOCUS_WINDOW` for a new step; no recording is needed.
 
-1. Open the authorized folder in File Explorer and leave its window open.
-2. Start a recording in Once, switch focus to that File Explorer window, and stop the recording.
-   Save the local draft. A recorded window-focus event becomes a `FOCUS_WINDOW` step
-   (`ai/provider.py:382-385,445-459`).
-3. In **My automations**, select the saved automation, click **Open**, then **Edit automation**.
-   Edit it so it has exactly these three steps (the `Target` field takes JSON verbatim):
-   - **Step 1 — `FOCUS_WINDOW`:** keep the step created from the recording. Its target uses the
-     window's real title, which in Explorer is the folder name in the title bar (for
-     `...\g3-run` it is `g3-run`, not `File Explorer`) plus the captured process name
-     (`explorer.exe`).
-   - **Step 2 — `CLICK_UI_ELEMENT`:** add a step, choose this kind, and enter the target:
+1. In File Explorer, open the authorized folder and note the window title. In Explorer the
+   title is the **folder name** (for `...\g3-run` it is `g3-run`, not `File Explorer`).
+2. In Once, create a new automation (**Home → Build it yourself**, or **My automations →
+   New automation**). Add steps with **Add step**; select a step on the canvas, edit the
+   inspector on the right, and click **Apply changes** after each step. Scroll the
+   inspector if needed to see the Kind, Target and other fields.
+   - **Step 1 — `FOCUS_WINDOW`:** choose `FOCUS_WINDOW` as Kind. Set Target to:
      ```json
-     {"window":{"title":"<window title from step 1>"},"element":{"name":"<actual UIA name>","control_type":"ListItem"},"interaction":"invoke"}
+     {"title":"<Explorer window title>","process_name":"explorer.exe"}
      ```
-     For `once-g3-target.txt`, the actual UIA name is `once-g3-target` when Explorer hides known
-     file extensions (Windows' default `HideFileExt=1`); it is not `once-g3-target.txt` in that
-     case. Window title and element name must both match exactly
-     (`integrations/uia_targeting.py:50-92`).
-   - **Step 3 — `VERIFY_PATH_EXISTS`:** add a step, choose this kind, and enter the absolute path
-     to `once-g3-verify.txt` inside the authorized folder, for example
-     `C:\Users\<you>\Desktop\g3-run\once-g3-verify.txt` (`engine/workflow.py:1266-1269,1816-1852`).
-4. Save the automation.
+     For example `{"title":"g3-run","process_name":"explorer.exe"}`. Apply changes.
+   - **Step 2 — `CLICK_UI_ELEMENT`:** add a step, choose `CLICK_UI_ELEMENT`, and set Target
+     to:
+     ```json
+     {"window":{"title":"<same Explorer window title>"},"element":{"name":"<actual UIA name>","control_type":"ListItem"},"interaction":"invoke"}
+     ```
+     For `once-g3-target.txt`, the actual UIA name is `once-g3-target` when Explorer hides
+     known file extensions (Windows' default `HideFileExt=1`); it is
+     `once-g3-target.txt` when extensions are shown. Window title and element name must
+     both match exactly. Apply changes.
+   - **Step 3 — `VERIFY_PATH_EXISTS`:** add a step, choose `VERIFY_PATH_EXISTS`, and set
+     Target to the absolute path of `once-g3-verify.txt`, for example
+     `C:\Users\<you>\Desktop\g3-run\once-g3-verify.txt`. Apply changes.
+3. Save the automation. The three steps appear in order 1–3.
 
 ## Steps
 
 ### 1. Baseline
 
 Run the saved automation. **Expected:** **Succeeded**, the click step opens the
-target file, and the verify step reports that `once-g3-verify.txt` exists. Record the run id.
+target file, and the verify step reports that `once-g3-verify.txt` exists. Record the run id
+(from **Activity** or the evidence helper in step 7).
 
 ### 2. Break the target
 
@@ -138,15 +154,21 @@ failed. Record the run id and the exact failure message.
 
 ### 4. Point at the new control
 
-Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
+Hover the pointer over the renamed file row and press `Ctrl+Alt+P`.
 
+- **Explorer row detail:** point at the **left edge/icon area** of the
+  `once-g3-target-renamed.txt` row so the panel shows the row as `ListItem`
+  (`Name: once-g3-target-renamed`), not a child property cell such as
+  `Edit "Name"` or `Date modified`. If the panel shows a property cell, move the
+  pointer slightly left/onto the icon or blank part of the row and press again.
 - **Expected:** the panel shows a readable target line (`Name: …`, `Role: …`)
   and enables **Save this target for this step**.
 - **Expected:** the file was **not** opened and nothing was clicked.
 - Then point at Once's own window and press the combination again.
   **Expected:** a plain refusal, and no target is saved.
-- Then point at a password field and press it. **Expected:** a plain refusal
-  that the field is protected.
+- Then point at a password field (for example a local sign-in page you open only
+  for this check) and press it. **Expected:** a plain refusal that the field is
+  protected, and no target is saved. Close that window afterwards.
 
 ### 5. Save, approve, retry
 
@@ -156,32 +178,48 @@ Hover the pointer over `once-g3-target-renamed.txt` and press `Ctrl+Alt+P`.
    record what you saw: a cancelled retry is reported **Cancelled**, nothing after
    the current step runs, and the repair is still linked in history.
 
+Smart replay stays off by default for this run. The retry uses the saved target directly;
+you do not need to enable smart replay.
+
 - **Expected:** the click lands on the renamed file, then the verify step passes
   for the untouched `once-g3-verify.txt`.
 - **Expected:** the result list shows step 1 with the **Skipped** chip and the message
-  **Not repeated: completed in an earlier run.** (`engine/workflow.py:244`) — it is
-  never reported as succeeded.
-- **Expected:** the banner reports the retry's real status, and the history
-  line at the bottom names the step and the date.
-- Record the retry run id from **Activity**.
+  **Not repeated: completed in an earlier run.** — it is never reported as succeeded.
+- **Expected:** the banner reports the retry's real status, and a failed retry reads
+  `Step "<name>" retry today at HH:MM: Failed.` (or `Succeeded.` when it passed) in
+  the history line at the bottom. A failed retry must never say the step was repaired.
+- Record the retry run id using the evidence helper in step 7.
 
 ### 6. History and persistence
 
 - In **Activity**, the failed run and the retry run are both present.
-- Restart Once, open the same failed run's repair panel. **Expected:** the
-  panel says **Saved target restored**, shows the target line you picked, and
-  keeps the earlier repair line (both live in SQLite).
-- Edit the saved automation (rename any step), save it, then open the repair
-  panel for the old failed run. **Expected:** the panel says **The saved target
-  is out of date**, the retry stays disabled, and nothing runs.
+- Restart Once, confirm **Settings** still shows the authorized folder, open the same
+  failed run's repair panel. **Expected:** the panel says **Saved target restored**, shows
+  the target line you picked, and keeps the earlier repair line (both live in SQLite).
+- Edit the saved automation (open it in the editor, select any step, change **Name**, click
+  **Apply changes**, then **Save automation**), then open the repair panel for the old
+  failed run. **Expected:** the panel says **The saved target is out of date**, the retry
+  stays disabled, and nothing runs.
 
 ### 7. Evidence of the override
 
-Open the retry run's details in **Activity**.
+**Activity** shows step statuses and messages but not run ids or the internal
+`override_applied` evidence. Use the read-only helper from the repository root on the
+frozen head (no database writes):
 
-- **Expected:** the repaired step carries `override_applied=<step id>` in its
-  evidence.
-- **Expected:** no earlier step claims to have run again.
+```bash
+.venv\Scripts\python.exe scripts\show_run_evidence.py --runs 10
+```
+
+If you ran Once with a custom data folder, add `--data-dir <folder>`. The helper reads
+`%LOCALAPPDATA%\Once\once.db` by default and prints JSON.
+
+- **Expected:** the retry run (the newest run after step 5) shows step 1 as `SKIPPED` with
+  message `Not repeated: completed in an earlier run.`, the repaired click step as
+  `SUCCEEDED`, and its `evidence` list contains `override_applied=<step id>` (the step id
+  is shown in the inspector summary as `(<id>)`).
+- **Expected:** from the output, record the baseline run id, failed run id and retry run
+  id, and confirm no earlier step claims to have run again.
 
 ## Record this (copy into a comment on PR #112)
 
@@ -204,8 +242,8 @@ Retry run id / status:
 Stopped a retry (yes/no, status):
 Step 1 status and message in the retry:
 override_applied present (yes/no):
-History link visible (yes/no):
-Survived restart (yes/no):
+History link visible (yes/no, verbatim history line):
+Survived restart (yes/no, authorized folder still shown yes/no):
 Stale target refused after the edit (yes/no, verbatim):
 Sheet correction made (what/why):
 What I could not check:
