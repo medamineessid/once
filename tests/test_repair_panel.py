@@ -348,6 +348,28 @@ def test_the_retry_marks_prior_steps_not_repeated(tmp_path: Path, qtbot) -> None
     qtbot.waitUntil(lambda: page._thread is None, timeout=5000)
 
 
+def test_a_failed_retry_is_shown_as_failed_not_as_repaired(tmp_path: Path, qtbot) -> None:
+    service, _connection, _actions, flow, run = service_with_history(tmp_path)
+    factory = PickFactory(PickResult(new_descriptor("Save")))
+    page = open_panel(service, flow, run, factory)
+    qtbot.addWidget(page)
+
+    page._start_pick()
+    factory.pick()
+    page._save_target()
+
+    with qtbot.waitSignal(page.retry_finished, timeout=15000) as blocker:
+        page._approve_and_retry()
+    retry = blocker.args[0]
+
+    assert retry.results[-1].status is StepStatus.FAILED
+    history = page._history_label.text()
+    assert "Open the saved file" in history
+    assert "Failed" in history
+    assert "was repaired" not in history
+    qtbot.waitUntil(lambda: page._thread is None, timeout=5000)
+
+
 def test_activity_repair_opens_the_panel_for_the_failed_run(tmp_path: Path, qtbot) -> None:
     """The Activity action reaches the page through the shell, not by hand."""
     service, _connection, _actions, flow, run = service_with_history(tmp_path)

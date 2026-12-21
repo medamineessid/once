@@ -16,6 +16,7 @@ import pytest
 from PySide6 import QtCore
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDialog,
     QFrame,
     QGraphicsView,
@@ -48,6 +49,7 @@ _SELECTOR_CLASSES = {
     "QScrollArea": QScrollArea,
     "QPushButton": QPushButton,
     "QLineEdit": QLineEdit,
+    "QComboBox": QComboBox,
     "QTextEdit": QTextEdit,
     "QListWidget": QListWidget,
     "QDialog": QDialog,

@@ -175,11 +175,13 @@ class WorkflowWorker(QObject):
                     progress_callback=on_step_result,  # type: ignore[arg-type]
                 )
             else:
-                result = self._service.run_workflow(
-                    self._workflow,
-                    cancel_check=self._cancel_requested.is_set,
-                    progress_callback=on_step_result,  # type: ignore[arg-type]
-                )
+                run_options: dict[str, object] = {
+                    "cancel_check": self._cancel_requested.is_set,
+                    "progress_callback": on_step_result,
+                }
+                if self._allowed_root is not None:
+                    run_options["allowed_root"] = self._allowed_root
+                result = self._service.run_workflow(self._workflow, **run_options)  # type: ignore[arg-type]
         except (OnceError, OSError, sqlite3.Error) as error:
             self._emit_run_events(events.observe_failure(str(error)))
             self.failed.emit(str(error))

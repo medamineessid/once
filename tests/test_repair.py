@@ -45,6 +45,24 @@ def new_descriptor(name: str = "Save") -> StepDescriptor:
     )
 
 
+def element_descriptor(
+    name: str = "Renamed",
+    *,
+    automation_id: str = "0",
+    role: str = "ListItem",
+) -> StepDescriptor:
+    """A picked element as the real pick path describes it."""
+    return StepDescriptor(
+        surface=Surface.DESKTOP,
+        clues=(
+            Clue(kind=ClueKind.NAME, value=name, group="element.name"),
+            Clue(kind=ClueKind.AUTOMATION_ID, value=automation_id, group="element.id"),
+            Clue(kind=ClueKind.ROLE, value=role, group="element.role"),
+            Clue(kind=ClueKind.PROCESS, value="explorer.exe", group="element.process"),
+        ),
+    )
+
+
 class FakeDesktop:
     """A fake provider that records calls and fails the click on demand."""
 
@@ -130,6 +148,46 @@ def repaired(
         override_id=override_id,
     )
     return service, connection, actions, updated, run, override_id
+
+
+def test_repair_rebuilds_the_declared_target_for_the_saved_control(tmp_path: Path) -> None:
+    service, _connection, _actions = setup(tmp_path)
+    flow = workflow(tmp_path / "marker.txt")
+    descriptor = element_descriptor()
+
+    updated = service.repair_step(flow, "click", descriptor)
+
+    target = json.loads(updated.steps[1].target or "{}")
+    assert target["element"] == {
+        "automation_id": "0",
+        "control_type": "ListItem",
+        "name": "Renamed",
+    }
+    assert target["window"] == CLICK_TARGET["window"]
+    assert target["interaction"] == "invoke"
+
+
+def test_retry_gives_the_provider_the_picked_target_without_smart_replay(
+    tmp_path: Path,
+) -> None:
+    service, _connection, actions, flow, failed = failed_once(tmp_path)
+    assert service.smart_replay_enabled is False
+    descriptor = element_descriptor()
+    override_id = service.save_override(flow, "click", descriptor)
+    approval = approve_desktop_workflow(service.repair_step(flow, "click", descriptor))
+    actions.fail_click = False
+
+    run = service.retry_from_step(
+        approval,
+        failed_run_id=failed.run_id,
+        step_id="click",
+        override_id=override_id,
+    )
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    sent = json.loads(actions.calls[-1])
+    assert sent["element"]["name"] == "Renamed"
+    assert sent["element"]["control_type"] == "ListItem"
 
 
 def test_retry_starts_at_the_failed_step(tmp_path: Path) -> None:

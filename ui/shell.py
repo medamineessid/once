@@ -585,6 +585,7 @@ class MainWindow(QMainWindow):
             self._service,
             plain_workflow,
             desktop_approval=approval,
+            allowed_root=getattr(self._service, "allowed_root", None),
         )
         self._editor_worker.moveToThread(self._editor_thread)
         self._editor_thread.started.connect(self._editor_worker.run)

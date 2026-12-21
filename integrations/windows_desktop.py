@@ -30,7 +30,7 @@ from engine.workflow import (
     StepResult,
     StepStatus,
 )
-from integrations.uia_targeting import element_matches, window_matches
+from integrations.uia_targeting import element_matches, uia_element_is_password, window_matches
 
 SHORTCUT_CODES: dict[str, str] = {
     "ctrl+s": "^s",
@@ -213,6 +213,14 @@ def _default_process_image(pid: int) -> str | None:
         return buffer.value or None
     finally:
         kernel32.CloseHandle(handle)
+
+
+def process_image_name(pid: int) -> str | None:
+    """File name of one process image, or None when it cannot be read."""
+    image = _default_process_image(pid)
+    if not image:
+        return None
+    return PureWindowsPath(image).name or None
 
 
 def _element_label(element: object) -> str | None:
@@ -1101,7 +1109,7 @@ class PywinautoDesktopActions:
                 "text was not entered."
             )
         info = element.element_info
-        if bool(getattr(info, "is_password", False)):
+        if uia_element_is_password(info):
             raise ExecutionError(
                 "The target control is a password field, so entering text was refused for secrecy."
             )

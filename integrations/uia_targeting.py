@@ -8,8 +8,49 @@ targeting cannot behave differently depending on which integration is running.
 from __future__ import annotations
 
 import re
+import sys
 import unicodedata
 from typing import Any
+
+#: Standard UI Automation property id for a password field.
+UIA_IS_PASSWORD_PROPERTY_ID = 30019
+
+
+def _uia_read_errors() -> tuple[type[BaseException], ...]:
+    """Expected COM/UIA failures while reading one property."""
+    errors: list[type[BaseException]] = [
+        AttributeError,
+        OSError,
+        RuntimeError,
+        ValueError,
+        TypeError,
+    ]
+    comtypes = sys.modules.get("comtypes")
+    com_error = getattr(comtypes, "COMError", None) if comtypes is not None else None
+    if isinstance(com_error, type) and issubclass(com_error, BaseException):
+        errors.append(com_error)
+    return tuple(errors)
+
+
+def uia_element_is_password(info: object) -> bool:
+    """True when a UIA element reports the password property or is marked so.
+
+    pywinauto's ``UIAElementInfo`` exposes no ``is_password`` attribute; the
+    underlying IUIAutomationElement reports it through property id 30019.
+    A property read that fails returns False so ordinary controls stay usable.
+    """
+    if bool(getattr(info, "is_password", False)):
+        return True
+    element = getattr(info, "element", None)
+    if element is None:
+        return False
+    try:
+        value = element.GetCurrentPropertyValue(UIA_IS_PASSWORD_PROPERTY_ID)
+    except _uia_read_errors():
+        return False
+    if isinstance(value, bool):
+        return value
+    return isinstance(value, int) and value != 0
 
 
 def _normalize_title(title: str) -> str:

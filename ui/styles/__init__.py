@@ -1096,6 +1096,20 @@ _STYLESHEET_TEMPLATE = Template("""
     QLineEdit#inspectorField_target:focus {
         border-color: $ACCENT;
     }
+    QComboBox#inspectorKindSelector,
+    QComboBox#inspectorField_postcondition {
+        background: $SURFACE;
+        color: $TEXT_STRONG;
+        border: 1px solid $BORDER_STRONG;
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: ${TYPE_CAPTION_PX}px;
+        font-family: $FONT_STACK;
+    }
+    QComboBox#inspectorKindSelector:focus,
+    QComboBox#inspectorField_postcondition:focus {
+        border-color: $ACCENT;
+    }
     QGraphicsView#canvasMinimap {
         background: $SURFACE_ALT;
         border: 1px solid $BORDER_STRONG;
