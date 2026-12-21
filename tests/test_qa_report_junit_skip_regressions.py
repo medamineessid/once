@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from qa.cli import main
 from qa.evidence import interpret_outcome, parse_junit
-from qa.models import FailureClass, Status
+from qa.models import Counts, FailureClass, Status
 from qa.profiles import PROFILES, SuiteSpec
 from qa.quality_gates import evaluate_profile_gate
 from qa.runner import run_suite
@@ -326,3 +327,158 @@ def test_skip_tolerant_profile_cannot_produce_gate_eligible_evidence(
         result.evidence, profile="skip-tolerant", current_git_sha=SHA, min_passed=1
     )
     assert gate.passed is False
+
+
+# --- A1-A3: parser robustness ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '<?xml version="1.0" encoding="bogus-encoding"?><testsuite/>',
+        '<?xml version="1.0" encoding="utf-16"?><testsuite/>',
+    ],
+    ids=["unknown-encoding", "wrong-encoding"],
+)
+def test_parse_junit_normalizes_encoding_failures(tmp_path: Path, body: str) -> None:
+    with pytest.raises(ValueError):
+        parse_junit(write_junit(tmp_path, body))
+
+
+def test_parse_junit_supports_default_namespace(tmp_path: Path) -> None:
+    body = (
+        '<testsuite xmlns="urn:junit" tests="2" skipped="1">'
+        '<testcase classname="t" name="a"/>'
+        '<testcase classname="t" name="b"><skipped/></testcase>'
+        "</testsuite>"
+    )
+
+    counts, _failures = parse_junit(write_junit(tmp_path, body))
+
+    assert counts == Counts(total=2, passed=1, skipped=1)
+
+
+def test_parse_junit_supports_prefixed_namespace(tmp_path: Path) -> None:
+    body = (
+        '<j:testsuite xmlns:j="urn:junit" j:tests="1">'
+        '<j:testcase j:classname="t" j:name="a"/></j:testsuite>'
+    )
+
+    counts, _failures = parse_junit(write_junit(tmp_path, body))
+
+    assert counts == Counts(total=1, passed=1)
+
+
+def test_parse_junit_rejects_declared_mismatch_in_namespaced_report(
+    tmp_path: Path,
+) -> None:
+    body = '<j:testsuite xmlns:j="urn:junit" j:tests="2"><j:testcase j:name="a"/></j:testsuite>'
+
+    with pytest.raises(ValueError, match="declares"):
+        parse_junit(write_junit(tmp_path, body))
+
+
+def test_parse_junit_rejects_duplicates_in_namespaced_report(tmp_path: Path) -> None:
+    body = (
+        '<j:testsuite xmlns:j="urn:junit" j:tests="2">'
+        '<j:testcase j:name="a"/><j:testcase j:name="a"/></j:testsuite>'
+    )
+
+    with pytest.raises(ValueError, match="duplicate"):
+        parse_junit(write_junit(tmp_path, body))
+
+
+@pytest.mark.parametrize(
+    "outcomes",
+    [
+        ("<failure/>", "<error/>"),
+        ("<failure/>", "<skipped/>"),
+        ("<error/>", "<skipped/>"),
+        ("<failure/>", "<failure/>"),
+    ],
+    ids=["failure-error", "failure-skipped", "error-skipped", "two-failures"],
+)
+def test_parse_junit_rejects_contradictory_outcomes(
+    tmp_path: Path, outcomes: tuple[str, ...]
+) -> None:
+    body = (
+        '<testsuite tests="1"><testcase name="a">' + "".join(outcomes) + "</testcase></testsuite>"
+    )
+
+    with pytest.raises(ValueError, match="contradictory"):
+        parse_junit(write_junit(tmp_path, body))
+
+
+@pytest.mark.parametrize(
+    ("outcome", "failed", "errors", "skipped"),
+    [
+        ("<failure/>", 1, 0, 0),
+        ("<error/>", 0, 1, 0),
+        ("<skipped/>", 0, 0, 1),
+    ],
+)
+def test_parse_junit_accepts_individual_outcomes(
+    tmp_path: Path, outcome: str, failed: int, errors: int, skipped: int
+) -> None:
+    body = (
+        f'<testsuite tests="1" failures="{failed}" errors="{errors}" '
+        f'skipped="{skipped}"><testcase name="a">{outcome}</testcase></testsuite>'
+    )
+
+    counts, _failures = parse_junit(write_junit(tmp_path, body))
+
+    assert (counts.failed, counts.errors, counts.skipped) == (failed, errors, skipped)
+
+
+def _runner_environment() -> dict[str, Any]:
+    return {
+        "os": "Windows",
+        "python_version": "3.12.5",
+        "python_version_info": [3, 12, 5],
+        "python_executable": sys.executable,
+        "git_sha": SHA,
+        "git_branch": "audit",
+        "git_dirty": False,
+        "dependencies": {},
+        "real_desktop_opt_in": False,
+    }
+
+
+@pytest.mark.parametrize(
+    ("label", "body"),
+    [
+        ("encoding", '<?xml version="1.0" encoding="bogus-encoding"?><testsuite/>'),
+        (
+            "contradictory",
+            '<testsuite tests="1"><testcase name="a"><failure/><error/></testcase></testsuite>',
+        ),
+    ],
+)
+def test_runner_records_structured_failure_for_unparseable_junit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    label: str,
+    body: str,
+) -> None:
+    def fake_run(command: list[str], **kwargs: object) -> SimpleNamespace:
+        junit = next(part.split("=", 1)[1] for part in command if part.startswith("--junitxml="))
+        Path(junit).write_text(body, encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr("qa.runner.subprocess.run", fake_run)
+    result = run_suite(
+        SuiteSpec(name="parser-probe", pytest_args=("tests",), description="parser probe"),
+        repo_root=tmp_path,
+        evidence_dir=tmp_path / "evidence",
+        environment=_runner_environment(),
+        git_state_probe=lambda: {
+            "git_sha": SHA,
+            "git_branch": "audit",
+            "git_dirty": False,
+        },
+    )
+
+    record = result.evidence
+    assert record["status"] == "FAILED", label
+    assert any("Could not parse JUnit XML" in note for note in record["notes"]), label
+    assert result.evidence_path.is_file(), label

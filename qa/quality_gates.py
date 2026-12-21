@@ -5,7 +5,7 @@ full automated suite at base commit 897310d produced 1414 passed, 4 opt-in
 real-desktop skips, and 89.09% combined coverage over engine/storage/controller
 (engine 90.00%, storage 90.98%, controller 86.63%). After adding the QA layers
 and the Git-attribution, report, JUnit and skip regressions, the extended
-profile measured 1600 passed, 0 skipped, and 89.18% combined coverage (engine
+profile measured 1615 passed, 0 skipped, and 89.18% combined coverage (engine
 90.09%, storage 91.12%, controller 86.71%). The thresholds below are floors,
 not targets, and never count skipped tests as passed.
 """
@@ -36,10 +36,10 @@ MIN_PACKAGE_COVERAGE_PERCENT: dict[str, float] = {
 # Updated from measured profile baselines in this QA change. A gate fails if a
 # profile silently loses passed tests compared with the measured baseline.
 MIN_PASSED_BY_PROFILE: dict[str, int] = {
-    "fast": 317,
+    "fast": 332,
     "integration": 89,
-    "safety": 448,
-    "extended": 1600,
+    "safety": 463,
+    "extended": 1615,
     "real-desktop": 4,
 }
 

@@ -87,9 +87,25 @@ def write_evidence_json(path: Path, evidence: dict[str, Any]) -> None:
     atomic_write_text(path, serialized)
 
 
+def _local_name(tag: object) -> str:
+    """Return an XML tag's local name, ignoring any namespace prefix."""
+    return str(tag).rsplit("}", 1)[-1]
+
+
+def _attribute(element: ET.Element, name: str) -> str | None:
+    """Return an attribute by local name, with or without a namespace."""
+    value = element.attrib.get(name)
+    if value is not None:
+        return value
+    for key, candidate in element.attrib.items():
+        if _local_name(key) == name:
+            return candidate
+    return None
+
+
 def _declared_junit_count(suite: ET.Element, attribute: str) -> int | None:
     """Return one declared JUnit count, rejecting malformed values."""
-    raw = suite.attrib.get(attribute)
+    raw = _attribute(suite, attribute)
     if raw is None:
         return None
     try:
@@ -107,20 +123,31 @@ def _validate_declared_junit_counts(root: ET.Element) -> None:
     Aggregate suites that contain nested testsuite elements are skipped: their
     counts describe descendants that are validated on the leaf suites.
     """
-    for suite in root.iter("testsuite"):
-        testcases = [child for child in suite if child.tag == "testcase"]
-        if any(child.tag == "testsuite" for child in suite):
+    for suite in root.iter():
+        if _local_name(suite.tag) != "testsuite":
+            continue
+        testcases = [child for child in suite if _local_name(child.tag) == "testcase"]
+        if any(_local_name(child.tag) == "testsuite" for child in suite):
             continue
         observed = {
             "tests": len(testcases),
             "failures": sum(
-                1 for testcase in testcases for child in testcase if child.tag == "failure"
+                1
+                for testcase in testcases
+                for child in testcase
+                if _local_name(child.tag) == "failure"
             ),
             "errors": sum(
-                1 for testcase in testcases for child in testcase if child.tag == "error"
+                1
+                for testcase in testcases
+                for child in testcase
+                if _local_name(child.tag) == "error"
             ),
             "skipped": sum(
-                1 for testcase in testcases for child in testcase if child.tag == "skipped"
+                1
+                for testcase in testcases
+                for child in testcase
+                if _local_name(child.tag) == "skipped"
             ),
         }
         for attribute, actual in observed.items():
@@ -135,8 +162,9 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
     """Parse JUnit XML into counts and bounded failure details.
 
     Counts are derived from testcase elements so skipped tests are never
-    folded into passed. Duplicate test cases, missing names and declared-count
-    mismatches are rejected instead of being repaired.
+    folded into passed. Duplicate test cases, missing names, contradictory
+    outcome elements and declared-count mismatches are rejected instead of
+    being repaired. Namespaced JUnit elements are matched by local name.
     """
     path = Path(path)
     if not path.is_file():
@@ -145,7 +173,7 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
         raise ValueError(f"JUnit report is too large: {path}")
     try:
         tree = ET.parse(path)  # noqa: S314 - local pytest-generated XML, size-bounded
-    except ET.ParseError as error:
+    except (ET.ParseError, LookupError, UnicodeError) as error:
         raise ValueError(f"JUnit report is not valid XML: {error}") from error
     root = tree.getroot()
     total = 0
@@ -154,10 +182,13 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
     skipped = 0
     failures: list[FailureDetail] = []
     seen: set[tuple[str, str]] = set()
-    for testcase in root.iter("testcase"):
+    for element in root.iter():
+        if _local_name(element.tag) != "testcase":
+            continue
+        testcase = element
         total += 1
-        classname = testcase.attrib.get("classname", "")
-        name = testcase.attrib.get("name", "")
+        classname = _attribute(testcase, "classname") or ""
+        name = _attribute(testcase, "name") or ""
         if not name:
             raise ValueError("JUnit testcase is missing a non-empty name attribute")
         identity = (classname, name)
@@ -165,10 +196,20 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
             raise ValueError(f"JUnit report contains a duplicate test case: {classname}::{name}")
         seen.add(identity)
         nodeid = f"{classname}::{name}" if classname else name
+        outcomes = [
+            _local_name(child.tag)
+            for child in testcase
+            if _local_name(child.tag) in {"failure", "error", "skipped"}
+        ]
+        if len(outcomes) > 1:
+            raise ValueError(
+                "JUnit testcase has contradictory outcome elements: " + ", ".join(outcomes)
+            )
         for child in testcase:
-            if child.tag == "failure":
+            outcome = _local_name(child.tag)
+            if outcome == "failure":
                 failed += 1
-                message = child.attrib.get("message", "") or (child.text or "")
+                message = _attribute(child, "message") or (child.text or "")
                 failures.append(
                     FailureDetail(
                         nodeid=nodeid,
@@ -177,9 +218,9 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
                         message=bounded_tail(message, MAX_FAILURE_MESSAGE),
                     )
                 )
-            elif child.tag == "error":
+            elif outcome == "error":
                 errors += 1
-                message = child.attrib.get("message", "") or (child.text or "")
+                message = _attribute(child, "message") or (child.text or "")
                 failures.append(
                     FailureDetail(
                         nodeid=nodeid,
@@ -188,9 +229,9 @@ def parse_junit(path: Path) -> tuple[Counts, tuple[FailureDetail, ...]]:
                         message=bounded_tail(message, MAX_FAILURE_MESSAGE),
                     )
                 )
-            elif child.tag == "skipped":
+            elif outcome == "skipped":
                 skipped += 1
-                message = child.attrib.get("message", "") or (child.text or "")
+                message = _attribute(child, "message") or (child.text or "")
                 failures.append(
                     FailureDetail(
                         nodeid=nodeid,
