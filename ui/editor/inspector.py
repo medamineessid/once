@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -77,6 +78,7 @@ class InspectorPanel(QScrollArea):
         self._form_layout = QFormLayout(self._form)
         self._form_layout.setContentsMargins(0, 0, 0, 0)
         self._form_layout.setSpacing(SPACING_SM)
+        self._form_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self._content_layout.addWidget(self._form)
         self._apply_button = QPushButton("Apply changes", self._content)
         self._apply_button.setObjectName("primaryActionButton")
@@ -187,6 +189,10 @@ class InspectorPanel(QScrollArea):
     def _add_kind_selector(self, value: StepKind) -> None:
         combo = QComboBox(self._form)
         combo.setObjectName("inspectorKindSelector")
+        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        combo.setMinimumContentsLength(8)
+        combo.setMinimumWidth(0)
+        combo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         for kind in (
             StepKind.REPORT,
             StepKind.LAUNCH_APPLICATION,
@@ -194,25 +200,38 @@ class InspectorPanel(QScrollArea):
             StepKind.CLICK_UI_ELEMENT,
             StepKind.TYPE_TEXT,
             StepKind.PRESS_SHORTCUT,
+            StepKind.FOCUS_WINDOW,
             StepKind.CLOSE_APPLICATION,
             StepKind.INSPECT_PATH,
             StepKind.VERIFY_PATH_EXISTS,
         ):
-            combo.addItem(kind.value, kind)
-        index = combo.findData(value)
+            combo.addItem(kind.value, kind.value)
+        index = combo.findData(value.value)
         if index < 0:
-            combo.addItem(value.value, value)
-            index = combo.findData(value)
+            combo.addItem(value.value, value.value)
+            index = combo.findData(value.value)
         combo.setCurrentIndex(index)
         combo.currentIndexChanged.connect(self._on_kind_changed)
         self._kind_combo = combo
         self._form_layout.addRow("Kind", combo)
 
-    def _on_kind_changed(self, _index: int) -> None:
+    def _selected_kind(self) -> StepKind | None:
+        """Return the selected kind even when Qt hands back its string value."""
         if self._kind_combo is None:
-            return
-        selected = self._kind_combo.currentData()
-        if not isinstance(selected, StepKind):
+            return None
+        data = self._kind_combo.currentData()
+        if isinstance(data, StepKind):
+            return data
+        if isinstance(data, str):
+            try:
+                return StepKind(data)
+            except ValueError:
+                return None
+        return None
+
+    def _on_kind_changed(self, _index: int) -> None:
+        selected = self._selected_kind()
+        if selected is None:
             return
         if _has_target(selected):
             default_target = _default_target_for_kind(selected) or ""
@@ -225,6 +244,8 @@ class InspectorPanel(QScrollArea):
     def _add_text_field(self, name: str, label: str, value: str) -> None:
         field = QLineEdit(self._form)
         field.setObjectName(f"inspectorField_{name}")
+        field.setMinimumWidth(0)
+        field.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         field.setText(value)
         self._fields[name] = field
         self._form_layout.addRow(label, field)
@@ -250,6 +271,10 @@ class InspectorPanel(QScrollArea):
     def _add_postcondition_field(self, value: PostconditionKind | None) -> None:
         field = QComboBox(self._form)
         field.setObjectName("inspectorField_postcondition")
+        field.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        field.setMinimumContentsLength(8)
+        field.setMinimumWidth(0)
+        field.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         field.addItem("None", None)
         field.addItem("Path exists", PostconditionKind.PATH_EXISTS)
         if value is not None:
@@ -267,8 +292,8 @@ class InspectorPanel(QScrollArea):
             elif isinstance(field, QComboBox):
                 changes[name] = field.currentData()
         if self._kind_combo is not None:
-            selected_kind = self._kind_combo.currentData()
-            if isinstance(selected_kind, StepKind) and selected_kind != self._current_kind:
+            selected_kind = self._selected_kind()
+            if selected_kind is not None and selected_kind != self._current_kind:
                 changes["kind"] = selected_kind
                 if not _has_target(selected_kind):
                     changes["target"] = None
@@ -322,6 +347,8 @@ def _default_target_for_kind(kind: StepKind) -> str | None:
             {"keys": "enter", "window": {"title": "Window Title"}},
             sort_keys=True,
         )
+    if kind is StepKind.FOCUS_WINDOW:
+        return json.dumps({"title": "Window Title"}, sort_keys=True)
     if kind in (StepKind.INSPECT_PATH, StepKind.VERIFY_PATH_EXISTS):
-        return "sample.txt"
+        return "C:/path/to/file.txt"
     return None

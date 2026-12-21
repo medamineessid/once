@@ -120,6 +120,37 @@ def test_editor_actions_have_visible_button_styles(qtbot, tmp_path) -> None:
     assert window.editor_page._run_button.objectName() == "primaryActionButton"
 
 
+def test_editor_run_forwards_the_authorized_folder(qtbot, tmp_path) -> None:
+    """A path check run from the editor uses the folder chosen in Settings."""
+    marker = tmp_path / "marker.txt"
+    marker.write_text("marker", encoding="utf-8")
+    window = _make_window(qtbot, tmp_path)
+    window._service.set_allowed_root(tmp_path)
+    workflow = Workflow(
+        "editor-path-check",
+        "Check the marker",
+        (
+            WorkflowStep(
+                "check",
+                "Check the marker",
+                StepKind.INSPECT_PATH,
+                "Path inspected.",
+                target=str(marker),
+            ),
+        ),
+    )
+    window._service.save(workflow)
+    window.editor_page.open_workflow(workflow)
+    window._show_page(ShellPages.EDITOR)
+
+    qtbot.mouseClick(window.editor_page._run_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: window._editor_thread is None, timeout=10_000)
+
+    runs = window._service.history()
+    assert runs
+    assert runs[0].results[0].status is StepStatus.VERIFIED
+
+
 def test_editor_run_requires_a_saved_definition(qtbot, tmp_path) -> None:
     window = _make_window(qtbot, tmp_path)
     window._show_editor()

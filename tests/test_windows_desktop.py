@@ -444,6 +444,30 @@ def test_type_text_refuses_password_controls_without_logging_text() -> None:
         )
 
 
+def test_type_text_refuses_an_unnamed_password_field_from_the_uia_property() -> None:
+    class PasswordElement:
+        def GetCurrentPropertyValue(self, property_id: int) -> bool:
+            assert property_id == 30019
+            return True
+
+    secret = FakeWrapper(
+        FakeElementInfo(class_name="DemoEditClass", control_type="Edit", is_password=False)
+    )
+    secret.element_info.element = PasswordElement()
+    provider, _clock = provider_with([secret])
+
+    with pytest.raises(Exception, match="password"):
+        provider.type_text(
+            json.dumps(
+                {
+                    "window": WINDOW_IDENTITY,
+                    "element": {"class_name": "DemoEditClass", "control_type": "Edit"},
+                    "text": "secret-password",
+                }
+            )
+        )
+
+
 def test_ambiguous_elements_are_refused_without_guessing() -> None:
     first = FakeWrapper(FakeElementInfo(class_name="DemoEditClass", control_type="Document"))
     second = FakeWrapper(FakeElementInfo(class_name="DemoEditClass", control_type="Document"))

@@ -74,6 +74,7 @@ class FakeService:
         self.unreadable_reasons: dict[str, str] = {}
         self.load_error: WorkflowValidationError | None = None
         self._first_run_started = Event()
+        self.last_run_allowed_root: Path | None = None
         # Real WorkflowService interface: the shell's Settings page reads the
         # authorized root through the service, so the fake mirrors it.
         self._allowed_root: Path | None = None
@@ -124,6 +125,7 @@ class FakeService:
 
     def run_workflow(self, workflow, allowed_root=None, cancel_check=None, progress_callback=None):
         self.call_log.append(("run", workflow))
+        self.last_run_allowed_root = allowed_root
         self._first_run_started.set()
         if self.run_error is not None:
             raise self.run_error
@@ -490,6 +492,20 @@ def test_failing_run_shows_banner_error(qtbot):
     assert "Controlled failure injection from the test." in page._banner.body_text
     assert "Controlled failure injection from the test." in page._details_label.text()
     assert row_run_button(page, 0).isEnabled() is True
+
+
+def test_run_forwards_the_authorized_folder_to_the_worker(qtbot):
+    service = FakeService(two_saved_workflows())
+    authorized = Path("C:/authorized-folder")
+    service.set_allowed_root(authorized)
+    service.release.set()
+    page = make_page(qtbot, service)
+    page._workflow_list.setCurrentRow(0)
+
+    click_run(page)
+    qtbot.waitUntil(lambda: page._worker is None, timeout=5000)
+
+    assert service.last_run_allowed_root == authorized
 
 
 def test_run_shows_finished_run_status(qtbot):

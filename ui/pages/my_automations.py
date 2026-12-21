@@ -600,7 +600,12 @@ class MyAutomationsPage(QWidget):
         self._set_running(True)
         self.run_state_changed.emit(True)
         self._thread = QThread(self)
-        self._worker = WorkflowWorker(self._service, workflow, desktop_approval=approval)
+        self._worker = WorkflowWorker(
+            self._service,
+            workflow,
+            desktop_approval=approval,
+            allowed_root=getattr(self._service, "allowed_root", None),
+        )
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         # The handlers below touch widgets, so they must run in the GUI thread.

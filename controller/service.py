@@ -39,6 +39,7 @@ from engine.replay import (
     ReplayExecutor,
     ReplayPreview,
 )
+from engine.resolve.models import ClueKind
 from engine.verifier import (
     AcceptanceVerifier,
     AllowlistedCommand,
@@ -74,6 +75,16 @@ from storage.overrides import OverrideRecord, OverrideStore, RepairRecord, Repai
 from storage.workflows import load_workflow, save_workflow
 
 logger = logging.getLogger(__name__)
+
+#: Local settings file for the folder the user authorized Once to work in.
+ALLOWED_ROOT_FILENAME = "authorized-folder.json"
+
+#: Descriptor clues that map onto the deterministic element target fields.
+_ELEMENT_CLUE_FIELDS: dict[ClueKind, str] = {
+    ClueKind.AUTOMATION_ID: "automation_id",
+    ClueKind.ROLE: "control_type",
+    ClueKind.NAME: "name",
+}
 
 
 class _DesktopSmartReplayProvider:
@@ -190,6 +201,7 @@ class WorkflowService:
         self._replay = ReplayExecutor()
         self._desktop_replay = ReplayExecutor(DESKTOP_EXECUTION_POLICY)
         self._app_data_dir = app_data_dir
+        self._allowed_root: Path | None = None
         self._smart_replay_enabled = False
         self._smart_replay_explicit = False
         self._smart_replay_settings_present = False
@@ -242,7 +254,6 @@ class WorkflowService:
         self._layout_connection = layout_connection
         self._workflow_directory = workflow_directory
         self._approval_store = approval_store
-        self._allowed_root: Path | None = None
         if workflow_directory is not None:
             workflow_directory.mkdir(parents=True, exist_ok=True)
         # Normal app exit closes every engine-launched browser. Hard crashes
@@ -260,8 +271,63 @@ class WorkflowService:
             shutdown()
 
     def set_allowed_root(self, root: Path | None) -> None:
-        """Record the folder the user authorized Once to work in."""
+        """Record and persist the folder the user authorized Once to work in."""
         self._allowed_root = None if root is None else Path(root)
+        self._persist_allowed_root()
+
+    def _persist_allowed_root(self) -> None:
+        """Write the authorized folder setting when a data folder is configured."""
+        if self._app_data_dir is None:
+            return
+        settings_path = self._app_data_dir / ALLOWED_ROOT_FILENAME
+        temporary_path: Path | None = None
+        try:
+            if self._allowed_root is None:
+                settings_path.unlink(missing_ok=True)
+                return
+            self._app_data_dir.mkdir(parents=True, exist_ok=True)
+            descriptor, temporary_name = tempfile.mkstemp(
+                dir=self._app_data_dir,
+                prefix=".authorized-folder-",
+                suffix=".tmp",
+            )
+            temporary_path = Path(temporary_name)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as temporary:
+                temporary.write(
+                    json.dumps({"path": str(self._allowed_root)}, ensure_ascii=False) + "\n"
+                )
+                temporary.flush()
+                os.fsync(temporary.fileno())
+            temporary_path.replace(settings_path)
+            temporary_path = None
+        except OSError as error:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+            logger.warning("The authorized folder setting could not be saved: %s", error)
+
+    def _load_allowed_root(self) -> None:
+        """Load the saved authorized folder; an unreadable record selects none."""
+        if self._app_data_dir is None:
+            return
+        settings_path = self._app_data_dir / ALLOWED_ROOT_FILENAME
+        try:
+            payload = json.loads(settings_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            self._allowed_root = None
+            return
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            logger.warning("Ignoring an unreadable authorized folder setting: %s", error)
+            self._allowed_root = None
+            return
+        if not isinstance(payload, dict) or set(payload) != {"path"}:
+            logger.warning("Ignoring an authorized folder setting with unexpected fields.")
+            self._allowed_root = None
+            return
+        value = payload.get("path")
+        if not isinstance(value, str) or not value.strip():
+            self._allowed_root = None
+            return
+        self._allowed_root = Path(value)
 
     @property
     def allowed_root(self) -> Path | None:
@@ -292,8 +358,9 @@ class WorkflowService:
         return os.environ.get("ONCE_SMART_REPLAY", "").strip() == "1"
 
     def set_app_data_dir(self, app_data_dir: Path) -> None:
-        """Load local smart-replay settings from the app data directory."""
+        """Load local settings from the app data directory."""
         self._app_data_dir = Path(app_data_dir)
+        self._load_allowed_root()
         settings_path = self._app_data_dir / "smart-replay.json"
         self._smart_replay_settings_present = settings_path.exists()
         try:
@@ -644,18 +711,48 @@ class WorkflowService:
         return run
 
     def repair_step(self, workflow: Workflow, step_id: str, descriptor: StepDescriptor) -> Workflow:
-        """Return a new workflow with one step's target replaced, never mutated."""
+        """Return a new workflow with one step's target replaced, never mutated.
+
+        The picked descriptor is stored on the step for smart replay, and its
+        element identity is also copied into the deterministic target so a
+        repair retry works with smart replay at its default-off setting.
+        """
         if not isinstance(descriptor, StepDescriptor):
             raise WorkflowValidationError("A repair needs a control descriptor.")
         steps = list(workflow.steps)
         for index, step in enumerate(steps):
             if step.step_id != step_id:
                 continue
-            steps[index] = replace(step, descriptor=descriptor)
+            steps[index] = replace(
+                step,
+                descriptor=descriptor,
+                target=self._target_with_descriptor_element(step, descriptor),
+            )
             updated = Workflow(workflow.workflow_id, workflow.name, tuple(steps))
             self._runner.validate(updated)
             return updated
         raise WorkflowValidationError(f"Step {step_id} is not part of this workflow.")
+
+    @staticmethod
+    def _target_with_descriptor_element(step: WorkflowStep, descriptor: StepDescriptor) -> str:
+        """Copy a picked target's element identity into its declared target JSON."""
+        target_text = step.target or ""
+        try:
+            target = json.loads(target_text)
+        except (TypeError, ValueError):
+            return target_text
+        if not isinstance(target, dict) or not isinstance(target.get("element"), dict):
+            return target_text
+        fields: dict[str, str] = {}
+        for clue in descriptor.clues:
+            field = _ELEMENT_CLUE_FIELDS.get(clue.kind)
+            value = clue.value.strip() if isinstance(clue.value, str) else ""
+            if field is not None and field not in fields and value:
+                fields[field] = value
+        if not fields:
+            return target_text
+        target["element"] = fields
+        return json.dumps(target, sort_keys=True)
 
     def save_override(
         self,

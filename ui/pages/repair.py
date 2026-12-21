@@ -616,11 +616,20 @@ class RepairPage(QWidget):
             self._history_label.setText(str(error))
             return
         names = {step.step_id: step.name for step in self._workflow.steps}
-        lines = [
-            f'Step "{names.get(repair.step_id, repair.step_id)}" was repaired '
-            f"{human_timestamp(repair.created_at)}."
-            for repair in repairs
-        ]
+        runs = {run.run_id: run for run in self._service.history()}
+        lines: list[str] = []
+        for repair in repairs:
+            name = names.get(repair.step_id, repair.step_id)
+            when = human_timestamp(repair.created_at)
+            retry_run = runs.get(repair.retry_run_id or "")
+            if retry_run is None:
+                lines.append(f'Step "{name}" was repaired {when} (retry run not in history).')
+                continue
+            label, _kind = status_display(
+                getattr(getattr(retry_run, "status", None), "value", "Unknown"),
+                getattr(retry_run, "results", ()),
+            )
+            lines.append(f'Step "{name}" retry {when}: {label}.')
         self._history_label.setText("\n".join(lines) if lines else REPAIR_HISTORY_EMPTY)
 
     def _go_back(self) -> None:

@@ -324,6 +324,34 @@ def test_shell_injects_the_service_into_the_settings_page(qtbot, window):
     assert window.settings_page._service is window._service
 
 
+def test_authorized_folder_survives_a_restart(tmp_path):
+    """The folder chosen in Settings is still selected after Once restarts."""
+    chosen = tmp_path / "authorized"
+    chosen.mkdir()
+    data_dir = tmp_path / "app-data"
+    first = WorkflowService.for_app_data(data_dir)
+    first.set_allowed_root(chosen)
+    first.close()
+
+    second = WorkflowService.for_app_data(data_dir)
+    try:
+        assert second.allowed_root == chosen
+    finally:
+        second.close()
+
+
+def test_an_unreadable_authorized_folder_setting_selects_none(tmp_path):
+    data_dir = tmp_path / "app-data"
+    data_dir.mkdir(parents=True)
+    (data_dir / "authorized-folder.json").write_text("{not json", encoding="utf-8")
+
+    service = WorkflowService.for_app_data(data_dir)
+    try:
+        assert service.allowed_root is None
+    finally:
+        service.close()
+
+
 # --- Button audit (P1.2): every clicked control shows an observable effect -------
 
 
