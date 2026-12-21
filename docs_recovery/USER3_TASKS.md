@@ -11,7 +11,9 @@ The two-week plan below is historical.
    - Sheet: `docs/RUN_SHEET_G3.md`; brief: `tasks/TASK-026.md`.
    - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. Freeze check:
      `git fetch origin`, then `git switch --detach e3e6c70`; paste `git log -1 --oneline` into
-     the record. Pre-checks: `pytest -q` and `accept_repair.py --fake` (`PASS`,
+     the record. Read the sheet and brief from `origin/pilot/integration`, not from the
+     checked-out `e3e6c70` tree (`docs_recovery/GATE_FREEZE.md`). Pre-checks: `pytest -q`
+     and `accept_repair.py --fake` (`PASS`,
      `acceptance_claim: false`, `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
      `repairs_recorded: 1`).
    - Preconditions: an authorized folder chosen in **Settings → Choose folder**, a file

@@ -1,7 +1,7 @@
 # Next window plan — 5 days, 2026-12-18 → 2026-12-22
 
 Status: active plan, 2026-12-18
-Last verified: 2026-12-18 (commit counts, links and plan) · `pilot/integration` code head `e3e6c70`
+Last verified: 2026-12-21 (G2 docs head rule) · `pilot/integration` code head `e3e6c70`
 (docs after it are docs-only; `1412 passed, 6 skipped` on 2026-12-17); G2–G5 not called
 Owner: User 1 (`@medamineessid`)
 
@@ -68,8 +68,10 @@ who did not write the code the participant uses; the owner may be present or rea
    failed gate, the other collaborator (or another non-author) must re-run that gate. The fix
    author cannot run or review their own fix. The owner cannot self-clear.
 2. **Head freeze.** `git fetch origin && git switch --detach e3e6c70`; paste
-   `git log -1 --oneline` into the record before the first action. Do not push the tested
-   branch during a run. A changed head voids the run, and it is repeated.
+   `git log -1 --oneline` into the record before the first action. The freeze applies to
+   code and tests; read the active run sheet and task brief from the docs head on
+   `origin/pilot/integration`, not from the checked-out frozen tree (`docs_recovery/GATE_FREEZE.md`).
+   Do not push the tested branch during a run. A changed head voids the run, and it is repeated.
 3. **One fix round per gate, on the next day.** A second failure stops that gate and goes to
    the owner's cut list. No gate is skipped to hit 2026-12-22.
 4. **Evidence format.** Paste the run-sheet record template verbatim with real values on

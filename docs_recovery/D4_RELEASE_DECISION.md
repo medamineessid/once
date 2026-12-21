@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
 Status: recorded, 2026-12-17
-Last verified: 2026-12-17 · frozen code `e3e6c70` (supersedes `fed15d9`, which superseded `1ef35e1`, before any gate run; #111/#125/#126/#129 merged into `pilot/integration`; docs after `e3e6c70` are docs-only)
+Last verified: 2026-12-21 · frozen code `e3e6c70` (supersedes `fed15d9`, which superseded `1ef35e1`, before any gate run; #111/#125/#126/#129 merged into `pilot/integration`; docs after `e3e6c70` are docs-only)
 Owner: User 1 (owner)
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
@@ -108,7 +108,9 @@ independent person in the window. A fake run was not substituted.
 
 - Run sheets `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md` and
   `docs/RUN_SHEET_G4.md` (and `tasks/TASK-025.md` / `TASK-026.md`) name the
-  re-frozen hash `e3e6c70` and the detached checkout command.
+  re-frozen hash `e3e6c70` and the detached checkout command. Read the active sheet
+  and brief from the docs head on `origin/pilot/integration`, not from the checked-out
+  frozen tree (`docs_recovery/GATE_FREEZE.md`); issue #132 closed 2026-12-21.
 - The review queue is `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
 - PR #122 salvaged `docs/feasibility-study.md` and `docs/pilot-review.md`
   under TASK-027; PR #110 is closed as superseded.

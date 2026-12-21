@@ -1,10 +1,24 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-18
-Last verified: 2026-12-18 (docs handover) on `pilot/integration` (code head `e3e6c70`; full suite `1412 passed, 6 skipped` on 2026-12-17; PR #111/#125/#126/#129 merged; only #112 open and **DEFER**; 5-day handover window 2026-12-18 → 2026-12-22); run `git log -1 --oneline` for the head
+Status: current, 2026-12-21
+Last verified: 2026-12-21 (G2 frozen-head docs) on `pilot/integration` (code head `e3e6c70`; full suite `1412 passed, 6 skipped` on 2026-12-17; PR #111/#125/#126/#129 merged; **issue #132 resolved in docs**; TASK-028 QA Framework authorized; only #112 open and **DEFER**; 5-day handover window 2026-12-18 → 2026-12-22); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
+
+## 2026-12-21 — G2 frozen-head conflict resolved (docs only)
+
+- **Issue #132:** a runner checked out `e3e6c70` detached and found the docs inside that commit
+  still named `fed15d9`. Confirmed `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`) as the
+  authoritative G2/G3/G4 code head. The freeze applies to code and tests.
+- **Fix and guard:** added `docs_recovery/GATE_FREEZE.md` and `tests/test_gate_freeze_docs.py`;
+  the G2/G3/G4 run sheets and TASK-025/026 now say to read the sheet and brief from the docs
+  head on `origin/pilot/integration`, not from the checked-out frozen tree. G2 baseline on
+  `e3e6c70`: `1412 passed, 6 skipped`; the three G2 fake harnesses report `PASS` with
+  `acceptance_claim: false` (wiring only).
+- **QA Framework:** authorized v1.1/v1.2 stacked work under `tasks/TASK-028.md` (branches still
+  local; owner review required before merge). No code changed, no gate called; G2–G5 remain
+  **not called** and D4 stays **G5 DEFER, release DEFER**.
 
 ## D4 outcome — 2026-12-17
 
@@ -220,6 +234,8 @@ the rules, is `docs_recovery/NEXT_WINDOW_PLAN.md`. The same short list is at the
 `docs_recovery/USER2_TASKS.md` and `docs_recovery/USER3_TASKS.md`. Post each completed record
 template on PR #112 and tag the owner (`@medamineessid`). Use the frozen code head `e3e6c70`
 (`git fetch origin && git switch --detach e3e6c70`) on an **English** Windows 10/11 PC.
+Read the active run sheet and task brief from the docs head on `origin/pilot/integration`; the
+checked-out `e3e6c70` tree carries an older docs copy (`docs_recovery/GATE_FREEZE.md`).
 Window: D1 Fri 2026-12-18 → D5 Tue 2026-12-22, hard stop 18:00 on D5.
 
 - **User 2 (`@AzerNaouai`):** D1 run G2 (`docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`: Notepad

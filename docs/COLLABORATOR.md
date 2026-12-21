@@ -67,6 +67,9 @@ owner's AI-assisted commits count as the owner's, so the owner cannot run a gate
 non-author) re-runs that gate. You cannot run or review your own fix.
 - Paste `git log -1 --oneline` into the record before the first action, and do
 not push the tested branch while a run is in flight.
+- Read the active run sheet and task brief from the docs head on
+`origin/pilot/integration`, not from the checked-out `e3e6c70` tree; the freeze applies to
+code and tests (`docs_recovery/GATE_FREEZE.md`).
 - Paste the sheet's record template verbatim with real values on PR #112. `--fake`
 output is never evidence.
 - Only the owner moves a gate row and edits `docs/STATE.md`,
@@ -132,8 +135,8 @@ Repository: once. You are one of three contributors.
 Rules: docs/COLLABORATOR.md and AGENTS.md govern this session.
 - Re-read repo state before acting (git.exe status --short, branch, gh.exe state).
 - Work only on branch feat/<lane>-<task> from up-to-date main.
-- In the 10-day gate sprint, work from the pinned head in
-  docs_recovery/GATE_SPRINT_PLAN.md and do not push the tested branch.
+- Run gates from the frozen head in docs_recovery/GATE_FREEZE.md; read the active
+  run sheet and task brief from origin/pilot/integration and do not push the tested branch.
 - Touch only files under "Files allowed" in the task brief I name.
 - Never edit engine/, storage/, recorder/, controller/, integrations/, .github/,
   ui/styles/__init__.py, docs/ai_engineering_log.md, scripts/verify.ps1.

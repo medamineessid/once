@@ -11,8 +11,10 @@ The two-week plan below is historical.
    - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
    - Use your own Windows 10/11 PC with **English UI**, signed in as yourself. Freeze check:
      `git fetch origin`, then `git switch --detach e3e6c70`; paste `git log -1 --oneline` into
-     the record. Pre-checks: `pytest -q` and the three `accept_*.py --fake` scripts (each
-     `PASS`, `acceptance_claim: false`).
+     the record. Read the sheet and brief from `origin/pilot/integration`, not from the
+     checked-out `e3e6c70` tree (`docs_recovery/GATE_FREEZE.md`). Pre-checks: `pytest -q` ->
+     `1412 passed, 6 skipped`, and the three `accept_*.py --fake` scripts (each `PASS`,
+     `acceptance_claim: false`).
    - Follow the sheet end to end: Notepad record/approve/run, the `Edit` menu click (#96),
      wrong-window/stale/covered refusals, 150% scaling, kill switch, nothing left behind.
    - Paste the record template **verbatim** with real values on PR #112, tag

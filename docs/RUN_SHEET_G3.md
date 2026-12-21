@@ -1,5 +1,13 @@
 # G3 run sheet — repair a failed step on a real desktop
 
+> **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
+> code commit `e3e6c70` predates the docs refresh, so its copy of this sheet and
+> `tasks/TASK-026.md` still name the superseded `fed15d9`. Those copies are
+> historical; do not follow them. Check out `e3e6c70` detached for the run and read
+> the current sheet and brief from `origin/pilot/integration`:
+> `git show origin/pilot/integration:docs/RUN_SHEET_G3.md` and
+> `:tasks/TASK-026.md`. See `docs_recovery/GATE_FREEZE.md`.
+
 Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
 Last verified: 2026-12-17 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
 `fed15d9`, which superseded `1ef35e1`, before any gate run. Every commit after `e3e6c70` is

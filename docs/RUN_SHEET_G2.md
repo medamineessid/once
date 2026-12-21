@@ -1,7 +1,23 @@
 # G2 run sheet — external application, real desktop
 
+> **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
+> code commit `e3e6c70` predates the docs refresh (PR #130). The copies of this
+> sheet and `tasks/TASK-025.md` inside that commit still name the superseded
+> `fed15d9` and say a run on any other head is void. Those copies are historical:
+> do not follow them. Check out the code at `e3e6c70` detached, and read this sheet
+> and its brief from `origin/pilot/integration`:
+>
+> ```bash
+> git fetch origin
+> git show origin/pilot/integration:docs/RUN_SHEET_G2.md
+> git show origin/pilot/integration:tasks/TASK-025.md
+> ```
+>
+> `e3e6c70` is the authoritative G2 head. The freeze applies to code and tests;
+> docs corrections live on `pilot/integration`. See `docs_recovery/GATE_FREEZE.md`.
+
 Status: prepared, not run; assigned to User 2 as `tasks/TASK-025.md` (owner may reassign)
-Last verified: 2026-12-17 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
+Last verified: 2026-12-21 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
 `fed15d9`, which superseded `1ef35e1`, before any gate run. Every commit after `e3e6c70` is
 docs/dev-probe only — `git diff --name-only e3e6c70..HEAD` shows nothing under `engine/`,
 `controller/`, `ui/`, `storage/`, `integrations/`, `recorder/` or `tests/`). On `e3e6c70` the
@@ -35,7 +51,8 @@ else.
 
 A person who is not the author of PR #102/#103/#104/#106. The author of a fix
 cannot be its independent reviewer. The run happens on that person's own
-machine, signed in as themselves, on Windows 10/11 x64 with a normal desktop.
+machine, signed in as themselves, on English Windows 10/11 x64 with a normal desktop.
+The owner cannot run G2 as evidence.
 
 ## Preconditions
 
@@ -51,6 +68,8 @@ machine, signed in as themselves, on Windows 10/11 x64 with a normal desktop.
 
 ## Mechanical pre-check (optional, before the manual run)
 
+On the frozen head `e3e6c70` the baseline is:
+
 ```bash
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_notepad.py --fake
@@ -58,8 +77,10 @@ machine, signed in as themselves, on Windows 10/11 x64 with a normal desktop.
 .venv\Scripts\python.exe scripts\accept_f1.py --fake
 ```
 
-Each fake report must say `acceptance_claim: false`. Fake output is never
-recorded as G2 evidence.
+Expected: full suite `1412 passed, 6 skipped` (exit 0), and each fake report must
+say `"status": "PASS"` and `"acceptance_claim": false`. (`accept_repair.py --fake`
+also passes on `e3e6c70`; it belongs to the G3 baseline.) Fake output is wiring
+only and is never recorded as G2 evidence.
 
 ## Steps
 
@@ -137,6 +158,7 @@ Date:
 Machine / Windows build:
 Display scaling:
 Head under test (git log -1 --oneline):
+Docs head commit (sheet/brief read from):
 Full suite result:
 accept_*.py --fake results:
 Run id (100%):

@@ -3781,3 +3781,24 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   `e3e6c70`; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-21 — Resolve G2 frozen-head conflict and authorize QA Framework   (commit: pending)
+- Task: confirm `e3e6c70` as the authoritative gate code head, remove the conflicting
+  run-sheet/task-brief text found in issue #132, prevent the same freeze/docs mismatch, and
+  authorize the QA Framework v1.1/v1.2 stack with a task brief.
+- AI contribution: new `docs_recovery/GATE_FREEZE.md`, `tasks/TASK-028.md`,
+  `tests/test_gate_freeze_docs.py`; updated run sheets G2/G3/G4, TASK-025/026, `AGENTS.md`,
+  `docs/COLLABORATOR.md`, `docs/STATE.md`,
+  `docs_recovery/{NEXT_WINDOW_PLAN,USER2_TASKS,USER3_TASKS,HANDOFF,RESUME,D4_RELEASE_DECISION,EVIDENCE}.md`;
+  appended this entry and the daily-log entry.
+- Defect found: the frozen commit `e3e6c70` predates the PR #130 docs refresh, so
+  `docs/RUN_SHEET_G2.md` and `tasks/TASK-025.md` checked out at `e3e6c70` still named
+  `fed15d9`; following them would have invalidated a run on the specified head. No earlier
+  task brief covered the QA Framework stack.
+- Verification: `.venv/Scripts/python.exe -m pytest -q tests/test_gate_freeze_docs.py
+  tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py
+  tests/test_team_plan_docs.py` -> `29 passed in 0.13s`; `ruff check .` -> `All checks
+  passed!`; `ruff format --check .` -> `416 files already formatted`; `docs/STATE.md` 80 lines.
+  Code unchanged at `e3e6c70`; no real-desktop run; no gate called.
+- Outcome: PASSED
+- Human review:

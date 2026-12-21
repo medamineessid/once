@@ -1158,3 +1158,23 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   --check .` `413 files already formatted`; `docs/STATE.md` 80 lines (limit 80). Code unchanged
   at `e3e6c70`; no gate called; G2–G5 remain **not called** and D4 stays **G5 DEFER, release
   DEFER**.
+
+## 2026-12-21 — G2 frozen-head conflict resolved; QA Framework authorized
+
+- **Resolution (issue #132):** confirmed `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`)
+  as the authoritative gate code head. The stale `fed15d9` text was the older docs copy inside
+  the frozen commit (PR #130 corrected it on `pilot/integration` after the freeze). Active run
+  sheets G2/G3/G4 and TASK-025/026 now say to read the sheet and brief from the docs head on
+  `origin/pilot/integration`, not from the checked-out frozen tree; `docs_recovery/GATE_FREEZE.md`
+  records the rule and `tests/test_gate_freeze_docs.py` guards it.
+- **G2 baseline confirmed:** on `e3e6c70` full suite `1412 passed, 6 skipped`;
+  `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` each `PASS`
+  with `acceptance_claim: false` (wiring only; never G2 evidence). Reviewer must not have authored
+  PR #102/#103/#104/#106 and must use an English Windows 10/11 x64 PC at 100% and 150%.
+- **QA Framework:** `tasks/TASK-028.md` authorizes the v1.1/v1.2 stacked work (baseline,
+  evidence integrity, Git attribution, JUnit/parser hardening, protected CI workflow/test
+  changes). Local branches remain unpushed; owner review required before merge.
+- **Checks:** targeted docs/freeze tests `29 passed in 0.13s`; `ruff check .` `All checks
+  passed!`; `ruff format --check .` `416 files already formatted`; `docs/STATE.md` 80 lines.
+  Code unchanged at `e3e6c70`; no gate called; G2–G5 remain **not called**; D4 stays **G5
+  DEFER, release DEFER**.
