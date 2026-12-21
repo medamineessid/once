@@ -3,10 +3,18 @@
 Lane: `real-desktop` · Difficulty: `normal` · Owner review required: `yes` ·
 Label: `lane/gate`, `gate/g3`
 
+> **Read this brief and the run sheet from the docs head on `origin/pilot/integration`.**
+> The frozen code commit `e3e6c70` predates the docs refresh. Its copies of this
+> brief and `docs/RUN_SHEET_G3.md` still name the superseded `fed15d9`; those copies
+> are historical. Check out `e3e6c70` detached for the run and read the current
+> text from `origin/pilot/integration` (`git show origin/pilot/integration:tasks/TASK-026.md`
+> and `:docs/RUN_SHEET_G3.md`). See `docs_recovery/GATE_FREEZE.md`.
+
 ## Deadline
 
-**Next window.** The 2026-12-14 → 2026-12-17 sprint closed with this gate not called; any
-independent runner may run this sheet now from the frozen head `e3e6c70`.
+**Next window (2026-12-18 → 2026-12-22).** The 2026-12-14 → 2026-12-17 sprint closed with this
+gate not called; any independent runner may run this sheet from the frozen head `e3e6c70`.
+Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; hard stop 18:00 on 2026-12-22.
 
 ## Goal
 
@@ -72,7 +80,8 @@ and is described in words.
 ## Notes
 
 - The frozen head `e3e6c70` is on `pilot/integration` and pushed, so you can check it out
-  without asking the owner.
+  without asking the owner. Read this brief and the sheet from
+  `origin/pilot/integration`, not from the checked-out `e3e6c70` tree.
 - Post the completed record template verbatim as a comment on PR #112 and tag
   `@medamineessid`. Do not edit the gate table.
 - The panel labels in the run sheet were checked against `ui/strings.py` on

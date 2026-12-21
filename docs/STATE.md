@@ -1,7 +1,7 @@
 # State — once (as of the UI audit branch)
 
 Status: current
-Last verified: 2026-12-17 · `pilot/integration` code head `e3e6c70` (#111/#125/#126/#129 merged; docs after it are docs-only; `1412 passed, 6 skipped`; G2-G5 not called)
+Last verified: 2026-12-21 (G2 frozen-head docs) · `pilot/integration` code head `e3e6c70` (#111/#125/#126/#129 merged; docs after it are docs-only; `1412 passed, 6 skipped` on 2026-12-17; issue #132 resolved; TASK-028 QA Framework authorized; G2-G5 not called; 5-day handover plan)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -9,15 +9,15 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-21 (G2 docs) — issue #132 resolved: `e3e6c70` confirmed authoritative gate head; active sheets/briefs read from the docs head on `origin/pilot/integration`, not the frozen checkout (`GATE_FREEZE.md` + guard test); `TASK-028` authorizes QA Framework. Code unchanged; G2-G5 not called; D4 stays **G5 DEFER, release DEFER**.
+
+2026-12-18 (docs handover) — Users 2 and 3 take the remaining work for the 5-day window 2026-12-18 → 2026-12-22 (`NEXT_WINDOW_PLAN.md`); code head still `e3e6c70`; G2-G5 not called; D4 stays **G5 DEFER, release DEFER**.
+
 2026-12-17 (UI polish) — PR #129 (`e3e6c70`): checkbox, high-DPI icon DPR, EmptyState action and empty Details canvas fixed; sheets frozen at `e3e6c70`; G2-G5 not called; D4 still **G5 DEFER, release DEFER** (`D4_RELEASE_DECISION.md`).
 
-2026-12-17 (later) — #125/#126 and PR #111 (User 3 APPROVE, UI half; audit half not reviewed)
-merged into `pilot/integration` (`fed15d9`); gate sheets re-frozen at `fed15d9`; G2-G5 remain
-not called; D4 decision still **G5 DEFER, release DEFER** (`D4_RELEASE_DECISION.md`).
+2026-12-17 (later) — #125/#126 and PR #111 (User 3 APPROVE, UI half; audit half not reviewed) merged into `pilot/integration` (`fed15d9`); sheets re-frozen at `fed15d9`; G2-G5 not called; D4 still **G5 DEFER, release DEFER**.
 
 2026-12-17 — D4 review: #117-#124 merged; #113/#115/#116 superseded; #110 closed; no gate record.
-2026-12-13 — `feat/ui-audit-harness`: audit fixes; real-platform audit 0 findings.
-
 2026-12-08 — repair loop complete (migration 2, saved targets, retry-from-step, repair panel;
 fake harness `PASS`); review PRs #101–#107 merged; head `32b35a7` `1333 passed, 6 skipped`; G3 not called.
 
@@ -63,10 +63,11 @@ Passed); post-release #88/#89/#90, #85 (`a7f6d75`) and #87 (`d63e691`) merged (s
 
 ## Next steps
 
-1. Sprint closed 2026-12-17 with no gate record: G2-G5 remain **not called**; D4 decision is
-   G5 DEFER and release DEFER (`D4_RELEASE_DECISION.md`); #111/#125/#126/#129 are merged and #112
-   (release to `main`) stays blocked. Run sheets name re-frozen code head `e3e6c70`.
-2. Independent runners: run G2, G3 and G4 sheets; book >=3 G5 participants; then revisit the decision.
+1. 5-day window (2026-12-18 → 2026-12-22): Users 2/3 run G2/G3/G4 from `e3e6c70` (read sheets/briefs from `origin/pilot/integration`), book and
+   observe >=3 G5 participants, keep PR #112 fresh; owner reads records, updates gate rows and
+   `EVIDENCE.md`, and writes the decision. Rules/split: `NEXT_WINDOW_PLAN.md`; freeze: `GATE_FREEZE.md`.
+2. G2-G5 remain **not called** and #112 stays blocked (G5 DEFER, release DEFER in
+   `D4_RELEASE_DECISION.md`); the owner does not run gates as evidence.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record it per `docs/evidence/TEMPLATE.md`.
 
 ## How to read an evidence level

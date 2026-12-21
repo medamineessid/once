@@ -64,6 +64,9 @@ format/check clean; real-Windows UI audit (3 scales × 3 sizes) `total: 0`; 12 a
 `fed15d9`, which superseded `1ef35e1`; no gate run had used either earlier hash). No gate was
 called, G2–G5 stay **not called**, and no evidence level moves.
 
+G2 freeze clarification 2026-12-21 (docs only, not a gate): issue #132 reported conflicting
+frozen-head text inside the `e3e6c70` checkout. `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`) is the authoritative code head; active run sheets and task briefs are read from the docs head on `origin/pilot/integration`, not from the frozen checkout (`docs_recovery/GATE_FREEZE.md`, guard `tests/test_gate_freeze_docs.py`). G2 baseline on `e3e6c70`: `1412 passed, 6 skipped`; the three G2 fake harnesses `PASS` with `acceptance_claim: false`. Code unchanged; G2–G5 stay **not called** and no evidence level moves.
+
 ### G1 authorship note (2026-12-01)
 
 User 2 had no branch, PR, or comment on the pilot when this was written. To unblock G1, User 1

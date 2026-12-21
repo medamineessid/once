@@ -1,5 +1,12 @@
 # G4 run sheet — a second UIA application, no app-specific code
 
+> **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
+> code commit `e3e6c70` predates the docs refresh, so its copy of this sheet still
+> names the superseded `fed15d9`. That copy is historical; do not follow it. Check
+> out `e3e6c70` detached for the run and read the current sheet from
+> `origin/pilot/integration`: `git show origin/pilot/integration:docs/RUN_SHEET_G4.md`.
+> See `docs_recovery/GATE_FREEZE.md`.
+
 Status: prepared, not run; default runner User 2 or User 3 (any independent person may run it)
 Last verified: 2026-12-17 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
 `fed15d9`, which superseded `1ef35e1`, before any gate run. Every commit after `e3e6c70` is

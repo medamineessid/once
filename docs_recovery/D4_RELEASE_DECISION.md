@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
 Status: recorded, 2026-12-17
-Last verified: 2026-12-17 · frozen code `e3e6c70` (supersedes `fed15d9`, which superseded `1ef35e1`, before any gate run; #111/#125/#126/#129 merged into `pilot/integration`; docs after `e3e6c70` are docs-only)
+Last verified: 2026-12-21 · frozen code `e3e6c70` (supersedes `fed15d9`, which superseded `1ef35e1`, before any gate run; #111/#125/#126/#129 merged into `pilot/integration`; docs after `e3e6c70` are docs-only)
 Owner: User 1 (owner)
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
@@ -108,19 +108,26 @@ independent person in the window. A fake run was not substituted.
 
 - Run sheets `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md` and
   `docs/RUN_SHEET_G4.md` (and `tasks/TASK-025.md` / `TASK-026.md`) name the
-  re-frozen hash `e3e6c70` and the detached checkout command.
+  re-frozen hash `e3e6c70` and the detached checkout command. Read the active sheet
+  and brief from the docs head on `origin/pilot/integration`, not from the checked-out
+  frozen tree (`docs_recovery/GATE_FREEZE.md`); issue #132 closed 2026-12-21.
 - The review queue is `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
 - PR #122 salvaged `docs/feasibility-study.md` and `docs/pilot-review.md`
   under TASK-027; PR #110 is closed as superseded.
+- **Successor plan (2026-12-18):** `docs_recovery/NEXT_WINDOW_PLAN.md` — Users 2 and 3
+  take the remaining work for the 5-day window 2026-12-18 → 2026-12-22 (G2/G3/G4 runs,
+  G5 sessions, PR #112 upkeep). The owner reads records, updates the gate rows and
+  makes the decision. This decision stays **G5 DEFER, release DEFER** until then.
 
 ## Next actions and owners
 
-| Action | Owner | Suggested date |
+| Action | Owner | Date (5-day window) |
 | --- | --- | --- |
-| Run G2, G3 and G4 sheets from `e3e6c70`, post records | any independent runner | next window |
-| Fill a G5 session table with ≥3 real participants | User 1 + independent observer | after G2/G3 |
-| Follow-up review of the PR #111 audit half if desired | User 2 | next working day |
-| Revisit this decision (see conditions above) after G2/G3 records | User 1 | after G2/G3 records |
+| Run G2 then G4 from `e3e6c70`, post records on PR #112 | User 2 | D1–D2 (2026-12-18 → 19) |
+| Run G3 from `e3e6c70`, keep PR #112 fresh, post record on PR #112 | User 3 | D1–D2 (2026-12-18 → 19) |
+| Book and observe ≥3 G5 participants (people who wrote no code) | Users 2/3; owner reads rows | D3–D4 (2026-12-20 → 21) |
+| Follow-up review of the PR #111 audit half if desired | User 2 | optional |
+| Read records, update gate rows/`EVIDENCE.md`, write the decision | User 1 | daily; final D5 (2026-12-22) |
 
 ## Revisit log
 
@@ -138,3 +145,8 @@ independent person in the window. A fake run was not substituted.
   DPR clipping, EmptyState action width, empty Details canvas. Suite `1412 passed, 6 skipped`; real-Windows
   UI audit `total: 0`; 12 captures viewed. Gate sheets re-frozen at `e3e6c70`; no gate was called,
   so release stays **DEFER** and G2–G5 stay **not called**.
+- 2026-12-18 — Users 2 and 3 proposed to take the remaining work because the contribution is
+  uneven; the owner accepted. New 5-day handover window 2026-12-18 → 2026-12-22
+  (`docs_recovery/NEXT_WINDOW_PLAN.md`): Users 2/3 run G2/G3/G4, book/observe G5 sessions, keep
+  PR #112 fresh; owner reads records, updates the gate rows and decides. No gate was called, so
+  the decision stays **G5 DEFER, release DEFER**.

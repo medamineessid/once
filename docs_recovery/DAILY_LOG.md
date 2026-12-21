@@ -1135,3 +1135,46 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Freeze:** active run sheets, TASK-025/026 and state/handoff docs moved from `fed15d9` to
   `e3e6c70`; `fed15d9` and `1ef35e1` were superseded before any gate run. Build this on a fresh
   docs branch; code PR #129 is already merged.
+
+## 2026-12-18 — 5-day handover window: Users 2 and 3 take the remaining work
+
+- **Decision:** Users 2 and 3 proposed to take the remainder because the contribution is uneven.
+  Git snapshot (`--all --no-merges`): owner 593 of 656 commits (90.4%), including 87
+  owner-authored commits with a Copilot co-author trailer and 12 with a Codebuff co-author trailer
+  (the owner reports 86 + 11; ±1 counting difference); User 3 54 (8.2%), User 2 7 (1.1%),
+  Copilot-author 2 (0.3%). Net lines: owner 127,909 of 140,597 (91.0%). Without any AI
+  co-author trailer the owner's direct commits are 494 of 656 (75.3%). The owner accepted: the
+  remaining work is the independent evidence work the owner cannot do (G2/G3/G4 runs, G5
+  sessions, PR #112 upkeep).
+- **New plan:** `docs_recovery/NEXT_WINDOW_PLAN.md` — D1 Fri 2026-12-18 → D5 Tue 2026-12-22,
+  hard stop 18:00 on D5. User 2: G2 D1, G4 D2, G5 P1–P2; User 3: G3 D1, PR #112 fresh D2, G5
+  P3–P4; owner reads records, updates gate rows/`EVIDENCE.md`, reviews as code owner and writes
+  the decision. Daily line and records on PR #112.
+- **Rules updated:** `AGENTS.md` (Gate run rules), `docs/COLLABORATOR.md`; active docs
+  `docs/STATE.md`, `docs_recovery/USER2_TASKS.md`, `USER3_TASKS.md`, `HANDOFF.md`, `RESUME.md`,
+  `D4_RELEASE_DECISION.md`, `GATE_SPRINT_PLAN.md` (historical note),
+  `REVIEW_QUEUE_2026-12-17.md` (next actions superseded).
+- **Checks:** docs tests `26 passed in 1.40s`; `ruff check .` `All checks passed!`; `ruff format
+  --check .` `413 files already formatted`; `docs/STATE.md` 80 lines (limit 80). Code unchanged
+  at `e3e6c70`; no gate called; G2–G5 remain **not called** and D4 stays **G5 DEFER, release
+  DEFER**.
+
+## 2026-12-21 — G2 frozen-head conflict resolved; QA Framework authorized
+
+- **Resolution (issue #132):** confirmed `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`)
+  as the authoritative gate code head. The stale `fed15d9` text was the older docs copy inside
+  the frozen commit (PR #130 corrected it on `pilot/integration` after the freeze). Active run
+  sheets G2/G3/G4 and TASK-025/026 now say to read the sheet and brief from the docs head on
+  `origin/pilot/integration`, not from the checked-out frozen tree; `docs_recovery/GATE_FREEZE.md`
+  records the rule and `tests/test_gate_freeze_docs.py` guards it.
+- **G2 baseline confirmed:** on `e3e6c70` full suite `1412 passed, 6 skipped`;
+  `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` each `PASS`
+  with `acceptance_claim: false` (wiring only; never G2 evidence). Reviewer must not have authored
+  PR #102/#103/#104/#106 and must use an English Windows 10/11 x64 PC at 100% and 150%.
+- **QA Framework:** `tasks/TASK-028.md` authorizes the v1.1/v1.2 stacked work (baseline,
+  evidence integrity, Git attribution, JUnit/parser hardening, protected CI workflow/test
+  changes). Local branches remain unpushed; owner review required before merge.
+- **Checks:** targeted docs/freeze tests `29 passed in 0.13s`; `ruff check .` `All checks
+  passed!`; `ruff format --check .` `416 files already formatted`; `docs/STATE.md` 80 lines.
+  Code unchanged at `e3e6c70`; no gate called; G2–G5 remain **not called**; D4 stays **G5
+  DEFER, release DEFER**.
