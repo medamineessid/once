@@ -59,6 +59,9 @@ shots/ui-after/
 shots/ui-polish-before/
 shots/ui-polish-after/
 
+# QA evidence and summaries are local run artifacts, never committed
+qa-evidence/
+
 # Local scratch from debugging sessions: untracked, never committed
 /tmp/
 /qtcheck.py
