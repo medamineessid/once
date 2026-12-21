@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
-Status: recorded, 2026-12-17
-Last verified: 2026-12-21 · frozen code `e3e6c70` (supersedes `fed15d9`, which superseded `1ef35e1`, before any gate run; #111/#125/#126/#129 merged into `pilot/integration`; docs after `e3e6c70` are docs-only)
+Status: recorded, 2026-12-17; decision unchanged on 2026-12-21 re-freeze
+Last verified: 2026-12-21 · frozen code `6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, PR #134 code commit, merged as `414415c`; supersedes `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; docs after `6585635` are docs-only)
 Owner: User 1 (owner)
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
@@ -108,9 +108,12 @@ independent person in the window. A fake run was not substituted.
 
 - Run sheets `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md` and
   `docs/RUN_SHEET_G4.md` (and `tasks/TASK-025.md` / `TASK-026.md`) name the
-  re-frozen hash `e3e6c70` and the detached checkout command. Read the active sheet
+  re-frozen hash `6585635` and the detached checkout command. Read the active sheet
   and brief from the docs head on `origin/pilot/integration`, not from the checked-out
   frozen tree (`docs_recovery/GATE_FREEZE.md`); issue #132 closed 2026-12-21.
+- **Acceleration plan (2026-12-21):** `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`
+  runs G2 and G3 in parallel, G4 after G2, and G5 recruitment/sessions after the G2
+  record is read; hard stop 18:00 on 2026-12-22.
 - The review queue is `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
 - PR #122 salvaged `docs/feasibility-study.md` and `docs/pilot-review.md`
   under TASK-027; PR #110 is closed as superseded.
@@ -121,13 +124,12 @@ independent person in the window. A fake run was not substituted.
 
 ## Next actions and owners
 
-| Action | Owner | Date (5-day window) |
+| Action | Owner | Date (accelerated window) |
 | --- | --- | --- |
-| Run G2 then G4 from `e3e6c70`, post records on PR #112 | User 2 | D1–D2 (2026-12-18 → 19) |
-| Run G3 from `e3e6c70`, keep PR #112 fresh, post record on PR #112 | User 3 | D1–D2 (2026-12-18 → 19) |
-| Book and observe ≥3 G5 participants (people who wrote no code) | Users 2/3; owner reads rows | D3–D4 (2026-12-20 → 21) |
-| Follow-up review of the PR #111 audit half if desired | User 2 | optional |
-| Read records, update gate rows/`EVIDENCE.md`, write the decision | User 1 | daily; final D5 (2026-12-22) |
+| Run G2 then G4 from `6585635` in one sitting, post records on PR #112 | User 2 | 2026-12-21 (or G4 by 10:00 on 12-22) |
+| Run G3 from `6585635` in parallel, keep PR #112 fresh, post record on PR #112 | User 3 | 2026-12-21 |
+| Recruit now; observe ≥3 G5 participants (people who wrote no code) after G2 is read | Users 2/3; owner reads rows | 2026-12-21 → 14:00 on 12-22 |
+| Read records, update gate rows/`EVIDENCE.md`, approve #112 if conditions hold, write decision | User 1 | within 2 hours of each record; final by 17:00 on 12-22 |
 
 ## Revisit log
 
@@ -150,3 +152,11 @@ independent person in the window. A fake run was not substituted.
   (`docs_recovery/NEXT_WINDOW_PLAN.md`): Users 2/3 run G2/G3/G4, book/observe G5 sessions, keep
   PR #112 fresh; owner reads records, updates the gate rows and decides. No gate was called, so
   the decision stays **G5 DEFER, release DEFER**.
+- 2026-12-21 — Owner-authored PR #134 (`6585635`, merged as `414415c`) fixed the G3 dry-run
+  blockers and added the read-only evidence helper (`tasks/TASK-029.md`). Checks on `6585635`:
+  suite `1436 passed, 6 skipped`; Ruff clean; four fake harnesses `PASS` with `acceptance_claim:
+  false`; policy probe `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py`
+  exit 0; `app.py --diagnose` exit 0; owner 100% app captures of editor/repair viewed. Freeze and
+  active gate docs moved together to `6585635`; acceleration plan
+  `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` issued; PR #112 refreshed and announced. No
+  gate was called; decision stays **G5 DEFER, release DEFER** and G2–G5 stay **not called**.

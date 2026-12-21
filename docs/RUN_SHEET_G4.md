@@ -1,23 +1,23 @@
 # G4 run sheet — a second UIA application, no app-specific code
 
 > **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
-> code commit `e3e6c70` predates the docs refresh, so its copy of this sheet still
-> names the superseded `fed15d9`. That copy is historical; do not follow it. Check
-> out `e3e6c70` detached for the run and read the current sheet from
+> code commit `6585635` predates this docs refresh, so its copy of this sheet still
+> names the earlier `e3e6c70`. That copy is historical; do not follow it. Check
+> out `6585635` detached for the run and read the current sheet from
 > `origin/pilot/integration`: `git show origin/pilot/integration:docs/RUN_SHEET_G4.md`.
 > See `docs_recovery/GATE_FREEZE.md`.
 
 Status: prepared, not run; default runner User 2 or User 3 (any independent person may run it)
-Last verified: 2026-12-17 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
-`fed15d9`, which superseded `1ef35e1`, before any gate run. Every commit after `e3e6c70` is
-docs/dev-probe only — `git diff --name-only e3e6c70..HEAD` shows nothing under `engine/`,
-`controller/`, `ui/`, `storage/`, `integrations/`, `recorder/` or `tests/`). On `e3e6c70`
-`accept_second_app.py --fake` reports `PASS` with `acceptance_claim: false`, the full suite is
-`1412 passed, 6 skipped`, the real-Windows UI audit is `total: 0`, and the `Calculator` grep below
-returns no product-code hits
+Last verified: 2026-12-21 · **frozen code hash `6585635`** (`pilot/integration`; PR #134 code
+commit, merged as `414415c`; it superseded `e3e6c70`, `fed15d9`, `1ef35e1`, before any gate run.
+Every commit after `6585635` is docs/dev-probe only — `git diff --name-only 6585635..HEAD` shows
+nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/`, `recorder/` or
+`tests/`). On `6585635` `accept_second_app.py --fake` reports `PASS` with
+`acceptance_claim: false`, the full suite is `1436 passed, 6 skipped`, and the `Calculator` grep
+below returns no product-code hits
 
-**Frozen head:** check out `e3e6c70` detached before the first action —
-`git fetch origin && git switch --detach e3e6c70` — and paste `git log -1 --oneline` into the
+**Frozen head:** check out `6585635` detached before the first action —
+`git fetch origin && git switch --detach 6585635` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G4 is
@@ -38,16 +38,24 @@ the P0-05 test proved UIA-capable on Windows 11. The harness
 
 ## Who may run it
 
-Anyone who did not author `integrations/windows_desktop.py`,
-`integrations/uia_adapter.py` or the resolver. The owner cannot: the owner's
-AI-assisted commits count as the owner's authorship.
+Anyone who did not author the click/inspect/launch/close replay path exercised here (the code
+in `integrations/windows_desktop.py`, `integrations/uia_adapter.py` and the resolver that runs
+these four kinds). The owner cannot: the owner's AI-assisted commits count as the owner's
+authorship, and PR #134 touched `windows_desktop.py`. Default runners User 2 or User 3: their
+commits in those files cover other paths (User 2: smart-replay window target matching in
+`uia_adapter.py`; User 3: the other F1 kinds in `windows_desktop.py`), not the deterministic
+launch/click/inspect/close path this harness runs. State that basis in the record; if you or
+the owner judge that your commits touch the tested path, hand the sheet to another independent
+person. The owner confirms the independence basis before moving G4.
 
 ## Preconditions
 
 - Clean checkout at the head under test; record `git log -1 --oneline`.
 - Windows 10/11 x64, **English UI** (the targets use element names `Seven`,
   `Plus`, `Eight`, `Equals`). On another display language, stop and record the
-  failure; do not edit the harness to make it pass.
+  failure; do not edit the harness to make it pass. The owner PC is French
+  (`fr-FR`): running there stops at `seven` because the title is `Calculatrice`;
+  use an English Windows PC.
 - No Calculator window open before the run.
 - Display scaling 100% for the first pass, 150% for the second.
 
@@ -154,9 +162,9 @@ What I could not check:
 
 ## How this becomes G4
 
-The owner reads the completed record, checks that the runner is not the author
-of the replay code, and only then moves G4 in `docs_recovery/HANDOFF.md`. The
-reviewer does not edit the gate table.
+The owner reads the completed record, checks and records that the runner is not the
+author of the replay code under test, and only then moves G4 in
+`docs_recovery/HANDOFF.md`. The reviewer does not edit the gate table.
 
 ## What this does not prove
 

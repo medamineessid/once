@@ -1,11 +1,10 @@
 # G2 run sheet — external application, real desktop
 
-> **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
-> code commit `e3e6c70` predates the docs refresh (PR #130). The copies of this
-> sheet and `tasks/TASK-025.md` inside that commit still name the superseded
-> `fed15d9` and say a run on any other head is void. Those copies are historical:
-> do not follow them. Check out the code at `e3e6c70` detached, and read this sheet
-> and its brief from `origin/pilot/integration`:
+> **Read this sheet and `tasks/TASK-025.md` from the docs head on `origin/pilot/integration`.**
+> The frozen code commit `6585635` predates this docs refresh, so the copies of this
+> sheet and `tasks/TASK-025.md` inside that commit still name the earlier `e3e6c70`.
+> Those copies are historical: do not follow them. Check out the code at `6585635`
+> detached, and read this sheet and its brief from `origin/pilot/integration`:
 >
 > ```bash
 > git fetch origin
@@ -13,21 +12,25 @@
 > git show origin/pilot/integration:tasks/TASK-025.md
 > ```
 >
-> `e3e6c70` is the authoritative G2 head. The freeze applies to code and tests;
+> `6585635` is the authoritative G2/G3/G4 head. The freeze applies to code and tests;
 > docs corrections live on `pilot/integration`. See `docs_recovery/GATE_FREEZE.md`.
 
 Status: prepared, not run; assigned to User 2 as `tasks/TASK-025.md` (owner may reassign)
-Last verified: 2026-12-21 · **frozen code hash `e3e6c70`** (`pilot/integration`; it superseded
-`fed15d9`, which superseded `1ef35e1`, before any gate run. Every commit after `e3e6c70` is
-docs/dev-probe only — `git diff --name-only e3e6c70..HEAD` shows nothing under `engine/`,
-`controller/`, `ui/`, `storage/`, `integrations/`, `recorder/` or `tests/`). On `e3e6c70` the
-four `accept_*.py --fake` harnesses report `PASS` with `acceptance_claim: false`, the full suite is
-`1412 passed, 6 skipped`, the real-Windows UI audit is `total: 0`, the policy-bypass and consent
-probes refuse/allow as designed, and the labels in this sheet were checked against `ui/strings.py`
+Last verified: 2026-12-21 · **frozen code hash `6585635`** (`pilot/integration`; PR #134 code
+commit, merged as `414415c`; it superseded `e3e6c70`, `fed15d9`, which superseded `1ef35e1`,
+before any gate run. Every commit after `6585635` is docs/dev-probe only — `git diff --name-only
+6585635..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/`,
+`recorder/` or `tests/`). On `6585635` the four `accept_*.py --fake` harnesses report `PASS`
+with `acceptance_claim: false`, the full suite is `1436 passed, 6 skipped`, the policy-bypass
+and consent probes refuse/allow as designed, and the labels in this sheet were checked against
+`ui/strings.py`. PR #134 fixed G3 runtime blockers (editor kind selector, allowed-folder
+forwarding/persistence, repair retry with smart replay off, process clue, unnamed password
+fields, failed-retry label); the Notepad `Edit` path is unchanged. PR #134 is owner-authored
+and is not gate evidence
 Owner: the independent reviewer who runs it
 
-**Frozen head:** check out `e3e6c70` detached before the first action —
-`git fetch origin && git switch --detach e3e6c70` — and paste `git log -1 --oneline` into the
+**Frozen head:** check out `6585635` detached before the first action —
+`git fetch origin && git switch --detach 6585635` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G2 stays
@@ -49,8 +52,8 @@ else.
 
 ## Who may run it
 
-A person who is not the author of PR #102/#103/#104/#106. The author of a fix
-cannot be its independent reviewer. The run happens on that person's own
+A person who is not the author of PR #102/#103/#104/#106 or the owner-side PR #134. The
+author of a fix cannot be its independent reviewer. The run happens on that person's own
 machine, signed in as themselves, on English Windows 10/11 x64 with a normal desktop.
 The owner cannot run G2 as evidence.
 
@@ -68,7 +71,7 @@ The owner cannot run G2 as evidence.
 
 ## Mechanical pre-check (optional, before the manual run)
 
-On the frozen head `e3e6c70` the baseline is:
+On the frozen head `6585635` the baseline is:
 
 ```bash
 .venv\Scripts\python.exe -m pytest -q
@@ -77,9 +80,9 @@ On the frozen head `e3e6c70` the baseline is:
 .venv\Scripts\python.exe scripts\accept_f1.py --fake
 ```
 
-Expected: full suite `1412 passed, 6 skipped` (exit 0), and each fake report must
+Expected: full suite `1436 passed, 6 skipped` (exit 0), and each fake report must
 say `"status": "PASS"` and `"acceptance_claim": false`. (`accept_repair.py --fake`
-also passes on `e3e6c70`; it belongs to the G3 baseline.) Fake output is wiring
+also passes on `6585635`; it belongs to the G3 baseline.) Fake output is wiring
 only and is never recorded as G2 evidence.
 
 ## Steps
@@ -179,7 +182,7 @@ words.
 ## How this becomes G2
 
 The owner reads the completed record, checks it was run by someone other than
-the author of the fix, and only then moves G2 in `docs_recovery/HANDOFF.md`.
+the author of the fix or PR #134, and only then moves G2 in `docs_recovery/HANDOFF.md`.
 The reviewer does not edit the gate table.
 
 ## What this does not prove

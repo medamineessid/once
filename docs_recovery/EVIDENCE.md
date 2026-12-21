@@ -67,6 +67,24 @@ called, G2–G5 stay **not called**, and no evidence level moves.
 G2 freeze clarification 2026-12-21 (docs only, not a gate): issue #132 reported conflicting
 frozen-head text inside the `e3e6c70` checkout. `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`) is the authoritative code head; active run sheets and task briefs are read from the docs head on `origin/pilot/integration`, not from the frozen checkout (`docs_recovery/GATE_FREEZE.md`, guard `tests/test_gate_freeze_docs.py`). G2 baseline on `e3e6c70`: `1412 passed, 6 skipped`; the three G2 fake harnesses `PASS` with `acceptance_claim: false`. Code unchanged; G2–G5 stay **not called** and no evidence level moves.
 
+G3 dry-run blocker fix and re-freeze 2026-12-21 (not a gate): owner-authored PR #134 (`6585635`,
+merged as `414415c`; `tasks/TASK-029.md`) fixed the blockers found in User 3's 2026-12-20 dry-run:
+editor kind selector and `FOCUS_WINDOW`, authorized-folder forwarding/persistence, repair retry
+with smart replay off, real process clue (`explorer.exe`), refusal of unnamed password fields via
+UIA property `30019`, honest failed-retry label, inspector styling/no horizontal scroll, and
+read-only `scripts/show_run_evidence.py` for run ids/`override_applied`. Owner checks on
+`6585635`: full suite `1436 passed, 6 skipped`; Ruff clean; four `accept_*.py --fake` `PASS` with
+`acceptance_claim: false` (repair block `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
+`repairs_recorded: 1`, `real_pick: false`, `real_click: false`); policy probe `REFUSED`; consent
+probe `0 network calls / 1 network call`; `g1_review.py` exit 0; `app.py --diagnose` exit 0;
+100% app captures of editor inspector and repair failed-retry history viewed under
+`shots/tmp/g3-fixes/` (ignored; offscreen 960/1600 and 150% captures were layout-only because
+bundled fonts are unavailable offscreen). No real-desktop run was performed. Freeze moved to
+`6585635` with `GATE_FREEZE.md`, G2/G3/G4 sheets and TASK-025/026 updated together;
+`docs_recovery/ACCELERATION_PLAN_2026-12-21.md` issued. **No gate was called; G2–G5 stay not
+called and no evidence level moves.** PR #134 remains owner-authored; independent review and
+non-author gate runs are owed.
+
 ### G1 authorship note (2026-12-01)
 
 User 2 had no branch, PR, or comment on the pilot when this was written. To unblock G1, User 1

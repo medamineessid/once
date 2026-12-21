@@ -4,17 +4,19 @@ Lane: `real-desktop` · Difficulty: `normal` · Owner review required: `yes` ·
 Label: `lane/gate`, `gate/g3`
 
 > **Read this brief and the run sheet from the docs head on `origin/pilot/integration`.**
-> The frozen code commit `e3e6c70` predates the docs refresh. Its copies of this
-> brief and `docs/RUN_SHEET_G3.md` still name the superseded `fed15d9`; those copies
-> are historical. Check out `e3e6c70` detached for the run and read the current
+> The frozen code commit `6585635` predates the docs refresh. Its copies of this
+> brief and `docs/RUN_SHEET_G3.md` still name the earlier `e3e6c70`; those copies
+> are historical. Check out `6585635` detached for the run and read the current
 > text from `origin/pilot/integration` (`git show origin/pilot/integration:tasks/TASK-026.md`
 > and `:docs/RUN_SHEET_G3.md`). See `docs_recovery/GATE_FREEZE.md`.
 
 ## Deadline
 
-**Next window (2026-12-18 → 2026-12-22).** The 2026-12-14 → 2026-12-17 sprint closed with this
-gate not called; any independent runner may run this sheet from the frozen head `e3e6c70`.
-Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; hard stop 18:00 on 2026-12-22.
+**Next window (2026-12-18 → 2026-12-22), accelerated plan issued 2026-12-21.** The
+2026-12-14 → 2026-12-17 sprint closed with this gate not called; any independent runner may run
+this sheet from the frozen head `6585635` (PR #134 code commit, merged as `414415c`). G3 runs in
+parallel with G2 under `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; hard stop 18:00 on
+2026-12-22.
 
 ## Goal
 
@@ -47,23 +49,32 @@ do not call the gate yourself and you do not edit the gate table.
 
 ```bash
 git fetch origin
-git switch --detach e3e6c70
+git switch --detach 6585635
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_repair.py --fake
 ```
 
-Expected fake report: `"status": "PASS"`, `"acceptance_claim": false`, and
-`run.repair` with `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
-`repairs_recorded: 1`, `real_pick: false`, `real_click: false`.
+Expected: full suite on `6585635` is `1436 passed, 6 skipped` (exit 0); fake
+report `"status": "PASS"`, `"acceptance_claim": false`, and `run.repair` with
+`first_run_status: FAILED`, `prior_step_status: SKIPPED`, `repairs_recorded: 1`,
+`real_pick: false`, `real_click: false`.
 
 That proves the backend contract with inert adapters only. It is **not** G3
 evidence and proves nothing about a real pick or a real click.
 
-Then follow `docs/RUN_SHEET_G3.md` end to end: baseline run, rename the target
-file, the failed run, the repair panel, `Ctrl+Alt+P` on the renamed file (and
-the two refusals), save/approve/retry, the skipped prior step, history, restart,
-and the stale-target refusal after editing the workflow. Paste the record
-template from that sheet into your review comment with real values.
+This head fixes the 2026-12-20 dry-run blockers in owner-authored PR #134: the visual
+editor offers `FOCUS_WINDOW` and applies kind changes, the authorized folder is
+forwarded and persists, the retry works with smart replay off, the process clue uses
+`explorer.exe`, unnamed password fields are refused, and a failed retry reads as
+Failed. You did not author PR #134, so you may run this sheet.
+
+Then follow `docs/RUN_SHEET_G3.md` end to end: build the three-step automation in the
+editor, baseline run, rename the target file, the failed run, the repair panel,
+`Ctrl+Alt+P` on the renamed row (point at the left edge/icon until the panel shows
+`ListItem`, not a property cell) plus the two refusals, save/approve/retry, the skipped
+prior step, history, restart, stale-target refusal after editing the workflow, and
+the read-only `scripts/show_run_evidence.py` output for run ids and `override_applied`.
+Paste the record template from that sheet into your review comment with real values.
 
 ## Screenshots
 
@@ -74,19 +85,22 @@ and is described in words.
 
 - The external-application tour and the `Edit` click (G2 — `tasks/TASK-025.md`).
 - G4 (second UIA app without app-specific code) and G5 (go/no-go).
-- Rewriting the panel copy or fixing the repair backend; report what you saw.
+- Rewriting the panel copy, the picker, or the repair backend; report what you saw.
 - Calling, ticking or editing G3 yourself.
 
 ## Notes
 
-- The frozen head `e3e6c70` is on `pilot/integration` and pushed, so you can check it out
+- The frozen head `6585635` is on `pilot/integration` and pushed, so you can check it out
   without asking the owner. Read this brief and the sheet from
-  `origin/pilot/integration`, not from the checked-out `e3e6c70` tree.
+  `origin/pilot/integration`, not from the checked-out `6585635` tree.
 - Post the completed record template verbatim as a comment on PR #112 and tag
   `@medamineessid`. Do not edit the gate table.
 - The panel labels in the run sheet were checked against `ui/strings.py` on
-  2026-12-13 (`Point at the control (Ctrl+Alt+P)`, `Save this target for this
-  step`, `Approve and retry this step`, `Saved target restored`, `The saved
-  target is out of date`).
+  2026-12-13 and rechecked on 2026-12-21 (`Point at the control (Ctrl+Alt+P)`,
+  `Save this target for this step`, `Approve and retry this step`, `Saved target
+  restored`, `The saved target is out of date`); the owner's 100% app captures of the
+  editor inspector and repair history were viewed on 2026-12-21.
+- Activity does not show run ids or `override_applied`; use the read-only
+  `scripts/show_run_evidence.py --runs 10` on the frozen head to record them.
 - A cancelled retry is a valid result: press the footer **Stop** or `Ctrl+Alt+Q`
   and record the status and message.

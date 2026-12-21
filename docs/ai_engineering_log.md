@@ -3802,3 +3802,39 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   Code unchanged at `e3e6c70`; no real-desktop run; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-21 — Fix G3 dry-run blockers and re-freeze at 6585635   (commit: pending)
+- Task: remove the runtime blockers from User 3's 2026-12-20 G3 dry-run so a person can build
+  the three-step Explorer automation, pick the renamed row, save the target, approve and retry
+  with smart replay at its default-off setting, and read honest linked history and evidence.
+- AI contribution: `controller/editor.py` (normalise Qt string enums to `StepKind` /
+  `PostconditionKind`); `controller/service.py` (allowed-root persistence via
+  `authorized-folder.json`; `repair_step` copies picked element identity into deterministic
+  `step.target`); `integrations/uia_targeting.py` shared `uia_element_is_password` (UIA property
+  30019); `integrations/uia_adapter.py` / `windows_desktop.py` (real process image clue via
+  optional surface `process_name()`; text-entry password refusal); `integrations/recorder.py`
+  (shared password property query); `ui/editor/inspector.py` (string combo data, `FOCUS_WINDOW`
+  option, absolute path default, size policy/no horizontal scroll); `ui/pages/my_automations.py`,
+  `ui/shell.py`, `ui/workers.py` (forward `allowed_root`); `ui/pages/repair.py` (honest
+  Failed/Succeeded retry history); `ui/styles/__init__.py` (inspector combo field style);
+  `scripts/show_run_evidence.py` (read-only run ids/evidence helper); `tasks/TASK-029.md`;
+  tests in `test_editor_inspector`, `test_editor_page`, `test_my_automations_page`,
+  `test_recorder`, `test_repair`, `test_repair_panel`, `test_shell`, `test_styles`,
+  `test_uia_adapter`, `test_windows_desktop`, `test_workers`, `test_show_run_evidence`; docs
+  re-freeze (`GATE_FREEZE.md`, G2/G3/G4 sheets, TASK-025/026, state/handoff/resume/evidence/
+  decision/daily log, acceleration plan) plus the appended daily-log entry.
+- Defect found: the combo stored enum data that Qt returned as `str`, and `Signal(dict)` handed
+  `kind` back as `str`, so every kind change failed validation; `_process_name()` returned the
+  window title; an unnamed password field was accepted; a retry with smart replay off kept the
+  stale target; failed retries read as repaired; the inspector combo was unstyled and the narrow
+  panel had a horizontal scrollbar.
+- Verification: `.venv/Scripts/ruff.exe format --check .` -> `420 files already formatted`;
+  `ruff check .` -> `All checks passed!`; `pytest -q` on the code head -> `1436 passed, 6 skipped
+  in 218.86s` (exit 0); four `accept_*.py --fake` -> `PASS` with `acceptance_claim: false`;
+  `probe_policy_bypass.py` -> `REFUSED`; `probe_consent.py` -> `0 network calls / 1 network call`;
+  `g1_review.py` -> exit 0; `app.py --diagnose` -> exit 0; 100% editor/repair captures viewed in
+  `shots/tmp/g3-fixes/` (offscreen width checks layout-only: no bundled fonts); docs tests
+  `29 passed in 0.17s`; `docs/STATE.md` 78 lines, `docs/PLAN.md` 119 lines. Real-desktop behavior
+  not tested; no gate called.
+- Outcome: PASSED
+- Human review:
