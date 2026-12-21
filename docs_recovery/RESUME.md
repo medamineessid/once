@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-21 (re-freeze after PR #134) on `pilot/integration` (code head `6585635`, merged as `414415c`; suite `1436 passed, 6 skipped` on 2026-12-21; #134 merged; G3 dry-run blockers fixed; PR #112 open and refreshed, release DEFER; G2–G5 not called; acceleration plan active)
+Last verified: 2026-12-17 on `pilot/integration` (code head `e3e6c70`; #111/#125/#126/#129 merged; PR #112 open, release DEFER; G2-G5 not called)
 Owner: owner
 
 
@@ -27,38 +27,26 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-21, re-freeze after PR #134)
+## Current state (2026-12-17)
 
-- **Frozen code head `6585635`** (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, PR #134 code commit,
-  merged as `414415c`; superseded `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run;
-  `docs_recovery/GATE_FREEZE.md`). PR #134 is owner-authored (AI-assisted; disclosed, not
-  independent gate evidence). It fixes the G3 dry-run blockers: editor kind selector and
-  `FOCUS_WINDOW`, authorized-folder forwarding/persistence, retry target with smart replay off,
-  real process clue, unnamed password refusal, failed-retry label, inspector styling/no
-  horizontal scroll, read-only `scripts/show_run_evidence.py` for run ids/`override_applied`.
-  `tasks/TASK-029.md` records the scope.
-- **Verification on `6585635`** (owner checks only): full suite `1436 passed, 6 skipped`; Ruff
-  clean; four `accept_*.py --fake` `PASS` with `acceptance_claim: false`; `probe_policy_bypass.py`
-  `REFUSED`; `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0;
-  `app.py --diagnose` exit 0; 100% app captures of editor/repair viewed (offscreen width checks
-  layout-only because bundled fonts are unavailable offscreen). No real-desktop run.
-- **Acceleration plan (2026-12-21):** `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` replaces
-  the remaining D1–D4 schedule: G2 (User 2) and G3 (User 3) run in parallel today on `6585635`
-  (read sheets/briefs from `origin/pilot/integration`, not the frozen tree); G4 follows G2 in
-  the same sitting (User 2, basis stated in the record) or by another independent runner; G5
-  recruitment starts now and sessions start after the G2 record is read; owner reads records
-  within 2 hours, updates gate rows/`EVIDENCE.md` only from records, reviews/approves #112 as
-  code owner, and writes the dated decision by 17:00 on 2026-12-22. Hard stop 18:00.
+- **QA branch (not merged):** `fix/qa-parser-robustness` @ `9e17e7d` plus an uncommitted
+  publication-prep revision (redaction and evidence selection; 217 targeted QA tests green; no
+  gate called); see `HANDOFF.md` "QA hardening branch (publication prep)".
+- **Merged on 2026-12-17:** #117–#124, then #125 (privacy checklist link), #126 (smart-replay
+  docs), #111 (UI audit harness + fixes; User 3 approved the UI half; User 2's audit half was
+  not reviewed), and #129 (UI polish: checkbox border/check mark, high-DPI icon DPR, EmptyState
+  action width, empty Details canvas) into `pilot/integration`; code head `e3e6c70`. Only #112
+  (release to `main`) stays open.
 - **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. Written
   D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 participants) and
-  **release DEFER** (#112 unmerged). Active sheets and TASK-025/026 point at `6585635`.
-- **Other current items:** `tasks/TASK-028.md` authorizes QA Framework v1.1/v1.2 stacked work
-  (branches local); issue #132 resolved; posts records and daily lines on PR #112.
+  **release DEFER** (#112 unmerged). The run sheets and TASK-025/026 now point at the re-frozen
+  code head `e3e6c70` (it superseded `fed15d9`, which superseded `1ef35e1`, before any gate run).
+  Pre-check on `e3e6c70`: full suite `1412 passed, 6 skipped`, Ruff clean, four fake harnesses
+  `PASS` with `acceptance_claim: false`, real-Windows UI audit `total: 0`.
+- **Next steps for the two collaborators:** exact assignments are at the top of
+  `docs_recovery/USER2_TASKS.md` (G2 first, G4 second) and `docs_recovery/USER3_TASKS.md`
+  (G3 first, G4 second), and in `HANDOFF.md` "Next window assignments". Post records on PR #112.
 
-- **QA framework owner integration (PR #139):** `pilot/qa-framework-integration` ->
-  `pilot/integration` carries User 2's #136/#137/#138 commits plus owner Sonar fixes
-  `c8678fc`; SonarCloud result on the PR; no gate called; pilot state below unchanged. See
-  `HANDOFF.md` "QA framework owner integration".
 ## Previous state (2026-12-14)
 
 - **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,
