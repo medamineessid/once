@@ -28,15 +28,74 @@ _PRIVATE_KEY = re.compile(
     re.DOTALL,
 )
 _KNOWN_TOKEN = re.compile(
-    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,})\b"
+    r"\b(?:"
+    r"gh[pousr]_[A-Za-z0-9]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}"
+    r"|sk-ant-[A-Za-z0-9_-]{20,}"
+    r"|sk-[A-Za-z0-9]{20,}"
+    r"|xox[a-z][.-][A-Za-z0-9._-]{10,}"
+    r"|xapp-[A-Za-z0-9-]{10,}"
+    r")\b"
+)
+_JWT = re.compile(
+    r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}={0,2}"
+    r"(?![A-Za-z0-9_-])"
+)
+_AWS_ACCESS_KEY_ID = re.compile(
+    r"\b(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}\b"
+)
+_SENSITIVE_KEY_TERM = (
+    r"(?:"
+    r"secret(?:[_-](?:(?:access[_-])?key|value|id))?"
+    r"|token(?:[_-](?:value|key|id))?"
+    r"|password|passwd"
+    r"|api[_-]?key"
+    r"|access[_-]?key(?:[_-]?id)?"
+    r"|private[_-]?key"
+    r"|credentials?"
+    r"|authorization"
+    r")"
+)
+_QUOTED_ASSIGNMENT = re.compile(
+    r"""
+    (?P<prefix>
+        (?P<keyquote>["'])
+        (?P<key>[^"'\r\n]*"""
+    + _SENSITIVE_KEY_TERM
+    + r""")
+        (?P=keyquote)
+        \s*:\s*
+    )
+    (?P<valuequote>["'])
+    (?P<value>(?:\\.|(?!(?P=valuequote)).)*)
+    (?P=valuequote)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+_QUOTED_KEY_SCALAR = re.compile(
+    r"""
+    (?P<prefix>
+        (?P<keyquote>["'])
+        (?P<key>[^"'\r\n]*"""
+    + _SENSITIVE_KEY_TERM
+    + r""")
+        (?P=keyquote)
+        \s*:\s*
+    )
+    (?P<value>[^"'\s,}\[{][^\s,}\]]*)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+_URL_USERINFO = re.compile(
+    r"(?i)\b(?P<prefix>[A-Za-z][A-Za-z0-9+.-]*://[^\s/?#@\"':]*:)"
+    r"(?P<secret>[^\s/?#@\"']+)@"
 )
 _BEARER = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
 _BASIC = re.compile(r"(?i)\b(Authorization\s*[:=]\s*)Basic\s+[A-Za-z0-9+/=]+")
 _ASSIGNMENT = re.compile(
-    r"(?i)\b([A-Za-z0-9_.-]*(?<![A-Za-z])"
-    r"(?:secret|token|password|passwd|api[_-]?key|access[_-]?key|private[_-]?key"
-    r"|credential|authorization)"
-    r"(?![A-Za-z])[A-Za-z0-9_.-]*)\s*[:=]\s*([^\s,;]+)"
+    r"(?i)\b(?P<name>[A-Za-z0-9_.-]*"
+    + _SENSITIVE_KEY_TERM
+    + r")\s*(?P<sep>[:=])\s*(?P<value>\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;]+)"
 )
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 
@@ -51,10 +110,17 @@ def redact_text(value: str) -> str:
     still avoid putting credentials into evidence in the first place.
     """
     redacted = _PRIVATE_KEY.sub("[REDACTED_SECRET]", value)
+    redacted = _URL_USERINFO.sub(r"\g<prefix>[REDACTED_SECRET]@", redacted)
     redacted = _KNOWN_TOKEN.sub("[REDACTED_SECRET]", redacted)
+    redacted = _JWT.sub("[REDACTED_SECRET]", redacted)
+    redacted = _AWS_ACCESS_KEY_ID.sub("[REDACTED_SECRET]", redacted)
     redacted = _BEARER.sub("Bearer [REDACTED_SECRET]", redacted)
     redacted = _BASIC.sub(r"\1Basic [REDACTED_SECRET]", redacted)
-    redacted = _ASSIGNMENT.sub(r"\1=[REDACTED_SECRET]", redacted)
+    redacted = _QUOTED_ASSIGNMENT.sub(
+        r"\g<prefix>\g<valuequote>[REDACTED_SECRET]\g<valuequote>", redacted
+    )
+    redacted = _QUOTED_KEY_SCALAR.sub(r"\g<prefix>[REDACTED_SECRET]", redacted)
+    redacted = _ASSIGNMENT.sub(r"\g<name>=[REDACTED_SECRET]", redacted)
     return _EMAIL.sub("[REDACTED_EMAIL]", redacted)
 
 

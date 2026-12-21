@@ -55,6 +55,10 @@ git pull --ff-only
 - **Other current items:** `tasks/TASK-028.md` authorizes QA Framework v1.1/v1.2 stacked work
   (branches local); issue #132 resolved; posts records and daily lines on PR #112.
 
+- **QA publication branch (not merged):** `fix/qa-parser-robustness` at `485994f`
+  (parent `9e17e7d`): publication-prep redaction and evidence selection fixes; 217 targeted
+  QA tests green; Ruff clean; no gate called; pilot state below unchanged. See `HANDOFF.md`
+  "QA hardening branch (publication prep)".
 ## Previous state (2026-12-14)
 
 - **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,

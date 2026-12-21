@@ -28,6 +28,8 @@ superseded before any gate run); 2026-12-18 Users 2/3 take remaining work; 2026-
 polish (`e3e6c70`), #125/#126/#111 merged; 2026-12-08 repair loop tests-only; 2026-12-06 G1
 **Passed** (User 2 review on `4d7dcec`, P0-03 Passed).
 
+2026-12-21 (QA publication prep) - `fix/qa-parser-robustness` at `485994f`: publication-prep
+redaction and evidence selection fixes; tests only, no gate called; pilot state unchanged.
 ## Capabilities
 
 | capability | status | evidence level | notes |

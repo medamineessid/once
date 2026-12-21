@@ -500,6 +500,34 @@ def test_selection_rejects_filename_profile_mismatch(tmp_path: Path) -> None:
     assert latest["fast"]["status"] == "NOT_VERIFIED"
 
 
+def test_selection_rejects_unrecognized_filename_with_valid_profile_claim(
+    tmp_path: Path,
+) -> None:
+    evidence_dir = tmp_path / "evidence"
+    write_record(
+        evidence_dir,
+        "fast-good.evidence.json",
+        make_evidence(run_id="good", finished_at="2026-01-01T00:00:10+00:00"),
+    )
+    write_record(
+        evidence_dir,
+        "misc.evidence.json",
+        make_evidence(run_id="renamed", finished_at="2026-01-01T00:00:20+00:00"),
+    )
+
+    latest = latest_evidence_by_profile(evidence_dir)
+
+    assert latest["fast"]["status"] == "NOT_VERIFIED"
+    assert latest["fast"]["run_id"] is None
+    assert any(
+        "filename does not begin with a known QA profile name" in note
+        for note in latest["fast"]["_validation_errors"]
+    )
+    assert (
+        evaluate_profile_gate(latest["fast"], profile="fast", current_git_sha=SHA).passed is False
+    )
+
+
 # --- F5: redaction -----------------------------------------------------------
 
 
@@ -535,6 +563,54 @@ def test_redaction_removes_private_key_blocks() -> None:
 
     assert "MIIBsyntheticPrivateKeyMaterial" not in redacted
     assert "[REDACTED_SECRET]" in redacted
+
+
+@pytest.mark.parametrize(
+    ("raw", "secret"),
+    [
+        ("using key AKIAIOSFODNN7EXAMPLE to sign", "AKIAIOSFODNN7EXAMPLE"),
+        ("using key ASIAIOSFODNN7EXAMPLE to sign", "ASIAIOSFODNN7EXAMPLE"),
+        ('{"password": "synthetic-json-password"}', "synthetic-json-password"),
+        ('{"apiKey": "syntheticCamelApiKey123"}', "syntheticCamelApiKey123"),
+        ("{'password': 'synthetic-single-quoted'}", "synthetic-single-quoted"),
+        (
+            "https://admin:synthetic-url-secret@localhost/repo",
+            "synthetic-url-secret",
+        ),
+        (
+            "https://admin:synthetic-url-secret@example.com/repo.git",
+            "synthetic-url-secret",
+        ),
+        ('{"password": 123456789}', "123456789"),
+        ("https://:synthetic-empty-user-secret@localhost/repo", "synthetic-empty-user-secret"),
+        (
+            "sk-ant-api03-syntheticAnthropicToken1234567890",
+            "syntheticAnthropicToken1234567890",
+        ),
+        (
+            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.c3ludGhldGljLXNpZ25hdHVyZQ",
+            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.c3ludGhldGljLXNpZ25hdHVyZQ",
+        ),
+        ("xoxb-syntheticSlackTokenValue12345", "syntheticSlackTokenValue12345"),
+        ("xapp-syntheticSlackAppToken12345", "syntheticSlackAppToken12345"),
+        ("xoxe.xoxp-syntheticSlackRotatedToken12345", "syntheticSlackRotatedToken12345"),
+    ],
+)
+def test_redaction_removes_extended_credential_shapes(raw: str, secret: str) -> None:
+    redacted = redact_text(raw)
+
+    assert secret not in redacted
+    assert redacted == redact_text(redacted)
+
+
+def test_redaction_keeps_benign_diagnostic_identifiers() -> None:
+    text = (
+        "token_count=5 password_min_length=8 secret_rotation_days=90 "
+        "authorization_required=true max_tokens=4096 tokens_used=100 "
+        '{"token_count": "5", "password_min_length": "8"}'
+    )
+
+    assert redact_text(text) == text
 
 
 def test_redaction_keeps_ordinary_diagnostics() -> None:

@@ -641,11 +641,21 @@ def latest_evidence_by_profile(evidence_dir: Path | str) -> dict[str, dict[str, 
                     f"{path.name}: evidence is not a JSON object"
                 )
             continue
-        profile = str(data.get("profile", "")).strip() or (filename_profile or "")
+        data_profile = str(data.get("profile", "")).strip()
+        if filename_profile is None:
+            if data_profile:
+                run_id = str(data.get("run_id", "")).strip()
+                if run_id:
+                    run_id_files.setdefault(run_id, []).append((path.name, data_profile))
+                invalid.setdefault(data_profile, []).append(
+                    f"{path.name}: filename does not begin with a known QA profile name"
+                )
+            continue
+        profile = data_profile or filename_profile
         if not profile:
             continue
         problems = list(validate_evidence(data))
-        if filename_profile is not None and filename_profile != profile:
+        if filename_profile != profile:
             problems.append(
                 f"filename profile {filename_profile!r} does not match evidence profile {profile!r}"
             )
