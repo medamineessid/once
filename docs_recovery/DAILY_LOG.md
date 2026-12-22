@@ -1250,3 +1250,48 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   before any run. G2–G5 remain **not called**; PR #112 stays unmerged (release DEFER).
 - **Docs checks:** targeted docs tests `63 passed in 15.89s`; `docs/STATE.md` 77 lines (limit
   80); `docs/PLAN.md` 118 lines (limit 120).
+
+## 2026-12-22 (afternoon) — G3 record posted: owner read prep, G4 withdrawal recorded, stale docs fixed
+
+- **Trigger:** User 3 reported the G3 record posted on PR #112, the local suite matching the
+  baseline, G2 is User 2's, G4 withdrawn, and G5 needs participants. Owner asked to advance what is
+  possible and document every step.
+- **List of what can move now (made before acting):** (1) verify the posted G3 record against the
+  sheet, the frozen head and the independence rule for the owner read; (2) fix stale tracked docs
+  that still say G3 has no record, G4 is ready to run, the frozen head is `6585635`, or G4 is still
+  assigned; (3) record the G4 withdrawal that was only in a PR comment; (4) record the G5 blockers;
+  (5) leave the G3 gate row and the release decision unmoved, because the owner must read and
+  decide, G2 has no record, G4 is withdrawn and G5 has no participants.
+- **Plan incoherences found and fixed before acting:** G3 status was stale in HANDOFF, EVIDENCE,
+  STATE, PLAN, RESUME, D4, RUN_SHEET_G3 and TASK-026; G4 was still "ready" in GATE_FREEZE,
+  RUN_SHEET_G4, HANDOFF, USER2_TASKS, ACCELERATION_PLAN and NEXT_WINDOW_PLAN while the owner had
+  withdrawn it on PR #112 (2026-12-21); USER2_TASKS, USER3_TASKS, D4, ACCELERATION_PLAN and
+  NEXT_WINDOW_PLAN still named head `6585635`; the G5 pack did not say its "G2 record read"
+  precondition is unmet. Plan corrected to keep every gate "not called" and to mark G4 withdrawn.
+- **Checks and evidence (this session, 2026-12-22):**
+  - PR #112 G3 record by User 3 at 2026-12-22 12:45 UTC; correction at 13:31 UTC (local suite
+    `1655 passed, 6 skipped`, matching the owner baseline; earlier 4 Chrome + 1 `git_sha` failures
+    were environment-only). Record head: `421070b docs(log): record the G3 editor safety fix entry`.
+  - `git log -1 --oneline 421070b` -> `421070b docs(log): record the G3 editor safety fix entry`;
+    `git diff --name-only 421070b..origin/pilot/integration` -> only `docs/*` and `tasks/*` files
+    (code head still `421070b`).
+  - Independence basis for the owner read: repair files (`d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`,
+    `6585635`) are owner-authored; User 3 authored `d9699ca` (`_validate_approved_overrides` in
+    `controller/service.py`), on the approved run path exercised by the retry, so the owner must
+    state that basis before calling G3.
+  - Record template complete (all 17 lines); baseline `ba73c888` SUCCEEDED; failed run `0003305e`
+    (`Could not find the 'once-g3-target' listitem in g3-run-final. after 1 attempt(s).`); retry
+    `96536fbd` SUCCEEDED with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and
+    `override_applied=step-2`; restart restore and stale-target refusal verified.
+  - `accept_repair.py --fake` on the tree -> exit 0, `status: PASS`, `acceptance_claim: false`,
+    `first_run_status: FAILED`, `prior_step_status: SKIPPED`, `repairs_recorded: 1`, `real_pick:
+    false`, `real_click: false`.
+  - PR #112 head `1efa211`: `gh pr checks 112` -> CI pass, pr-guards pass; SonarCloud quality gate
+    passed comment 12:24 UTC. Release DEFER.
+  - Docs changes in commit `d255eb5` (16 files); docs tests `63 passed in 6.37s`;
+    `ruff format --check .` `442 files already formatted`; `ruff check .` `All checks passed!`;
+    `docs/STATE.md` 76 lines (limit 80); `docs/PLAN.md` 118 lines (limit 120).
+- **Not done / not possible now:** G3 row not moved (owner decision pending); G2 not run and no
+  record (User 2); G4 not run (withdrawn, no eligible runner); G5 blocked (participants and the
+  G2-read precondition); independent review of PR #134/#140 still owed; release stays DEFER;
+  nothing pushed.
