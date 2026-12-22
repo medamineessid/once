@@ -12,6 +12,8 @@ session can continue from the repo alone.
 
 2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50: harness exit 0, both probes green, six named tests passed, all 13 mutating kinds refused, forged approvals rejected. The #74 fix (author User 2, integrated by owner PR #79 as `2411c32`) was independently reviewed by User 1. P0-03 is Passed. PR #81 added the mechanical G1 harness, PR #82 recorded the release audit. The first `pilot/integration` -> `main` release is allowed and needs a collaborator-authored PR because the owner is the only code owner; live head is tracked in `docs_recovery/HANDOFF.md`
 
+2026-12-22 (QA Framework) - owner integration PR #139 of User 2's #136/#137/#138 plus owner
+Sonar fixes `c8678fc`; tests only, no gate called; pilot state unchanged.
 ## Capabilities
 
 | capability | status | evidence level | notes |
