@@ -88,10 +88,13 @@ def test_saved_approved_workflow_resolves_after_the_target_moves(tmp_path: Path)
 
         # The venv python.exe is a launcher: Popen.pid is the launcher and the Qt
         # window belongs to a grandchild, so a process_id target cannot match.
-        # The controlled window has a stable class name instead.
+        # `class_name` is matched against the native UIA window class, not the
+        # Python QWidget subclass name `ReplaySurface`, so target by title
+        # instead: the helper sets both the window title and the accessible name
+        # to TITLE, and `window_matches` compares `info.name` against `title`.
         target = json.dumps(
             {
-                "window": {"class_name": "ReplaySurface"},
+                "window": {"title": TITLE},
                 "element": {"name": TARGET_NAME, "control_type": "Button"},
             }
         )
