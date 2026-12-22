@@ -7,19 +7,21 @@ Use this file when picking the pilot up cold, or when another agent takes over. 
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 
-## QA hardening branch (publication prep) - 2026-12-21
+## QA framework owner integration - 2026-12-22 (PR #139)
 
-- **Branch `fix/qa-parser-robustness` (not pushed or merged):** seven QA hardening commits on
-  `d5e2825` (ancestry: `ddfd9ce` QA framework + `d5e2825` CI wiring); HEAD `9e17e7d`. The publication-prep
-  revision adds redaction for bare AWS access-key IDs, JSON-quoted credential fields and scalar values, URL
-  userinfo, Anthropic `sk-ant-*` tokens, JWTs and Slack `xox*-*`/`xapp-*` tokens; benign keys such as
-  `token_count` and `password_min_length` stay unredacted; unknown evidence filenames now invalidate the
-  profile they claim in `latest_evidence_by_profile` (`qa/runner.py`).
-- **Verification (tests only):** 217 targeted QA regression and layer tests passed; Ruff check
-  and format clean. Fast/safety/extended passed-test floors raised by 16 (`348`/`479`/`1631`), coverage
-  and real-desktop floors unchanged. Full profile runs, CI (Python 3.14), and real-desktop runs were
-  not rerun; G2-G5 remain **not called**.
-- **Next:** commit and split publication as proposed; fresh independent audit before merge.
+- **PR #139 (`pilot/qa-framework-integration` -> `pilot/integration`):** owner integration of
+  User 2's QA stack #136/#137/#138 with his commits preserved unchanged. #136 could not pass
+  `pr-guards` because it edits `.github/workflows/tests.yml`; #137/#138 lacked a `Task:` line.
+  It adds `qa/`, CI QA profiles, the fail-closed hardening stack and publication-prep corrections
+  (credential redaction, unknown evidence filenames fail closed, passed-test floors raised by 16).
+- **Owner commits:** `c8678fc` clears the SonarCloud gate failures: the S5863 reliability bug on
+  #136 (`assert new_run_id() != new_run_id()`) and the 3.9% new-code duplication on #137 (shared
+  `tests/qa_helpers.py` fixture; 4 duplicated blocks removed); `2ba6108` appends the log entry.
+  Owner-authored (AI-assisted), not gate evidence.
+- **Verification:** CI and `pr-guards` green on the PR head; local ten-file QA run
+  `217 passed in 32.54s`; Ruff clean; SonarCloud result recorded on PR #139. No gate called;
+  G2-G5 remain **not called**. Supersedes #136/#137/#138 when merged. See the freeze docs PR
+  for the merged state.
 ## 2026-12-21 — G3 dry-run blockers fixed; freeze moved to `6585635`; acceleration plan
 
 - **PR #134 (`6585635`, merged as `414415c`)** is owner-authored (AI-assisted; disclosed, not
