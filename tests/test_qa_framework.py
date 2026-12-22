@@ -759,4 +759,6 @@ def test_redaction_and_run_id_helpers() -> None:
     assert "abc.def.ghi" not in redacted
     assert "s3cr3t-value" not in redacted
     assert "alice@example.com" not in redacted
-    assert new_run_id() != new_run_id()
+    first_run_id = new_run_id()
+    second_run_id = new_run_id()
+    assert first_run_id != second_run_id
