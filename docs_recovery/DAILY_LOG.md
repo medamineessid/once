@@ -1295,3 +1295,25 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   record (User 2); G4 not run (withdrawn, no eligible runner); G5 blocked (participants and the
   G2-read precondition); independent review of PR #134/#140 still owed; release stays DEFER;
   nothing pushed.
+
+## 2026-12-22 (afternoon, owner decision) — G3 called PASS; window-close decision written
+
+- **Owner action taken:** read User 3's G3 record (PR #112, 12:45 UTC, correction 13:31 UTC, on
+  frozen `421070b`) into a decision and called **G3 PASS 2026-12-22**. Independence basis stated:
+  User 3 did not author the repair panel/backend, pick mode, override storage or history UI
+  (owner-authored `d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`, `6585635`); `d9699ca` is an
+  approved-override safety guard in the shared approval gate, not the repair behaviour under test.
+- **Updated:** `docs_recovery/HANDOFF.md`, `docs_recovery/EVIDENCE.md` (G3 row; P0-06 and P0-07 to
+  Passed at L0 + L3), `docs_recovery/D4_RELEASE_DECISION.md` (dated 2026-12-22 decision: G3 PASS,
+  G2 not called, G4 withdrawn, G5 DEFER, release DEFER; gate-state table), `docs/STATE.md`,
+  `docs/PLAN.md`, `docs_recovery/RESUME.md`, `docs_recovery/GATE_FREEZE.md`,
+  `docs/RUN_SHEET_G3.md`, `tasks/TASK-026.md`, `docs_recovery/USER3_TASKS.md`, `AGENTS.md`
+  (gate table, freeze pointer, known limitations).
+- **Decision on remaining items:** G2 stays not called (no record from User 2); G4 stays withdrawn
+  (no eligible independent runner); G5 stays DEFER (0 participants and "G2 record read" unmet);
+  PR #112 head `1efa211` is green on CI, pr-guards and SonarCloud but release stays DEFER
+  (conditions 2, 4, 5 open; condition 5 written). Independent review of PR #134/#140 still owed.
+  No product code or test changed; no push.
+- **Checks:** `wc -l docs/STATE.md docs/PLAN.md` -> 74 and 118 lines; docs tests `63 passed in
+  2.30s`; `ruff format --check .` -> `442 files already formatted`; `ruff check .` -> `All checks
+  passed!`; commit `0f4e1e1` (docs) plus the log commit.
