@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication, QComboBox
 
 from controller.editor import WorkflowEditorSession
 from engine.replay import MUTATING_DESKTOP_KINDS
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, Workflow, WorkflowStep
 from ui.editor.canvas import CanvasView
 from ui.editor.layout import FINISH_ID, START_ID
@@ -340,6 +341,7 @@ def test_the_kind_selector_applies_the_chosen_step_kind(qtbot, app) -> None:
 
     step = page._session.workflow().steps[0]
     assert step.kind is StepKind.CLICK_UI_ELEMENT
+    assert step.safety is SafetyClass.REVERSIBLE
     target = json.loads(step.target or "{}")
     assert target["element"]["name"] == "OK"
 
