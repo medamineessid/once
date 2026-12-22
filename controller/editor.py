@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from engine.errors import WorkflowValidationError
+from engine.safety import classify_safety
 from engine.workflow import PostconditionKind, StepKind, Workflow, WorkflowRunner, WorkflowStep
 
 if TYPE_CHECKING:
@@ -82,7 +83,12 @@ class WorkflowEditorSession:
             raise WorkflowValidationError("Step IDs cannot be changed in the editor.")
         changes = self._normalise_enum_values(step_id, changes)
         index = self._step_index(step_id)
-        step = replace(self.workflow().steps[index], **changes)
+        previous = self.workflow().steps[index]
+        step = replace(previous, **changes)
+        if "safety" not in changes and step.kind is not previous.kind:
+            # A new kind carries the new kind's safety class; the old class
+            # belonged to the old kind and could make a runnable step fail.
+            step = replace(step, safety=classify_safety(step))
         steps = (
             *self.workflow().steps[:index],
             step,
