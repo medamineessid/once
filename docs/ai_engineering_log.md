@@ -3838,3 +3838,19 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   not tested; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-21 — QA chain publication prep: redaction, evidence selection and docs   (commit: pending)
+- Task: close the independent audit's publication blockers on the seven-commit QA chain without rewriting `14a9714`..`9e17e7d`: redact common credential shapes without over-redacting benign diagnostics, fail closed on unrecognized evidence filenames, and record the new revision for review.
+- AI contribution: `qa/evidence.py` (bare AWS access-key IDs, JSON-quoted key/value and scalar credential fields, URL userinfo, Anthropic `sk-ant-*`, JWTs, Slack `xox*-*`/`xapp-*`, narrowed sensitive-key matching to keep `token_count`/`password_min_length` and similar diagnostics); `qa/runner.py` (`latest_evidence_by_profile` rejects unrecognized evidence filenames and invalidates the claimed profile); `qa/quality_gates.py` (passed-test floors 348/479/1631 for 16 added tests; coverage and real-desktop floors unchanged); `tests/test_qa_adversarial_regressions.py` (16 regressions for redaction and filename selection); `docs/STATE.md`, `docs_recovery/HANDOFF.md`, `docs_recovery/RESUME.md`.
+- Defect found: the audit found redaction leaks (bare AWS key IDs, JSON-quoted secrets, URL userinfo, Anthropic/JWT/Slack tokens) and false positives on benign diagnostic keys; `latest_evidence_by_profile` trusted the JSON profile when the filename had no known profile prefix. The earlier QA chain commits also lacked the engineering-log and state/handoff updates required by AGENTS.md.
+- Verification: `.venv/Scripts/python.exe -m pytest -p no:cacheprovider -q tests/test_qa_adversarial_regressions.py tests/test_qa_git_attribution_regressions.py tests/test_qa_report_junit_skip_regressions.py tests/test_qa_framework.py tests/test_qa_contract_layer.py tests/test_qa_property_layer.py tests/test_qa_state_machine_layer.py tests/test_qa_integration_layer.py tests/test_qa_resilience_layer.py tests/test_qa_safety_layer.py` -> `217 passed in 30.21s`; `ruff format --check .` -> `432 files already formatted`; `ruff check .` -> `All checks passed!`; docs tests `tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py tests/test_check_log_append_only.py` -> `60 passed in 9.48s`. Ad-hoc read-only probes confirmed the new redaction shapes. No full profile rerun, CI, real-desktop or gate called.
+- Outcome: PASSED
+- Human review:
+
+## 2026-12-22 — QA stack: Sonar findings cleared for merge   (commit: c8678fc)
+- Task: let the QA Framework stack (#136/#137/#138, User 2's work) merge with a green SonarCloud gate: fix the one reliability bug that failed #136 (rating C) and remove the duplicated test fixture that put #137 at 3.9% duplication (limit 3%).
+- AI contribution: `tests/test_qa_framework.py` (assert two named run ids instead of calling `new_run_id()` on both sides); `tests/qa_helpers.py` (new shared schema-2 evidence fixture with `SHA` and `COVERAGE`); `tests/test_qa_git_attribution_regressions.py` and `tests/test_qa_report_junit_skip_regressions.py` (import the shared fixture instead of duplicating it). Owner-authored (AI-assisted); User 2's QA commits are preserved unchanged.
+- Defect found: Sonar rule S5863 (BUG) on `assert new_run_id() != new_run_id()`; Sonar found 4 duplicated blocks (116 new lines, 3.9%) shared by `tests/test_qa_git_attribution_regressions.py` and `tests/test_qa_report_junit_skip_regressions.py`.
+- Verification: `.venv/Scripts/ruff.exe format` and `check` on the four changed files -> `4 files left unchanged`, `All checks passed!`; `.venv/Scripts/python.exe -m pytest -q` on the ten QA test files -> `217 passed in 32.54s`; SonarCloud result for the owner integration PR recorded in the PR and handoff. No gate called; this is test-tooling work, not gate evidence.
+- Outcome: PENDING CI and SonarCloud
+- Human review:

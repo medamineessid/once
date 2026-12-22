@@ -55,6 +55,10 @@ git pull --ff-only
 - **Other current items:** `tasks/TASK-028.md` authorizes QA Framework v1.1/v1.2 stacked work
   (branches local); issue #132 resolved; posts records and daily lines on PR #112.
 
+- **QA framework owner integration (PR #139):** `pilot/qa-framework-integration` ->
+  `pilot/integration` carries User 2's #136/#137/#138 commits plus owner Sonar fixes
+  `c8678fc`; SonarCloud result on the PR; no gate called; pilot state below unchanged. See
+  `HANDOFF.md` "QA framework owner integration".
 ## Previous state (2026-12-14)
 
 - **Docs pass on `feat/ui-audit-harness`:** head `3ef6d21` is green (CI, `pr-guards`,

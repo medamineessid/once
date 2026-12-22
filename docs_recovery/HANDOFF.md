@@ -6,6 +6,22 @@ Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## QA framework owner integration - 2026-12-22 (PR #139)
+
+- **PR #139 (`pilot/qa-framework-integration` -> `pilot/integration`):** owner integration of
+  User 2's QA stack #136/#137/#138 with his commits preserved unchanged. #136 could not pass
+  `pr-guards` because it edits `.github/workflows/tests.yml`; #137/#138 lacked a `Task:` line.
+  It adds `qa/`, CI QA profiles, the fail-closed hardening stack and publication-prep corrections
+  (credential redaction, unknown evidence filenames fail closed, passed-test floors raised by 16).
+- **Owner commits:** `c8678fc` clears the SonarCloud gate failures: the S5863 reliability bug on
+  #136 (`assert new_run_id() != new_run_id()`) and the 3.9% new-code duplication on #137 (shared
+  `tests/qa_helpers.py` fixture; 4 duplicated blocks removed); `2ba6108` appends the log entry.
+  Owner-authored (AI-assisted), not gate evidence.
+- **Verification:** CI and `pr-guards` green on the PR head; local ten-file QA run
+  `217 passed in 32.54s`; Ruff clean; SonarCloud result recorded on PR #139. No gate called;
+  G2-G5 remain **not called**. Supersedes #136/#137/#138 when merged. See the freeze docs PR
+  for the merged state.
 ## 2026-12-21 — G3 dry-run blockers fixed; freeze moved to `6585635`; acceleration plan
 
 - **PR #134 (`6585635`, merged as `414415c`)** is owner-authored (AI-assisted; disclosed, not
