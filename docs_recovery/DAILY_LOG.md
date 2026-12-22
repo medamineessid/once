@@ -1317,3 +1317,19 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Checks:** `wc -l docs/STATE.md docs/PLAN.md` -> 74 and 118 lines; docs tests `63 passed in
   2.30s`; `ruff format --check .` -> `442 files already formatted`; `ruff check .` -> `All checks
   passed!`; commit `0f4e1e1` (docs) plus the log commit.
+
+## 2026-12-22 (evening) — Issue #143: G2 launch troubleshooting added to the run sheet
+
+- **Report:** User 2 opened issue #143: on stale `6585635` `python app.py` is not on PATH, and
+  `.venv\Scripts\python.exe app.py` returned to the prompt with no window and no output; his
+  tests and fake harnesses passed. G2 stays Not called.
+- **Owner check:** the current `421070b` launch works here: existing Python 3.14.3 venv and a
+  fresh Python 3.12.6 venv (`requirements-dev.txt`) both ran `app.py --smoke-test` exit 0, and
+  `app.py` stayed running until the timeout (exit 124; log `Once started (smoke_test=False,
+  shell=False)`). `app.py` is identical between `6585635` and `421070b`. Root cause on User 2's
+  machine is not known yet; no product code changed.
+- **Action:** `docs/RUN_SHEET_G2.md` now has the corrected pip command, a before-step-1 start
+  check, and issue #143 diagnostics (exit code, once.log tail, `QT_QPA_PLATFORM`, interactive
+  desktop, fresh venv, crash code). Asked User 2 on issue #143 for the exit code and log tail and
+  to move to `421070b`.
+- **Checks:** docs tests `63 passed in 14.72s`; append-only log guard PASS; ruff clean.

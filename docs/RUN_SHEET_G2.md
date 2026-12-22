@@ -60,8 +60,35 @@ The owner cannot run G2 as evidence.
 ## Preconditions
 
 - Clean checkout at the head under test; record `git log -1 --oneline`.
-- `python -m venv .venv` then `.venv\Scripts\pip install -r requirements.txt`
-  and `-r requirements-dev.txt`.
+- Create the virtual environment with `py -3.14 -m venv .venv` (or
+  `py -3.12 -m venv .venv`) and install with
+  `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`
+  (`requirements-dev.txt` includes `-r requirements.txt`). Windows often does
+  not put `python` on PATH: call `.venv\Scripts\python.exe` explicitly, never
+  `python app.py`.
+- **Start check, before step 1.** In a normal PowerShell window on the
+  interactive desktop, from the repository root:
+
+  ```powershell
+  .\.venv\Scripts\python.exe app.py --smoke-test; echo "exit=$LASTEXITCODE"
+  .\.venv\Scripts\python.exe app.py
+  ```
+
+  `--smoke-test` must exit 0 without leaving a window. `app.py` must open the
+  Once window on Home and stay open until you close it. If `app.py` returns to
+  the prompt with no window (issue #143):
+  1. Paste the exit code and the last 10 lines of
+     `%LOCALAPPDATA%\Once\logs\once.log`.
+  2. Check `echo $env:QT_QPA_PLATFORM`; if it is set (tests use `offscreen`),
+     clear it with `Remove-Item Env:QT_QPA_PLATFORM` and retry.
+  3. Run it yourself in an interactive desktop session, not from a remote
+     agent, SSH or service session.
+  4. Try a fresh environment from `421070b`: `py -3.12 -m venv .venv-g2`,
+     install `requirements-dev.txt` with `.venv-g2\Scripts\python.exe`, then
+     repeat the two commands.
+  5. If `app.py` exits with a crash code (for example `-1073741819`), record
+     the code and your Windows build; do not edit product code to pass the
+     gate.
 - Close every Notepad window and every File Explorer window you are not using.
 - Display scaling 100% for the first pass, 150% for the second.
 - Leave the pointer alone while a run is live. If it goes wrong, press
