@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
-Status: recorded, 2026-12-17; decision unchanged on 2026-12-21 re-freeze
-Last verified: 2026-12-21 · frozen code `6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, PR #134 code commit, merged as `414415c`; supersedes `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; docs after `6585635` are docs-only)
+Status: recorded, 2026-12-17; decision unchanged on 2026-12-22 (G3 record posted, owner read pending; G4 withdrawn; release DEFER)
+Last verified: 2026-12-22 · frozen code `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 code `e6879b3`, merged as `1cce42f`; supersedes `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; docs after `421070b` are docs-only)
 Owner: User 1 (owner)
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
@@ -126,8 +126,9 @@ independent person in the window. A fake run was not substituted.
 
 | Action | Owner | Date (accelerated window) |
 | --- | --- | --- |
-| Run G2 then G4 from `6585635` in one sitting, post records on PR #112 | User 2 | 2026-12-21 (or G4 by 10:00 on 12-22) |
-| Run G3 from `6585635` in parallel, keep PR #112 fresh, post record on PR #112 | User 3 | 2026-12-21 |
+| Run G2 from `421070b`, post the record on PR #112 | User 2 | 2026-12-22 (no record posted as of 13:48 UTC) |
+| Run G3 from `421070b` in parallel, keep PR #112 fresh, post the record on PR #112 | User 3 | 2026-12-22 (record posted 12:45 UTC; owner read pending) |
+| G4 withdrawn: no eligible independent runner (owner decision 2026-12-21); Calculator harness Windows 10 `CalculatorResults` mismatch recorded as a harness defect | — | recorded 2026-12-21 |
 | Recruit now; observe ≥3 G5 participants (people who wrote no code) after G2 is read | Users 2/3; owner reads rows | 2026-12-21 → 14:00 on 12-22 |
 | Read records, update gate rows/`EVIDENCE.md`, approve #112 if conditions hold, write decision | User 1 | within 2 hours of each record; final by 17:00 on 12-22 |
 
@@ -160,3 +161,10 @@ independent person in the window. A fake run was not substituted.
   active gate docs moved together to `6585635`; acceleration plan
   `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` issued; PR #112 refreshed and announced. No
   gate was called; decision stays **G5 DEFER, release DEFER** and G2–G5 stay **not called**.
+- 2026-12-22 — PR #141 moved the freeze to `421070b` after #139 (QA Framework) and #140 (G3
+  editor safety fix). User 3 posted the G3 record on PR #112 at 12:45 UTC on `421070b` (corrected
+  13:31 UTC: local suite `1655 passed, 6 skipped`); the owner read is pending and no gate row
+  moved. G4 is withdrawn (no eligible independent runner; owner decision 2026-12-21). No G2 record
+  and 0 G5 participants; the G5 "G2 record read" precondition is unmet. PR #112 head `1efa211` is
+  green on CI, pr-guards and SonarCloud. Decision stays **G5 DEFER, release DEFER**; conditions 2,
+  4 and 5 remain open.

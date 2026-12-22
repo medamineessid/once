@@ -2,37 +2,32 @@
 
 ## Current assignment — accelerated window (2026-12-21 → 2026-12-22 18:00)
 
-**Read this first.** PR #134 fixed the G3 dry-run runtime blockers and the freeze moved to
-`6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, merged as `414415c`) before any gate
-run. **G2–G5 are not called.** Plan: `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` and
-`docs_recovery/NEXT_WINDOW_PLAN.md`; freeze: `docs_recovery/GATE_FREEZE.md`.
+**Read this first.** The freeze moved to `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`,
+PR #140 head, code commit `e6879b3`, merged as `1cce42f`) on 2026-12-22; it superseded `6585635`
+before any gate run. **G2–G5 are not called.** Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; freeze:
+`docs_recovery/GATE_FREEZE.md`.
 
-1. **Run G2 now — external application + the `Edit` click (today, 2026-12-21).**
+1. **Run G2 — external application + the `Edit` click (critical path; no record posted as of
+   2026-12-22 13:48 UTC).**
    - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
    - On your own **English** Windows 10/11 PC: `git fetch origin`, then
-     `git switch --detach 6585635`; paste `git log -1 --oneline` into the record. Read the
-     sheet and brief from `origin/pilot/integration`, not from the checked-out `6585635` tree.
-   - Pre-checks on `6585635`: `pytest -q` -> `1436 passed, 6 skipped`; the three
+     `git switch --detach 421070b`; paste `git log -1 --oneline` into the record. Read the
+     sheet and brief from `origin/pilot/integration`, not from the checked-out `421070b` tree.
+   - Pre-checks on `421070b`: `pytest -q` -> `1655 passed, 6 skipped`; the three
      `accept_*.py --fake` scripts -> `PASS`, `acceptance_claim: false`.
    - Follow the sheet end to end: Notepad record/approve/run, the `Edit` menu click (#96),
      wrong-window/stale/covered refusals, 150% scaling, kill switch, nothing left behind.
    - Paste the record template **verbatim** on PR #112, tag `@medamineessid`, and post your
      daily line. App-window captures only, under 300 KB. Do not edit the gate table or the
-     harness. PR #134 is owner-authored; you are not its author, so you may run G2.
+     harness. PR #134/#140 are owner-authored; you are not their author, so you may run G2.
 
-2. **Run G4 in the same sitting after G2 (today, or by 10:00 on 2026-12-22).**
-   - Sheet: `docs/RUN_SHEET_G4.md`; English UI required (`Seven`, `Plus`, `Eight`, `Equals`),
-     100% and 150% passes, fresh data folder. State your independence basis in the record
-     (the tested launch/click/inspect/close path; your earlier commit covers smart-replay
-     window matching only). Post the record on PR #112.
-   - If G2 fails, take at most one fix round in your lane and hand the re-run to User 3 or
-     another non-author; you cannot re-run a gate for your own fix.
+2. **G4 is withdrawn (owner decision 2026-12-21).** No eligible independent runner exists (all
+   three team members authored files on the tested path). Do not run `docs/RUN_SHEET_G4.md`.
 
-3. **Recruit and observe G5 (P1–P2), sessions after the G2 record is read.** Recruit at least
+3. **Recruit G5 participants (P1–P2), sessions after the G2 record is read.** Recruit at least
    two people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a
-   flow you did not write (if it includes your code, User 3 observes); record rows `P1` and
-   `P2` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. Aim for 3+ valid
-   rows by 14:00 on 2026-12-22.
+   flow you did not write (if it includes your code, User 3 observes); record rows `P1` and `P2`
+   per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until then.
 
 4. **Handoff (by 17:00 on 2026-12-22).** Give the owner the final record list and post your
    retro line. Issue #96 closes only after an independent real-desktop `Edit` run.

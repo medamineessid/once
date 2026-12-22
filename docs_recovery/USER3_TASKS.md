@@ -2,45 +2,24 @@
 
 ## Current assignment — accelerated window (2026-12-21 → 2026-12-22 18:00)
 
-**Read this first.** PR #134 fixed your 2026-12-20 G3 dry-run blockers (owner-authored) and the
-freeze moved to `6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, merged as `414415c`)
-before any gate run. **G2–G5 are not called.** Plan:
-`docs_recovery/ACCELERATION_PLAN_2026-12-21.md` and `docs_recovery/NEXT_WINDOW_PLAN.md`; freeze:
+**Read this first.** The freeze is `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140
+head, code commit `e6879b3`, merged as `1cce42f`), superseding `6585635` before any gate run.
+**G2–G5 are not called.** Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; freeze:
 `docs_recovery/GATE_FREEZE.md`.
 
-1. **Run G3 now — repair loop on a real desktop (today, 2026-12-21).**
-   - Sheet: `docs/RUN_SHEET_G3.md`; brief: `tasks/TASK-026.md`.
-   - On your own **English** Windows 10/11 PC: `git fetch origin`, then
-     `git switch --detach 6585635`; paste `git log -1 --oneline` into the record. Read the
-     sheet and brief from `origin/pilot/integration`, not from the checked-out `6585635` tree.
-   - Pre-checks on `6585635`: `pytest -q` -> `1436 passed, 6 skipped`;
-     `accept_repair.py --fake` -> `PASS`, `acceptance_claim: false`,
-     `first_run_status: FAILED`, `prior_step_status: SKIPPED`, `repairs_recorded: 1`.
-   - Use a **new** saved automation: editor Kind `FOCUS_WINDOW` target
-     `{"title":"<folder>","process_name":"explorer.exe"}`, click target with
-     `ListItem` name `once-g3-target` (or `.txt` if extensions are shown), verify path to
-     `once-g3-verify.txt`; choose the authorized folder in Settings first.
-   - Follow the sheet end to end: baseline run, rename the file, failed run, Activity → Repair,
-     `Ctrl+Alt+P` on the renamed row (point at the left edge/icon until the panel shows
-     `ListItem`, not a property cell) plus own-window and password refusals, save/approve/
-     retry, skipped prior step, linked history, restart, stale-target refusal after editing the
-     workflow, and `scripts/show_run_evidence.py` for run ids and `override_applied`.
-     Quote failure text verbatim.
-   - Paste the record template **verbatim** on PR #112, tag `@medamineessid`, and post your daily
-     line. App-window captures only, under 300 KB. Do not edit the gate table, panel, picker or
-     tests. PR #134 is owner-authored; you are not its author, so you may run G3.
+1. **G3 record posted 2026-12-22 — done on your side; owner read pending.** Your record on PR #112
+   (12:45 UTC, corrected 13:31 UTC: local suite `1655 passed, 6 skipped`) is on frozen `421070b`.
+   Do not move the gate row; the owner reads it and records the decision. G3 stays not called
+   until then.
 
-2. **Keep PR #112 fresh; G4 only if User 2 cannot.** If User 2 cannot run G4 today, run G4 from
-   `docs/RUN_SHEET_G4.md` only if the owner confirms your independence basis (your earlier
-   commit covers other F1 kinds, not launch/click/inspect/close). If G3 fails, take at most one
-   fix round in your lane and hand the re-run to User 2 or another non-author; you cannot
-   re-run a gate for your own fix.
+2. **G4 is withdrawn (owner decision 2026-12-21).** No eligible independent runner exists; do not
+   run `docs/RUN_SHEET_G4.md`.
 
-3. **Recruit and observe G5 (P3–P4), sessions after the G2 record is read.** Recruit at least
+3. **Recruit G5 participants (P3–P4), sessions after the G2 record is read.** Recruit at least
    two people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a
-   flow you did not write (if it includes your code, User 2 observes); record rows `P3` and
-   `P4` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. Aim for 3+ valid
-   rows by 14:00 on 2026-12-22.
+   flow you did not write (if it includes your code, User 2 observes); record rows `P3` and `P4`
+   per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until then
+   (G2 has no record and 0 participants are booked).
 
 4. **Release handoff (by 17:00 on 2026-12-22).** Keep PR #112 ready for the owner decision; post
    your retro line.

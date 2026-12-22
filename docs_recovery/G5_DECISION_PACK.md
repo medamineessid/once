@@ -1,7 +1,7 @@
 # G5 decision pack — real-user sessions and the go/no-go decision
 
-Status: prepared, no session run · 2026-12-13
-Last verified: — · no participant has been observed yet
+Status: prepared, no session run · 2026-12-13 · updated 2026-12-22 (0 participants; "G2 record read" precondition unmet — no G2 record)
+Last verified: 2026-12-22 · no participant has been observed yet
 Owner: User 1 (owner) · Sessions may be run by any team member who did not
 write the code the participant uses, with the owner present or reading the record
 

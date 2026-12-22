@@ -8,7 +8,7 @@
 > `git show origin/pilot/integration:docs/RUN_SHEET_G3.md` and
 > `:tasks/TASK-026.md`. See `docs_recovery/GATE_FREEZE.md`.
 
-Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
+Status: record posted on PR #112 by User 3 on 2026-12-22 (owner read pending, gate not called); assigned to User 3 as `tasks/TASK-026.md`
 Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
 code commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9` and
 `1ef35e1` before any gate run. Every commit after `421070b` is docs-only — `git diff --name-only
@@ -46,7 +46,9 @@ untouched file (`once-g3-verify.txt`); Explorer's window title is the folder nam
 file-row UIA name may omit `.txt` when extensions are hidden. Those facts still apply.
 
 This is a run sheet, not a result. **No gate is called by this file.** The repair panel
-exists (`ui/pages/repair.py`), and G3 has **not** been run on a real desktop.
+exists (`ui/pages/repair.py`). User 3 ran this sheet on 2026-12-22 on frozen `421070b` and
+posted the record on PR #112 (12:45 UTC, corrected 13:31 UTC); the owner read is pending and G3 is
+**not called** yet.
 
 ## What G3 has to answer
 

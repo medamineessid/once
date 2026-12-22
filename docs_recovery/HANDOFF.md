@@ -1,11 +1,40 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-22
-Last verified: 2026-12-22 (re-freeze after PR #140) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on 2026-12-22; PR #139 QA Framework merged; PR #140 merged; G3 editor safety blocker fixed; PR #112 refreshed and DEFER; G2–G5 not called; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
+Last verified: 2026-12-22 (afternoon) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on 2026-12-22; PR #139 QA Framework merged; PR #140 merged; G3 editor safety blocker fixed; G3 record posted on PR #112, owner read pending; G4 withdrawn (no eligible runner); PR #112 green but DEFER; G2–G5 not called; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-22 (afternoon) — G3 record posted; owner read pending; G4 withdrawn; no gate called
+
+- **G3 record posted:** User 3 (`@Hedi-Choukeni`) posted the `docs/RUN_SHEET_G3.md` record template
+  verbatim on PR #112 at 12:45 UTC on frozen head `421070b` (`git log -1 --oneline` matches), and
+  corrected the local-suite line at 13:31 UTC (`1655 passed, 6 skipped`, matching the owner
+  baseline; the earlier four Chrome and one `git_sha` failures were environment-only). Record:
+  baseline `ba73c888` SUCCEEDED; renamed-target run `0003305e` FAILED with the exact
+  control-not-found message; repair retry `96536fbd` SUCCEEDED with step 1 `SKIPPED` /
+  `Not repeated: completed in an earlier run.` and `override_applied=step-2`; own-window and
+  password refusals quoted; restart restore and stale-target refusal verified; `accept_repair.py
+  --fake` PASS with `acceptance_claim: false`.
+- **Owner read (mechanical checks done; gate decision pending):**
+  `git diff --name-only 421070b..origin/pilot/integration` lists only docs/tasks files, so
+  `421070b` is still the code head. The sheet's "not the author of the repair panel or the retry
+  backend" check holds for those files (owner-authored `d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`,
+  `6585635`); User 3 authored one commit in the approved run path, `d9699ca`
+  (`_validate_approved_overrides` in `controller/service.py`), so the owner must state that
+  independence basis before calling G3. **No gate row moved; G3 stays not called.**
+- **G4 withdrawn:** owner decision posted on PR #112 at 2026-12-21 13:43 UTC: no eligible
+  independent runner (all three team members authored files on the tested
+  launch/click/inspect/close path; the owner cannot self-clear), and the Calculator harness has a
+  Windows 10 `CalculatorResults` mismatch recorded as a harness defect. G4 stays **not called**;
+  do not run `docs/RUN_SHEET_G4.md` in this window.
+- **G2:** no record posted by User 2 as of 2026-12-22 13:48 UTC; stays **not called**.
+- **G5:** 0 participants; the pack precondition "G2 record read" is also unmet, so sessions are
+  blocked. Stays **not called / DEFER**.
+- **PR #112:** head `1efa211`, `CI` pass, `pr-guards` pass, SonarCloud quality gate passed (12:24
+  UTC). Release stays **DEFER**: conditions 2, 4 and 5 remain open.
 
 ## 2026-12-22 — G3 editor safety blocker fixed (PR #140); freeze moved to `421070b`
 
@@ -238,17 +267,17 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2; run today under the acceleration plan. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested; PR #134 fixed the dry-run blockers and PR #140 fixed the editor safety blocker. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3; run in parallel today. No gate result exists |
-| G4 | Not called | Second UIA app without app-specific code. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 after G2 (or another independent runner; basis stated in the record). No gate result exists |
-| G5 | Not called | Go/no-go decision. **Pack ready D3 2026-12-16:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). No session has run |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); no record from User 2 was posted as of 2026-12-22 13:48 UTC. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
+| G3 | Not called — record posted, owner read pending | The repair loop and linked history are implemented and tested; PR #134 fixed the dry-run blockers and PR #140 fixed the editor safety blocker. User 3 posted the G3 record on PR #112 at 2026-12-22 12:45 UTC on frozen `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`, `override_applied=step-2`, restart and stale-target refusal verified). The owner has not read/called it yet; see the 2026-12-22 afternoon section. No gate result exists |
+| G4 | Not called — withdrawn | Owner decision 2026-12-21: no eligible independent runner (all three team members authored files on the tested launch/click/inspect/close path; the owner cannot self-clear); the Windows 10 `CalculatorResults` mismatch in `scripts/accept_second_app.py` is recorded as a harness defect. Do not run `docs/RUN_SHEET_G4.md` in this window |
+| G5 | Not called — DEFER | Go/no-go decision. **Pack ready:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). 0 participants; the "G2 record read" precondition is also unmet, so sessions are blocked |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
-### Ready to run: G2, G3, G4 (re-frozen 2026-12-22 at `421070b`)
+### Gate readiness (re-frozen 2026-12-22 at `421070b`)
 
-All three are prepared and unblocked, and **none is called**. Runs start from the frozen head
+G2 is ready; a G3 record is posted and awaits the owner read; G4 is withdrawn; **no gate is called**. Runs start from the frozen head
 `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code commit `e6879b3`, merged as
 `1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run). Pre-check on `421070b`: full
 suite `1655 passed, 6 skipped`; Ruff clean; policy probe `REFUSED`; consent probe
@@ -262,10 +291,9 @@ sheets' on-screen labels match `ui/strings.py`, `requirements*.txt` exist, and t
   click, wrong-window/stale/covered refusals, 150%, kill switch).
 - **G3 → User 3:** `tasks/TASK-026.md` + `docs/RUN_SHEET_G3.md` (editor setup, repair loop,
   skipped prior step, linked history, restart, stale-target refusal, read-only evidence helper).
-- **G4 → User 2 after G2 (or another independent runner):** `docs/RUN_SHEET_G4.md` (Calculator
-  `7 + 8 = 15` through the real harness, the `grep` proving no app-specific code, 150%). Its
-  "no `Calculator` in product code" check already holds on this head (`grep` exits 1). Record the
-  independence basis; the owner confirms it before moving G4.
+  Record posted 2026-12-22 on `421070b`; owner read pending.
+- **G4 — withdrawn:** owner decision 2026-12-21, no eligible independent runner (all three team
+  members authored files on the tested path); do not run `docs/RUN_SHEET_G4.md`.
 
 The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
 `pilot/integration` (code head `421070b`) is pushed to `origin` so reviewers can check it out
@@ -303,11 +331,11 @@ Read the active run sheet and task brief from the docs head on `origin/pilot/int
 checked-out `421070b` tree carries an older docs copy (`docs_recovery/GATE_FREEZE.md`).
 Hard stop: 18:00 on Tue 2026-12-22.
 
-- **User 2 (`@AzerNaouai`):** today run G2 (`docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`:
-  Notepad tour, `Edit` click #96, refusals, 150%, kill switch) and then G4
-  (`docs/RUN_SHEET_G4.md`) in the same sitting; recruit 2 G5 participants now and observe P1–P2
-  after G2 is read (only a flow you did not write); hand over the record list by 17:00 on
-  2026-12-22. If a gate fails, take at most one fix round and ask a non-author to re-run it.
+- **User 2 (`@AzerNaouai`):** run G2 (`docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`: Notepad
+  tour, `Edit` click #96, refusals, 150%, kill switch) and post the record; G4 is withdrawn, do not
+  run it; recruit 2 G5 participants now and observe P1–P2 after G2 is read (only a flow you did not
+  write); hand over the record list by 17:00 on 2026-12-22. If a gate fails, take at most one fix
+  round and ask a non-author to re-run it.
 - **User 3 (`@Hedi-Choukeni`):** today run G3 in parallel (`docs/RUN_SHEET_G3.md` +
   `tasks/TASK-026.md`: editor setup, baseline, rename, repair panel, `Ctrl+Alt+P` on the row,
   refusals, retry, skipped prior step, history, restart, stale target, evidence helper); keep

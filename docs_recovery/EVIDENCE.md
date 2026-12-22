@@ -36,9 +36,9 @@ artefact has been linked.
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
 | G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
 | G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
-| G3 | Not called | — |  |
-| G4 | Not called | — |  |
-| G5 | Not called | DEFER: 0 participants observed |  |
+| G3 | Not called — record posted 2026-12-22, owner read pending | — | PR #112 comment by User 3, 2026-12-22 12:45 UTC (correction 13:31 UTC) | Record on frozen `421070b`: retry `96536fbd` SUCCEEDED, prior step `SKIPPED`, `override_applied=step-2`; see the dated section at the end. No gate result exists |
+| G4 | Not called — withdrawn | — | Owner decision on PR #112, 2026-12-21 13:43 UTC | No eligible independent runner (all three authored files on the tested path); Calculator harness Windows 10 `CalculatorResults` mismatch recorded as harness defect |
+| G5 | Not called | DEFER: 0 participants observed |  | "G2 record read" precondition also unmet (no G2 record) |
 
 D4 decision (2026-12-17): G5 is **DEFER** (fewer than three participants observed) and the
 release to `main` is **DEFER** (PR #112 unmerged). G2, G3 and G4 were not called because no
@@ -396,6 +396,34 @@ Owner checks only; no gate was called and no evidence level moves.
   (AI-assisted), not gate evidence.
 - Owner checks on `421070b`: full suite `1655 passed, 6 skipped in 169.75s`; Ruff format/check
   clean; four `accept_*.py --fake` `PASS` with `acceptance_claim: false`; `probe_policy_bypass.py`
-  `REFUSED`; `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
+  `REFUSED`;   `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
   real-desktop run. Freeze moved to `421070b`; G2–G5 remain **not called** and PR #112 stays
   unmerged.
+
+## G3 record posted, G4 withdrawn (2026-12-22 afternoon; no gate called)
+
+Owner-side read checks only; no gate was called and no gate row was moved.
+
+- **G3 record:** User 3 (`@Hedi-Choukeni`) posted the `docs/RUN_SHEET_G3.md` template verbatim on
+  PR #112 at 12:45 UTC on frozen head `421070b` (`git log -1 --oneline` matches), with a 13:31 UTC
+  correction to the local-suite line: `1655 passed, 6 skipped`, matching the owner baseline (the
+  earlier `5 failed, 1650 passed` was Chrome unavailable plus `git_sha UNKNOWN` in a WSL-created
+  worktree). Record values: baseline `ba73c888` SUCCEEDED; renamed-target run `0003305e` FAILED
+  (`Could not find the 'once-g3-target' listitem in g3-run-final. after 1 attempt(s).`); retry
+  `96536fbd` SUCCEEDED with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and
+  `override_applied=step-2`; own-window and password refusals quoted; restart restore and
+  stale-target refusal verified; `accept_repair.py --fake` PASS with `acceptance_claim: false`.
+  Head check: `git diff --name-only 421070b..origin/pilot/integration` lists only docs/tasks files.
+  Independence: the repair files (`d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`, `6585635`) are
+  owner-authored; User 3 authored `d9699ca` (`_validate_approved_overrides` in
+  `controller/service.py`), on the approved run path exercised by the retry, so the owner must
+  state that independence basis in the decision. **Not called:** the owner has not read the
+  record into a decision and no gate row moved.
+- **G4 withdrawn:** owner decision on PR #112 (2026-12-21 13:43 UTC): no eligible independent
+  runner (all three team members authored files on the tested launch/click/inspect/close path; the
+  owner cannot self-clear), and the Calculator harness has a Windows 10 `CalculatorResults`
+  mismatch recorded as a harness defect. G4 stays **not called**.
+- **G2 / G5:** no G2 record was posted as of 13:48 UTC; G5 has 0 participants and its "G2 record
+  read" precondition is unmet. Both stay **not called**.
+- **PR #112:** head `1efa211`, `CI` and `pr-guards` pass, SonarCloud quality gate passed (12:24
+  UTC). Release stays **DEFER** (conditions 2, 4, 5 open).

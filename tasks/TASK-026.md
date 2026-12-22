@@ -10,6 +10,10 @@ Label: `lane/gate`, `gate/g3`
 > text from `origin/pilot/integration` (`git show origin/pilot/integration:tasks/TASK-026.md`
 > and `:docs/RUN_SHEET_G3.md`). See `docs_recovery/GATE_FREEZE.md`.
 
+> **Status 2026-12-22:** User 3 posted the G3 record on PR #112 at 12:45 UTC on frozen `421070b`
+> (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`). The owner read is pending and G3 is
+> **not called** yet.
+
 ## Deadline
 
 **Next window (2026-12-18 → 2026-12-22), accelerated plan issued 2026-12-21.** The
