@@ -20,8 +20,8 @@ artefact has been linked.
 | P0-03 | L0 + L2 | Passed | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below; #50 review 2026-12-06 | User 2 independent review PASS on 2026-12-06; User 1 reviewed the #74 fix before integration | No mutation through the fallback path; #74 fix at `2411c32`; harness exit 0 on `4d7dcec`; G1 Passed |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
 | P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; reran the harness on 2026-12-07 (`a239865`: L0 `2 passed`, L2 `1 passed`); still owner-run, independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
-| P0-06 | L0 + L3 | Partial (L0, owner-run) | `tests/test_pick_mode.py::test_pick_returns_a_descriptor_without_clicking`, plus the eight refusal, rearm and no-pick-after-stop tests in the same file | Owner ran the file on 2026-12-09: `9 passed` | Pick mode is implemented and tested; the `Ctrl+Alt+P` path has not been run on a real desktop (the L3 half) |
-| P0-07 | L0 + L3 | Partial (L0, owner-run) | `tests/test_repair.py::test_history_links_failed_repair_and_retry`; `::test_retry_requires_a_fresh_approval`; `::test_retry_refuses_a_stale_override`, `::test_retry_refuses_an_override_for_a_different_workflow` | Owner ran these on 2026-12-09 (green, as part of the 16-test repair/pick/cancel run) | Backend and repair panel exist; no real-desktop repair run, so G3 is still uncalled |
+| P0-06 | L0 + L3 | Passed | `tests/test_pick_mode.py::test_pick_returns_a_descriptor_without_clicking`, plus the eight refusal, rearm and no-pick-after-stop tests in the same file; G3 record on PR #112 (2026-12-22) | Owner ran the file on 2026-12-09: `9 passed`; User 3 picked a real File Explorer row with `Ctrl+Alt+P` on 2026-12-22 (own-window and password refusals quoted); owner read and called G3 PASS | Pick mode is implemented and tested; the `Ctrl+Alt+P` path ran on a real desktop in the G3 record |
+| P0-07 | L0 + L3 | Passed | `tests/test_repair.py::test_history_links_failed_repair_and_retry`; `::test_retry_requires_a_fresh_approval`; `::test_retry_refuses_a_stale_override`, `::test_retry_refuses_an_override_for_a_different_workflow`; G3 record on PR #112 (2026-12-22) | Owner ran the tests on 2026-12-09 (green); User 3 ran the repair loop on a real desktop and posted the record on 2026-12-22; owner read and called G3 PASS | Real-desktop repair: failed run, pick, fresh approval, retry `96536fbd` SUCCEEDED with prior step `SKIPPED` and `override_applied=step-2`, linked history, restart restore, stale-target refusal |
 | P0-08 | L0 | Passed | `tests/test_safety_class.py` (the four contracted names); `tests/test_recording_provider.py`; `docs_recovery/HANDOFF.md` P0-08 section | User 2 implemented (PR #91, commits `210ba14`/`a9c5ace`); User 1 independently ran and verified on the merged head `46366b2`, 2026-12-07 | Safety classes, including destructive refusal; owner-verified L0, G1 not called, no real-desktop run |
 | P0-09 | L0 + L2 | Passed | `evidence/consent-probe-u3.log` (L2) and the three contracted tests in `tests/test_consent.py` (L0) | User 1 ran the probe and the three tests | No cloud call without per-use consent |
 | P0-10 | L0 + L1 | Partial (owner-run) | `tests/test_repair.py::test_a_saved_target_is_found_after_a_restart`, `::test_retry_survives_a_restart`; `tests/test_overrides.py::test_override_round_trips_across_a_restart` | Owner ran all three on 2026-12-09 (green) | L1 only, owner-run; no independent check |
@@ -36,7 +36,7 @@ artefact has been linked.
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
 | G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
 | G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
-| G3 | Not called — record posted 2026-12-22, owner read pending | — | PR #112 comment by User 3, 2026-12-22 12:45 UTC (correction 13:31 UTC) | Record on frozen `421070b`: retry `96536fbd` SUCCEEDED, prior step `SKIPPED`, `override_applied=step-2`; see the dated section at the end. No gate result exists |
+| G3 | Called 2026-12-22 | **PASS** | PR #112 comment by User 3, 2026-12-22 12:45 UTC (correction 13:31 UTC); owner read and decision 2026-12-22; section at the end | Record on frozen `421070b`: retry `96536fbd` SUCCEEDED, prior step `SKIPPED` / `Not repeated: completed in an earlier run.`, `override_applied=step-2`, restart and stale-target refusal verified; independence basis stated by the owner |
 | G4 | Not called — withdrawn | — | Owner decision on PR #112, 2026-12-21 13:43 UTC | No eligible independent runner (all three authored files on the tested path); Calculator harness Windows 10 `CalculatorResults` mismatch recorded as harness defect |
 | G5 | Not called | DEFER: 0 participants observed |  | "G2 record read" precondition also unmet (no G2 record) |
 
@@ -400,9 +400,9 @@ Owner checks only; no gate was called and no evidence level moves.
   real-desktop run. Freeze moved to `421070b`; G2–G5 remain **not called** and PR #112 stays
   unmerged.
 
-## G3 record posted, G4 withdrawn (2026-12-22 afternoon; no gate called)
+## G3 PASS and G4 withdrawn (2026-12-22 afternoon)
 
-Owner-side read checks only; no gate was called and no gate row was moved.
+Owner read and decision on 2026-12-22; the G3 row moved to **Passed** and no other gate row moved.
 
 - **G3 record:** User 3 (`@Hedi-Choukeni`) posted the `docs/RUN_SHEET_G3.md` template verbatim on
   PR #112 at 12:45 UTC on frozen head `421070b` (`git log -1 --oneline` matches), with a 13:31 UTC
@@ -416,9 +416,8 @@ Owner-side read checks only; no gate was called and no gate row was moved.
   Head check: `git diff --name-only 421070b..origin/pilot/integration` lists only docs/tasks files.
   Independence: the repair files (`d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`, `6585635`) are
   owner-authored; User 3 authored `d9699ca` (`_validate_approved_overrides` in
-  `controller/service.py`), on the approved run path exercised by the retry, so the owner must
-  state that independence basis in the decision. **Not called:** the owner has not read the
-  record into a decision and no gate row moved.
+  `controller/service.py`), an approved-override safety guard in the shared approval gate, not
+  the repair behaviour under test. **Owner decision 2026-12-22: G3 PASS.**
 - **G4 withdrawn:** owner decision on PR #112 (2026-12-21 13:43 UTC): no eligible independent
   runner (all three team members authored files on the tested launch/click/inspect/close path; the
   owner cannot self-clear), and the Calculator harness has a Windows 10 `CalculatorResults`

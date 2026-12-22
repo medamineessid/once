@@ -11,8 +11,8 @@ Label: `lane/gate`, `gate/g3`
 > and `:docs/RUN_SHEET_G3.md`). See `docs_recovery/GATE_FREEZE.md`.
 
 > **Status 2026-12-22:** User 3 posted the G3 record on PR #112 at 12:45 UTC on frozen `421070b`
-> (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`). The owner read is pending and G3 is
-> **not called** yet.
+> (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`). The owner read it and called
+> **G3 PASSED 2026-12-22**.
 
 ## Deadline
 

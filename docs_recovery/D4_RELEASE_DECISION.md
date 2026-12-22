@@ -1,6 +1,6 @@
 # D4 release and go/no-go decision — 2026-12-17
 
-Status: recorded, 2026-12-17; decision unchanged on 2026-12-22 (G3 record posted, owner read pending; G4 withdrawn; release DEFER)
+Status: recorded, 2026-12-17; G3 **Passed 2026-12-22**; G4 withdrawn; G5 DEFER; release DEFER (2026-12-22 decision below)
 Last verified: 2026-12-22 · frozen code `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 code `e6879b3`, merged as `1cce42f`; supersedes `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; docs after `421070b` are docs-only)
 Owner: User 1 (owner)
 
@@ -127,7 +127,7 @@ independent person in the window. A fake run was not substituted.
 | Action | Owner | Date (accelerated window) |
 | --- | --- | --- |
 | Run G2 from `421070b`, post the record on PR #112 | User 2 | 2026-12-22 (no record posted as of 13:48 UTC) |
-| Run G3 from `421070b` in parallel, keep PR #112 fresh, post the record on PR #112 | User 3 | 2026-12-22 (record posted 12:45 UTC; owner read pending) |
+| Run G3 from `421070b` in parallel, keep PR #112 fresh, post the record on PR #112 | User 3 | 2026-12-22 (record posted 12:45 UTC; **G3 Passed 2026-12-22**) |
 | G4 withdrawn: no eligible independent runner (owner decision 2026-12-21); Calculator harness Windows 10 `CalculatorResults` mismatch recorded as a harness defect | — | recorded 2026-12-21 |
 | Recruit now; observe ≥3 G5 participants (people who wrote no code) after G2 is read | Users 2/3; owner reads rows | 2026-12-21 → 14:00 on 12-22 |
 | Read records, update gate rows/`EVIDENCE.md`, approve #112 if conditions hold, write decision | User 1 | within 2 hours of each record; final by 17:00 on 12-22 |
@@ -163,8 +163,67 @@ independent person in the window. A fake run was not substituted.
   gate was called; decision stays **G5 DEFER, release DEFER** and G2–G5 stay **not called**.
 - 2026-12-22 — PR #141 moved the freeze to `421070b` after #139 (QA Framework) and #140 (G3
   editor safety fix). User 3 posted the G3 record on PR #112 at 12:45 UTC on `421070b` (corrected
-  13:31 UTC: local suite `1655 passed, 6 skipped`); the owner read is pending and no gate row
-  moved. G4 is withdrawn (no eligible independent runner; owner decision 2026-12-21). No G2 record
-  and 0 G5 participants; the G5 "G2 record read" precondition is unmet. PR #112 head `1efa211` is
-  green on CI, pr-guards and SonarCloud. Decision stays **G5 DEFER, release DEFER**; conditions 2,
-  4 and 5 remain open.
+  13:31 UTC: local suite `1655 passed, 6 skipped`); owner read and **G3 Passed 2026-12-22**.
+  G4 is withdrawn (no eligible independent runner; owner decision 2026-12-21). No G2 record and 0
+  G5 participants; the G5 "G2 record read" precondition is unmet. PR #112 head `1efa211` is green
+  on CI, pr-guards and SonarCloud. Decision stays **G5 DEFER, release DEFER**; conditions 2, 4
+  and 5 remain open (condition 5 written in the 2026-12-22 decision below).
+
+## 2026-12-22 decision (close of the 5-day window; hard stop 18:00)
+
+Written by User 1 (owner), 2026-12-22. This records the window close and claims no more than
+the records support.
+
+### G3 — PASS (called 2026-12-22)
+
+- Record: PR #112 comment by User 3 (`@Hedi-Choukeni`), 2026-12-22 12:45 UTC, on frozen head
+  `421070b`; correction 13:31 UTC (local suite `1655 passed, 6 skipped`, matching the baseline).
+- Owner read on 2026-12-22: head matches (`git log -1 --oneline 421070b`); code head unchanged
+  (docs-only diff since `421070b`); all 17 record-template lines complete; `accept_repair.py
+  --fake` PASS with `acceptance_claim: false`.
+- Values: baseline run `ba73c888` SUCCEEDED; renamed-target run `0003305e` FAILED with the exact
+  control-not-found message; repair retry `96536fbd` SUCCEEDED with step 1 `SKIPPED` /
+  `Not repeated: completed in an earlier run.` and `override_applied=step-2`; own-window and
+  password refusals quoted; restart restore and stale-target refusal verified.
+- Independence basis: User 3 did not author the repair panel, repair backend, pick mode, override
+  storage or history UI (owner-authored `d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`, `6585635`).
+  User 3 authored `d9699ca` (`_validate_approved_overrides` in `controller/service.py`), an
+  approved-override safety guard in the shared approval gate, not the repair behaviour under
+  test. The owner accepts this basis and calls G3 PASS.
+- Limitation: only one control was pointed at; G2's external-application tour is separate.
+
+### G2 — not called
+
+- No record from User 2 was posted before the window close. No gate result exists. Issue #96
+  stays open until an independent real-desktop `Edit` run.
+
+### G4 — withdrawn (not called)
+
+- Owner decision 2026-12-21: no eligible independent runner (all three team members authored
+  files on the tested launch/click/inspect/close path; the owner cannot self-clear). The
+  Calculator harness also has a Windows 10 `CalculatorResults` mismatch recorded as a harness
+  defect.
+
+### G5 — DEFER
+
+- Participants observed: 0 (threshold: at least 3 who did not write code). The "G2 record read"
+  precondition is also unmet. No session ran.
+
+### Release to `main` — DEFER
+
+- PR #112 (`pilot/integration` -> `main`) stays open and unmerged. Condition 1 holds (#111
+  merged); condition 2 is not met (G3 is read and passed, but G2 has no record; G4 is deferred in
+  writing); condition 3 holds (head `1efa211`: CI pass, pr-guards pass, SonarCloud quality gate
+  passed); condition 4 (owner approval) is not given; condition 5 is this paragraph.
+- Conditions 2, 4 and 5 remain open. No admin merge.
+
+### Gate state at the 2026-12-22 window close
+
+| Gate | State | Basis |
+| --- | --- | --- |
+| G0 | Prepared, not accepted | Scope recorded in the daily log |
+| G1 | **Passed 2026-12-06** | Independent review by User 2 on `4d7dcec`; see `EVIDENCE.md` |
+| G2 | **Not called** | No record posted |
+| G3 | **Passed 2026-12-22** | Independent record on `421070b`, read by the owner |
+| G4 | **Not called — withdrawn** | No eligible independent runner |
+| G5 | **Not called — DEFER** | 0 participants; G2-read precondition unmet |

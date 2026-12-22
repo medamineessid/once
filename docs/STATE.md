@@ -1,10 +1,10 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-22 (G3 record posted; owner read pending) · `pilot/integration` code head `421070b`
+Last verified: 2026-12-22 (G3 PASS; owner decision) · `pilot/integration` code head `421070b`
 (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, merged as `1cce42f`; docs after it are docs-only;
-`1655 passed, 6 skipped` on 2026-12-22; G3 record posted on PR #112, owner read pending; G4
-withdrawn (no eligible runner); G2–G5 not called; PR #112 green but DEFER)
+`1655 passed, 6 skipped` on 2026-12-22; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called;
+G5 DEFER; PR #112 green but release DEFER)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -12,13 +12,12 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-22 (afternoon) — User 3 posted the G3 record on PR #112 on `421070b` (retry `96536fbd`
-SUCCEEDED, prior step `SKIPPED`, `override_applied=step-2`; suite corrected to `1655 passed, 6
-skipped`); owner read pending, no gate row moved. G4 withdrawn (no eligible independent runner).
-G2 has no record; G5 has 0 participants and its "G2 record read" precondition is unmet. PR #112
-head `1efa211` green; release DEFER. Earlier: PR #140 (`421070b`) fixed the G3 editor safety
-blocker; PR #139 (`6fa983a`) merged the QA Framework; checks on `421070b` `1655 passed, 6
-skipped`, fake harnesses `PASS` with `acceptance_claim: false`, Ruff clean.
+2026-12-22 (afternoon, owner decision) — G3 **Passed 2026-12-22**: User 3 posted the G3 record
+on PR #112 on `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`,`override_applied=step-2`;
+suite corrected to `1655 passed, 6 skipped`); owner read and called it. G4 withdrawn (no eligible
+independent runner). G2 has no record; G5 0 participants and its "G2 record read" precondition is
+unmet; release DEFER. Earlier: PR #140 (`421070b`) fixed the G3 editor safety blocker; PR #139
+(`6fa983a`) merged the QA Framework.
 
 Earlier: 2026-12-21 PR #134 (`6585635`) fixed the G3 dry-run blockers and issue #132 was resolved
 (docs-head read rule); 2026-12-18 Users 2/3 take remaining work; 2026-12-17 PR #129 UI polish,
@@ -33,7 +32,7 @@ on `4d7dcec`, P0-03 Passed).
 | GUI: shell, Home, My automations, Activity, Settings, editor | Done | tests only | `ui/`, `app.py`; shell is the default, `--classic` is the escape hatch |
 | Record → review → approve → run a desktop task | Done for launch/close | real desktop (Notepad) | `scripts/prove_notepad_flow.py`; typing and clicks replay only when the step carries a descriptor |
 | Smart replay (resolver, policy, adapters, lab) | Default-off; controlled-window rerun proven | real desktop (controlled test window) | Full external-application changed-screen tour remains open (G2) |
-| Repair loop: saved targets, cancellable retry, linked repairs, repair panel | Done; dry-run blockers fixed | tests only | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; G3 not called |
+| Repair loop: saved targets, cancellable retry, linked repairs, repair panel | Done; dry-run blockers fixed | real desktop (G3) | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; G3 **Passed 2026-12-22** |
 | G3 blocker fixes (2026-12-21/22) | Fixed (owner-authored, disclosed) | tests only + owner captures | PR #134 (`6585635`) and PR #140 (`421070b`, `tasks/TASK-030.md`): editor kind/FOCUS_WINDOW, allowed folder, retry target with smart replay off, process clue, unnamed password refusal, failed-retry label, read-only evidence helper, editor kind change re-derives safety |
 | QA Framework and CI profiles | Merged (PR #139) | tests only | `qa/` profiles, evidence and gates; CI runs fast/integration/safety/extended; owner Sonar fixes `c8678fc`; not gate evidence |
 | P0-05 moved/renamed control handling | Moved found by identity; renamed stops | tests + scripted L2 | Calculator Standard → Scientific opt-in test (2026-12-04); independent rerun pending; not G2 |
@@ -45,8 +44,8 @@ on `4d7dcec`, P0-03 Passed).
 
 ## Known defects / limits
 
-- G2–G5 are **not called** and PR #112 is unmerged (release DEFER, G5 DEFER); G3 record posted
-  2026-12-22 (owner read pending), G4 withdrawn, G2 no record, G5 0 participants.
+- G2 is **not called**; G4 is **withdrawn**; G5 is **DEFER** (0 participants, G2-read
+  precondition unmet); G3 **Passed 2026-12-22**; PR #112 is unmerged (release DEFER).
 - UIA password-property read falls back to the name heuristic when unreadable; Activity does not
   show run ids/`override_applied` (G3 uses the read-only helper); Explorer property-cell picking
   is a sheet instruction, not a picker rewrite.
@@ -58,12 +57,11 @@ G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, 
 
 ## Next steps
 
-1. Window close (2026-12-22, hard stop 18:00): the owner reads the posted G3 record and records
-   the decision; G2 has no record (User 2); G4 is withdrawn (no eligible independent runner); G5
-   has 0 participants and its "G2 record read" precondition is unmet. Plan:
-   `ACCELERATION_PLAN_2026-12-21.md`; freeze: `GATE_FREEZE.md`.
+1. Window close (2026-12-22, hard stop 18:00): G3 **Passed 2026-12-22** and recorded. Remaining:
+   G2 record (User 2); G4 stays withdrawn; G5 stays DEFER until participants and a G2 record
+   exist; PR #112 stays open (release DEFER).
 2. No gate row moves without a read record from an independent runner; the owner cannot
-   self-clear. #112 stays open until all D4 conditions hold (2, 4, 5 open).
+   self-clear. Independent review of PR #134/#140 is still owed.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per
    `docs/evidence/TEMPLATE.md`.
 

@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-22 · frozen code `421070b` (PR #140, merged `1cce42f`); QA Framework #139 merged; `1655 passed, 6 skipped`; G3 record posted (owner read pending); G4 withdrawn; G2–G5 not called; plan `docs_recovery/NEXT_WINDOW_PLAN.md`
+Last verified: 2026-12-22 · frozen code `421070b` (PR #140, merged `1cce42f`); QA Framework #139 merged; `1655 passed, 6 skipped`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER; plan `docs_recovery/NEXT_WINDOW_PLAN.md`
 Owner: owner
 
 ## Finish line
@@ -10,7 +10,7 @@ The demo is the finish line: record once; change the screen (more tabs, wanted r
 
 ## Status
 
-Current (2026-12-22): G3 editor safety blocker fixed in owner-authored PR #140 (`421070b`); QA Framework merged (#139); freeze moved before any gate run; User 3 posted the G3 record on PR #112 (owner read pending, gate not called); G4 withdrawn (no eligible runner); G2 has no record; G2–G5 **not called**; PR #112 **DEFER**; window ends 18:00 2026-12-22.
+Current (2026-12-22): G3 editor safety blocker fixed in owner-authored PR #140 (`421070b`); QA Framework merged (#139); freeze moved before any gate run; User 3 posted the G3 record on PR #112 and the owner read it and called **G3 Passed 2026-12-22**; G4 withdrawn (no eligible runner); G2 not called; G5 DEFER (0 participants, G2-read precondition unmet); PR #112 **DEFER**; window ends 18:00 2026-12-22.
 The table below is historical (2026-12-08).
 
 Checked 2026-12-08 against `pilot/integration 57bf7cf`; the 2026-12-08 review PRs #101–#106 merged (with #106 integrated via #107); A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`; G1 passed on 2026-12-06 after User 2's independent review on `4d7dcec`; the #74 fix is merged at `2411c32` (PR #79) and P0-03 is Passed; the repair loop is implemented and tested only (saved targets, cancellable retry from the failed step, repair panel, linked history, close cancels a live retry, saved target restored after restart when its fingerprint matches; `08fc3d7`, `57bf7cf`), G2/G3 are **not called** and their run sheets wait for an independent reviewer; the first `main` release merged as `c0561d3` (PR #86, owner-approved) on 2026-12-06; PR #88 (P0-05 rerun harness) merged as `a13606a`, PR #89 (TASK-021 brief) merged as `b5b068be`, PR #90 (release-PR pr-guards exemption) merged as `6709b0f`, PR #85 (U3 #44 mapping + replay) merged as `a7f6d75`, PR #87 (U3-6 review page) merged as `d63e691`, PR #92 (launch root cause docs) merged as `d28bd1b`, and PR #93 (User 2 P0-08 safety gate) merged as `46366b2` with P0-08 now Passed at L0; PR #87's U3-12 evidence extras are preserved on `pilot/u3-evidence` with `tasks/TASK-022.md` as their brief; pilot P0-13 one-folder packaging passed separately (see `docs_recovery/EVIDENCE.md`), while C3's team-plan spike note remains open. `not verified` means no real-desktop run.

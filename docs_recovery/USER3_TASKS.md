@@ -7,10 +7,9 @@ head, code commit `e6879b3`, merged as `1cce42f`), superseding `6585635` before 
 **G2–G5 are not called.** Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; freeze:
 `docs_recovery/GATE_FREEZE.md`.
 
-1. **G3 record posted 2026-12-22 — done on your side; owner read pending.** Your record on PR #112
-   (12:45 UTC, corrected 13:31 UTC: local suite `1655 passed, 6 skipped`) is on frozen `421070b`.
-   Do not move the gate row; the owner reads it and records the decision. G3 stays not called
-   until then.
+1. **G3 PASSED 2026-12-22 — done.** Your record on PR #112 (12:45 UTC, corrected 13:31 UTC:
+   local suite `1655 passed, 6 skipped`) is on frozen `421070b`, and the owner read it and called
+   G3 PASS. Thank you.
 
 2. **G4 is withdrawn (owner decision 2026-12-21).** No eligible independent runner exists; do not
    run `docs/RUN_SHEET_G4.md`.
