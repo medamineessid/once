@@ -118,9 +118,9 @@ immutable domain types from `engine`, never UI or controller.
 | G0 | Prepared, not accepted | Scope and team agreement |
 | G1 | **Passed 2026-12-06** | Approval/policy safety, independently reviewed |
 | G2 | Not called | External-application replay on a real desktop, including the `Edit` control path |
-| G3 | Not called | Repair loop on a real desktop: fail, pick, freshly approve, retry, linked history |
-| G4 | Not called | A second UIA-capable app with no app-specific code |
-| G5 | Not called | Go/no-go from real user sessions |
+| G3 | **Passed 2026-12-22** | Repair loop on a real desktop: fail, pick, freshly approve, retry, linked history |
+| G4 | Withdrawn 2026-12-21 | A second UIA-capable app with no app-specific code — no eligible independent runner |
+| G5 | Not called — DEFER | Go/no-go from real user sessions — 0 participants; "G2 record read" precondition unmet |
 
 Window (2026-12-18 → 2026-12-22, 5 days): Users 2 and 3 take the remaining work (G2/G3/G4 runs, G5 sessions, PR #112 upkeep); the owner reads records and decides. Hard stop 18:00 on 2026-12-22 and no gate is skipped to hit the date. The plan is `docs_recovery/NEXT_WINDOW_PLAN.md`; the rules below govern it. The closed 2026-12-14 → 2026-12-17 sprint plan (`docs_recovery/GATE_SPRINT_PLAN.md`) is historical.
 
@@ -135,7 +135,7 @@ Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`. Users 2 and 3 take the remaining work
 
 - **Independence is the only requirement to run a gate.** Any person who did not author the code under test may run a sheet. The named runner in a brief is the default, not a requirement, and the owner cannot self-clear G2–G5. If a collaborator authors a fix for a failed gate, the other collaborator or another non-author re-runs that gate; the fix author cannot run or review their own fix.
 - **One runner may clear two gates in one sitting** when independent of both fixes (G2 then G3), to keep the calendar short.
-- **Head freeze.** Paste `git log -1 --oneline` into the record before the first action, on the frozen code head `e3e6c70` (`docs_recovery/GATE_FREEZE.md`). The freeze applies to code and tests; read the active run sheet and task brief from the docs head on `origin/pilot/integration`, not from the checked-out frozen tree, because later docs corrections live there. Do not push the tested branch while a run is in flight; if the head changes, the run is void and repeated.
+- **Head freeze.** Paste `git log -1 --oneline` into the record before the first action, on the frozen code head named in `docs_recovery/GATE_FREEZE.md`. The freeze applies to code and tests; read the active run sheet and task brief from the docs head on `origin/pilot/integration`, not from the checked-out frozen tree, because later docs corrections live there. Do not push the tested branch while a run is in flight; if the head changes, the run is void and repeated.
 - **One fix round per gate, on the next day.** A failed gate gets one fix and one re-run. A second failure stops that gate and goes to the owner's cut list; the window is not extended silently, and no gate is skipped to protect the date (hard stop 18:00 on 2026-12-22).
 - **Only the owner moves a gate row**, after reading the record. A reviewer never edits the gate table, `docs/STATE.md` or `docs_recovery/EVIDENCE.md`.
 - **Daily line.** Every person posts done / next / blocker on PR #112 each day D1–D5 by 18:00; silence is treated as a blocker.
@@ -229,8 +229,7 @@ reports, dialogs, Activity):
 # KNOWN LIMITATIONS
 
 See `docs/known_limits.md`, `docs/gaps-and-risks.md`, `docs_recovery/HANDOFF.md` and
-`docs_recovery/EVIDENCE.md`. The current ones that matter most: G2–G5 are
-uncalled, the repair loop is tested only (the panel exists in
-`ui/pages/repair.py`, but no real-desktop repair run has been done), and
-packaging is verified for the one-folder build only, with no public distribution
-decision.
+`docs_recovery/EVIDENCE.md`. The current ones that matter most: G2 is not called,
+G4 is withdrawn and G5 is DEFER; G3 **Passed 2026-12-22**; the repair loop is
+proven on one real desktop control (G3), and packaging is verified for the
+one-folder build only, with no public distribution decision.

@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-22 (re-freeze after PR #140) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on 2026-12-22; #139 QA Framework merged; #140 G3 editor safety blocker fixed; PR #112 open and refreshed, release DEFER; G2–G5 not called)
+Last verified: 2026-12-22 (owner decision) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on 2026-12-22; #139 QA Framework merged; #140 G3 editor safety blocker fixed; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; PR #112 green but release DEFER)
 Owner: owner
 
 
@@ -27,7 +27,7 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-22, re-freeze after PR #140)
+## Current state (2026-12-22, G3 passed)
 
 - **Frozen code head `421070b`** (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code
   commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1`
@@ -48,10 +48,22 @@ git pull --ff-only
   `origin/pilot/integration`, not the frozen tree); G4 follows G2 in the same sitting or by
   another independent runner; G5 sessions after the G2 record is read; owner reads records
   within 2 hours and writes the dated decision by 17:00 on 2026-12-22. Hard stop 18:00.
-- **Gates:** no independent runner posted a record; **G2, G3, G4, G5 remain not called**. Written
-  D4 decision (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 participants) and
-  **release DEFER** (#112 unmerged). Active sheets and TASK-025/026 point at `421070b`; the
-  new freeze is announced on PR #112.
+- **G3 Passed 2026-12-22:** User 3 posted the G3 sheet record on PR #112 at 12:45 UTC on frozen
+  `421070b` (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`). Record: baseline
+  `ba73c888` SUCCEEDED; renamed-target run `0003305e` FAILED; retry `96536fbd` SUCCEEDED with
+  step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and `override_applied=step-2`;
+  restart restore and stale-target refusal verified. The owner read it on 2026-12-22 and called
+  **G3 PASS**, with the basis that User 3 did not author the repair panel/backend, pick mode,
+  override storage or history UI and `d9699ca` is an approved-override safety guard in the shared
+  approval gate. Gate row and `EVIDENCE.md` updated.
+- **G4 withdrawn (owner decision 2026-12-21, PR #112):** no eligible independent runner (all
+  three team members authored files on the tested path; the owner cannot self-clear); the
+  Calculator harness also has a Windows 10 `CalculatorResults` mismatch recorded as a harness
+  defect.
+- **Gates:** G3 **Passed 2026-12-22**; G2 **not called** (no record); G4 **withdrawn**; G5
+  **DEFER** (0 participants; "G2 record read" precondition unmet). Written D4 decision
+  (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** and **release DEFER** (#112 unmerged;
+  conditions 2, 4, 5 open). PR #112 head `1efa211` is green on CI, pr-guards and SonarCloud.
 - **Other current items:** `tasks/TASK-030.md` records the G3 editor safety fix; issue #132
   resolved; posts records and daily lines on PR #112.
 

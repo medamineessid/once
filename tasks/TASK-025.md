@@ -10,6 +10,9 @@ Label: `lane/gate`, `gate/g2`
 > text from `origin/pilot/integration` (`git show origin/pilot/integration:tasks/TASK-025.md`
 > and `:docs/RUN_SHEET_G2.md`). See `docs_recovery/GATE_FREEZE.md`.
 
+> **G4 is withdrawn** (owner decision 2026-12-21): no eligible independent runner exists. Run only
+> the G2 sheet; do not run `docs/RUN_SHEET_G4.md`.
+
 ## Deadline
 
 **Next window (2026-12-18 → 2026-12-22), accelerated plan issued 2026-12-21.** The

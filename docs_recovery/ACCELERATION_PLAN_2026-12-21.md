@@ -1,8 +1,12 @@
 # Acceleration plan — 2026-12-21 → 2026-12-22 (hard stop 18:00)
 
-Status: active · Issued 2026-12-21 · Owner: User 1 (`@medamineessid`)
-Frozen code head: `6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`) — PR #134, merged as `414415c`
-Baseline on `6585635` (owner checks, not gate evidence): full suite `1436 passed, 6 skipped`;
+Status: active plan · Issued 2026-12-21 · Updated 2026-12-22 · Owner: User 1 (`@medamineessid`)
+Frozen code head: `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`) — PR #140, merged as `1cce42f`
+(superseded `6585635` before any gate run; see `docs_recovery/GATE_FREEZE.md`). Update 2026-12-22:
+G3 record posted by User 3 on PR #112 (owner read pending, gate not called); G4 withdrawn (no
+eligible independent runner); G2 has no record; G5 has 0 participants and its "G2 record read"
+precondition is unmet. Lane C below is historical and withdrawn.
+Baseline on `421070b` (owner checks, not gate evidence): full suite `1655 passed, 6 skipped`;
 four `accept_*.py --fake` reports `PASS` with `acceptance_claim: false`; Ruff clean; policy
 probe `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0.
 No real-desktop run has been made. **G2–G5 remain not called and PR #112 stays unmerged.**

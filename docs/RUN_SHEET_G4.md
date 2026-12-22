@@ -7,7 +7,13 @@
 > `origin/pilot/integration`: `git show origin/pilot/integration:docs/RUN_SHEET_G4.md`.
 > See `docs_recovery/GATE_FREEZE.md`.
 
-Status: prepared, not run; default runner User 2 or User 3 (any independent person may run it)
+Status: withdrawn 2026-12-21 (no eligible independent runner); not run; G4 stays not called
+
+> **Owner decision 2026-12-21 (recorded in docs 2026-12-22): G4 is withdrawn for this window.**
+> No eligible independent runner exists: all three team members authored files on the tested
+> launch/click/inspect/close path, and the owner cannot self-clear. The Calculator harness also
+> has a Windows 10 `CalculatorResults` mismatch recorded as a harness defect. Do not run this
+> sheet; G4 stays **not called**.
 Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
 code commit `e6879b3`, merged as `1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9`,
 `1ef35e1`, before any gate run. Every commit after `421070b` is docs-only — `git diff

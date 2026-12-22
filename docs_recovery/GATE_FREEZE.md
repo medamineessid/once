@@ -57,7 +57,8 @@ is not independent gate evidence and the owner cannot run G2–G5 to clear it.
    `e6879b3`, brief `tasks/TASK-030.md`) re-derives `safety` with `classify_safety` when the
    editor changes a step kind. User 3 did not author this fix and may rerun G3 on this head.
 
-No gate run has been made; G2–G5 remain **not called** and PR #112 stays unmerged.
+G3 was called **PASS on 2026-12-22** from the record posted on PR #112 on this frozen head (12:45
+UTC, corrected 13:31 UTC). G2 is not called, G4 is withdrawn, G5 is DEFER; PR #112 stays unmerged.
 
 ## Historical note
 

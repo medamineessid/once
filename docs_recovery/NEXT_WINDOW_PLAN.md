@@ -1,18 +1,19 @@
 # Next window plan — 5 days, 2026-12-18 → 2026-12-22
 
-Status: active plan, updated 2026-12-21; remaining-hours schedule in
+Status: active plan, updated 2026-12-22; remaining-hours schedule in
 `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`
-Last verified: 2026-12-21 (re-freeze after PR #134) · `pilot/integration` code head `6585635`
-(`6585635999b29629dff85a8b0bd9ee455ab2c3c3`; merged as `414415c`; docs after it are docs-only;
-`1436 passed, 6 skipped` on 2026-12-21); G2–G5 not called
+Last verified: 2026-12-22 · `pilot/integration` code head `421070b`
+(`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; merged as `1cce42f`; docs after it are docs-only;
+`1655 passed, 6 skipped` on 2026-12-22); G3 record posted (owner read pending); G4 withdrawn;
+G2–G5 not called
 Owner: User 1 (`@medamineessid`)
 
-> **2026-12-21 acceleration:** PR #134 fixed the G3 dry-run runtime blockers and the freeze
-> moved to `6585635` before any gate run. G2 (User 2) and G3 (User 3) run in parallel; G4
-> follows G2 in the same sitting (User 2) or by another independent runner; G5 recruitment
-> starts now and sessions start after the G2 record is read. The dated lanes, checkpoints and
-> G4 independence basis are in `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; its checkpoints
-> replace the D1–D4 table below for the hours left in the window. No gate is skipped.
+> **2026-12-22 update:** the freeze is `421070b` (PR #140, superseding `6585635` before any gate
+> run). G3 was run by User 3 on `421070b` and the record is posted on PR #112 (owner read pending,
+> gate not called). G4 is withdrawn (no eligible independent runner). G2 has no record yet; G5
+> has 0 participants and its "G2 record read" precondition is unmet. The dated lanes and
+> checkpoints are in `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; the G4 lane there is
+> withdrawn. No gate is skipped.
 
 Users 2 and 3 proposed to take the remaining work because the contribution is uneven. The
 owner accepts. The remaining work is gate evidence, G5 sessions and release-PR upkeep. The
