@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Protocol
 
 from engine.errors import AIProviderError, WorkflowValidationError
@@ -53,6 +53,17 @@ OS_SHELL_PROCESSES = frozenset(
         "textinputhost.exe",
         "systemsettings.exe",
         "explorer.exe",
+    }
+)
+
+#: Transient shell UI opened by an unrecorded shortcut or gesture (Windows-key
+#: search, touch keyboard, shell experience). The trigger is never recorded, so
+#: these observations cannot replay and must not reach a draft or cloud prompt.
+_TRANSIENT_SHELL_PROCESSES = frozenset(
+    {
+        "searchhost.exe",
+        "textinputhost.exe",
+        "shellexperiencehost.exe",
     }
 )
 
@@ -129,7 +140,7 @@ def deterministic_recording_provider() -> AnalysisProvider:
             launched: set[str] = set()
             saved_applications: list[tuple[str, str, str]] = []
             last_focus: str | None = None
-            actions = request.draft.actions
+            actions = recording_analysis_actions(request.draft.actions)
             for index, action in enumerate(actions, start=1):
                 application = _application_identity(action)
                 if action.source_event is RecordedEventKind.WINDOW_OPEN:
@@ -152,7 +163,6 @@ def deterministic_recording_provider() -> AnalysisProvider:
                     action,
                     index,
                     launched,
-                    actions,
                     saved_before_close=any(
                         _same_application(saved, application, strong=True)
                         for saved in saved_applications
@@ -187,38 +197,37 @@ def _is_flapping_or_title_change(
     actions: Sequence[RawDraftAction],
     index: int,
 ) -> bool:
-    """True if this WINDOW_CLOSE was caused by title changes or flapping rather than real close."""
+    """True if this WINDOW_CLOSE was caused by title changes or flapping rather than real close.
+
+    Older recorders emitted a close/open pair when a window title changed,
+    alternating between two titles for the same executable. A real close of a
+    modified document carries a new title that no WINDOW_OPEN event had.
+    """
     exec_path = _recorded_executable(action)
     if not exec_path:
         return False
-    target_name = Path(exec_path).name.lower()
+    target_name = PureWindowsPath(exec_path).name.casefold()
 
-    # 1. If the app is opened again later in the recording, earlier closes were not genuine closes
-    for other in actions[index:]:
+    for other in actions[index + 1 :]:
         other_exec = _recorded_executable(other)
         if (
-            other_exec
-            and Path(other_exec).name.lower() == target_name
-            and other.source_event is RecordedEventKind.WINDOW_OPEN
+            other.source_event is RecordedEventKind.WINDOW_OPEN
+            and other_exec
+            and PureWindowsPath(other_exec).name.casefold() == target_name
         ):
             return True
 
-    # 2. If close is paired with an open of the same executable (title transition):
-    start = max(0, index - 3)
-    end = min(len(actions), index + 2)
-    for i, other in enumerate(actions[start:end], start=start):
-        if i == index - 1:
-            continue
-        other_exec = _recorded_executable(other)
-        if (
-            other_exec
-            and Path(other_exec).name.lower() == target_name
-            and other.source_event is RecordedEventKind.WINDOW_OPEN
-            and other.window_title != action.window_title
-        ):
-            return True
-
-    return False
+    close_title = (action.window_title or "").strip()
+    if not close_title:
+        return False
+    open_titles = {
+        (other.window_title or "").strip()
+        for other in actions
+        if other.source_event is RecordedEventKind.WINDOW_OPEN
+        and (other_exec := _recorded_executable(other))
+        and PureWindowsPath(other_exec).name.casefold() == target_name
+    }
+    return close_title in open_titles and len(open_titles) > 1
 
 
 def _recorded_executable(action: RawDraftAction) -> str | None:
@@ -276,16 +285,108 @@ def _same_application(
     return bool(saved_title) and saved_title == action_title
 
 
+def _action_process_names(action: RawDraftAction) -> set[str]:
+    """Case-folded process and executable file names named by one action."""
+    names: set[str] = set()
+    process = getattr(action, "process_name", None)
+    if isinstance(process, str) and process.strip():
+        names.add(process.strip().casefold())
+    executable = _recorded_executable(action)
+    if executable:
+        names.add(PureWindowsPath(executable).name.casefold())
+    return names
+
+
+def _action_application_keys(action: RawDraftAction) -> set[str]:
+    """Stable identity keys for comparing two observations of one app."""
+    keys: set[str] = set()
+    executable = _recorded_executable(action)
+    if executable:
+        keys.add("exe:" + executable.replace("\\", "/").strip().casefold())
+        keys.add("name:" + PureWindowsPath(executable).name.casefold())
+    process = getattr(action, "process_name", None)
+    if isinstance(process, str) and process.strip():
+        keys.add("name:" + process.strip().casefold())
+    return keys
+
+
+def _is_clickable_control_click(action: RawDraftAction) -> bool:
+    """True when an observation is a click on a named, replayable control."""
+    if action.source_event is not RecordedEventKind.MOUSE_CLICK:
+        return False
+    if getattr(action, "button", None) is MouseButton.MIDDLE:
+        return False
+    if not (getattr(action, "window_title", None) or "").strip():
+        return False
+    element = getattr(action, "element", None)
+    return (
+        isinstance(element, UIElementInfo)
+        and element.control_type in _CLICKABLE_CONTROLS
+        and _element_target_dict(element) is not None
+    )
+
+
+def recording_analysis_actions(
+    actions: Sequence[RawDraftAction],
+) -> tuple[RawDraftAction, ...]:
+    """Return only observations that can describe replayable user intent.
+
+    The recorder sees shell chrome and window bookkeeping as well as real user
+    actions. Filtering here keeps both the local draft and the optional cloud
+    prompt free of observations that cannot replay:
+
+    - transient shell UI (Win search, touch keyboard, shell experience) is
+      dropped entirely because the shortcut that opened it is never recorded;
+    - other OS-shell observations are dropped except clicks on real named
+      controls, so taskbar Start, Start-menu tile and Settings close clicks
+      still become steps;
+    - window title changes and flapping closes are recorder artifacts;
+    - window focus of an application this draft already launches is redundant;
+    - a mouse click recorded after its window closed is the fading title-bar
+      close button, not a fresh user action.
+    """
+    raw_actions = tuple(actions)
+    kept: list[RawDraftAction] = []
+    launched: set[str] = set()
+    closed: set[str] = set()
+    for index, action in enumerate(raw_actions):
+        names = _action_process_names(action)
+        if names & _TRANSIENT_SHELL_PROCESSES:
+            continue
+        if action.source_event is RecordedEventKind.WINDOW_TITLE_CHANGED:
+            continue
+        if names & OS_SHELL_PROCESSES:
+            if _is_clickable_control_click(action) or (
+                "explorer.exe" in names and action.source_event is RecordedEventKind.SCROLL
+            ):
+                kept.append(action)
+            continue
+        keys = _action_application_keys(action)
+        if action.source_event is RecordedEventKind.WINDOW_OPEN:
+            launched.update(keys)
+            closed.difference_update(keys)
+        elif action.source_event is RecordedEventKind.WINDOW_CLOSE:
+            if _is_flapping_or_title_change(action, raw_actions, index):
+                continue
+            closed.update(keys)
+        elif action.source_event is RecordedEventKind.WINDOW_FOCUS:
+            if keys & launched:
+                continue
+        elif action.source_event is RecordedEventKind.MOUSE_CLICK and keys & closed:
+            continue
+        kept.append(action)
+    return tuple(kept)
+
+
 def _step_for_action(
     action: RawDraftAction,
     index: int,
     launched: set[str],
-    all_actions: Sequence[RawDraftAction] = (),
     *,
     saved_before_close: bool = False,
 ) -> WorkflowStep | None:
     """Build one step and attach the safety class the recorder's evidence supports."""
-    step = _build_step_for_action(action, index, launched, all_actions)
+    step = _build_step_for_action(action, index, launched)
     if step is None:
         return None
     return replace(
@@ -298,7 +399,6 @@ def _build_step_for_action(
     action: RawDraftAction,
     index: int,
     launched: set[str],
-    all_actions: Sequence[RawDraftAction] = (),
 ) -> WorkflowStep | None:
     """Turn one observation into a validated engine step deterministically."""
     step_id = f"observation-{action.sequence}"
@@ -349,13 +449,6 @@ def _build_step_for_action(
                 name,
                 StepKind.REPORT,
                 f"{action.description} (OS shell process ignored for application lifecycle)",
-            )
-        if _is_flapping_or_title_change(action, all_actions, index):
-            return WorkflowStep(
-                step_id,
-                name,
-                StepKind.REPORT,
-                f"{action.description} (Window title change observation; not an application close)",
             )
         if executable in launched:
             return WorkflowStep(

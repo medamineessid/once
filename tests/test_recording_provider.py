@@ -775,3 +775,144 @@ def test_a_save_with_no_application_identity_does_not_authorize_the_close() -> N
     proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
 
     assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_notepad_search_recording_maps_to_launch_type_and_close_only() -> None:
+    """A Win-key search -> Notepad -> type -> close recording stays replayable.
+
+    The Win key is deliberately not recorded. The transient SearchHost window,
+    its focus/title noise, the redundant focus events for the app this draft
+    itself launches, and the caption close click recorded after WINDOW_CLOSE
+    must never become replayable steps.
+    """
+    notepad = (
+        r"C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0"
+        r"_x64__8wekyb3d8bbwe\Notepad\Notepad.exe"
+    )
+    search = r"C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe"
+    title = "car does stunt.txt \u2013 Bloc-notes"
+    draft = _draft(
+        (
+            RawDraftAction(
+                1,
+                "Switch to the 'Rechercher' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+            ),
+            RawDraftAction(
+                2,
+                "A SearchHost.exe window opened: Rechercher.",
+                RecordedEventKind.WINDOW_OPEN,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+            ),
+            RawDraftAction(
+                3,
+                "Text input in Rechercher: 'note'.",
+                RecordedEventKind.TEXT_INPUT,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+                element=UIElementInfo(
+                    automation_id="SearchTextBox",
+                    control_type="Edit",
+                    name="Zone de recherche",
+                    class_name="RichEditBox",
+                ),
+                text="note",
+            ),
+            RawDraftAction(
+                4,
+                "Click the 'CoreInput' pane in Rechercher.",
+                RecordedEventKind.MOUSE_CLICK,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+                element=UIElementInfo(
+                    control_type="Pane",
+                    name="CoreInput",
+                    class_name="Windows.UI.Core.CoreComponentInputSource",
+                ),
+            ),
+            RawDraftAction(
+                5,
+                "A Notepad.exe window opened: Bloc-notes.",
+                RecordedEventKind.WINDOW_OPEN,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                6,
+                "Switch to the 'Bloc-notes' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+            ),
+            RawDraftAction(
+                7,
+                f"The Notepad.exe window title changed to: *{title}.",
+                RecordedEventKind.WINDOW_TITLE_CHANGED,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                8,
+                f"Switch to the '*{title}' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+            ),
+            RawDraftAction(
+                9,
+                f"Text input in *{title}: 'hello'.",
+                RecordedEventKind.TEXT_INPUT,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+                element=UIElementInfo(
+                    control_type="Document",
+                    name="\u00c9diteur de texte",
+                    class_name="RichEditD2DPT",
+                ),
+                text="hello",
+            ),
+            RawDraftAction(
+                10,
+                f"The Notepad.exe window closed: *{title}.",
+                RecordedEventKind.WINDOW_CLOSE,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                11,
+                f"Click the 'Fermer' button in *{title}.",
+                RecordedEventKind.MOUSE_CLICK,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+                element=UIElementInfo(control_type="Button", name="Fermer"),
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [(step.kind, step.name) for step in proposal.workflow.steps] == [
+        (StepKind.LAUNCH_APPLICATION, "Open Notepad"),
+        (StepKind.TYPE_TEXT, "Type in \u00c9diteur de texte"),
+        (StepKind.CLOSE_APPLICATION, "Close Notepad"),
+    ]
+    type_target = json.loads(proposal.workflow.steps[1].target)
+    assert type_target["window"] == {"title": f"*{title}"}
+    assert type_target["element"] == {
+        "control_type": "Document",
+        "class_name": "RichEditD2DPT",
+        "name": "\u00c9diteur de texte",
+    }
+    assert type_target["text"] == "hello"
+    assert json.loads(proposal.workflow.steps[2].target) == {"executable": notepad}

@@ -1186,6 +1186,19 @@ def test_relaxed_title_matches_a_handed_off_window_of_the_launched_executable() 
     assert result.status is StepStatus.SUCCEEDED
 
 
+def test_relaxed_title_matches_a_localised_en_dash_suffix() -> None:
+    provider = _launched_provider([_window("Sans titre \u2013 Bloc-notes", 4242)])
+    result = provider.press_shortcut(
+        json.dumps(
+            {
+                "window": {"title": "*car does stunt.txt \u2013 Bloc-notes"},
+                "keys": "ctrl+s",
+            }
+        )
+    )
+    assert result.status is StepStatus.SUCCEEDED
+
+
 def test_O2_relaxed_title_never_targets_a_window_this_run_did_not_launch() -> None:
     provider = _launched_provider([_window("Home - App", 555)])
     provider._process_image = lambda pid: r"C:\Other\unrelated.exe"

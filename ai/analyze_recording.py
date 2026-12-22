@@ -31,7 +31,7 @@ from storage.workflows import SCHEMA_VERSION, workflow_from_dict
 
 from .credentials import CredentialSource, configured_anthropic_key, configured_gemini_key
 from .models import AnalysisRequest, ProviderDraft
-from .provider import deterministic_recording_provider
+from .provider import deterministic_recording_provider, recording_analysis_actions
 
 ProviderName = str
 #: Provider selected by ONCE_LLM_PROVIDER; default per product decision.
@@ -93,15 +93,7 @@ def analyze_recording(
         answer_text = _request_analysis(
             selected, _read_api_key(selected, credentials), request, poster
         )
-        draft = _provider_draft_from(answer_text, request.draft.recording_id)
-        local_draft = deterministic_recording_provider().analyze(request)
-        local_replayable = sum(
-            1 for s in local_draft.workflow.steps if s.kind is not StepKind.REPORT
-        )
-        cloud_replayable = sum(1 for s in draft.workflow.steps if s.kind is not StepKind.REPORT)
-        if local_replayable > cloud_replayable:
-            return local_draft
-        return draft
+        return _provider_draft_from(answer_text, request.draft.recording_id)
     except (
         AIProviderError,
         WorkflowValidationError,
@@ -363,11 +355,12 @@ def _action_metadata_tag(action: object) -> str:
 
 
 def _build_prompt(draft: RawDraft) -> str:
-    """Event-first analysis brief over the redacted observation list only."""
+    """Event-first analysis brief over the redacted, replay-relevant actions only."""
+    actions = recording_analysis_actions(draft.actions)
     event_lines = [
         f"{action.sequence}. {action.source_event.value}: {action.description}"
         + _action_metadata_tag(action)
-        for action in list(draft.actions)[:MAX_PROMPT_ACTIONS]
+        for action in list(actions)[:MAX_PROMPT_ACTIONS]
     ]
     while len("\n".join(event_lines)) > MAX_PROMPT_CHARS and len(event_lines) > 1:
         event_lines.pop()
