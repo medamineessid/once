@@ -1,27 +1,34 @@
 # G3 run sheet — repair a failed step on a real desktop
 
 > **Read this sheet and `tasks/TASK-026.md` from the docs head on
-> `origin/pilot/integration`.** The frozen code commit `6585635` predates this docs
+> `origin/pilot/integration`.** The frozen code commit `421070b` predates this docs
 > refresh, so its copy of this sheet and `tasks/TASK-026.md` still name the earlier
-> `e3e6c70`. Those copies are historical; do not follow them. Check out `6585635`
+> `6585635`. Those copies are historical; do not follow them. Check out `421070b`
 > detached for the run and read the current sheet and brief from the docs head:
 > `git show origin/pilot/integration:docs/RUN_SHEET_G3.md` and
 > `:tasks/TASK-026.md`. See `docs_recovery/GATE_FREEZE.md`.
 
 Status: prepared, not run; assigned to User 3 as `tasks/TASK-026.md` (owner may reassign)
-Last verified: 2026-12-21 · **frozen code hash `6585635`** (`pilot/integration`; code commit
-of PR #134, merged as `414415c`; superseded `e3e6c70`, `fed15d9` and `1ef35e1` before any
-gate run. Every commit after `6585635` is docs/dev-probe only — `git diff --name-only
-6585635..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`,
-`integrations/`, `recorder/` or `tests/`). On `6585635` `accept_repair.py --fake` reports
-`PASS` with `acceptance_claim: false`, the full suite is `1436 passed, 6 skipped`, and the
+Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
+code commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9` and
+`1ef35e1` before any gate run. Every commit after `421070b` is docs-only — `git diff --name-only
+421070b..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`,
+`integrations/`, `recorder/` or `tests/`). On `421070b` `accept_repair.py --fake` reports
+`PASS` with `acceptance_claim: false`, the full suite is `1655 passed, 6 skipped`, and the
 panel labels in this sheet were checked against `ui/strings.py` and the owner's 100% app
 captures (owner checks only, not gate evidence)
 Owner: the independent reviewer who runs it
 
-**Frozen head:** check out `6585635` detached before the first action —
-`git fetch origin && git switch --detach 6585635` — and paste `git log -1 --oneline` into
+**Frozen head:** check out `421070b` detached before the first action —
+`git fetch origin && git switch --detach 421070b` — and paste `git log -1 --oneline` into
 the record. A run on any other head is void.
+
+**Sheet correction 2026-12-22 (before the first run):** User 3's G3 attempt on `6585635`
+(PR #112, 2026-12-21) found one remaining blocker: an editor-built `CLICK_UI_ELEMENT` step kept
+the old kind's `READ_ONLY` safety class, so the runner refused the click before the provider
+ran. PR #140 (`421070b`, code commit `e6879b3`, brief `tasks/TASK-030.md`) re-derives a step's
+safety class when the editor changes its kind. User 3 did not author this fix and may rerun
+this sheet. The frozen code head was re-cut to `421070b` and announced on PR #112 before any run.
 
 **Sheet correction 2026-12-21 (before the first run):** User 3's 2026-12-20 dry-runs on
 `e3e6c70` found runtime blockers. PR #134 (`6585635`) fixes them: the editor kind selector
@@ -70,7 +77,7 @@ exists (`ui/pages/repair.py`), and G3 has **not** been run on a real desktop.
 .venv\Scripts\python.exe scripts\accept_repair.py --fake
 ```
 
-Expected: full suite `1436 passed, 6 skipped` (exit 0); repair report
+Expected: full suite `1655 passed, 6 skipped` (exit 0); repair report
 `status: PASS`, `acceptance_claim: false`, with `run.repair` block
 `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
 `repairs_recorded: 1`, `real_pick: false`, `real_click: false`.
@@ -81,7 +88,7 @@ about a real pick, a real control, or a real click. It is not G3 evidence.
 ## Preconditions
 
 - A clean checkout at the head under test; record `git log -1 --oneline`.
-- An authorized folder chosen in **Settings → Choose folder**. On `6585635` the chosen
+- An authorized folder chosen in **Settings → Choose folder**. On `421070b` the chosen
   folder is forwarded to runs and persists across a restart; confirm it is still shown
   after restart at step 6.
 - In that folder, two files:

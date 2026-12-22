@@ -4,9 +4,9 @@ Lane: `real-desktop` · Difficulty: `normal` · Owner review required: `yes` ·
 Label: `lane/gate`, `gate/g2`
 
 > **Read this brief and the run sheet from the docs head on `origin/pilot/integration`.**
-> The frozen code commit `6585635` predates the docs refresh. Its copies of this
-> brief and `docs/RUN_SHEET_G2.md` still name the earlier `e3e6c70`; those copies
-> are historical. Check out `6585635` detached for the run, and read the current
+> The frozen code commit `421070b` predates the docs refresh. Its copies of this
+> brief and `docs/RUN_SHEET_G2.md` still name the earlier `6585635`; those copies
+> are historical. Check out `421070b` detached for the run, and read the current
 > text from `origin/pilot/integration` (`git show origin/pilot/integration:tasks/TASK-025.md`
 > and `:docs/RUN_SHEET_G2.md`). See `docs_recovery/GATE_FREEZE.md`.
 
@@ -14,7 +14,8 @@ Label: `lane/gate`, `gate/g2`
 
 **Next window (2026-12-18 → 2026-12-22), accelerated plan issued 2026-12-21.** The
 2026-12-14 → 2026-12-17 sprint closed with this gate not called; any independent runner may run
-this sheet from the frozen head `6585635` (PR #134 code commit, merged as `414415c`).
+this sheet from the frozen head `421070b` (PR #140 head, code commit `e6879b3`, merged as
+`1cce42f`).
 Plan: `docs_recovery/NEXT_WINDOW_PLAN.md` and
 `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; hard stop 18:00 on 2026-12-22.
 
@@ -31,7 +32,7 @@ do not call the gate yourself and you do not edit the gate table.
 ## Who may run it and environment
 
 You must not have authored the code under test (PR #102/#103/#104/#106 or the
-owner-side PR #134; the owner's AI-assisted commits count as the owner's). The
+owner-side PR #134/#139/#140; the owner's AI-assisted commits count as the owner's). The
 owner cannot run G2 as evidence. Run on your own **English** Windows 10/11 x64 PC,
 signed in as yourself, with a normal desktop; first pass at 100% scaling, second at
 150%.
@@ -55,19 +56,21 @@ signed in as yourself, with a normal desktop; first pass at 100% scaling, second
 
 ```bash
 git fetch origin
-git switch --detach 6585635
+git switch --detach 421070b
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe scripts\accept_notepad.py --fake
 .venv\Scripts\python.exe scripts\accept_second_app.py --fake
 .venv\Scripts\python.exe scripts\accept_f1.py --fake
 ```
 
-Expected full suite on `6585635`: `1436 passed, 6 skipped` (exit 0). Each fake
+Expected full suite on `421070b`: `1655 passed, 6 skipped` (exit 0). Each fake
 report must say `"status": "PASS"` and `"acceptance_claim": false`. Fake output is
 wiring only; it is never G2 evidence. PR #134 fixed G3 runtime blockers (editor kind
 selector, allowed-folder forwarding/persistence, repair retry with smart replay off,
-process clue, unnamed password fields, failed-retry label); the Notepad `Edit` path is
-unchanged. PR #134 is owner-authored and is not gate evidence.
+process clue, unnamed password fields, failed-retry label); PR #140 fixed the remaining
+G3 editor safety blocker (a kind change re-derives the step safety class). PR #139
+integrated the QA Framework test tooling. The Notepad `Edit` path is unchanged.
+PR #134/#140 are owner-authored and are not gate evidence.
 
 Then follow `docs/RUN_SHEET_G2.md` end to end: the Notepad record/approve/run,
 the `Edit` click, the wrong-window and stale-target checks, 150% scaling, the
@@ -88,9 +91,9 @@ screenshot. A capture with personal data stays local and is described in words.
 
 ## Notes
 
-- The frozen head `6585635` is on `pilot/integration` and pushed, so you can check it out
+- The frozen head `421070b` is on `pilot/integration` and pushed, so you can check it out
   without asking the owner. Read this brief and the sheet from
-  `origin/pilot/integration`, not from the checked-out `6585635` tree.
+  `origin/pilot/integration`, not from the checked-out `421070b` tree.
 - Post the completed record template verbatim as a comment on PR #112 and tag
   `@medamineessid`. Do not edit the gate table.
 - The on-screen labels in the run sheet were checked against `ui/strings.py` on

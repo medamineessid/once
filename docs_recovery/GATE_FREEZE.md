@@ -1,14 +1,15 @@
 # Gate freeze — authoritative code head
 
-Status: current · Last verified: 2026-12-21 (re-freeze after PR #134) · Owner: User 1 (`@medamineessid`)
+Status: current · Last verified: 2026-12-22 (re-freeze after PR #140) · Owner: User 1 (`@medamineessid`)
 
-Authoritative frozen code head: `6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`)
+Authoritative frozen code head: `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`)
 
-This head supersedes `e3e6c70`, which superseded `fed15d9`, which superseded `1ef35e1` — all
-before any G2/G3/G4 run was made. `6585635` is the code commit of PR #134
-(`fix: remove G3 repair-loop runtime blockers on frozen head`), merged into `pilot/integration`
-as `414415c`. PR #134 is owner-authored (AI-assisted); it is not independent gate evidence and
-the owner cannot run G2–G5 to clear it.
+This head supersedes `6585635`, which superseded `e3e6c70`, which superseded `fed15d9`, which
+superseded `1ef35e1` — all before any G2/G3/G4 run was made. `421070b` is the head of PR #140
+(`fix(editor): derive a step's safety class again when its kind changes`), merged into
+`pilot/integration` as `1cce42f`. The code change is `e6879b3`; the PR also adds
+`tasks/TASK-030.md` and the engineering-log entry. PR #140 is owner-authored (AI-assisted); it
+is not independent gate evidence and the owner cannot run G2–G5 to clear it.
 
 ## Rules
 
@@ -17,7 +18,7 @@ the owner cannot run G2–G5 to clear it.
 
    ```bash
    git fetch origin
-   git switch --detach 6585635
+   git switch --detach 421070b
    git log -1 --oneline
    ```
 
@@ -43,27 +44,24 @@ the owner cannot run G2–G5 to clear it.
    `origin/pilot/integration` for the docs. `tests/test_gate_freeze_docs.py` checks this
    so a stale sheet cannot return silently.
 
-## Why this freeze changed on 2026-12-21
+## Why this freeze changed on 2026-12-22
 
-User 3's G3 dry-run on `e3e6c70` (2026-12-20) reported runtime blockers that stopped a real
-three-step repair run before G3 could be answered:
+1. User 2's QA Framework stack (#136/#137/#138) was integrated by the owner in PR #139
+   (`6fa983a`): `qa/`, CI QA profiles, the fail-closed hardening stack and publication-prep
+   corrections. The owner also fixed the SonarCloud failures in `c8678fc`: the S5863
+   reliability bug on #136 and the duplicated QA test fixture moved to `tests/qa_helpers.py`
+   for #137. This is test tooling; it does not change app behaviour.
+2. User 3's G3 attempt on `6585635` (PR #112, 2026-12-21) found one remaining blocker: an
+   editor-built `CLICK_UI_ELEMENT` step kept the old kind's `READ_ONLY` safety class, so the
+   runner refused the click before the provider ran. PR #140 (`421070b`, code commit
+   `e6879b3`, brief `tasks/TASK-030.md`) re-derives `safety` with `classify_safety` when the
+   editor changes a step kind. User 3 did not author this fix and may rerun G3 on this head.
 
-- the visual editor's kind selector dropped the enum value, so a kind change did not apply
-  and `FOCUS_WINDOW` was not offered;
-- the authorized folder was not forwarded to My automations/editor runs and was not persisted;
-- a retry with smart replay at its default-off setting used the old target instead of the
-  picked one;
-- the process clue returned the window title instead of the process image name;
-- an unnamed password field was not refused;
-- a failed retry read as repaired in the repair history.
-
-PR #134 (`6585635`) fixes those and adds `scripts/show_run_evidence.py` for read-only run
-ids/evidence. The G3 sheet is corrected for the real UI and Explorer property-cell picking.
 No gate run has been made; G2–G5 remain **not called** and PR #112 stays unmerged.
 
 ## Historical note
 
 Issue #132 (2026-12-21): a runner checked out `e3e6c70` detached and found that the
 copies of the active docs inside that commit still named an older head. The docs-head
-read rule above was added then. The same rule applies to `6585635`: its copies of the
+read rule above was added then. The same rule applies to `421070b`: its copies of the
 gate sheets and TASK-025/026 are older than the docs head on `origin/pilot/integration`.

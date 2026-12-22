@@ -380,3 +380,22 @@ $env:ONCE_REAL_DESKTOP='1'
 This is a real external-application F1 run but not G2 gate acceptance, and the
 provider click gap remains open (issue #96). The tour must not be read as proof
 that clicking any control works.
+
+## QA Framework merge and G3 editor safety re-freeze (2026-12-22; not a gate)
+
+Owner checks only; no gate was called and no evidence level moves.
+
+- PR #139 (merged as `6fa983a`) integrated User 2's QA Framework stack #136/#137/#138 with
+  owner SonarCloud fixes `c8678fc`: the S5863 reliability bug fixed and the duplicated schema-2
+  fixture moved to `tests/qa_helpers.py`. CI, `pr-guards` and SonarCloud passed (quality gate
+  OK: reliability A, 0.6% new-code duplication). Test tooling only; no app behaviour change.
+- PR #140 (head `421070b`, code commit `e6879b3`, brief `tasks/TASK-030.md`, merged as
+  `1cce42f`) fixed the remaining G3 blocker from User 3's 2026-12-21 attempt on `6585635`: an
+  editor-built `CLICK_UI_ELEMENT` step kept `READ_ONLY`. `WorkflowEditorSession.update_step` now
+  re-derives `safety` with `classify_safety` when the kind changes. Owner-authored
+  (AI-assisted), not gate evidence.
+- Owner checks on `421070b`: full suite `1655 passed, 6 skipped in 169.75s`; Ruff format/check
+  clean; four `accept_*.py --fake` `PASS` with `acceptance_claim: false`; `probe_policy_bypass.py`
+  `REFUSED`; `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
+  real-desktop run. Freeze moved to `421070b`; G2–G5 remain **not called** and PR #112 stays
+  unmerged.

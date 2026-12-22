@@ -3862,3 +3862,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: on the rebased head `e6879b3` (integration `6fa983a` + this fix): `.venv/Scripts/ruff.exe format --check .` -> `442 files already formatted`; `ruff check .` -> `All checks passed!`; full suite `.venv/Scripts/python.exe -m pytest -q` -> `1655 passed, 6 skipped in 169.75s` (exit 0); targeted editor/inspector/repair/docs tests -> `66 passed in 3.34s`; four `accept_*.py --fake` -> `PASS` with `acceptance_claim: false` (repair block `first_run_status: FAILED`, `prior_step_status: SKIPPED`, `repairs_recorded: 1`, `real_pick: false`, `real_click: false`); `probe_policy_bypass.py` -> `REFUSED`; `probe_consent.py` -> `0 network calls / 1 network call`; `g1_review.py` exit 0. No real-desktop run; no gate called.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-22 — Re-freeze gates at `421070b` and record the QA + G3 fix state   (commit: 2f63ca4)
+- Task: move the gate freeze to the PR #140 head after the QA Framework merge (#139) and the G3 editor safety fix (#140), and put every active sheet, task brief and state doc on the same head.
+- AI contribution: `docs_recovery/GATE_FREEZE.md`, `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md`, `docs/RUN_SHEET_G4.md`, `tasks/TASK-025.md`, `tasks/TASK-026.md`, `docs_recovery/EVIDENCE.md`, `docs_recovery/HANDOFF.md`, `docs_recovery/RESUME.md`, `docs_recovery/DAILY_LOG.md`, `docs/STATE.md`, `docs/PLAN.md` (plus this entry).
+- Defect found: the active sheets, briefs and state docs still named `6585635` and the pre-QA baseline `1436 passed, 6 skipped`; `HANDOFF.md` and `RESUME.md` still described #139 as open.
+- Verification: targeted docs tests (`tests/test_gate_freeze_docs.py`, `tests/test_docs_index.py`, `tests/test_docs_truth.py`, `tests/test_governance_docs.py`, `tests/test_team_plan_docs.py`, `tests/test_check_log_append_only.py`) -> `63 passed in 25.36s`; `ruff format --check .` -> `442 files already formatted`; `ruff check .` -> `All checks passed!`; `docs/STATE.md` 77 lines (limit 80); `docs/PLAN.md` 118 lines (limit 120). Docs-only change; no product code or test changed after `421070b`; no gate called.
+- Outcome: PASSED
+- Human review:
