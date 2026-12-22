@@ -1218,3 +1218,35 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   plan, #112 announcement; next — read G2/G3/G4 records within 2 hours, update rows/evidence,
   review #112 when green, read G5 rows; blocker — no gate runs posted yet and no G5 participant
   bookings yet; Users 2/3 to run G2/G3/G4 and recruit now.
+
+## 2026-12-22 — Day 5: QA Framework merged, G3 editor safety blocker fixed, freeze moved to 421070b
+
+- **QA Framework stack merged (PR #139, `6fa983a`).** User 2's #136/#137/#138 could not merge
+  as collaborator PRs (#136 touches `.github/workflows/tests.yml`, an owner-only path; #137/#138
+  lacked a `Task:` line). The owner opened PR #139 with User 2's commits preserved unchanged and
+  fixed the two SonarCloud gate failures in `c8678fc`: the S5863 reliability bug on #136
+  (`assert new_run_id() != new_run_id()`) and the 3.9% new-code duplication on #137 (shared
+  `tests/qa_helpers.py` fixture; 4 duplicated blocks removed). Log entry `2ba6108`; docs update
+  `5fa6bdf`. CI, `pr-guards` and SonarCloud passed (quality gate OK: reliability A, 0.6%
+  new-code duplication). #137/#138 were closed as superseded; #136 was auto-marked merged.
+  Tests only; no gate called.
+- **G3 blocker fix merged (PR #140, merge `1cce42f`; head `421070b`, code commit `e6879b3`).**
+  Decision: option 1 of User 3's two options. `WorkflowEditorSession.update_step` re-derives
+  `safety` with `classify_safety` when the step kind changes and no explicit class was given, so
+  an editor-built `CLICK_UI_ELEMENT` is `REVERSIBLE` and runs. Target-only edits keep the stored
+  class, so a recorded `CLOSE_APPLICATION` with save evidence is not downgraded. Brief
+  `tasks/TASK-030.md`; tests in `tests/test_controller_editor.py` (kind-change classes and an
+  editor-built click running through `WorkflowRunner`) and `tests/test_editor_inspector.py`.
+  Owner-authored (AI-assisted, disclosed); User 3 did not author it and may rerun G3.
+- **Checks on `421070b`** (owner only, not gate evidence): full suite `1655 passed, 6 skipped in
+  169.75s`; Ruff format/check clean; four `accept_*.py --fake` `PASS` with
+  `acceptance_claim: false` (repair block `first_run_status: FAILED`, `prior_step_status:
+  SKIPPED`, `repairs_recorded: 1`, `real_pick: false`, `real_click: false`); policy probe
+  `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0. CI,
+  `pr-guards` and SonarCloud were green on PR #139 and PR #140.
+- **Freeze moved to `421070b`** (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`): `GATE_FREEZE.md`,
+  the G2/G3/G4 sheets and TASK-025/026 were updated together; `EVIDENCE.md`, `HANDOFF.md`,
+  `RESUME.md`, `STATE.md` and `PLAN.md` were refreshed; the announcement is posted on PR #112
+  before any run. G2–G5 remain **not called**; PR #112 stays unmerged (release DEFER).
+- **Docs checks:** targeted docs tests `63 passed in 15.89s`; `docs/STATE.md` 77 lines (limit
+  80); `docs/PLAN.md` 118 lines (limit 120).

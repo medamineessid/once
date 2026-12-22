@@ -1,23 +1,24 @@
 # G4 run sheet — a second UIA application, no app-specific code
 
 > **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
-> code commit `6585635` predates this docs refresh, so its copy of this sheet still
-> names the earlier `e3e6c70`. That copy is historical; do not follow it. Check
-> out `6585635` detached for the run and read the current sheet from
+> code commit `421070b` predates this docs refresh, so its copy of this sheet still
+> names the earlier `6585635`. That copy is historical; do not follow it. Check
+> out `421070b` detached for the run and read the current sheet from
 > `origin/pilot/integration`: `git show origin/pilot/integration:docs/RUN_SHEET_G4.md`.
 > See `docs_recovery/GATE_FREEZE.md`.
 
 Status: prepared, not run; default runner User 2 or User 3 (any independent person may run it)
-Last verified: 2026-12-21 · **frozen code hash `6585635`** (`pilot/integration`; PR #134 code
-commit, merged as `414415c`; it superseded `e3e6c70`, `fed15d9`, `1ef35e1`, before any gate run.
-Every commit after `6585635` is docs/dev-probe only — `git diff --name-only 6585635..HEAD` shows
-nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/`, `recorder/` or
-`tests/`). On `6585635` `accept_second_app.py --fake` reports `PASS` with
-`acceptance_claim: false`, the full suite is `1436 passed, 6 skipped`, and the `Calculator` grep
-below returns no product-code hits
+Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
+code commit `e6879b3`, merged as `1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9`,
+`1ef35e1`, before any gate run. Every commit after `421070b` is docs-only — `git diff
+--name-only 421070b..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`,
+`integrations/`, `recorder/` or `tests/`). On `421070b` `accept_second_app.py --fake` reports
+`PASS` with `acceptance_claim: false`, the full suite is `1655 passed, 6 skipped`, and the
+`Calculator` grep below returns no product-code hits. PR #139 integrated the QA Framework test
+tooling (no app behaviour change); PR #140 fixed the G3 editor safety blocker
 
-**Frozen head:** check out `6585635` detached before the first action —
-`git fetch origin && git switch --detach 6585635` — and paste `git log -1 --oneline` into the
+**Frozen head:** check out `421070b` detached before the first action —
+`git fetch origin && git switch --detach 421070b` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G4 is

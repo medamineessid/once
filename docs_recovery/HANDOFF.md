@@ -1,27 +1,49 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-21
-Last verified: 2026-12-21 (re-freeze after PR #134) on `pilot/integration` (code head `6585635`, merged as `414415c`; full suite `1436 passed, 6 skipped` on 2026-12-21; PR #134 merged; G3 dry-run blockers fixed; PR #112 refreshed and DEFER; acceleration plan issued; G2–G5 not called; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
+Status: current, 2026-12-22
+Last verified: 2026-12-22 (re-freeze after PR #140) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on 2026-12-22; PR #139 QA Framework merged; PR #140 merged; G3 editor safety blocker fixed; PR #112 refreshed and DEFER; G2–G5 not called; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 
-## QA framework owner integration - 2026-12-22 (PR #139)
+## 2026-12-22 — G3 editor safety blocker fixed (PR #140); freeze moved to `421070b`
 
-- **PR #139 (`pilot/qa-framework-integration` -> `pilot/integration`):** owner integration of
-  User 2's QA stack #136/#137/#138 with his commits preserved unchanged. #136 could not pass
-  `pr-guards` because it edits `.github/workflows/tests.yml`; #137/#138 lacked a `Task:` line.
-  It adds `qa/`, CI QA profiles, the fail-closed hardening stack and publication-prep corrections
-  (credential redaction, unknown evidence filenames fail closed, passed-test floors raised by 16).
+- **PR #140 (`421070b`, code commit `e6879b3`, merged as `1cce42f`, brief `tasks/TASK-030.md`)** is
+  owner-authored (AI-assisted; disclosed, not independent gate evidence). It fixes User 3's
+  remaining 2026-12-21 G3 blocker on `6585635`: a visual-editor kind change kept the old kind's
+  `READ_ONLY` safety class and the runner refused the click before the provider ran.
+  `WorkflowEditorSession.update_step` now re-derives `safety` with `engine.safety.classify_safety`
+  when the kind changes and no explicit class was given; target-only edits keep the stored class.
+  Tests: `tests/test_controller_editor.py` (kind-change classes; an editor-built click step runs
+  through `WorkflowRunner` with a fake provider) and `tests/test_editor_inspector.py`.
+- **Checks on `421070b`** (owner checks only): full suite `1655 passed, 6 skipped in 169.75s`;
+  Ruff format/check clean; four `accept_*.py --fake` `PASS` with `acceptance_claim: false` (repair
+  block `first_run_status: FAILED`, `prior_step_status: SKIPPED`, `repairs_recorded: 1`,
+  `real_pick: false`, `real_click: false`); `probe_policy_bypass.py` `REFUSED`;
+  `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
+  real-desktop run; no gate called.
+- **Freeze and docs:** `GATE_FREEZE.md`, the G2/G3/G4 sheets and TASK-025/026 name `421070b`;
+  the freeze was announced on PR #112 before any run. User 3 did not author PR #140 and may rerun
+  G3 on this head. G2–G5 stay **not called**; PR #112 stays unmerged (release DEFER).
+
+## QA framework owner integration - 2026-12-22 (PR #139, merged)
+
+- **PR #139 (`pilot/qa-framework-integration` -> `pilot/integration`, merged as `6fa983a`):**
+  owner integration of User 2's QA stack #136/#137/#138 with his commits preserved unchanged.
+  #136 could not pass `pr-guards` because it edits `.github/workflows/tests.yml`; #137/#138
+  lacked a `Task:` line. It adds `qa/`, CI QA profiles, the fail-closed hardening stack and
+  publication-prep corrections (credential redaction, unknown evidence filenames fail closed,
+  passed-test floors raised by 16). #137/#138 were closed as superseded; #136 was auto-marked
+  merged when its commits entered `pilot/integration`.
 - **Owner commits:** `c8678fc` clears the SonarCloud gate failures: the S5863 reliability bug on
   #136 (`assert new_run_id() != new_run_id()`) and the 3.9% new-code duplication on #137 (shared
-  `tests/qa_helpers.py` fixture; 4 duplicated blocks removed); `2ba6108` appends the log entry.
-  Owner-authored (AI-assisted), not gate evidence.
-- **Verification:** CI and `pr-guards` green on the PR head; local ten-file QA run
-  `217 passed in 32.54s`; Ruff clean; SonarCloud result recorded on PR #139. No gate called;
-  G2-G5 remain **not called**. Supersedes #136/#137/#138 when merged. See the freeze docs PR
-  for the merged state.
+  `tests/qa_helpers.py` fixture; 4 duplicated blocks removed); `2ba6108` appends the log entry;
+  `5fa6bdf` updates the docs. Owner-authored (AI-assisted), not gate evidence.
+- **Verification:** CI, `pr-guards` and SonarCloud passed on the PR head (quality gate OK:
+  reliability A, 0.6% new-code duplication); local ten-file QA run `217 passed in 32.54s`;
+  Ruff clean; local full suite on the merged tree `1655 passed, 6 skipped`. No gate called;
+  G2-G5 remain **not called**.
 ## 2026-12-21 — G3 dry-run blockers fixed; freeze moved to `6585635`; acceleration plan
 
 - **PR #134 (`6585635`, merged as `414415c`)** is owner-authored (AI-assisted; disclosed, not
@@ -216,20 +238,20 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready from frozen head `6585635`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2; run today under the acceleration plan. No gate result exists |
-| G3 | Not called | The repair loop and linked history are implemented and tested; PR #134 fixed the dry-run blockers. **Ready from frozen head `6585635`:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3; run in parallel today. No gate result exists |
-| G4 | Not called | Second UIA app without app-specific code. **Ready from frozen head `6585635`:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 after G2 (or another independent runner; basis stated in the record). No gate result exists |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); an independent real-desktop Notepad `Edit` run is still missing. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2; run today under the acceleration plan. No gate result exists |
+| G3 | Not called | The repair loop and linked history are implemented and tested; PR #134 fixed the dry-run blockers and PR #140 fixed the editor safety blocker. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G3.md` + `tasks/TASK-026.md`, default runner User 3; run in parallel today. No gate result exists |
+| G4 | Not called | Second UIA app without app-specific code. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G4.md` (Calculator `7 + 8 = 15` harness), default runner User 2 after G2 (or another independent runner; basis stated in the record). No gate result exists |
 | G5 | Not called | Go/no-go decision. **Pack ready D3 2026-12-16:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). No session has run |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
-### Ready to run: G2, G3, G4 (re-frozen 2026-12-21 at `6585635`)
+### Ready to run: G2, G3, G4 (re-frozen 2026-12-22 at `421070b`)
 
 All three are prepared and unblocked, and **none is called**. Runs start from the frozen head
-`6585635` (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, PR #134 code commit, merged as
-`414415c`; it superseded `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run). Pre-check on `6585635`: full
-suite `1436 passed, 6 skipped`; Ruff clean; policy probe `REFUSED`; consent probe
+`421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code commit `e6879b3`, merged as
+`1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run). Pre-check on `421070b`: full
+suite `1655 passed, 6 skipped`; Ruff clean; policy probe `REFUSED`; consent probe
 `0 network calls / 1 network call`; `g1_review.py` exit 0; all four `accept_*.py --fake` scripts
 report `"status": "PASS"` with `"acceptance_claim": false` — wiring only, never evidence. The
 sheets' on-screen labels match `ui/strings.py`, `requirements*.txt` exist, and the log path is
@@ -246,7 +268,7 @@ sheets' on-screen labels match `ui/strings.py`, `requirements*.txt` exist, and t
   independence basis; the owner confirms it before moving G4.
 
 The reviewer pastes the record template into a PR comment; only the owner edits the gate table.
-`pilot/integration` (code head `6585635`) is pushed to `origin` so reviewers can check it out
+`pilot/integration` (code head `421070b`) is pushed to `origin` so reviewers can check it out
 without a push of their own.
 
 The accelerated schedule is `docs_recovery/ACCELERATION_PLAN_2026-12-21.md`; it replaces the
@@ -275,10 +297,10 @@ contribution is uneven. Plans: `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` (
 lanes and checkpoints) and `docs_recovery/NEXT_WINDOW_PLAN.md` (original split and rules). The
 same short list is at the top of `docs_recovery/USER2_TASKS.md` and
 `docs_recovery/USER3_TASKS.md`. Post each completed record template on PR #112 and tag the owner
-(`@medamineessid`). Use the frozen code head `6585635`
-(`git fetch origin && git switch --detach 6585635`) on an **English** Windows 10/11 PC.
+(`@medamineessid`). Use the frozen code head `421070b`
+(`git fetch origin && git switch --detach 421070b`) on an **English** Windows 10/11 PC.
 Read the active run sheet and task brief from the docs head on `origin/pilot/integration`; the
-checked-out `6585635` tree carries an older docs copy (`docs_recovery/GATE_FREEZE.md`).
+checked-out `421070b` tree carries an older docs copy (`docs_recovery/GATE_FREEZE.md`).
 Hard stop: 18:00 on Tue 2026-12-22.
 
 - **User 2 (`@AzerNaouai`):** today run G2 (`docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`:
