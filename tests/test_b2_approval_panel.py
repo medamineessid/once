@@ -273,6 +273,8 @@ def test_gate_refusal_stays_inline_and_emits_nothing(qtbot) -> None:
     panel = show_panel(qtbot, unapprovable_mix_workflow())
     approved: list[object] = []
     panel.approved.connect(approved.append)
+    for check in panel._confirm_checks.values():
+        check.setChecked(True)
 
     QTest.mouseClick(panel._approve_button, Qt.MouseButton.LeftButton)
 
@@ -436,3 +438,51 @@ def test_read_only_automation_runs_without_the_panel(qtbot, tmp_path) -> None:
     assert len(runs) == 1
     # A single report step observed; it did not perform anything.
     assert runs[0].status.value == "OBSERVATION_ONLY"
+
+
+def destructive_close_workflow() -> Workflow:
+    return Workflow(
+        "destructive-flow",
+        "Destructive flow",
+        (
+            WorkflowStep(
+                "type",
+                "Type into demo",
+                StepKind.TYPE_TEXT,
+                "Text entered.",
+                target=json.dumps(TYPE_TARGET),
+                safety=SafetyClass.REVERSIBLE,
+            ),
+            WorkflowStep(
+                "close",
+                "Close Notepad",
+                StepKind.CLOSE_APPLICATION,
+                "Close Notepad.",
+                target=json.dumps({"executable": r"C:\Program Files\Example\app.exe"}),
+                safety=SafetyClass.DESTRUCTIVE,
+            ),
+        ),
+    )
+
+
+def test_destructive_step_is_refused_until_the_person_confirms_it(qtbot, tmp_path) -> None:
+    service, desktop = make_desktop_service(tmp_path)
+    service.save(destructive_close_workflow())
+    page = make_page(qtbot, service)
+    page._workflow_list.setCurrentRow(0)
+
+    click_run(page)
+    qtbot.waitUntil(lambda: page._approval_panel.isVisibleTo(page), timeout=5000)
+    panel = page._approval_panel
+    assert panel._approve_button.isEnabled() is False
+    assert list(panel._confirm_checks) == ["close"]
+
+    panel._confirm_checks["close"].setChecked(True)
+    assert panel._approve_button.isEnabled() is True
+    QTest.mouseClick(panel._approve_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: page._worker is None, timeout=10000)
+
+    assert [kind for kind, _target in desktop.calls] == ["TYPE_TEXT", "CLOSE_APPLICATION"]
+    runs = tuple(service.history())
+    assert runs[0].status.value == "SUCCEEDED"
+    assert "confirmed_by_user=true" in runs[0].results[1].evidence

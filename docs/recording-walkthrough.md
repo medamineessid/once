@@ -133,6 +133,14 @@ tests only and has not been replayed on a real desktop yet.
   recording still captured the close. If a prompt does appear, Once answers
   **Don't save** because a type-only task must never write a file. To save on
   purpose, add a save step (Ctrl+S) before closing.
+- **`Close Notepad` failed after the text appeared (2026-12-23, runs `ec5b328b`
+  and `af8a2a2c`).** `CLOSE_APPLICATION` is `DESTRUCTIVE`; the engine refused it
+  without a per-run confirmation. The editor, My automations and repair panels
+  now show a checkbox naming the step, and Approve stays off until you tick it.
+  The failure banner also names the failed step and plain reason. Tests only;
+  the real re-run is pending. Existing workflows are not rewritten: open one,
+  press Run, tick `Close Notepad`, then approve. (Branch
+  `fix/confirm-destructive-step-2026-12-23`, brief `tasks/TASK-035.md`.)
 - **"The run says Automation could not finish."** That is the editor banner
   for a failed run. On these two runs the cause was the recorded
   `Rechercher`/`SearchHost` first step. Delete the old test automations and

@@ -1,9 +1,9 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-23 (smart-replay wait + typing-chunk merge on branch `fix/notepad-typing-2026-12-23`) · `pilot/integration` `3296f74`
-(PR #148 merge; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
-`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER; second recording + `Once.cmd` merged in `3296f74`)
+Last verified: 2026-12-23 (destructive-step confirmation, failure step name and replay pacing on branch `fix/confirm-destructive-step-2026-12-23`) · `pilot/integration` `92f016c`
+(PR #149 merge; PR #148 merge `3296f74`; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
+`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -11,6 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-23 (later 3) — `Close Notepad` failed after typing because `CLOSE_APPLICATION` is `DESTRUCTIVE` and had no per-run confirmation. Added explicit confirmation of named destructive steps on `DesktopApproval`, checkboxes in the editor / My automations / repair panels, plain-word approval details, 0.6 s pacing between visible desktop steps, and failed-step name in the editor banner; the editor now scrolls at 960×600 with two action rows; tests only (`1674 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 2) — Notepad opened but typing failed: smart replay looked for the window before it appeared and slow typing split into four chunks; added a bounded 5 s element wait for smart-replay steps and merge adjacent TEXT_INPUT chunks (tests only; real desktop not re-run yet).
 2026-12-23 (later) — second recording works again: `RecordingService.stop()` now clears its stopping flag; `Once.cmd` double-click launcher and Desktop shortcut added; tests only, no real-desktop check yet.
 2026-12-23 — owner recording practice on French Windows 11 failed at the recorded `SearchHost` `Rechercher` first step; fix `dc29469` (owner-authored, AI-assisted) filters shell noise and keeps clean cloud drafts. PR #146 merged as `538f211` and PR #145 merged as `9c1e730` after CI, pr-guards and SonarCloud passed. Tests only, no real-desktop replay yet; no gate called or moved. See `docs/recording-walkthrough.md`.
@@ -32,7 +33,7 @@ on `4d7dcec`, P0-03 Passed).
 | Bounded workflow model and validation | Done | tests only | `engine/workflow.py`, `storage/workflows.py`; schema 4 loads older files unchanged |
 | Workflow persistence and history SQLite | Done | tests only | `storage/`; runs, step results, decisions |
 | GUI: shell, Home, My automations, Activity, Settings, editor | Done | tests only | `ui/`, `app.py`; shell is the default, `--classic` is the escape hatch |
-| Record → review → approve → run a desktop task | Done for launch/close | real desktop (Notepad) | `scripts/prove_notepad_flow.py`; typing and clicks replay only when the step carries a descriptor |
+| Record → review → approve → run a desktop task | Done for launch/close; destructive-step confirmation added 2026-12-23 | real desktop (Notepad launch/close) | `scripts/prove_notepad_flow.py`; typing and clicks replay only when the step carries a descriptor; confirmation/pacing are tests only |
 | Smart replay (resolver, policy, adapters, lab) | Default-off; controlled-window rerun proven | real desktop (controlled test window) | Full external-application changed-screen tour remains open (G2) |
 | Repair loop: saved targets, cancellable retry, linked repairs, repair panel | Done; dry-run blockers fixed | real desktop (G3) | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; G3 **Passed 2026-12-22** |
 | G3 blocker fixes (2026-12-21/22) | Fixed (owner-authored, disclosed) | tests only + owner captures | PR #134 (`6585635`) and PR #140 (`421070b`, `tasks/TASK-030.md`): editor kind/FOCUS_WINDOW, allowed folder, retry target with smart replay off, process clue, unnamed password refusal, failed-retry label, read-only evidence helper, editor kind change re-derives safety |

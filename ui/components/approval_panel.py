@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -30,11 +31,13 @@ from engine.desktop import (
 )
 from engine.errors import OnceError
 from engine.replay import MUTATING_DESKTOP_KINDS
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, Workflow
 from ui.strings import (
     DESKTOP_APPROVAL_APPROVE,
     DESKTOP_APPROVAL_BINDING_NOTE,
     DESKTOP_APPROVAL_CANCEL,
+    DESKTOP_APPROVAL_DESTRUCTIVE_LEAD,
     DESKTOP_APPROVAL_KIND_CLICK_UI_ELEMENT,
     DESKTOP_APPROVAL_KIND_CLOSE_APPLICATION,
     DESKTOP_APPROVAL_KIND_FALLBACK,
@@ -49,6 +52,7 @@ from ui.strings import (
     DESKTOP_APPROVAL_STEP_TEMPLATE,
     DESKTOP_APPROVAL_STEPS_HEADING,
     DESKTOP_APPROVAL_TITLE,
+    DESTRUCTIVE_STEP_CONFIRM_TEMPLATE,
 )
 from ui.styles import SPACING_LG, SPACING_SM
 
@@ -68,6 +72,11 @@ _KIND_NAMES: dict[StepKind, str] = {
     StepKind.NAVIGATE_BROWSER: DESKTOP_APPROVAL_KIND_NAVIGATE_BROWSER,
     StepKind.INTERACT_PAGE_ELEMENT: DESKTOP_APPROVAL_KIND_INTERACT_PAGE_ELEMENT,
 }
+
+
+def desktop_kind_label(kind: StepKind) -> str:
+    """Plain words for one mutating step kind, never its internal name."""
+    return _KIND_NAMES.get(kind, DESKTOP_APPROVAL_KIND_FALLBACK)
 
 
 class DesktopApprovalPanel(QWidget):
@@ -115,6 +124,19 @@ class DesktopApprovalPanel(QWidget):
         self._step_list.setMinimumHeight(_STEP_ROW_MIN_PX)
         self._step_list.setMaximumHeight(_STEP_LIST_MIN_PX)
         panel_layout.addWidget(self._step_list)
+
+        self._confirm_lead = QLabel(DESKTOP_APPROVAL_DESTRUCTIVE_LEAD, frame)
+        self._confirm_lead.setObjectName("approvalDetails")
+        self._confirm_lead.setWordWrap(True)
+        self._confirm_lead.hide()
+        panel_layout.addWidget(self._confirm_lead)
+        self._confirm_box = QWidget(frame)
+        self._confirm_layout = QVBoxLayout(self._confirm_box)
+        self._confirm_layout.setContentsMargins(0, 0, 0, 0)
+        self._confirm_layout.setSpacing(SPACING_SM)
+        self._confirm_box.hide()
+        panel_layout.addWidget(self._confirm_box)
+        self._confirm_checks: dict[str, QCheckBox] = {}
 
         self._binding_note = QLabel(DESKTOP_APPROVAL_BINDING_NOTE, frame)
         self._binding_note.setObjectName("approvalPanelBindingNote")
@@ -165,15 +187,56 @@ class DesktopApprovalPanel(QWidget):
             # UI mapping does not know yet still gets one honest generic row.
             self._step_list.addItem(
                 DESKTOP_APPROVAL_STEP_TEMPLATE.format(
-                    action=_KIND_NAMES.get(step.kind, DESKTOP_APPROVAL_KIND_FALLBACK),
+                    action=desktop_kind_label(step.kind),
                     step_name=step.name,
                 )
             )
         self._fit_step_list()
+        self._add_destructive_confirmation(workflow)
         self.setVisible(True)
-        if self._step_list.count() > 0:
-            self._approve_button.setEnabled(True)
+        self._update_approve_enabled()
         return True
+
+    def _add_destructive_confirmation(self, workflow: Workflow) -> None:
+        """Ask for an explicit confirmation of every destructive step.
+
+        A destructive step (for example a close that may discard unsaved
+        work) is refused by the engine unless the approval names that exact
+        step. The checkbox is the person's confirmation for this run only.
+        """
+        for step in workflow.steps:
+            if step.safety is not SafetyClass.DESTRUCTIVE:
+                continue
+            check = QCheckBox(
+                DESTRUCTIVE_STEP_CONFIRM_TEMPLATE.format(step_name=step.name),
+                self._confirm_box,
+            )
+            check.setObjectName("destructiveConfirmCheck")
+            check.toggled.connect(self._update_approve_enabled)
+            self._confirm_layout.addWidget(check)
+            self._confirm_checks[step.step_id] = check
+        has_checks = bool(self._confirm_checks)
+        self._confirm_lead.setVisible(has_checks)
+        self._confirm_box.setVisible(has_checks)
+
+    def _update_approve_enabled(self, _checked: bool = False) -> None:
+        """Approve stays off until every destructive step is confirmed."""
+        enabled = (
+            self._workflow is not None
+            and self._step_list.count() > 0
+            and all(check.isChecked() for check in self._confirm_checks.values())
+        )
+        self._approve_button.setEnabled(enabled)
+
+    def _clear_destructive_confirmation(self) -> None:
+        self._confirm_checks.clear()
+        while self._confirm_layout.count():
+            item = self._confirm_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._confirm_lead.hide()
+        self._confirm_box.hide()
 
     def _fit_step_list(self) -> None:
         """Grow the list to its rows, bounded by the readable minimum."""
@@ -191,6 +254,7 @@ class DesktopApprovalPanel(QWidget):
         """Discard the shown automation: nothing can be approved any more."""
         self._workflow = None
         self._step_list.clear()
+        self._clear_destructive_confirmation()
         self._rejection_label.setText("")
         self._rejection_label.hide()
         self._approve_button.setEnabled(False)
@@ -214,11 +278,14 @@ class DesktopApprovalPanel(QWidget):
         """
         if self._workflow is None or self._step_list.count() == 0:
             return
+        if any(not check.isChecked() for check in self._confirm_checks.values()):
+            return
+        confirmed = tuple(self._confirm_checks)
         workflow = self._workflow
         if self.isVisible():
             self.reset()
         try:
-            approval = approve_desktop_workflow(workflow)
+            approval = approve_desktop_workflow(workflow, confirmed_destructive_steps=confirmed)
         except OnceError as error:
             self.reset()
             self._show_rejection(str(error))

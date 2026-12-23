@@ -569,3 +569,28 @@ def test_desktop_smart_replay_step_waits_for_launched_window_when_no_wait_set() 
         "type", "Type", StepKind.TYPE_TEXT, "Text entered.", target=json.dumps(TYPE_TARGET)
     )
     assert desktop_smart_replay_step(plain) is plain
+
+
+def test_approval_carries_confirmed_destructive_step_to_the_run(tmp_path) -> None:
+    close = WorkflowStep(
+        "close",
+        "Close Notepad",
+        StepKind.CLOSE_APPLICATION,
+        "Close Notepad.",
+        target=json.dumps({"executable": r"C:\Program Files\Example\app.exe"}),
+        safety=SafetyClass.DESTRUCTIVE,
+    )
+    workflow = Workflow("close-flow", "Close flow", (close,))
+    actions = FakeDesktopActions()
+    service = make_service(tmp_path, actions)
+
+    refused = service.run_desktop_approved(approve_desktop_workflow(workflow))
+    assert refused.status is WorkflowStatus.FAILED
+    assert actions.calls == []
+
+    approval = approve_desktop_workflow(workflow, confirmed_destructive_steps=("close",))
+    run = service.run_desktop_approved(approval)
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert [kind for kind, _target in actions.calls] == ["CLOSE_APPLICATION"]
+    assert "confirmed_by_user=true" in run.results[0].evidence

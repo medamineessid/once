@@ -1432,3 +1432,38 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   closed. No real-desktop run; no gate called or moved; freeze remains
   `421070b`. Old saved `Recorded task draft` still has four split type steps:
   delete and re-record.
+
+## 2026-12-23 (later 3) — Close Notepad failed after typing; confirmation, pacing, failure step name
+
+- **Owner run (real desktop, not gate evidence):** workflow
+  `recording-recording-1798027338651260100.json` (Open Notepad, Type `hello`,
+  Press CTRL+N, Close Notepad). Runs `ec5b328b-4cfb-4965-9ae4-ac32a12c6cbb` and
+  `af8a2a2c-7e5d-4b25-a751-752311f69cbf`: steps 0–2 SUCCEEDED; step 3
+  `observation-20` (`Close Notepad`, `CLOSE_APPLICATION`, `descriptor: null`)
+  FAILED with the destructive refusal (`This step can delete or change data, so
+  Once stopped before performing it. Nothing was changed. Confirm the step
+  separately or remove it, then run the workflow again. after 1 attempt(s).`).
+  `CLOSE_APPLICATION` is `DESTRUCTIVE`; the runner had no per-run confirmation
+  path, and the editor banner only said `Automation could not finish.`
+- **Fix (branch `fix/confirm-destructive-step-2026-12-23`, brief `tasks/TASK-035.md`):**
+  `engine/desktop.py` stores explicit confirmed destructive step ids on the
+  `DesktopApproval` only; `engine/workflow.py`/`engine/replay.py` accept them
+  and pace successful visible mutating steps; `controller/service.py` passes
+  them with `DESKTOP_STEP_PACING_SECONDS = 0.6`; checkboxes gate approval/retry
+  in the editor, My automations and repair panels; editor approval details use
+  plain words; the failure banner names the failed step and cleaned reason and
+  My automations includes the failure reason. Unconfirmed destructive steps
+  still refuse; smart replay destructive handling is unchanged; old workflows
+  are not rewritten.
+- **Checks:** final full suite `1674 passed, 6 skipped in 195.89s` (exit 0);
+  targeted UI tests `49 passed in 6.46s` after the plain-word test update; `ruff format --check .`
+  -> `449 files already formatted`; `ruff check .` -> `All checks passed!`;
+  docs tests `63 passed`. Captures from the real window path at 960×600,
+  1280×800, 1600×1000 and 150% viewed for editor approval, editor failure
+  banner, My automations approval and repair. The 960×600 capture caught the
+  editor overlapping/clipping; `ui/pages/editor.py` now wraps the body in
+  `ScrollPage` and splits its actions into two rows, and the editor layout tests
+  `88 passed` after that change. Checkboxes and disabled Approve render, no
+  overlap or horizontal clipping, no enum names. Tests only; the real Notepad
+  re-run is the owner's next check. No gate called or moved; freeze remains
+  `421070b`.
