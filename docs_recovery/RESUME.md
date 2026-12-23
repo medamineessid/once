@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-22 (owner decision) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on 2026-12-22; #139 QA Framework merged; #140 G3 editor safety blocker fixed; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; PR #112 green but release DEFER)
+Last verified: 2026-12-23 (PR #145 and PR #146 merged) on `pilot/integration` (code head `538f211`, PR #146 merge; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on frozen `421070b`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 
@@ -29,14 +29,16 @@ git pull --ff-only
 
 ## Current state (2026-12-23)
 
-- **2026-12-23 recording-noise fix (`dc29469`, branch `fix/recording-noise-2026-12-23`, brief
-  `tasks/TASK-032.md`):** owner practice on French Windows 11 failed because both saved drafts
-  began with `FOCUS_WINDOW` on `SearchHost.exe` `Rechercher` (the Windows key is never
-  recorded). The fix filters transient shell noise, redundant focus and post-close clicks from
-  local and cloud drafts, and removes the cloud-draft override. Tests only; no real-desktop
-  replay yet. Old saved workflows still need delete and re-record. Gate-frozen code head stays
-  `421070b`; a future G2 needs a new owner freeze. PR #145 was reopened for fresh `pr-guards`
-  and approved as code owner. Details: `docs/recording-walkthrough.md`.
+- **2026-12-23 PR #145 and PR #146 merged:** code head is `538f211` (PR #146 merge of fix
+  `dc29469`, brief `tasks/TASK-032.md`); PR #145 merged as `9c1e730`. Both passed CI, `pr-guards`
+  and SonarCloud; local `pilot/integration` pulled to `538f211`, smoke `--smoke-test` exit 0,
+  targeted tests `108 passed`, docs tests `63 passed`. Owner practice on French Windows 11
+  failed because both saved drafts began with `FOCUS_WINDOW` on `SearchHost.exe` `Rechercher`
+  (the Windows key is never recorded); the fix filters transient shell noise, redundant focus
+  and post-close clicks from local and cloud drafts and removes the cloud-draft override. Tests
+  only; no real-desktop replay yet. Old saved workflows still need delete and re-record.
+  Gate-frozen code head stays `421070b`; a future G2 needs a new owner freeze. Details:
+  `docs/recording-walkthrough.md`.
 - **Frozen code head `421070b`** (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code
   commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1`
   before any gate run; `docs_recovery/GATE_FREEZE.md`). PR #140 is owner-authored (AI-assisted;

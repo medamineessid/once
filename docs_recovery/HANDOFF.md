@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-23
-Last verified: 2026-12-23 (recording-noise fix, PR #145 reviewer action) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on 2026-12-22; PR #139 QA Framework merged; PR #140 merged; G3 editor safety blocker fixed; G3 **Passed 2026-12-22** from User 3's record on PR #112; G4 withdrawn (no eligible runner); G2 not called; G5 DEFER (0 participants, G2-read precondition unmet); PR #112 green but release DEFER; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
+Last verified: 2026-12-23 (PR #145 and PR #146 merged) on `pilot/integration` (code head `538f211`, PR #146 merge; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on `421070b`; PR #139 QA Framework merged; PR #140 merged; G3 **Passed 2026-12-22** from User 3's record on PR #112; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -31,7 +31,13 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   description update; `pr-guards` and SonarCloud pass, CI pending. Reviewer approved as code
   owner (AI-assisted review on the owner account): the selector change from
   `class_name: "ReplaySurface"` to `title: TITLE` matches `window_matches()` and the helper's
-  accessible name; opt-in real-desktop run still pending.
+  accessible name; opt-in real-desktop run still pending. CI (`12m2s`), `pr-guards` and
+  SonarCloud all pass; merged as `9c1e730` (2026-12-23T09:36:17Z).
+- **PR #146 merged:** CI (`12m5s`), `pr-guards` and SonarCloud all pass on head `6cb4e09`;
+  merged as `538f211` (2026-12-23T09:36:25Z). Local `pilot/integration` pulled to `538f211`;
+  isolated-data smoke `app.py --smoke-test --data-dir tmp/smoke_merge` -> exit 0; targeted tests
+  `108 passed in 0.70s`; docs tests `63 passed in 2.74s`. No gate called or moved; G2 still needs
+  a new owner freeze before any run on this head.
 - **Docs:** new `docs/recording-walkthrough.md` (click-only test, 13 checks with owner answers,
   snags); `docs/first_run.md` snags section; `docs/REAL_DESKTOP_CHECKLIST.md` Notepad hint;
   `docs/STATE.md`, `docs_recovery/RESUME.md`, logs updated. The gate freeze stays `421070b`; a
