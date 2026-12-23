@@ -137,10 +137,16 @@ tests only and has not been replayed on a real desktop yet.
   and `af8a2a2c`).** `CLOSE_APPLICATION` is `DESTRUCTIVE`; the engine refused it
   without a per-run confirmation. The editor, My automations and repair panels
   now show a checkbox naming the step, and Approve stays off until you tick it.
-  The failure banner also names the failed step and plain reason. Tests only;
-  the real re-run is pending. Existing workflows are not rewritten: open one,
-  press Run, tick `Close Notepad`, then approve. (Branch
-  `fix/confirm-destructive-step-2026-12-23`, brief `tasks/TASK-035.md`.)
+  The failure banner also names the failed step and plain reason. Evidence:
+  tests only plus own screen captures; the real re-run is not verified yet.
+  Existing workflows are not rewritten. To check it:
+  1. Close the old Once process, then start Once again (`Once.cmd`, the Desktop
+     shortcut, or `.venv\Scripts\python.exe app.py`) so the new code loads.
+  2. Open the saved automation and press **Run**.
+  3. Tick `I confirm: step "Close Notepad" may delete or change data.`
+  4. Press **Approve and run**.
+  Branch `fix/confirm-destructive-step-2026-12-23`, commit `ce86190`; not
+  pushed and not merged. Brief `tasks/TASK-035.md`.
 - **"The run says Automation could not finish."** That is the editor banner
   for a failed run. On these two runs the cause was the recorded
   `Rechercher`/`SearchHost` first step. Delete the old test automations and

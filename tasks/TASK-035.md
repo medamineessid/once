@@ -81,3 +81,15 @@ path at 100% and 150%, inspect every image, and state what was viewed.
   splitting the editor actions into two rows to stop overlap/clipping; the
   editor tests (`88 passed`) and captures at 960×600, 1280×800, 1600×1000 and
   150% cover it.
+- Status: branch `fix/confirm-destructive-step-2026-12-23`, commit `ce86190`;
+  not pushed and not merged.
+- Checks: final full suite `1674 passed, 6 skipped in 195.89s` (exit 0); editor
+  layout tests `88 passed in 18.00s`; approval-panel tests `49 passed in 6.46s`;
+  docs tests `63 passed`; both append-only logs PASS; `docs/STATE.md` 78 lines;
+  Ruff `449 files already formatted` and `All checks passed!`.
+- Next real-desktop check (not yet done):
+  1. Close the old Once process.
+  2. Start Once again (`Once.cmd` or the Desktop shortcut).
+  3. Open the saved automation and press **Run**.
+  4. Tick `I confirm: step "Close Notepad" may delete or change data.`
+  5. Press **Approve and run**.
