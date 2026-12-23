@@ -174,6 +174,39 @@ def test_create_page_records_a_task_through_the_real_service(qtbot, tmp_path):
     assert recording_service.list_recordings()
 
 
+def test_record_button_starts_a_second_recording_without_restart(qtbot, tmp_path):
+    """Regression: after one recording, the next Start was refused until relaunch."""
+    recording_service = RecordingService(
+        tmp_path / "recordings",
+        recorder_factory=FakeRecorder,
+    )
+    window = MainWindow(
+        service=WorkflowService(workflow_directory=tmp_path / "workflows"),
+        recording_service=recording_service,
+    )
+    qtbot.addWidget(window)
+    window.show()
+    page = window.create_automation_page
+
+    window._show_recording()
+    qtbot.mouseClick(page._record_button, Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(page._stop_record_button, Qt.MouseButton.LeftButton)
+    assert not recording_service.recording
+    assert len(recording_service.list_recordings()) == 1
+
+    window._show_recording()
+    assert page._record_button.isEnabled()
+    qtbot.mouseClick(page._record_button, Qt.MouseButton.LeftButton)
+
+    assert recording_service.recording
+    assert page._stop_record_button.isVisible()
+    assert "Recording is active" in page._banner.body_text
+
+    qtbot.mouseClick(page._stop_record_button, Qt.MouseButton.LeftButton)
+    assert not recording_service.recording
+    assert len(recording_service.list_recordings()) == 2
+
+
 def test_recording_review_approval_opens_editable_draft(qtbot, tmp_path):
     class ReplayableFakeRecorder:
         def __init__(self, sink: EventSink) -> None:

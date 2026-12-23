@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-23 (PR #145 and PR #146 merged) on `pilot/integration` (code head `538f211`, PR #146 merge; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on frozen `421070b`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-23 (second-recording fix and launcher on branch `fix/recording-restart-launcher-2026-12-23`) on `pilot/integration` (code head `eac225c`, PR #147 docs merge on top of PR #146 merge `538f211`; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on frozen `421070b`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 
@@ -29,6 +29,7 @@ git pull --ff-only
 
 ## Current state (2026-12-23)
 
+- **2026-12-23 (later) second recording fix + easy launcher (branch `fix/recording-restart-launcher-2026-12-23`, brief `tasks/TASK-033.md`):** `RecordingService.stop()` now clears its `_stopping` flag in `finally`, so the next **Start recording** works without restarting Once. New `Once.cmd` (double-click, `pythonw.exe app.py`, clear message when `.venv` is missing), old `run-shell.bat` delegates to it, `.gitattributes` adds `*.cmd text eol=crlf`, and a Windows shortcut `Once.lnk` was created on the owner's Desktop pointing to the repo `.venv\Scripts\pythonw.exe app.py`. Regression tests: `tests/test_recording_service.py`, `tests/test_shell.py`, `tests/test_launcher.py`. Local targeted tests `42 passed`, docs tests `63 passed`, ruff clean, `pythonw` smoke exit 0, `Once.cmd` smoke logged `Once started`. Tests only; real-desktop confirmation pending. No gate called or moved; freeze remains `421070b`.
 - **2026-12-23 PR #145 and PR #146 merged:** code head is `538f211` (PR #146 merge of fix
   `dc29469`, brief `tasks/TASK-032.md`); PR #145 merged as `9c1e730`. Both passed CI, `pr-guards`
   and SonarCloud; local `pilot/integration` pulled to `538f211`, smoke `--smoke-test` exit 0,

@@ -1373,3 +1373,29 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Owner next:** restart Once, open **My automations**, delete both old `Recorded task draft`
   rows (11 and 10 steps; first step is the old `FOCUS_WINDOW` `Rechercher`), then re-record using
   `docs/recording-walkthrough.md`. Real-desktop replay of the fix is not verified yet.
+
+## 2026-12-23 (later) — Second recording bug fixed; easy launcher and shortcut
+
+- **Owner reports:** after one recording, **Start recording** only animates and does
+  nothing until Once is restarted; also asks for an easier way to launch Once.
+- **Cause (code inspection):** `RecordingService.stop()` set `_stopping = True` and
+  cleared it only on failure (`if not completed`). After a normal stop the next
+  `start()` raised `RuntimeError("A recording is already active.")`; `MainWindow._start_recording`
+  caught it and only showed a banner. Fix: clear `_stopping` in `finally`
+  (`controller/recording.py`).
+- **Regression tests:** `tests/test_recording_service.py::test_recording_service_starts_a_second_session_after_stopping`;
+  `tests/test_shell.py::test_record_button_starts_a_second_recording_without_restart`.
+- **Launcher:** new `Once.cmd` (double-click; starts `.venv\Scripts\pythonw.exe app.py %*`,
+  no terminal stays open; message and pause when `.venv` is missing); `run-shell.bat`
+  delegates to it; `.gitattributes` adds `*.cmd text eol=crlf`. Desktop shortcut `Once.lnk`
+  created on the owner PC, pointing to the repo `.venv\Scripts\pythonw.exe` with argument
+  `app.py`. Test: `tests/test_launcher.py`. Docs: `README.md`, `docs/first_run.md`,
+  `docs/recording-walkthrough.md`.
+- **Checks:** targeted tests `42 passed in 30.03s`; docs tests `63 passed in 4.29s`;
+  `ruff format --check .` -> `447 files already formatted`; `ruff check .` -> `All checks passed!`;
+  `pythonw app.py --smoke-test --data-dir tmp/launcher_smoke` -> exit 0;
+  `cmd /c Once.cmd --smoke-test --data-dir tmp/launcher_cmd_smoke` -> log line
+  `Once started (smoke_test=True, shell=False)`; a copy without `.venv` printed the
+  missing-environment message and exited 1. No real-desktop run; no gate called or moved;
+  freeze remains `421070b`. Branch `fix/recording-restart-launcher-2026-12-23`;
+  brief `tasks/TASK-033.md`.
