@@ -2775,3 +2775,12 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
   - Gate provenance: policy code by User 1 reviewed by User 2; #74 fix by User 2 reviewed by User 1.
 - Outcome: PASSED (G1 called; first main release pending a collaborator-authored PR)
 - Human review:
+
+
+## 2026-12-23 — README refresh published on main   (commit: pending)
+- Task: make the refreshed README, banner, screenshots and contributor guides visible on the default branch `main` without merging the deferred release PR #112.
+- AI contribution: `README.md` from the verified `pilot/integration` refresh (with a note that the verified rows and screenshots were checked on `pilot/integration` and that `main` still has the earlier G1 code); new `CONTRIBUTING.md`, `docs/RECORD_DEMO.md`, `docs/DEMO.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.yml`, `assets/readme/{banner.svg,demo-placeholder.svg,social-preview.png}` and `docs/screenshots/readme/{home,details,automations,activity}.png`; no app, engine, controller, ui, storage, integration or test code changed.
+- Defect found: the refreshed README was only on `pilot/integration`; the public repository home reads `main`, which still showed the 2026-11-26 README. `main` requires a review and the deferred release PR #112 cannot be merged just for README changes, so the README refresh was cherry-picked as a docs-only change on `main` and the owner explicitly authorized landing it.
+- Verification: `python3 -m pytest -q tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` -> `26 passed in 0.12s`; `python3 scripts/check_log_append_only.py origin/main docs/ai_engineering_log.md --mode prefix` -> `PASS: docs/ai_engineering_log.md only grew since origin/main`; issue-template YAML parsed; all local README links resolve; four README screenshots are 61-106 KB (under 300 KB). No real-desktop run; no gate called or moved.
+- Outcome: PASSED
+- Human review:
