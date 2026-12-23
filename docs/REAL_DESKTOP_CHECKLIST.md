@@ -23,8 +23,11 @@ code behind each step; it may not tick a box.
 ## 1. Record a task once — pattern path
 
 1. **Home → Start with a recording → Start recording.**
-2. Open Notepad, type `Hello Once`, leave the window open two seconds, then
-   close it *without saving*, and press **Stop recording**.
+2. Open Notepad (press the Windows key, type `Notepad` or `Bloc-notes`, press
+   Enter). If Notepad restores an old tab, press **Ctrl+N** for a blank one.
+   Type `Hello Once`, leave the window open two seconds, then close it
+   *without saving*, and press **Stop recording**. If Notepad closes without
+   asking to save, that is fine; the close is still recorded.
 3. **Expected:** the review screen names the application once and shows
    replayable launch, type and close steps; nothing is saved until you approve
    it. Write the count of replayable and observation-only steps.

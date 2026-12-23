@@ -49,6 +49,7 @@ notices).
 | `docs/demo_checklist.md` | The demo script and its fallback | current | lane C (proof and delivery) |
 | `docs/REAL_DESKTOP_CHECKLIST.md` | The checklist a person runs on their own PC | current | lane C (proof and delivery) |
 | `docs/first_run.md` | The first-run walkthrough and the places people get stuck | current | lane B (app experience) |
+| `docs/recording-walkthrough.md` | Click-only recording test, owner answers and real-Windows snags (owner practice, not gate evidence) | current | owner |
 | `docs/PERMISSIONS.md` | What past sessions were allowed to do | current (ledger) | owner |
 | `docs/TEMPLATE.md` | The task-brief template | current | owner |
 | `docs/contracts/run-outcomes.md` | Step and run status contract | current | lane B (app experience) |

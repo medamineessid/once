@@ -1,10 +1,10 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-22 (G3 PASS; owner decision) · `pilot/integration` code head `421070b`
-(`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, merged as `1cce42f`; docs after it are docs-only;
-`1655 passed, 6 skipped` on 2026-12-22; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called;
-G5 DEFER; PR #112 green but release DEFER)
+Last verified: 2026-12-23 (recording-noise fix opened after the window close) · gate-frozen code head `421070b`
+(`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, merged as `1cce42f`; fix `dc29469` on `fix/recording-noise-2026-12-23`
+filters recorded shell noise and keeps clean cloud drafts; no gate run on it; G3 **Passed 2026-12-22**;
+G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -12,6 +12,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-23 — owner recording practice on French Windows 11 failed at the recorded `SearchHost` `Rechercher` first step; fix `dc29469` (owner-authored, AI-assisted) filters shell noise and keeps clean cloud drafts. Tests only, no real-desktop replay yet; no gate called or moved. See `docs/recording-walkthrough.md`.
 2026-12-22 (afternoon, owner decision) — G3 **Passed 2026-12-22**: User 3 posted the G3 record
 on PR #112 on `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`,`override_applied=step-2`;
 suite corrected to `1655 passed, 6 skipped`); owner read and called it. G4 withdrawn (no eligible
@@ -45,7 +46,8 @@ on `4d7dcec`, P0-03 Passed).
 ## Known defects / limits
 
 - G2 is **not called**; G4 is **withdrawn**; G5 is **DEFER** (0 participants, G2-read
-  precondition unmet); G3 **Passed 2026-12-22**; PR #112 is unmerged (release DEFER).
+  precondition unmet); G3 **Passed 2026-12-22**; PR #112 is unmerged (release DEFER). The
+  2026-12-23 recording-noise fix is after the window close; a future G2 needs a new owner freeze.
 - UIA password-property read falls back to the name heuristic when unreadable; Activity does not
   show run ids/`override_applied` (G3 uses the read-only helper); Explorer property-cell picking
   is a sheet instruction, not a picker rewrite.

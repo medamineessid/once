@@ -1,11 +1,41 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-22
-Last verified: 2026-12-22 (owner decision) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on 2026-12-22; PR #139 QA Framework merged; PR #140 merged; G3 editor safety blocker fixed; G3 **Passed 2026-12-22** from User 3's record on PR #112; G4 withdrawn (no eligible runner); G2 not called; G5 DEFER (0 participants, G2-read precondition unmet); PR #112 green but release DEFER; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
+Status: current, 2026-12-23
+Last verified: 2026-12-23 (recording-noise fix, PR #145 reviewer action) on `pilot/integration` (code head `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on 2026-12-22; PR #139 QA Framework merged; PR #140 merged; G3 editor safety blocker fixed; G3 **Passed 2026-12-22** from User 3's record on PR #112; G4 withdrawn (no eligible runner); G2 not called; G5 DEFER (0 participants, G2-read precondition unmet); PR #112 green but release DEFER; hard stop 18:00 on 2026-12-22); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-23 — Owner recording practice failed; shell-noise fix; PR #145 reopened and reviewed
+
+- **Owner practice (not gate evidence):** on French Windows 11 the owner tested the streamed
+  flow (checks 1–2 passed: Home, sidebar, Record/Build, no overlap; cloud consent dialog shows
+  Keep it local / Send choice). Recording failed in both local and cloud choices. Read-only
+  inspection of `%LOCALAPPDATA%/Once`: both saved drafts started with `FOCUS_WINDOW`
+  **Rechercher** (`SearchHost.exe`, from the unrecorded Windows key); runs
+  `892713e0-284e-4700-a548-5b2c1af2e4e6` and `8881bc2c-ff6d-4ff9-9102-ca2d340622ac` FAILED at
+  `observation-1` with "The identified window was not found within 5 seconds, so focus was not
+  changed." and skipped the rest. An earlier attempt
+  (`recording-1797979992928957600`) saved only two `WindowsTerminal` title events; cause not
+  reproduced. Notepad closed without a save prompt and left a post-close **Fermer** click.
+- **Fix (`dc29469` on `fix/recording-noise-2026-12-23`, owner-authored AI-assisted, cherry-pick
+  of `520b87d`, brief `tasks/TASK-032.md`):** `ai/provider.py` drops transient shell
+  (`SearchHost`/`TextInputHost`/`ShellExperienceHost`), redundant focus on the launched app,
+  shell title/flapping noise and post-close clicks, and applies the filter to the local draft;
+  `ai/analyze_recording.py` filters the cloud prompt and removes the
+  `local_replayable > cloud_replayable` override; `integrations/uia_targeting.py` splits en/em
+  dash and minus sign title suffixes. Old saved workflows are not rewritten; delete and
+  re-record. Tests only; no real-desktop replay yet. No gate called or moved.
+- **PR #145 (User 2):** closed and reopened to trigger a fresh `pull_request` run after the
+  description update; `pr-guards` and SonarCloud pass, CI pending. Reviewer approved as code
+  owner (AI-assisted review on the owner account): the selector change from
+  `class_name: "ReplaySurface"` to `title: TITLE` matches `window_matches()` and the helper's
+  accessible name; opt-in real-desktop run still pending.
+- **Docs:** new `docs/recording-walkthrough.md` (click-only test, 13 checks with owner answers,
+  snags); `docs/first_run.md` snags section; `docs/REAL_DESKTOP_CHECKLIST.md` Notepad hint;
+  `docs/STATE.md`, `docs_recovery/RESUME.md`, logs updated. The gate freeze stays `421070b`; a
+  future G2 run needs the owner to re-freeze a head that includes the fix.
 
 ## 2026-12-22 (afternoon) — G3 PASS; G4 withdrawn; G2 not called; G5 DEFER; release DEFER
 

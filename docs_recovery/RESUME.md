@@ -27,8 +27,16 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-22, G3 passed)
+## Current state (2026-12-23)
 
+- **2026-12-23 recording-noise fix (`dc29469`, branch `fix/recording-noise-2026-12-23`, brief
+  `tasks/TASK-032.md`):** owner practice on French Windows 11 failed because both saved drafts
+  began with `FOCUS_WINDOW` on `SearchHost.exe` `Rechercher` (the Windows key is never
+  recorded). The fix filters transient shell noise, redundant focus and post-close clicks from
+  local and cloud drafts, and removes the cloud-draft override. Tests only; no real-desktop
+  replay yet. Old saved workflows still need delete and re-record. Gate-frozen code head stays
+  `421070b`; a future G2 needs a new owner freeze. PR #145 was reopened for fresh `pr-guards`
+  and approved as code owner. Details: `docs/recording-walkthrough.md`.
 - **Frozen code head `421070b`** (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code
   commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1`
   before any gate run; `docs_recovery/GATE_FREEZE.md`). PR #140 is owner-authored (AI-assisted;
