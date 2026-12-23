@@ -120,7 +120,13 @@ than improvise.
   button and the active banner before doing the task. If they do not appear,
   click **Back** and try again, or close Once and start it again. A **second**
   recording used to be refused until restart because the service kept its
-  stopping flag set; that is fixed (2026-12-23, PR branch
-  `fix/recording-restart-launcher-2026-12-23`).
+  stopping flag set; that is fixed (2026-12-23, PR #148).
+- **Notepad opens but no text is written.** Fixed 2026-12-23 (later): smart
+  replay looked for the Notepad window before it appeared after launch, and
+  slow typing created several type steps that replaced each other. Smart
+  replay now waits up to 5 seconds for the target, and adjacent typing chunks
+  in one control become one step. Old saved automations still hold the split
+  steps: delete them and record again. (PR branch
+  `fix/notepad-typing-2026-12-23`.)
 - The full click-only test, the 13 checks and the owner's answers are in
   `docs/recording-walkthrough.md`.

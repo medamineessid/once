@@ -111,6 +111,20 @@ tests only and has not been replayed on a real desktop yet.
   service and shell button; the owner still needs to confirm it on the real
   desktop. After a recording, click **Home** then **Record** and **Start
   recording** again; the red **Stop recording** button must appear.
+- **"Notepad opened but the text was not written."** Seen on 2026-12-23
+  (runs `8b770aae-cd34-44f1-85bb-e2735fb0528d` and
+  `35414570-6b62-4865-8d99-5c2d4037fc37`). The recording was analyzed with smart
+  replay on (`smart-replay.json` had `enabled: true`). `Open Notepad` launched,
+  then the first `Type in Éditeur de texte` failed with `could not be found in
+  the current view`: the launch step returns at once and smart replay looked
+  for the window before it appeared. Slow typing also split `hello im alive`
+  into four type steps (`he`, `llo`, ` `, `im alive`) with changing titles, and
+  each step replaced the field. Fixed on branch
+  `fix/notepad-typing-2026-12-23` (after PR #148): smart replay
+  steps wait up to 5 seconds for the target, and adjacent typing chunks become
+  one step with the first window title and joined text. Old saved automations
+  still contain the four split steps: delete `Recorded task draft` and record
+  again. Tests only; the re-run on the real desktop is still pending.
 - **"Notepad opened with text already in it."** Windows 11 Notepad restores
   the last session's tab. Press **Ctrl+N** for a new blank tab, or close the
   old tabs first.

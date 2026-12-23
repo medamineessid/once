@@ -537,3 +537,35 @@ def test_run_desktop_approved_uses_the_validated_snapshot(tmp_path, monkeypatch)
 
     assert run.results[0].step_id == "report"
     assert actions.calls == []
+
+
+def test_desktop_smart_replay_step_waits_for_launched_window_when_no_wait_set() -> None:
+    """Regression: Notepad opened after the first TYPE_TEXT lookup on 2026-12-23."""
+    from dataclasses import replace
+
+    from controller.service import desktop_smart_replay_step
+    from engine.resolve import Clue, ClueKind, Surface
+    from engine.workflow import StepDescriptor, WaitBudget, WaitCondition
+
+    descriptor = StepDescriptor(
+        surface=Surface.DESKTOP,
+        clues=(Clue(ClueKind.NAME, "Doc", "element.name"),),
+    )
+    step = WorkflowStep(
+        "type",
+        "Type",
+        StepKind.TYPE_TEXT,
+        "Text entered.",
+        target=json.dumps(TYPE_TARGET),
+        descriptor=descriptor,
+    )
+
+    prepared = desktop_smart_replay_step(step)
+
+    assert prepared.wait == WaitBudget(WaitCondition.ELEMENT_PRESENT, 5.0, 0.2)
+    explicit = WaitBudget(WaitCondition.ELEMENT_ENABLED, 1.0, 0.5)
+    assert desktop_smart_replay_step(replace(step, wait=explicit)).wait == explicit
+    plain = WorkflowStep(
+        "type", "Type", StepKind.TYPE_TEXT, "Text entered.", target=json.dumps(TYPE_TARGET)
+    )
+    assert desktop_smart_replay_step(plain) is plain

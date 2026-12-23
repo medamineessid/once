@@ -53,6 +53,8 @@ from engine.workflow import (
     StepResult,
     StepStatus,
     UIElementInspector,
+    WaitBudget,
+    WaitCondition,
     WindowInspector,
     Workflow,
     WorkflowRun,
@@ -78,6 +80,27 @@ logger = logging.getLogger(__name__)
 
 #: Local settings file for the folder the user authorized Once to work in.
 ALLOWED_ROOT_FILENAME = "authorized-folder.json"
+
+#: Default bounded wait for a desktop smart-replay step with no wait budget.
+#: A launch step returns as soon as the process starts; its window and controls
+#: can appear a moment later (seen with Notepad, 2026-12-23).
+SMART_REPLAY_STEP_WAIT_SECONDS = 5.0
+SMART_REPLAY_STEP_POLL_SECONDS = 0.2
+
+
+def desktop_smart_replay_step(step: WorkflowStep) -> WorkflowStep:
+    """Add a bounded element wait when a descriptor step carries none."""
+    if step.wait is not None or step.descriptor is None:
+        return step
+    return replace(
+        step,
+        wait=WaitBudget(
+            WaitCondition.ELEMENT_PRESENT,
+            SMART_REPLAY_STEP_WAIT_SECONDS,
+            SMART_REPLAY_STEP_POLL_SECONDS,
+        ),
+    )
+
 
 #: Descriptor clues that map onto the deterministic element target fields.
 _ELEMENT_CLUE_FIELDS: dict[ClueKind, str] = {
@@ -107,6 +130,7 @@ class _DesktopSmartReplayProvider:
                 StepStatus.FAILED,
                 "This step has no target clues, so Once stopped instead of guessing.",
             )
+        step = desktop_smart_replay_step(step)
         target = step.target or "{}"
         adapter = UiaTargetAdapter(
             PywinautoSurface(target),
