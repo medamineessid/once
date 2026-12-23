@@ -1,7 +1,7 @@
 # First run: a walkthrough, with the places that confuse people
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-23 · `pilot/integration`
 Owner: lane B (app experience)
 
 
@@ -10,6 +10,12 @@ written by walking it. Each "where people get stuck" note is a real observation
 from driving the running app, not a guess.
 
 ## 1. Start the app
+
+On Windows, double-click **`Once.cmd`** in the Once folder (or the **Once**
+shortcut on the Desktop). The app opens without a terminal window. If the
+`.venv` folder is missing, `Once.cmd` shows a message and waits.
+
+The terminal form still works:
 
 ```
 .venv\Scripts\python.exe app.py
@@ -112,6 +118,9 @@ than improvise.
   save.
 - **"Start recording" only animates?** Check for the red **Stop recording**
   button and the active banner before doing the task. If they do not appear,
-  click **Back** and try again, or close Once and start it again.
+  click **Back** and try again, or close Once and start it again. A **second**
+  recording used to be refused until restart because the service kept its
+  stopping flag set; that is fixed (2026-12-23, PR branch
+  `fix/recording-restart-launcher-2026-12-23`).
 - The full click-only test, the 13 checks and the owner's answers are in
   `docs/recording-walkthrough.md`.

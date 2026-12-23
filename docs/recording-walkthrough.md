@@ -1,7 +1,7 @@
 # Recording walkthrough — click-only test on a real desktop
 
 Status: current (owner practice, not gate evidence)
-Last verified: 2026-12-23 · branch `fix/recording-noise-2026-12-23` (fix commit `dc29469`)
+Last verified: 2026-12-23 · `pilot/integration` (recording-noise fix `dc29469`, merged as `538f211`; second-recording fix and launcher on branch `fix/recording-restart-launcher-2026-12-23`)
 Owner: owner
 
 This page is the click-only test of the real Once app: record a small Notepad
@@ -14,9 +14,9 @@ tests only and has not been replayed on a real desktop yet.
 
 ## Before you start
 
-- Start Once the usual way (the venv command is
-  `.venv\Scripts\python.exe app.py`, or use your normal launcher). The window
-  opens on **Home**.
+- Start Once the easy way: double-click **`Once.cmd`** in the Once folder, or
+  the **Once** shortcut on the Desktop (2026-12-23). The window opens on
+  **Home**. The terminal form `.venv\Scripts\python.exe app.py` still works.
 - Restart Once after pulling the fix so the new code is loaded.
 - In **My automations**, delete any automation made before 2026-12-23. Old
   saved workflows are not rewritten and still contain the `SearchHost` noise
@@ -103,6 +103,14 @@ tests only and has not been replayed on a real desktop yet.
   **Start recording**, check for the red **Stop recording** button and the
   banner. If they do not appear, click **Back** and try again, or close Once
   and start it again.
+- **"The second recording does nothing until I restart Once."** Found and
+  fixed on 2026-12-23. `RecordingService.stop()` left its internal `_stopping`
+  flag set after a successful stop, so the next `start()` was refused with
+  `A recording is already active.` The flag is now cleared in `finally`. A
+  regression test starts, stops, starts and stops again through the real
+  service and shell button; the owner still needs to confirm it on the real
+  desktop. After a recording, click **Home** then **Record** and **Start
+  recording** again; the red **Stop recording** button must appear.
 - **"Notepad opened with text already in it."** Windows 11 Notepad restores
   the last session's tab. Press **Ctrl+N** for a new blank tab, or close the
   old tabs first.

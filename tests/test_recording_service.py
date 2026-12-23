@@ -42,3 +42,22 @@ def test_recording_service_rejects_concurrent_or_missing_sessions(tmp_path) -> N
     with pytest.raises(RuntimeError, match="already active"):
         service.start("session-2")
     service.stop()
+
+
+def test_recording_service_starts_a_second_session_after_stopping(tmp_path) -> None:
+    """Regression: stop() left _stopping set, so a second Start was refused."""
+    service = RecordingService(tmp_path, recorder_factory=FakeRecorder)
+
+    service.start("session-1")
+    service.stop()
+    assert not service.recording
+
+    service.start("session-2")
+    second = service.stop()
+
+    assert second.recording_id == "session-2"
+    assert len(second.events) == 1
+    assert sorted(path.name for path in tmp_path.glob("*.json")) == [
+        "session-1.json",
+        "session-2.json",
+    ]

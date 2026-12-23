@@ -1,10 +1,9 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-23 (PR #145 and PR #146 merged) · `pilot/integration` code head `538f211`
-(merge of PR #146; fix commit `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
-`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn;
-G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-23 (second-recording fix and launcher) · `pilot/integration` `eac225c`
+(PR #147 docs merge; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
+`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER; second-recording fix + launcher on branch `fix/recording-restart-launcher-2026-12-23`)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -12,6 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-23 (later) — second recording works again: `RecordingService.stop()` now clears its stopping flag; `Once.cmd` double-click launcher and Desktop shortcut added; tests only, no real-desktop check yet.
 2026-12-23 — owner recording practice on French Windows 11 failed at the recorded `SearchHost` `Rechercher` first step; fix `dc29469` (owner-authored, AI-assisted) filters shell noise and keeps clean cloud drafts. PR #146 merged as `538f211` and PR #145 merged as `9c1e730` after CI, pr-guards and SonarCloud passed. Tests only, no real-desktop replay yet; no gate called or moved. See `docs/recording-walkthrough.md`.
 2026-12-22 (afternoon, owner decision) — G3 **Passed 2026-12-22**: User 3 posted the G3 record
 on PR #112 on `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`,`override_applied=step-2`;

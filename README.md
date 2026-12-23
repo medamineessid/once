@@ -7,7 +7,7 @@ what to click: when a recorded step cannot be resolved safely it asks you or
 stops, instead of guessing.
 
 Status: current
-Last verified: 2026-12-14 · `feat/ui-audit-harness` (run `git log -1 --oneline` for the head)
+Last verified: 2026-12-23 · `pilot/integration` (run `git log -1 --oneline` for the head)
 Owner: owner (all lanes)
 
 ## Start here
@@ -57,6 +57,12 @@ replaced draft PR #12 and is under review in PR #111.
 ## Quick start
 
 Requirements: Windows 10 or 11 (x64) and Python 3.12 or newer.
+
+**Easiest start:** double-click **`Once.cmd`** in the Once folder. It starts
+the app with `.venv\Scripts\pythonw.exe`, so no terminal window stays open. If
+the `.venv` folder is missing, it shows a plain message and waits.
+
+From a terminal (PowerShell):
 
 ```powershell
 py -3.14 -m venv .venv

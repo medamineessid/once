@@ -70,7 +70,6 @@ class RecordingService(EventSink):
 
         # Listener callbacks append under this service lock. Joining them while
         # holding the same lock would deadlock a callback that is mid-append.
-        completed = False
         try:
             recorder.stop()
             with self._lock:
@@ -84,12 +83,12 @@ class RecordingService(EventSink):
                 self._recording_id = None
                 self._started_at_ns = None
                 self._events = []
-                completed = True
             return safe
         finally:
-            if not completed:
-                with self._lock:
-                    self._stopping = False
+            # Clear the stopping flag on success too, so the next session can
+            # start without restarting Once (a second Start was refused before).
+            with self._lock:
+                self._stopping = False
 
     def append(self, event: RecordedEvent) -> None:
         """Receive one adapter event while a session is active."""

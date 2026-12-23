@@ -1,11 +1,18 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-23
-Last verified: 2026-12-23 (PR #145 and PR #146 merged) on `pilot/integration` (code head `538f211`, PR #146 merge; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on `421070b`; PR #139 QA Framework merged; PR #140 merged; G3 **Passed 2026-12-22** from User 3's record on PR #112; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Last verified: 2026-12-23 (second-recording fix and launcher on branch `fix/recording-restart-launcher-2026-12-23`) on `pilot/integration` (code head `eac225c`, PR #147 docs merge on top of PR #146 merge `538f211`; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; full suite `1655 passed, 6 skipped` on `421070b`; PR #139 QA Framework merged; PR #140 merged; G3 **Passed 2026-12-22** from User 3's record on PR #112; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-23 (later) — Second recording works without restart; easy launcher
+
+- **Owner reports:** (1) after one recording, **Start recording** only animates and does nothing until Once is closed and reopened; (2) wants an easier way to launch Once.
+- **Root cause (code inspection):** `RecordingService.stop()` set `_stopping = True` and cleared it only when stopping failed (`if not completed`). After a normal stop the flag stayed set, so the next `start()` raised `RuntimeError("A recording is already active.")`; `MainWindow._start_recording` caught it and only showed a banner. Fix: clear `_stopping` in `finally` (`controller/recording.py`). Regression tests: `tests/test_recording_service.py::test_recording_service_starts_a_second_session_after_stopping` and `tests/test_shell.py::test_record_button_starts_a_second_recording_without_restart`.
+- **Launcher:** new `Once.cmd` (double-click; starts `app.py` with `.venv\Scripts\pythonw.exe`, no terminal stays open; message and pause when `.venv` is missing); `run-shell.bat` delegates to it; `.gitattributes` adds `*.cmd text eol=crlf`. Desktop shortcut `Once.lnk` created on the owner PC, pointing to the repo `.venv\Scripts\pythonw.exe` with argument `app.py`. Docs: `README.md`, `docs/first_run.md`, `docs/recording-walkthrough.md`. Test: `tests/test_launcher.py`.
+- **Verification (local):** targeted tests `42 passed in 30.03s`; docs tests `63 passed in 4.29s`; `ruff format --check .` `447 files already formatted`; `ruff check .` `All checks passed!`; `pythonw app.py --smoke-test` exit 0; `cmd /c Once.cmd --smoke-test --data-dir ...` logged `Once started (smoke_test=True, shell=False)`; a copy without `.venv` printed the missing-environment message and exited 1. No real-desktop run; no gate called or moved; freeze remains `421070b`. Branch `fix/recording-restart-launcher-2026-12-23`; brief `tasks/TASK-033.md`.
 
 ## 2026-12-23 — Owner recording practice failed; shell-noise fix; PR #145 reopened and reviewed
 
