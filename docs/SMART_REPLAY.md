@@ -1,20 +1,26 @@
 # Smart replay — design (2026-11-22)
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-17 · `pilot/integration` `bb2f645`
 Owner: lane A (replay core)
 
 
-Status: **slices 1–3 implemented on `feat/smart-replay-core`.** The resolver
+Status: **slices 1–3 implemented.** The resolver
 (`engine/resolve/`), the flag-gated integration (`engine/smart_replay.py`), the
 schema-4 step fields (`engine/workflow.py`, `storage/workflows.py`) and the UI
 Automation capture/replay adapter (`integrations/uia_adapter.py`) are written
 and tested, and the headless scenario lab in `tests/scenarios/` runs both through
-the resolver and through the integration. The Chrome adapter, self-heal and the
-ask-the-user panel are **not** built (§14). Nothing here authorises unrestricted
-replay: every mutating step still passes the existing approval gate, allowlist,
-boundedness and cancellation checks, and the layer is off unless
-`ONCE_SMART_REPLAY=1`.
+the resolver and through the integration. The desktop provider is wired into the
+controller behind the default-off **Enable smart replay** switch in Settings
+(`ui/pages/settings.py:107-120`, `:186-198`; `controller/service.py:79-105`,
+`:288-351`, `:620-632`, `:886-894`). The Chrome adapter, self-heal and a wired
+ask-the-user panel are **not** built (§14): a pick-one dialog component exists
+(`ui/components/pick_one_dialog.py`), but the desktop provider does not pass an
+`ask_user` callback, so an `ASK_USER` decision still stops. Nothing here
+authorises unrestricted replay: every mutating step still passes the existing
+approval gate, allowlist, boundedness and cancellation checks, and the layer is
+off by default unless enabled in Settings or, with no settings file,
+`ONCE_SMART_REPLAY=1` (`controller/service.py:288-292`).
 
 ## 1. The problem
 
@@ -55,6 +61,7 @@ Real, implemented and tested:
 | Schema 4: descriptor (independent clues), expected outcome, safety class, bounded wait | `engine/workflow.py:149`, `storage/workflows.py` |
 | Scored resolver with a clear-gap rule and three-way decision (act / ask / stop) | `engine/resolve/resolver.py`, `engine/resolve/policy.py` |
 | Flag-gated integration: per-step resolution evidence, bounded waits, no unattended ask | `engine/smart_replay.py` |
+| Desktop provider wired into the controller behind the default-off Settings switch; choice persisted in `smart-replay.json` | `controller/service.py:79-105`, `:288-351`, `:620-632`, `:886-894`; `ui/pages/settings.py:107-120`, `:186-198` |
 | Desktop capture: clues from recorded metadata; password and position-only refused | `integrations/uia_adapter.py:descriptor_from_element` |
 | Desktop replay: re-resolve per attempt, pattern → keyboard → mouse centre | `integrations/uia_adapter.py:UiaTargetAdapter` |
 | Foreground check before keys, DPI-converted click point | `integrations/uia_adapter.py:_focus_and_verify`, `PywinautoSurface.physical_point` |
@@ -69,8 +76,11 @@ Fake-only or absent (later slices, §14):
 - No Chrome adapter: a `descriptor` on a browser step is still resolved by the
   engine's scoring layer, but no CDP-backed adapter supplies candidates or
   performs the action, so the lab's web variants use a fake adapter.
-- No self-heal, no "row by text rule + next page", no ask-the-user panel: an
-  `ASK_USER` decision is reported as a stop until the panel exists.
+- No self-heal and no "row by text rule + next page" in a production provider.
+  The pick-one dialog component and shell hook exist
+  (`ui/components/pick_one_dialog.py`, `ui/shell.py:365-396`), but
+  `controller/service.py:104` builds `SmartReplayOptions` without an `ask_user`
+  callback, so an `ASK_USER` decision is still reported as a stop during replay.
 - Desktop postconditions are observed at window-title level (or the last value
   read back), not by reading arbitrary element text.
 - `controller/run_events.py:240 FakeRunEventSource` is test-only.
@@ -258,7 +268,7 @@ Self-heal (rewriting stored clues after a successful resolution) is opt-in per
 step and per run, shows an old → new diff, and is refused for `DESTRUCTIVE`
 steps. No silent learning.
 
-Slices, in dependency order — the first three are merged-ready on this branch:
+Slices, in dependency order — the first three are implemented:
 
 1. **Step schema** — done: `descriptor`, `expected`, `safety`, `wait` on
    `WorkflowStep`, strict v4 read/write, v1–v3 files still load
@@ -274,7 +284,9 @@ Slices, in dependency order — the first three are merged-ready on this branch:
    (`integrations/chrome_devtools.py`), using the tab APIs instead of refusing
    when more than one tab is open (`:344`).
 5. **Persist resolutions** (`storage/history.py`) for the Activity page.
-6. **UI**: ask-user panel, candidate list with evidence, self-heal dialog.
+6. **UI wiring**: the pick-one dialog already shows candidate evidence
+   (`ui/components/pick_one_dialog.py`), but it is not wired to replay's
+   `ask_user` callback; the self-heal dialog is not built.
 
 ## 15. Scenario lab (Phase 1, headless)
 
@@ -296,11 +308,12 @@ Slices, in dependency order — the first three are merged-ready on this branch:
 Since slice 2 the same matrix also runs through the real integration
 (`lab.run_scenario_through_smart_replay`), so a passing lab result means the
 flag-gated layer makes the same decision the design specifies, not just that the
-resolver does. Last measured run (2026-11-22, both paths):
+resolver does. Last measured run (2026-12-17, both paths,
+`tests/test_scenarios_lab.py`):
 
 ```
-web  pass rate: 100% (6/6 variants), prompts: 1, WRONG actions: 0
-Qt   pass rate: 100% (13/13 variants), prompts: 5, WRONG actions: 0
+web  pass rate: 100% (9/9 variants), prompts: 1, WRONG actions: 0
+Qt   pass rate: 100% (16/16 variants), prompts: 6, WRONG actions: 0
 ```
 
 The lab is headless and fake-adapter based. It is not a claim about a real

@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a change or a new capability for Once.
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What task is hard or unsafe today? Give a concrete example.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like Once to do
+      description: Describe the smallest useful version.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+      description: Optional. What do you do today instead?
+    validations:
+      required: false
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      description: Read AGENTS.md before suggesting a change to what Once may do.
+      options:
+        - label: This does not ask Once to run arbitrary code or shell commands.
+          required: true
+        - label: This does not ask Once to click by coordinates or skip the approval gate.
+          required: true

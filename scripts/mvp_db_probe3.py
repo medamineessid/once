@@ -1,8 +1,11 @@
 """Probe step rows for the recording draft runs."""
 
+import os
 import sqlite3
+from pathlib import Path
 
-DB = r"C:\Users\DELL\AppData\Local\Once\once.db"
+_local_app_data = os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))
+DB = str(Path(_local_app_data) / "Once" / "once.db")
 con = sqlite3.connect(DB)
 con.row_factory = sqlite3.Row
 for run_id in (

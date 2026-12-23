@@ -21,6 +21,7 @@ from engine.replay import (
     READ_ONLY_POLICY,
     ReplayExecutor,
 )
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepStatus,
@@ -81,6 +82,25 @@ class FakeDesktopActions:
         )
         return make_result(status, message, evidence)
 
+    def double_click_element(self, target_json: str):
+        self.calls.append(("DOUBLE_CLICK_UI_ELEMENT", target_json))
+        status, message, evidence = self._result(
+            "DOUBLE_CLICK_UI_ELEMENT", "The element was double-clicked."
+        )
+        return make_result(status, message, evidence)
+
+    def right_click_element(self, target_json: str):
+        self.calls.append(("RIGHT_CLICK_UI_ELEMENT", target_json))
+        status, message, evidence = self._result(
+            "RIGHT_CLICK_UI_ELEMENT", "The element was right-clicked."
+        )
+        return make_result(status, message, evidence)
+
+    def scroll_element(self, target_json: str):
+        self.calls.append(("SCROLL_UI_ELEMENT", target_json))
+        status, message, evidence = self._result("SCROLL_UI_ELEMENT", "The element was scrolled.")
+        return make_result(status, message, evidence)
+
     def type_text(self, target_json: str):
         self.calls.append(("TYPE_TEXT", target_json))
         status, message, evidence = self._result("TYPE_TEXT", "The text was entered.")
@@ -89,6 +109,16 @@ class FakeDesktopActions:
     def press_shortcut(self, target_json: str):
         self.calls.append(("PRESS_SHORTCUT", target_json))
         status, message, evidence = self._result("PRESS_SHORTCUT", "The shortcut was sent.")
+        return make_result(status, message, evidence)
+
+    def press_keys(self, target_json: str):
+        self.calls.append(("PRESS_KEYS", target_json))
+        status, message, evidence = self._result("PRESS_KEYS", "The key combination was sent.")
+        return make_result(status, message, evidence)
+
+    def focus_window(self, target_json: str):
+        self.calls.append(("FOCUS_WINDOW", target_json))
+        status, message, evidence = self._result("FOCUS_WINDOW", "The window was focused.")
         return make_result(status, message, evidence)
 
 
@@ -101,6 +131,11 @@ def make_result(status, message, evidence=()):
 def desktop_step(
     step_id: str, kind: StepKind, target: str | dict[str, object], **kw
 ) -> tuple[str, WorkflowStep]:
+    # These fixtures exercise ordinary approved actions, so they declare the
+    # REVERSIBLE class explicitly. (They previously relied on the derived
+    # DESTRUCTIVE default being ignored by the deterministic path — the F1
+    # defect the safety gate now refuses.)
+    kw.setdefault("safety", SafetyClass.REVERSIBLE)
     if isinstance(target, dict):
         target = json.dumps(target)
     return (
@@ -171,7 +206,7 @@ def test_launch_validation_rejects_shell_style_and_relative_executables() -> Non
     too_many_args = desktop_step(
         "s5",
         StepKind.LAUNCH_APPLICATION,
-        json.dumps({"executable": "C:\Windows\notepad.exe", "arguments": ["a"] * (16 + 1)}),
+        json.dumps({"executable": "C:\\Windows\\notepad.exe", "arguments": ["a"] * (16 + 1)}),
     )[1]
     with pytest.raises(WorkflowValidationError, match="must pass at most 16 arguments as a list"):
         WorkflowRunner.validate(Workflow("w5", "w5", (too_many_args,)))
@@ -275,8 +310,9 @@ def test_provider_failure_stops_following_steps() -> None:
     assert run.results[2].status is StepStatus.SKIPPED
 
 
-def test_new_desktop_kinds_never_fall_through_to_shortcut() -> None:
-    """A scroll or focus without target clues must not be sent as a keystroke."""
+def test_new_desktop_kinds_dispatch_to_their_exact_methods() -> None:
+    """Each new kind reaches its own provider method and never the shortcut path."""
+    element = {"automation_id": "demoElement", "control_type": "Button"}
     scroll_target = {
         "window": WINDOW,
         "element": {"name": "file list", "control_type": "List"},
@@ -284,15 +320,46 @@ def test_new_desktop_kinds_never_fall_through_to_shortcut() -> None:
         "notches": 3,
     }
     focus_target = {"title": WINDOW["title"], "process_name": "demo.exe"}
+    click_target = {"window": WINDOW, "element": element}
     steps = (
+        desktop_step("double", StepKind.DOUBLE_CLICK_UI_ELEMENT, click_target)[1],
+        desktop_step("right", StepKind.RIGHT_CLICK_UI_ELEMENT, click_target)[1],
         desktop_step("scroll", StepKind.SCROLL_UI_ELEMENT, scroll_target)[1],
+        desktop_step("keys", StepKind.PRESS_KEYS, {"window": WINDOW, "keys": "ctrl+end"})[1],
         desktop_step("focus", StepKind.FOCUS_WINDOW, focus_target)[1],
     )
 
     run, actions = run_with_fakes(steps, FakeDesktopActions())
 
+    assert run.status.value == "SUCCEEDED"
+    assert [kind for kind, _ in actions.calls] == [
+        "DOUBLE_CLICK_UI_ELEMENT",
+        "RIGHT_CLICK_UI_ELEMENT",
+        "SCROLL_UI_ELEMENT",
+        "PRESS_KEYS",
+        "FOCUS_WINDOW",
+    ]
+
+
+def test_a_legacy_provider_without_new_methods_fails_closed() -> None:
+    """A provider that cannot perform a new kind must not fall through to another."""
+
+    class LegacyProvider:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str]] = []
+
+        def press_shortcut(self, target_json: str):
+            self.calls.append(("PRESS_SHORTCUT", target_json))
+            return make_result(StepStatus.SUCCEEDED, "The shortcut was sent.")
+
+    actions = LegacyProvider()
+    steps = (desktop_step("keys", StepKind.PRESS_KEYS, {"window": WINDOW, "keys": "ctrl+end"})[1],)
+
+    run = WorkflowRunner().run(
+        Workflow("default-demo", "Default demo", steps), desktop_actions=actions
+    )
+
     assert run.results[0].status is StepStatus.INCONCLUSIVE
-    assert run.results[1].status is StepStatus.SKIPPED
     assert actions.calls == []
 
 

@@ -9,9 +9,10 @@ from ai.analyze_recording import (
     analyze_recording,
 )
 from ai.models import AnalysisRequest, ProviderDraft
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind
 from recorder.drafts import RawDraft, RawDraftAction
-from recorder.models import RecordedEventKind
+from recorder.models import RecordedEventKind, UIElementInfo
 
 VALID_ANSWER = json.dumps(
     {
@@ -337,3 +338,195 @@ def test_redundant_close_button_click_pruned_when_close_application_present() ->
         StepKind.LAUNCH_APPLICATION,
         StepKind.CLOSE_APPLICATION,
     ]
+
+
+def test_ai_draft_safety_is_derived_from_the_validated_target() -> None:
+    save_target = json.dumps(
+        {
+            "window": {"title": "Invoice"},
+            "element": {"name": "Save", "control_type": "Button"},
+        }
+    )
+    delete_target = json.dumps(
+        {
+            "window": {"title": "Invoice"},
+            "element": {"name": "Delete", "control_type": "Button"},
+        }
+    )
+    answer = json.dumps(
+        {
+            "goal": "Save then delete",
+            "workflow": {
+                "workflow_id": "ai-safety",
+                "name": "Safety draft",
+                "steps": [
+                    {
+                        "step_id": "s1",
+                        "name": "Click Save",
+                        "kind": "CLICK_UI_ELEMENT",
+                        "message": "Click Save.",
+                        "target": save_target,
+                    },
+                    {
+                        "step_id": "s2",
+                        "name": "Click Delete",
+                        "kind": "CLICK_UI_ELEMENT",
+                        "message": "Click Delete.",
+                        "target": delete_target,
+                    },
+                ],
+            },
+        }
+    )
+    calls: list = []
+
+    proposal = analyze_recording(
+        AnalysisRequest(observation_draft()),
+        allow_cloud=True,
+        provider="gemini",
+        credentials={"GEMINI_API_KEY": "fake-key"},
+        poster=recording_poster(gemini_api_envelope(answer), calls),
+    )
+
+    assert [step.safety for step in proposal.workflow.steps] == [
+        SafetyClass.REVERSIBLE,
+        SafetyClass.DESTRUCTIVE,
+    ]
+
+
+def test_valid_cloud_draft_is_used_even_when_it_has_fewer_steps_than_local() -> None:
+    """A clean cloud answer must not be discarded because local noise has more steps."""
+    draft = RawDraft(
+        "recording-cloud-wins",
+        (
+            RawDraftAction(
+                1,
+                "A Code.exe window opened: Visual Studio Code.",
+                RecordedEventKind.WINDOW_OPEN,
+                process_name="Code.exe",
+                window_title="Visual Studio Code",
+                executable_path="C:/Program Files/App/Code.exe",
+            ),
+            RawDraftAction(
+                2,
+                "Click the 'Run' button in Visual Studio Code.",
+                RecordedEventKind.MOUSE_CLICK,
+                process_name="Code.exe",
+                window_title="Visual Studio Code",
+                executable_path="C:/Program Files/App/Code.exe",
+                element=UIElementInfo(control_type="Button", name="Run", automation_id="run"),
+            ),
+            RawDraftAction(
+                3,
+                "The Code.exe window closed: Visual Studio Code.",
+                RecordedEventKind.WINDOW_CLOSE,
+                process_name="Code.exe",
+                window_title="Visual Studio Code",
+                executable_path="C:/Program Files/App/Code.exe",
+            ),
+        ),
+    )
+    calls: list = []
+
+    proposal = analyze_recording(
+        AnalysisRequest(draft),
+        allow_cloud=True,
+        provider="gemini",
+        credentials=FakeCredentials({"GEMINI_API_KEY": "k"}),
+        poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
+    )
+
+    assert calls != []
+    assert proposal.workflow.workflow_id == "ai-draft"
+    assert [step.kind for step in proposal.workflow.steps] == [
+        StepKind.LAUNCH_APPLICATION,
+        StepKind.CLOSE_APPLICATION,
+    ]
+
+
+def test_cloud_prompt_excludes_shell_search_events_and_clicks_after_close() -> None:
+    notepad = (
+        r"C:/Program Files/WindowsApps/Microsoft.WindowsNotepad_11.2609.11.0"
+        r"_x64__8wekyb3d8bbwe/Notepad/Notepad.exe"
+    )
+    search = r"C:/Windows/SystemApps/MicrosoftWindows.Client.CBS_cw5n1h2txyewy/SearchHost.exe"
+    draft = RawDraft(
+        "recording-prompt",
+        (
+            RawDraftAction(
+                1,
+                "Switch to the 'Rechercher' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+            ),
+            RawDraftAction(
+                2,
+                "Text input in Rechercher: 'note'.",
+                RecordedEventKind.TEXT_INPUT,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+                element=UIElementInfo(
+                    automation_id="SearchTextBox",
+                    control_type="Edit",
+                    name="Zone de recherche",
+                ),
+                text="note",
+            ),
+            RawDraftAction(
+                3,
+                "A Notepad.exe window opened: Bloc-notes.",
+                RecordedEventKind.WINDOW_OPEN,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                4,
+                "Text input in Bloc-notes: 'hello'.",
+                RecordedEventKind.TEXT_INPUT,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+                executable_path=notepad,
+                element=UIElementInfo(
+                    control_type="Document",
+                    name="\u00c9diteur de texte",
+                    class_name="RichEditD2DPT",
+                ),
+                text="hello",
+            ),
+            RawDraftAction(
+                5,
+                "The Notepad.exe window closed: Bloc-notes.",
+                RecordedEventKind.WINDOW_CLOSE,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                6,
+                "Click the 'Fermer' button in Bloc-notes.",
+                RecordedEventKind.MOUSE_CLICK,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+                executable_path=notepad,
+                element=UIElementInfo(control_type="Button", name="Fermer"),
+            ),
+        ),
+    )
+    calls: list = []
+
+    analyze_recording(
+        AnalysisRequest(draft),
+        allow_cloud=True,
+        provider="gemini",
+        credentials=FakeCredentials({"GEMINI_API_KEY": "k"}),
+        poster=recording_poster(gemini_api_envelope(VALID_ANSWER), calls),
+    )
+
+    prompt = calls[0][2].decode("utf-8")
+    assert "SearchHost" not in prompt
+    assert "Zone de recherche" not in prompt
+    assert "Fermer" not in prompt
+    assert "hello" in prompt

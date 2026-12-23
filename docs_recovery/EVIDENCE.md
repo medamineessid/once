@@ -7,8 +7,9 @@ written by the implementer is not a substitute for User 1's independent check.
 P0-09 has both levels linked. P0-03 has the L2 probe, the named tests, and an independent PASS from
 User 2 on 2026-12-06, so it is Passed. P0-05 has its two contracted L0 tests and
 a scripted L2 Calculator run, but both are owner-authored, so it is Partial until User 2 or the
-human owner independently reruns them. P0-08 has its four contracted tests, but the classifier
-fixes are owner-authored, so it is Partial until User 2 reviews them. P0-13 has the packaged smoke
+human owner independently reruns them. P0-08 has its four contracted tests and User 2's completed
+implementation (PR #91, integrated as #93 `46366b2`); the owner independently verified it at L0 on
+2026-12-07, so it is Passed. P0-13 has the packaged smoke
 test, isolated-data test, and viewed 100%/150% captures linked below. "Not started" means no proof
 artefact has been linked.
 
@@ -18,13 +19,13 @@ artefact has been linked.
 | P0-02 | L0 + L3 | Not started |  |  | Plain-language review; observation-only marker |
 | P0-03 | L0 + L2 | Passed | `evidence/g1-policy-probe.log` (L2 probe green); `evidence/integration-88b0ea2.log` (post-merge rerun); post-merge #79 section below; #50 review 2026-12-06 | User 2 independent review PASS on 2026-12-06; User 1 reviewed the #74 fix before integration | No mutation through the fallback path; #74 fix at `2411c32`; harness exit 0 on `4d7dcec`; G1 Passed |
 | P0-04 | L0 + L2/L3 | Not started |  |  | F1 action vocabulary, each with a real result |
-| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
-| P0-06 | L0 + L3 | Not started |  |  | `Ctrl+Alt+P` pick reads without clicking |
-| P0-07 | L0 + L3 | Not started |  |  | Failed run -> repair -> retry, linked in history |
-| P0-08 | L0 | Partial | `tests/test_safety_class.py` (the four contracted names) | User 1 ran the tests; classifier fixes are owner-authored, so User 2 review is pending | Safety classes, including destructive refusal |
+| P0-05 | L0 + L2 | Partial | `tests/test_uia_adapter.py::test_a_moved_control_is_found_by_identity`; `::test_a_renamed_control_stops_instead_of_guessing`; `evidence/p0-05-calculator-l2.log` (L2 Calculator Standard → Scientific) | User 1 wrote the tests and ran the L2; reran the harness on 2026-12-07 (`a239865`: L0 `2 passed`, L2 `1 passed`); still owner-run, independent review pending | Moved control found by identity or stops; one click in Calculator is not the G2 tour |
+| P0-06 | L0 + L3 | Passed | `tests/test_pick_mode.py::test_pick_returns_a_descriptor_without_clicking`, plus the eight refusal, rearm and no-pick-after-stop tests in the same file; G3 record on PR #112 (2026-12-22) | Owner ran the file on 2026-12-09: `9 passed`; User 3 picked a real File Explorer row with `Ctrl+Alt+P` on 2026-12-22 (own-window and password refusals quoted); owner read and called G3 PASS | Pick mode is implemented and tested; the `Ctrl+Alt+P` path ran on a real desktop in the G3 record |
+| P0-07 | L0 + L3 | Passed | `tests/test_repair.py::test_history_links_failed_repair_and_retry`; `::test_retry_requires_a_fresh_approval`; `::test_retry_refuses_a_stale_override`, `::test_retry_refuses_an_override_for_a_different_workflow`; G3 record on PR #112 (2026-12-22) | Owner ran the tests on 2026-12-09 (green); User 3 ran the repair loop on a real desktop and posted the record on 2026-12-22; owner read and called G3 PASS | Real-desktop repair: failed run, pick, fresh approval, retry `96536fbd` SUCCEEDED with prior step `SKIPPED` and `override_applied=step-2`, linked history, restart restore, stale-target refusal |
+| P0-08 | L0 | Passed | `tests/test_safety_class.py` (the four contracted names); `tests/test_recording_provider.py`; `docs_recovery/HANDOFF.md` P0-08 section | User 2 implemented (PR #91, commits `210ba14`/`a9c5ace`); User 1 independently ran and verified on the merged head `46366b2`, 2026-12-07 | Safety classes, including destructive refusal; owner-verified L0, G1 not called, no real-desktop run |
 | P0-09 | L0 + L2 | Passed | `evidence/consent-probe-u3.log` (L2) and the three contracted tests in `tests/test_consent.py` (L0) | User 1 ran the probe and the three tests | No cloud call without per-use consent |
-| P0-10 | L0 + L1 | Not started |  |  | Runs and repairs survive a restart |
-| P0-11 | L0 | Not started |  |  | Cancel before next step; run reported CANCELLED |
+| P0-10 | L0 + L1 | Partial (owner-run) | `tests/test_repair.py::test_a_saved_target_is_found_after_a_restart`, `::test_retry_survives_a_restart`; `tests/test_overrides.py::test_override_round_trips_across_a_restart` | Owner ran all three on 2026-12-09 (green) | L1 only, owner-run; no independent check |
+| P0-11 | L0 | Partial (owner-run) | `tests/test_workflow.py::test_workflow_runner_cancels_before_remaining_steps`; `tests/test_kill_switch_run.py::test_cancel_during_a_wait_returns_cancelled_not_failed` | Owner ran both on 2026-12-09 (green) | A cancelled run is reported CANCELLED, not FAILED; no independent check |
 | P0-12 | L0 + L3 | Not started |  |  | Plain failure text; no internal IDs in the UI |
 | P0-13 | L1 + L2 | Passed | `evidence/p0-13-build.log`; `evidence/p0-13-home-100.png`; `evidence/p0-13-home-150.png`; `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` | User 1 ran the build, smoke test, named test, and viewed both captures | First build shipped no fonts and rendered boxes; `once.spec` now collects `assets/fonts` |
 
@@ -34,10 +35,55 @@ artefact has been linked.
 | --- | --- | --- | --- |
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
 | G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
-| G2 | Not called | — |  |
-| G3 | Not called | — |  |
-| G4 | Not called | — |  |
-| G5 | Not called | — |  |
+| G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
+| G3 | Called 2026-12-22 | **PASS** | PR #112 comment by User 3, 2026-12-22 12:45 UTC (correction 13:31 UTC); owner read and decision 2026-12-22; section at the end | Record on frozen `421070b`: retry `96536fbd` SUCCEEDED, prior step `SKIPPED` / `Not repeated: completed in an earlier run.`, `override_applied=step-2`, restart and stale-target refusal verified; independence basis stated by the owner |
+| G4 | Not called — withdrawn | — | Owner decision on PR #112, 2026-12-21 13:43 UTC | No eligible independent runner (all three authored files on the tested path); Calculator harness Windows 10 `CalculatorResults` mismatch recorded as harness defect |
+| G5 | Not called | DEFER: 0 participants observed |  | "G2 record read" precondition also unmet (no G2 record) |
+
+D4 decision (2026-12-17): G5 is **DEFER** (fewer than three participants observed) and the
+release to `main` is **DEFER** (PR #112 unmerged). G2, G3 and G4 were not called because no
+independent runner posted a record. Full record: `docs_recovery/D4_RELEASE_DECISION.md`.
+
+Owner pass 2026-12-17 (later, not a gate): PR #111 merged after User 3's APPROVE of the UI half
+(the audit half was not reviewed); #125 and #126 docs PRs merged; code head `fed15d9`. Because no
+gate run had been made on `1ef35e1`, the gate sheets and TASK-025/026 were re-frozen at `fed15d9`.
+Owner checks on `fed15d9`: full suite `1409 passed, 6 skipped`; Ruff clean; UI audit offscreen 100%
+`findings: 0`; `g1_review.py` exit 0; four fake harnesses `PASS` with `acceptance_claim: false`;
+the `Calculator` grep finds no product-code hits. No gate was called, G2–G5 stay **not called**,
+and no evidence level moves.
+
+UI polish pass 2026-12-17 (not a gate): PR #129 merged with code commit `e3e6c70`. Four visible
+defects found in the 100%/150% screenshot recheck were fixed: the invisible checkbox indicator,
+high-DPI icon DPR clipping (the Build arrow at 150%), the full-width EmptyState action, and the
+blank Details canvas. Checks on `e3e6c70`: full suite `1412 passed, 6 skipped in 196.91s`; Ruff
+format/check clean; real-Windows UI audit (3 scales × 3 sizes) `total: 0`; 12 app-window captures at
+100% and 150% plus the checked delete-dialog capture viewed; `g1_review.py` exit 0;
+`probe_policy_bypass.py` refused the mutating workflow and ran the read-only report;
+`probe_consent.py` `0 network calls / 1 network call`; all four `accept_*.py --fake` `PASS` with
+`acceptance_claim: false`. Gate sheets and TASK-025/026 re-frozen at `e3e6c70` (superseded
+`fed15d9`, which superseded `1ef35e1`; no gate run had used either earlier hash). No gate was
+called, G2–G5 stay **not called**, and no evidence level moves.
+
+G2 freeze clarification 2026-12-21 (docs only, not a gate): issue #132 reported conflicting
+frozen-head text inside the `e3e6c70` checkout. `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`) is the authoritative code head; active run sheets and task briefs are read from the docs head on `origin/pilot/integration`, not from the frozen checkout (`docs_recovery/GATE_FREEZE.md`, guard `tests/test_gate_freeze_docs.py`). G2 baseline on `e3e6c70`: `1412 passed, 6 skipped`; the three G2 fake harnesses `PASS` with `acceptance_claim: false`. Code unchanged; G2–G5 stay **not called** and no evidence level moves.
+
+G3 dry-run blocker fix and re-freeze 2026-12-21 (not a gate): owner-authored PR #134 (`6585635`,
+merged as `414415c`; `tasks/TASK-029.md`) fixed the blockers found in User 3's 2026-12-20 dry-run:
+editor kind selector and `FOCUS_WINDOW`, authorized-folder forwarding/persistence, repair retry
+with smart replay off, real process clue (`explorer.exe`), refusal of unnamed password fields via
+UIA property `30019`, honest failed-retry label, inspector styling/no horizontal scroll, and
+read-only `scripts/show_run_evidence.py` for run ids/`override_applied`. Owner checks on
+`6585635`: full suite `1436 passed, 6 skipped`; Ruff clean; four `accept_*.py --fake` `PASS` with
+`acceptance_claim: false` (repair block `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
+`repairs_recorded: 1`, `real_pick: false`, `real_click: false`); policy probe `REFUSED`; consent
+probe `0 network calls / 1 network call`; `g1_review.py` exit 0; `app.py --diagnose` exit 0;
+100% app captures of editor inspector and repair failed-retry history viewed under
+`shots/tmp/g3-fixes/` (ignored; offscreen 960/1600 and 150% captures were layout-only because
+bundled fonts are unavailable offscreen). No real-desktop run was performed. Freeze moved to
+`6585635` with `GATE_FREEZE.md`, G2/G3/G4 sheets and TASK-025/026 updated together;
+`docs_recovery/ACCELERATION_PLAN_2026-12-21.md` issued. **No gate was called; G2–G5 stay not
+called and no evidence level moves.** PR #134 remains owner-authored; independent review and
+non-author gate runs are owed.
 
 ### G1 authorship note (2026-12-01)
 
@@ -106,6 +152,30 @@ recorder should produce.
 Two further classifier gaps were found on 2026-12-02/03 and belong to the same review: #57
 (`RawDraftAction.source_event` is ignored) and #60 (every `PRESS_KEYS` combination is
 `DESTRUCTIVE`, including `ctrl+c`). Both have reproductions and are assigned to User 2.
+
+### P0-08 completion and L0 verification (2026-12-07)
+
+User 2's implementation (PR #91, commits `210ba14` and merge head `a9c5ace`) completed the safety
+gate: deterministic desktop/browser paths stop before a provider call on `DESTRUCTIVE`, unknown or
+missing class, and `READ_ONLY` on a state-changing kind; smart replay keeps its resolver
+confirmation policy. The classifier now reads `RawDraftAction.source_event`, unions target,
+descriptor and element identity (destructive evidence wins), is key-aware for `PRESS_KEYS`, and
+fails closed on malformed target JSON. Save-before-close requires recorded evidence and matching
+executable/process identity.
+
+Because `engine/` and the append-only log are owner-only for collaborators, the tree landed through
+the owner review branch as PR #93 (`46366b2`); the only merge resolution was appending User 2's
+log entries. User 1 independently verified on the merged head:
+
+- the four contracted tests -> `4 passed`;
+- targeted safety/workflow/provider suites -> `187 passed, 1 skipped` (symlink skip);
+- `scripts/g1_review.py` -> exit 0 (`probe_policy_bypass` REFUSED, consent `0 / 1`, 6 named tests);
+- local full suite -> `1311 passed, 6 skipped in 163.06s`, exit 0;
+- CI and SonarCloud on PR #93 -> pass.
+
+P0-08 moves to **Passed** at L0. G1 is **not called** for this revision, and no real-desktop run is
+claimed. A review follow-up is recorded in the handoff: the `READ_ONLY` inconsistency check covers
+deterministic paths; smart replay relies on the resolver policy for the same steps.
 
 ### P0-09 test-name alignment (2026-12-01)
 
@@ -202,7 +272,7 @@ same as a capability that can run.
 - Build: `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0, ending
   `Building COLLECT COLLECT-00.toc completed successfully` / `Build complete!`. Output:
   `evidence/p0-13-build.log` (local username redacted as `<user>`).
-- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+- Smoke test: `dist\Once\Once.exe --smoke-test --data-dir <temp>\once-p013-data`
   -> `EXIT=0`, and the data folder contained `logs`, `once.db`, `recordings`, `workflows`. No
   user-profile data directory was touched.
 - L1 test: `tests/test_app_entry.py::test_data_dir_flag_isolates_the_database` plus
@@ -237,3 +307,122 @@ same as a capability that can run.
 - **G1 remains not called at the time of this section.** It was called later: see the
   **G1 independent review 2026-12-06 — PASS** section above. This section is post-merge verification,
   not gate acceptance.
+
+### P0-05 rerun and G2 blocked attempt 2026-12-07 (`a239865`)
+
+Both commands ran from PowerShell on the real Windows desktop. `a239865` was
+the branch head then; it is content-equivalent to the integration merge
+`a404ebe` for these files (docs only in between).
+
+**P0-05 rerun (mechanical, not a gate):**
+
+```text
+$ $env:ONCE_REAL_DESKTOP='1'; ./.venv/Scripts/python.exe scripts/p0_05_review.py
+HEAD: a239865 docs(pilot): mark the F1 methods executable and the real G2 tour next
+2 passed in 0.33s          # L0 identity tests
+1 passed in 5.60s          # L2 Calculator Standard -> Scientific
+p005_exit=0
+```
+
+This is the same owner-authored test pair and Calculator probe, rerun by the
+owner through the review harness. It is **not** an independent rerun. P0-05
+stays **Partial** until User 2 or the human owner runs the harness and says so
+on the tracking issue. It is not G2 evidence.
+
+**G2 attempt (blocked, no result):**
+
+- The desktop already had a modified Notepad document open. The harness expects
+  a window titled `Untitled - Notepad`; that window did not exist.
+- The first step failed with
+  `The identified window was not found within 5 seconds, so focus was not changed. after 1 attempt(s).`
+  Every later step was `SKIPPED` and the harness exited 1. No click, keystroke,
+  or close reached any application. G2 remains **not called**.
+- The run was stopped at that point. It did not close or save the person's
+  document.
+
+**Two defects the blocked run exposed (code inspection, not executed):**
+
+1. `scripts/accept_f1.py` has no `LAUNCH_APPLICATION` step, but
+   `close_application` refuses an app the run did not launch
+   (`registered=false`). The harness therefore cannot pass its own close step
+   even with a clean window. Scoped in `tasks/TASK-024.md`, together with the
+   unique-window/own-PID requirement.
+2. `click_element` refuses `invoke` on control types outside its clickable
+   allowlist, and Notepad's editor is `Edit`/`Document`, so the click step
+   would fail after the focus step was fixed. The existing
+   `_click_element_center_fallback` is unreachable for those types because the
+   guard raises first. Filed for User 2 as #96; the harness task does not hide it.
+
+No real-desktop evidence is claimed from this attempt. The earlier P0-05
+Calculator replay remains the only real-desktop run recorded for this date.
+
+### F1 real tour on Character Map (2026-12-07, harness rework)
+
+The F1 harness was reworked to launch its own scratch application and drive it
+(`tasks/TASK-024.md`): the launch hook starts the app, waits for the visible
+window, builds the workflow from the discovered title, and the harness cleanup
+stops only the started process.
+
+Real run on 2026-12-07:
+
+```text
+$env:ONCE_REAL_DESKTOP='1'
+<once-repo>\.venv\Scripts\python.exe scripts\accept_f1.py
+```
+
+- Report: `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,
+  `run.status: SUCCEEDED`; every step (`focus`, `click`, `double`, `right`,
+  `scroll`, `keys`, `type`, `save`) `SUCCEEDED`; exit 0.
+- Cleanup: the started process was stopped afterwards (0 leftover processes).
+- The tour clicked the invokable button only (`automation_id=103`). It did not
+  click an editor control, so the provider `Edit` refusal (#96) was not exercised.
+
+This is a real external-application F1 run but not G2 gate acceptance, and the
+provider click gap remains open (issue #96). The tour must not be read as proof
+that clicking any control works.
+
+## QA Framework merge and G3 editor safety re-freeze (2026-12-22; not a gate)
+
+Owner checks only; no gate was called and no evidence level moves.
+
+- PR #139 (merged as `6fa983a`) integrated User 2's QA Framework stack #136/#137/#138 with
+  owner SonarCloud fixes `c8678fc`: the S5863 reliability bug fixed and the duplicated schema-2
+  fixture moved to `tests/qa_helpers.py`. CI, `pr-guards` and SonarCloud passed (quality gate
+  OK: reliability A, 0.6% new-code duplication). Test tooling only; no app behaviour change.
+- PR #140 (head `421070b`, code commit `e6879b3`, brief `tasks/TASK-030.md`, merged as
+  `1cce42f`) fixed the remaining G3 blocker from User 3's 2026-12-21 attempt on `6585635`: an
+  editor-built `CLICK_UI_ELEMENT` step kept `READ_ONLY`. `WorkflowEditorSession.update_step` now
+  re-derives `safety` with `classify_safety` when the kind changes. Owner-authored
+  (AI-assisted), not gate evidence.
+- Owner checks on `421070b`: full suite `1655 passed, 6 skipped in 169.75s`; Ruff format/check
+  clean; four `accept_*.py --fake` `PASS` with `acceptance_claim: false`; `probe_policy_bypass.py`
+  `REFUSED`;   `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
+  real-desktop run. Freeze moved to `421070b`; G2–G5 remain **not called** and PR #112 stays
+  unmerged.
+
+## G3 PASS and G4 withdrawn (2026-12-22 afternoon)
+
+Owner read and decision on 2026-12-22; the G3 row moved to **Passed** and no other gate row moved.
+
+- **G3 record:** User 3 (`@Hedi-Choukeni`) posted the `docs/RUN_SHEET_G3.md` template verbatim on
+  PR #112 at 12:45 UTC on frozen head `421070b` (`git log -1 --oneline` matches), with a 13:31 UTC
+  correction to the local-suite line: `1655 passed, 6 skipped`, matching the owner baseline (the
+  earlier `5 failed, 1650 passed` was Chrome unavailable plus `git_sha UNKNOWN` in a WSL-created
+  worktree). Record values: baseline `ba73c888` SUCCEEDED; renamed-target run `0003305e` FAILED
+  (`Could not find the 'once-g3-target' listitem in g3-run-final. after 1 attempt(s).`); retry
+  `96536fbd` SUCCEEDED with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and
+  `override_applied=step-2`; own-window and password refusals quoted; restart restore and
+  stale-target refusal verified; `accept_repair.py --fake` PASS with `acceptance_claim: false`.
+  Head check: `git diff --name-only 421070b..origin/pilot/integration` lists only docs/tasks files.
+  Independence: the repair files (`d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`, `6585635`) are
+  owner-authored; User 3 authored `d9699ca` (`_validate_approved_overrides` in
+  `controller/service.py`), an approved-override safety guard in the shared approval gate, not
+  the repair behaviour under test. **Owner decision 2026-12-22: G3 PASS.**
+- **G4 withdrawn:** owner decision on PR #112 (2026-12-21 13:43 UTC): no eligible independent
+  runner (all three team members authored files on the tested launch/click/inspect/close path; the
+  owner cannot self-clear), and the Calculator harness has a Windows 10 `CalculatorResults`
+  mismatch recorded as a harness defect. G4 stays **not called**.
+- **G2 / G5:** no G2 record was posted as of 13:48 UTC; G5 has 0 participants and its "G2 record
+  read" precondition is unmet. Both stay **not called**.
+- **PR #112:** head `1efa211`, `CI` and `pr-guards` pass, SonarCloud quality gate passed (12:24
+  UTC). Release stays **DEFER** (conditions 2, 4, 5 open).

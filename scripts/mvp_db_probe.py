@@ -1,9 +1,12 @@
 """Time-boxed MVP probe: what is in the history DB, esp. recording-draft runs."""
 
+import os
 import sqlite3
 import sys
+from pathlib import Path
 
-DB = r"C:\Users\DELL\AppData\Local\Once\history.db"
+_local_app_data = os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))
+DB = str(Path(_local_app_data) / "Once" / "history.db")
 
 con = sqlite3.connect(DB)
 con.row_factory = sqlite3.Row

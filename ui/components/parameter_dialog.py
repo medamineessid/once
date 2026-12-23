@@ -7,15 +7,16 @@ from typing import override
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
-    QDialogButtonBox,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QVBoxLayout,
     QWidget,
 )
 
-from ui.motion import fade_dialog
-from ui.styles import SPACING_LG, SPACING_MD, SPACING_SM
+from ui.components.buttons import ActionButton
+from ui.motion import fade_dialog, fit_dialog_to_content
+from ui.styles import SPACING_LG, SPACING_MD, SPACING_SM, apply_theme
 
 
 class ParameterDialog(QDialog):
@@ -26,6 +27,8 @@ class ParameterDialog(QDialog):
         self.setObjectName("parameterDialog")
         self.setWindowTitle("This automation needs a value")
         self.setModal(True)
+        self.setMinimumWidth(440)
+        apply_theme(self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(SPACING_LG, SPACING_LG, SPACING_LG, SPACING_LG)
         layout.setSpacing(SPACING_SM)
@@ -43,24 +46,41 @@ class ParameterDialog(QDialog):
             label = QLabel(name.replace("_", " ").capitalize(), self)
             label.setObjectName("fieldLabel")
             field = QLineEdit(self)
-            field.setObjectName(f"parameterField_{name}")
+            field.setObjectName("parameterField")
             field.setPlaceholderText(f"Value for {name}")
             layout.addWidget(label)
             layout.addWidget(field)
             self._fields[name] = field
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-            parent=self,
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
+        # The platform's own dialog buttons painted white on the light dialog
+        # and could not be read, so both answers are the app's buttons.
+        answers = QHBoxLayout()
+        answers.addStretch(1)
+        self._cancel_button = ActionButton("Cancel", variant="secondary", parent=self)
+        self._cancel_button.clicked.connect(self.reject)
+        self._ok_button = ActionButton("OK", variant="primary", parent=self)
+        self._ok_button.setDefault(True)
+        self._ok_button.clicked.connect(self.accept)
+        answers.addWidget(self._cancel_button)
+        answers.addWidget(self._ok_button)
         layout.addSpacing(SPACING_MD)
-        layout.addWidget(buttons)
+        layout.addLayout(answers)
+
+        fit_dialog_to_content(self)
         fade_dialog(self)
         first = next(iter(self._fields.values()), None)
         if first is not None:
             first.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    @property
+    def ok_button(self) -> ActionButton:
+        """The primary answer, for tests."""
+        return self._ok_button
+
+    @property
+    def cancel_button(self) -> ActionButton:
+        """The outlined cancel answer, for tests."""
+        return self._cancel_button
 
     @override
     def values(self) -> dict[str, str]:

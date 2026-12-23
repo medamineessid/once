@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .workflow import (
     DesktopActions,
     ProgressCallback,
     SmartReplayProvider,
+    StepDescriptor,
     StepKind,
     StepResult,
     StepStatus,
@@ -147,6 +149,8 @@ class ReplayExecutor:
         desktop_actions: DesktopActions | None = None,
         browser_actions: BrowserActions | None = None,
         smart_replay: SmartReplayProvider | None = None,
+        start_at_step_id: str | None = None,
+        overrides: Mapping[str, StepDescriptor] | None = None,
     ) -> WorkflowRun:
         """Preview or execute the allowlisted read-only actions."""
         self.validate(workflow)
@@ -181,4 +185,6 @@ class ReplayExecutor:
             desktop_actions=desktop_actions,
             browser_actions=browser_actions,
             smart_replay=smart_replay,
+            start_at_step_id=start_at_step_id,
+            overrides=overrides,
         )

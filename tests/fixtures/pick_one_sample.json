@@ -1,0 +1,15 @@
+{
+  "reason": "Two controls match \"Save\" equally well.",
+  "choices": [
+    {
+      "label": "Save",
+      "detail": "Same role, name and access key",
+      "location": "Invoice 1042 — Notepad"
+    },
+    {
+      "label": "Save",
+      "detail": "Same role, name and access key",
+      "location": "Q3 report — Notepad"
+    }
+  ]
+}

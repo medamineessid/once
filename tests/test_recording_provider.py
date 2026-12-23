@@ -6,6 +6,7 @@ import json
 
 from ai.models import AnalysisRequest, ProviderDraft
 from ai.provider import deterministic_recording_provider
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, WorkflowRunner
 from recorder.drafts import RawDraft, RawDraftAction, build_raw_draft
 from recorder.models import RecordedEvent, RecordedEventKind, Recording, UIElementInfo
@@ -441,3 +442,539 @@ def test_title_changes_never_become_steps_in_a_draft() -> None:
     proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
 
     assert [step.kind for step in proposal.workflow.steps] == [StepKind.LAUNCH_APPLICATION]
+
+
+def _app_action(
+    sequence: int,
+    description: str,
+    source_event: RecordedEventKind,
+    *,
+    executable: str,
+    process: str = "app.exe",
+    title: str = "Example App",
+    **kwargs: object,
+) -> RawDraftAction:
+    return RawDraftAction(
+        sequence,
+        description,
+        source_event,
+        process_name=process,
+        window_title=title,
+        executable_path=executable,
+        **kwargs,
+    )
+
+
+def test_recorded_save_shortcut_makes_the_later_close_reversible() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe,
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    save = next(step for step in proposal.workflow.steps if step.kind is StepKind.PRESS_SHORTCUT)
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert save.safety is SafetyClass.REVERSIBLE
+    assert close.safety is SafetyClass.REVERSIBLE
+
+
+def test_recorded_save_click_makes_the_later_close_reversible() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Click the 'Save' Button.",
+                RecordedEventKind.MOUSE_CLICK,
+                executable=exe,
+                element=UIElementInfo(name="Save", control_type="Button"),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert close.safety is SafetyClass.REVERSIBLE
+
+
+def test_close_without_a_recorded_save_stays_destructive() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert close.safety is SafetyClass.DESTRUCTIVE
+
+
+def test_a_recorded_click_on_delete_is_destructive() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Click the 'Delete' Button.",
+                RecordedEventKind.MOUSE_CLICK,
+                executable=exe,
+                element=UIElementInfo(name="Delete", control_type="Button"),
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    click = next(step for step in proposal.workflow.steps if step.kind is StepKind.CLICK_UI_ELEMENT)
+    assert click.safety is SafetyClass.DESTRUCTIVE
+
+
+def _closes(proposal) -> list:
+    return [step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION]
+
+
+def test_a_save_in_another_application_does_not_authorize_the_close() -> None:
+    exe_a = r"C:\Program Files\Alpha\alpha.exe"
+    exe_b = r"C:\Program Files\Beta\beta.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An alpha.exe window opened: Alpha.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe_a,
+                process="alpha.exe",
+                title="Alpha",
+            ),
+            _app_action(
+                2,
+                "A beta.exe window opened: Beta.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe_b,
+                process="beta.exe",
+                title="Beta",
+            ),
+            _app_action(
+                3,
+                "Press Ctrl+S in Beta.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe_b,
+                process="beta.exe",
+                title="Beta",
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                4,
+                "The alpha.exe window closed: Alpha.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe_a,
+                process="alpha.exe",
+                title="Alpha",
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_a_save_after_the_close_does_not_authorize_that_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+            _app_action(
+                3,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe,
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                4,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [
+        SafetyClass.DESTRUCTIVE,
+        SafetyClass.REVERSIBLE,
+    ]
+
+
+def test_a_save_as_click_does_not_authorize_the_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Click the 'Save As' Button.",
+                RecordedEventKind.MOUSE_CLICK,
+                executable=exe,
+                element=UIElementInfo(name="Save As", control_type="Button"),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_conflicting_application_identity_does_not_authorize_the_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            _app_action(
+                2,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                executable=exe,
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+                process="other.exe",
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_a_save_with_no_application_identity_does_not_authorize_the_close() -> None:
+    exe = r"C:\Program Files\Example\app.exe"
+    draft = _draft(
+        (
+            _app_action(
+                1,
+                "An app.exe window opened: Example App.",
+                RecordedEventKind.WINDOW_OPEN,
+                executable=exe,
+            ),
+            RawDraftAction(
+                2,
+                "Press Ctrl+S in Example App.",
+                RecordedEventKind.KEY_PRESS,
+                window_title="Example App",
+                key="s",
+                modifiers=("ctrl",),
+            ),
+            _app_action(
+                3,
+                "The app.exe window closed: Example App.",
+                RecordedEventKind.WINDOW_CLOSE,
+                executable=exe,
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [step.safety for step in _closes(proposal)] == [SafetyClass.DESTRUCTIVE]
+
+
+def test_notepad_search_recording_maps_to_launch_type_and_close_only() -> None:
+    """A Win-key search -> Notepad -> type -> close recording stays replayable.
+
+    The Win key is deliberately not recorded. The transient SearchHost window,
+    its focus/title noise, the redundant focus events for the app this draft
+    itself launches, and the caption close click recorded after WINDOW_CLOSE
+    must never become replayable steps.
+    """
+    notepad = (
+        r"C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0"
+        r"_x64__8wekyb3d8bbwe\Notepad\Notepad.exe"
+    )
+    search = r"C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe"
+    title = "car does stunt.txt \u2013 Bloc-notes"
+    draft = _draft(
+        (
+            RawDraftAction(
+                1,
+                "Switch to the 'Rechercher' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+            ),
+            RawDraftAction(
+                2,
+                "A SearchHost.exe window opened: Rechercher.",
+                RecordedEventKind.WINDOW_OPEN,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+            ),
+            RawDraftAction(
+                3,
+                "Text input in Rechercher: 'note'.",
+                RecordedEventKind.TEXT_INPUT,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+                element=UIElementInfo(
+                    automation_id="SearchTextBox",
+                    control_type="Edit",
+                    name="Zone de recherche",
+                    class_name="RichEditBox",
+                ),
+                text="note",
+            ),
+            RawDraftAction(
+                4,
+                "Click the 'CoreInput' pane in Rechercher.",
+                RecordedEventKind.MOUSE_CLICK,
+                process_name="SearchHost.exe",
+                window_title="Rechercher",
+                executable_path=search,
+                element=UIElementInfo(
+                    control_type="Pane",
+                    name="CoreInput",
+                    class_name="Windows.UI.Core.CoreComponentInputSource",
+                ),
+            ),
+            RawDraftAction(
+                5,
+                "A Notepad.exe window opened: Bloc-notes.",
+                RecordedEventKind.WINDOW_OPEN,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                6,
+                "Switch to the 'Bloc-notes' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="Notepad.exe",
+                window_title="Bloc-notes",
+            ),
+            RawDraftAction(
+                7,
+                f"The Notepad.exe window title changed to: *{title}.",
+                RecordedEventKind.WINDOW_TITLE_CHANGED,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                8,
+                f"Switch to the '*{title}' window.",
+                RecordedEventKind.WINDOW_FOCUS,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+            ),
+            RawDraftAction(
+                9,
+                f"Text input in *{title}: 'hello'.",
+                RecordedEventKind.TEXT_INPUT,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+                element=UIElementInfo(
+                    control_type="Document",
+                    name="\u00c9diteur de texte",
+                    class_name="RichEditD2DPT",
+                ),
+                text="hello",
+            ),
+            RawDraftAction(
+                10,
+                f"The Notepad.exe window closed: *{title}.",
+                RecordedEventKind.WINDOW_CLOSE,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+            ),
+            RawDraftAction(
+                11,
+                f"Click the 'Fermer' button in *{title}.",
+                RecordedEventKind.MOUSE_CLICK,
+                process_name="Notepad.exe",
+                window_title=f"*{title}",
+                executable_path=notepad,
+                element=UIElementInfo(control_type="Button", name="Fermer"),
+            ),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [(step.kind, step.name) for step in proposal.workflow.steps] == [
+        (StepKind.LAUNCH_APPLICATION, "Open Notepad"),
+        (StepKind.TYPE_TEXT, "Type in \u00c9diteur de texte"),
+        (StepKind.CLOSE_APPLICATION, "Close Notepad"),
+    ]
+    type_target = json.loads(proposal.workflow.steps[1].target)
+    assert type_target["window"] == {"title": f"*{title}"}
+    assert type_target["element"] == {
+        "control_type": "Document",
+        "class_name": "RichEditD2DPT",
+        "name": "\u00c9diteur de texte",
+    }
+    assert type_target["text"] == "hello"
+    assert json.loads(proposal.workflow.steps[2].target) == {"executable": notepad}
+
+
+def test_slow_typing_chunks_merge_into_one_type_step_with_first_title() -> None:
+    """Owner's 2026-12-23 Notepad recording: slow typing split 'hello im alive'.
+
+    The draft had four TYPE_TEXT steps (he / llo / space / im alive) whose
+    window titles changed with every chunk, so replay replaced the field per
+    chunk and failed on the later titles. Adjacent chunks on the same control
+    and app must become one step with the title before typing.
+    """
+    notepad = (
+        r"C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0"
+        r"_x64__8wekyb3d8bbwe\Notepad\Notepad.exe"
+    )
+    doc = UIElementInfo(
+        control_type="Document",
+        name="\u00c9diteur de texte",
+        class_name="RichEditD2DPT",
+    )
+    title = "Sans titre \u2013 Bloc-notes"
+
+    def action(
+        sequence: int,
+        kind: RecordedEventKind,
+        window_title: str,
+        *,
+        text: str | None = None,
+    ) -> RawDraftAction:
+        return RawDraftAction(
+            sequence,
+            "observed",
+            kind,
+            process_name="Notepad.exe",
+            window_title=window_title,
+            executable_path=notepad,
+            element=doc if kind is RecordedEventKind.TEXT_INPUT else None,
+            text=text,
+        )
+
+    draft = _draft(
+        (
+            action(1, RecordedEventKind.WINDOW_OPEN, title),
+            action(2, RecordedEventKind.WINDOW_FOCUS, title),
+            action(3, RecordedEventKind.TEXT_INPUT, title, text="he"),
+            action(4, RecordedEventKind.WINDOW_TITLE_CHANGED, "*he \u2013 Bloc-notes"),
+            action(5, RecordedEventKind.TEXT_INPUT, "*he \u2013 Bloc-notes", text="llo"),
+            action(6, RecordedEventKind.TEXT_INPUT, "*hello \u2013 Bloc-notes", text=" "),
+            action(7, RecordedEventKind.TEXT_INPUT, "*hello \u2013 Bloc-notes", text="im alive"),
+            action(8, RecordedEventKind.WINDOW_CLOSE, "*hello im alive \u2013 Bloc-notes"),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [(step.kind, step.name) for step in proposal.workflow.steps] == [
+        (StepKind.LAUNCH_APPLICATION, "Open Notepad"),
+        (StepKind.TYPE_TEXT, "Type in \u00c9diteur de texte"),
+        (StepKind.CLOSE_APPLICATION, "Close Notepad"),
+    ]
+    type_target = json.loads(proposal.workflow.steps[1].target)
+    assert type_target["window"] == {"title": title}
+    assert type_target["text"] == "hello im alive"

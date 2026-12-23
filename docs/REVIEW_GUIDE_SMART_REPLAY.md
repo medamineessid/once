@@ -1,7 +1,7 @@
 # Review guide: one step through smart replay
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-17 · `pilot/integration` `bb2f645`
 Owner: lane A (replay core)
 
 
@@ -15,9 +15,9 @@ code that implements it.
 ## The path of one step, in order
 
 1. **The step was recorded.** The recorder writes events; saving a recording
-   builds a draft (`ui/shell.py`, `build_raw_draft`) and turns each event into a
-   step. The step keeps a *descriptor*: a bag of independent clues about what
-   was clicked, not a coordinate.
+   builds a draft (`recorder/drafts.py:51`, called from `ui/shell.py:706`) and
+   turns each event into a step. The step keeps a *descriptor*: a bag of
+   independent clues about what was clicked, not a coordinate.
 
 2. **The descriptor is made** — `integrations/uia_adapter.py`,
    `descriptor_from_element(...)` (live element) and `descriptor_from_event(...)`
@@ -88,35 +88,70 @@ code that implements it.
     `StepResolution` (decision, strategy = which clue kinds matched, confidence,
     up to four alternatives, up to four `differed` lines, and the resolver\'s own
     explanation). It travels on `StepResult.resolution` and is copied into the
-    workflow run\'s results (`engine/workflow.py`). **Not finished:**
-    `StepResolution` is not yet written to the history database or drawn on the
-    Activity page — today the run report shows the step *message* only.
+    workflow run\'s results (`engine/workflow.py:1500-1505`, `:1522-1527`).
+    **Not finished:** `StepResolution` is still not written to the history
+    database (`storage/history.py:90-107` stores status, message and evidence
+    only) or drawn on the Activity page or run report — those pages show the
+    step message and evidence, not the resolution account.
 
 ## What is on by default
 
-Nothing. And "nothing" has three layers, which is the honest answer for a demo:
+Smart replay starts off. The layers that keep that honest today:
 
-- the switch is off: `SmartReplayOptions(enabled=False)`, and
-  `options_from_environment` reads `ONCE_SMART_REPLAY` and enables it only for
-  the exact string `"1"`;
-- even with the switch on, the app does not pass a `SmartReplay` into the
-  executor: `controller/service.py` builds `ReplayExecutor()` and
-  `ReplayExecutor(DESKTOP_EXECUTION_POLICY)` without `smart_replay=`, so
-  `WorkflowRunner` sees `None` and every step takes the old path;
-- there is no UI toggle anywhere (`ui/` never mentions smart replay).
+- the Settings checkbox **Enable smart replay** is unchecked by default
+  (`ui/pages/settings.py:107-120`, `:178-198`; `tests/test_shell.py:226-234`);
+  the service starts disabled and `smart_replay_enabled` is false unless a
+  setting or `ONCE_SMART_REPLAY=1` says otherwise
+  (`controller/service.py:193-196`, `:288-292`);
+- the choice is persisted per app-data folder in `smart-replay.json`
+  (`controller/service.py:294-347`); a reload keeps it
+  (`tests/test_desktop_controller.py:75-89`), an explicit setting wins over the
+  environment variable (`:100-111`), and malformed settings fail closed
+  (`:129-143`);
+- when the switch is off, `_active_smart_replay()` returns `None`
+  (`controller/service.py:349-351`), so both executors receive
+  `smart_replay=None` (`controller/service.py:620-632`, `:886-894`) and every
+  step takes the old deterministic path.
+
+When it is on, the controller hands `_DesktopSmartReplayProvider` to both replay
+paths (`controller/service.py:620-632`, `:886-894`). For descriptor-bearing
+desktop steps the provider builds `SmartReplay` with
+`SmartReplayOptions(enabled=True, unattended=False)`
+(`controller/service.py:79-105`). It does not pass an `ask_user` callback yet,
+so during replay an `ASK_USER` decision becomes a stop with "Nothing was
+clicked." rather than a dialog.
 
 So a user who simply runs Once gets the deterministic behaviour they had before
 the feature existed.
 
 ## How to turn it on
 
-Smart replay is currently exercised by code and by tests, not by the app:
+In the app, open **Settings** and tick **Enable smart replay** in the Smart
+replay card (`ui/pages/settings.py:107-120`). The click calls
+`WorkflowService.set_smart_replay_enabled` (`ui/pages/settings.py:186-198`,
+`controller/service.py:320-347`), which writes `smart-replay.json` under the
+app-data folder and applies to the next run. A write failure restores the
+checkbox and shows an error banner (`ui/pages/settings.py:188-197`).
+
+The environment switch remains supported as a fallback when no
+`smart-replay.json` exists:
 
 ```powershell
 $env:ONCE_SMART_REPLAY = "1"      # off unless this is exactly "1"
 ```
 
-and then, in code, build the pair and hand it to the executor:
+The controller reads it in `smart_replay_enabled` (`controller/service.py:288-292`);
+an explicit saved setting wins over it. `options_from_environment` applies the
+same exact `"1"` check for code that builds options directly
+(`engine/smart_replay.py:89-101`).
+
+Tests and the scenario lab construct `SmartReplay` directly, e.g.
+`tests/test_smart_replay.py` and `tests/scenarios/lab.py:199-212`; their fake
+and local surfaces never touch a real desktop. Automated tests never call a live
+application; a real desktop run needs `ONCE_REAL_DESKTOP=1` and is skipped
+everywhere else.
+
+For reference, the direct wiring used by tests looks like this:
 
 ```python
 from engine.smart_replay import SmartReplay, options_from_environment
@@ -129,11 +164,6 @@ adapter = UiaTargetAdapter(surface, target_json)
 smart = SmartReplay(adapter, options)  # pass as smart_replay=...
 ```
 
-The working example of that wiring lives in `tests/test_smart_replay.py` and in
-the scenario lab, `tests/scenarios/lab.py` (its fake surface never touches a
-real desktop). Automated tests never call a live application; a real desktop run
-needs `ONCE_REAL_DESKTOP=1` and is skipped everywhere else.
-
 ## What a wrong click would have to get past
 
 Five independent walls, in the order they are hit:
@@ -144,8 +174,8 @@ Five independent walls, in the order they are hit:
    app-scope clue and is disqualified. A coordinate alone can never select it.
 2. **It must score decisively.** At least 30 identity points, and 20 points
    clear of the runner-up, or the resolver refuses to act. Two identical "Delete"
-   buttons score the same, so the gap is zero — that becomes a question, not a
-   click.
+   buttons score the same, so the gap is zero — that becomes a question (or a
+   safe stop when no one can answer), not a click.
 3. **It must not be destructive.** A `DESTRUCTIVE` step is never chosen
    automatically, even with a perfect score: it asks a person, or stops.
 4. **It must be watched or it must stop.** An unattended run cannot ask, so any

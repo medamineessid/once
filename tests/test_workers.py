@@ -67,6 +67,34 @@ def test_worker_emits_failure_for_invalid_workflow(qtbot: QtBot) -> None:
     thread.wait()
 
 
+def test_worker_passes_allowed_root_to_the_fallback_run(qtbot: QtBot, tmp_path) -> None:
+    marker = tmp_path / "marker.txt"
+    marker.write_text("marker", encoding="utf-8")
+    workflow = Workflow(
+        "worker-path",
+        "Worker path",
+        (
+            WorkflowStep(
+                "check",
+                "Check the marker",
+                StepKind.INSPECT_PATH,
+                "Path inspected.",
+                target=str(marker),
+            ),
+        ),
+    )
+    worker = WorkflowWorker(WorkflowService(), workflow, allowed_root=tmp_path)
+    thread = QThread()
+    worker.moveToThread(thread)
+    thread.started.connect(worker.run)
+    with qtbot.waitSignal(worker.finished, timeout=2000) as signal:
+        thread.start()
+    thread.quit()
+    thread.wait()
+
+    assert signal.args[0].results[0].status.value == "VERIFIED"
+
+
 def test_worker_refuses_mutating_workflow_without_approval(qtbot: QtBot) -> None:
     """P0-03: the UI worker cannot run a desktop mutation through the fallback."""
     workflow = Workflow(

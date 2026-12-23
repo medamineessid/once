@@ -75,12 +75,14 @@ class FakeSurface:
         elements: list[FakeElement] | None = None,
         *,
         title: str = "Once demo",
+        process_name: str | None = None,
         in_front: bool = True,
         focus_works: bool = True,
         scale: int = 1,
     ) -> None:
         self.elements = elements if elements is not None else [FakeElement()]
         self.title = title
+        self._process_name = process_name
         self.in_front = in_front
         self.focus_works = focus_works
         self.scale = scale
@@ -101,6 +103,9 @@ class FakeSurface:
 
     def window_title(self) -> str:
         return self.title
+
+    def process_name(self) -> str | None:
+        return self._process_name
 
     def descendants(self, window: object) -> list[FakeElement]:
         self.descendant_scans += 1
@@ -518,6 +523,85 @@ def test_a_shortcut_outside_the_allowlist_sends_nothing() -> None:
 
 
 # ------------------------------------------------------------- end to end
+
+
+def test_candidates_use_the_real_process_name_not_the_window_title() -> None:
+    surface = FakeSurface(
+        [
+            FakeElement(
+                element_info=FakeInfo(
+                    name="once-g3-target-renamed", automation_id="0", control_type="ListItem"
+                )
+            )
+        ],
+        title="g3-run",
+        process_name="explorer.exe",
+    )
+
+    candidates = adapter(surface).candidates(step())
+
+    processes = [clue.value for clue in candidates[0].clues if clue.kind is ClueKind.PROCESS]
+    assert processes == ["explorer.exe"]
+
+
+def test_no_process_clue_is_emitted_when_the_process_is_unknown() -> None:
+    surface = FakeSurface(title="g3-run")
+
+    candidates = adapter(surface).candidates(step())
+
+    assert all(clue.kind is not ClueKind.PROCESS for clue in candidates[0].clues)
+
+
+def test_a_picked_target_resolves_when_the_process_name_differs_from_the_title() -> None:
+    recorded = FakeInfo(name="once-g3-target-renamed", automation_id="0", control_type="ListItem")
+    descriptor = descriptor_from_element(recorded, process="explorer.exe")
+    assert descriptor is not None
+    target = json.dumps(
+        {
+            "window": {"title": "g3-run"},
+            "element": {"name": "once-g3-target-renamed", "control_type": "ListItem"},
+        }
+    )
+    pick_step = step(target=target, descriptor=descriptor, safety=SafetyClass.REVERSIBLE)
+    surface = FakeSurface(
+        [FakeElement(element_info=recorded)], title="g3-run", process_name="explorer.exe"
+    )
+    clock = FakeClock()
+    replay = SmartReplay(
+        adapter(surface, target=target, clock=clock),
+        SmartReplayOptions(enabled=True, unattended=True),
+        sleep=clock.sleep,
+        clock=clock,
+    )
+
+    result = replay.run_step(pick_step, lambda: False)
+
+    assert result.status is StepStatus.SUCCEEDED, result.message
+    assert len(surface.invoked) == 1
+
+
+def test_real_surface_reports_the_process_image_name(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from integrations import uia_adapter
+    from integrations.uia_adapter import PywinautoSurface
+
+    expected = SimpleNamespace(
+        element_info=SimpleNamespace(process_id=1234, name="g3-run"), handle=1
+    )
+
+    class FakeDesktop:
+        def windows(self):
+            return [expected]
+
+    surface = PywinautoSurface(
+        json.dumps({"window": {"title": "g3-run"}}), desktop_factory=FakeDesktop
+    )
+    monkeypatch.setattr(
+        uia_adapter, "process_image_name", lambda pid: "explorer.exe" if pid == 1234 else None
+    )
+
+    assert surface.process_name() == "explorer.exe"
 
 
 def test_a_captured_descriptor_drives_the_flag_gated_layer_to_a_click() -> None:

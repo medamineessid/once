@@ -138,6 +138,36 @@ def reveal_lines(
         QTimer.singleShot(delay, _start)
 
 
+def fit_dialog_to_content(dialog: QWidget) -> None:
+    """Grow a dialog to the height its own layout needs before it is shown.
+
+    A word-wrapped layout can need more height than QDialog's cached size hint
+    reports. When the window is shorter, QVBoxLayout places its last items on
+    top of each other; the cloud-consent dialog's two buttons overlapped by
+    1 px at 100% and by 23 px once the window was short. The needed height is
+    capped to the screen so a dialog can never grow past the visible desktop.
+    """
+    layout = dialog.layout()
+    if layout is None:
+        return
+    layout.activate()
+    # Measure at the narrowest width the dialog allows: word-wrapped labels
+    # need the most height there, so the result is safe at every wider width.
+    reference_width = dialog.minimumWidth() or dialog.sizeHint().width() or dialog.width()
+    needed = layout.totalHeightForWidth(reference_width)
+    screen = dialog.screen()
+    if screen is not None:
+        needed = min(needed, screen.availableGeometry().height())
+    if needed > dialog.minimumHeight():
+        # A minimum, not just a resize: Qt picks the window height from its own
+        # size hint, which is smaller than the laid-out content needs.
+        dialog.setMinimumHeight(needed)
+    if dialog.height() < needed:
+        # Height only: the width stays Qt's choice, so a wide label is never
+        # forced into a narrower dialog by this fit.
+        dialog.resize(dialog.width(), needed)
+
+
 def fade_dialog(dialog: QDialog) -> None:
     """Fade and slightly scale a dialog without delaying input."""
     if not animations_enabled():

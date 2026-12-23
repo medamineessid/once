@@ -1,7 +1,7 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-11-26 · `main 6724552`
+Last verified: 2026-12-09 · `origin/pilot/integration 8b847ac`
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
@@ -30,6 +30,9 @@ notices).
 | `docs/CONTEXT.md` | One page: what Once is, folder map, glossary, legacy modules | current | owner |
 | `docs/STATE.md` | Capabilities with an evidence level, known defects, next steps | current | owner |
 | `docs/PLAN.md` | Lanes, tasks, the status table and evidence levels | current | owner |
+| `docs/integration-publish-plan.md` | Plan and verified record for publishing the 14 integration commits, plus the CI-on-integration trigger and the merge of PR #109 | current | owner |
+| `docs/repair-loop-next-plan.md` | Ordered next steps after the merge: evidence runs, owner scope rulings, release PR | current | owner |
+| `docs/release-pr-pilot-integration.md` | Prepared `pilot/integration` -> `main` release PR: body, migration-2 note, collaborator checks | current | owner |
 | `docs/WORKFLOW.md` | Branch, pull-request and append-only log notes and exceptions | current | owner |
 | `docs/WORKING_AGREEMENT.md` | Hard rules, evidence rules, stop protocol | current | owner |
 | `docs/COLLABORATOR.md` | How your work reaches `main` | current | owner |
@@ -46,6 +49,7 @@ notices).
 | `docs/demo_checklist.md` | The demo script and its fallback | current | lane C (proof and delivery) |
 | `docs/REAL_DESKTOP_CHECKLIST.md` | The checklist a person runs on their own PC | current | lane C (proof and delivery) |
 | `docs/first_run.md` | The first-run walkthrough and the places people get stuck | current | lane B (app experience) |
+| `docs/recording-walkthrough.md` | Click-only recording test, owner answers and real-Windows snags (owner practice, not gate evidence) | current | owner |
 | `docs/PERMISSIONS.md` | What past sessions were allowed to do | current (ledger) | owner |
 | `docs/TEMPLATE.md` | The task-brief template | current | owner |
 | `docs/contracts/run-outcomes.md` | Step and run status contract | current | lane B (app experience) |
@@ -68,8 +72,9 @@ Everything in the table above must keep its header.
 
 ## Historical
 
-`docs/archive/` holds the rest, in full and unedited apart from a note at the top
-saying it is historical: the agent prompts (`AGENT_PROMPT`, `LANE_B_PROMPT`,
+`docs/archive/` holds the rest, in full apart from a note at the top saying it is
+historical and the 2026-12-14 redaction of personal machine paths and one
+mailbox: the agent prompts (`AGENT_PROMPT`, `LANE_B_PROMPT`,
 `SOLO_PROMPT`), the blocked/parked/questions notes, the autonomous decisions, the
 UX and button audits, the older progress files (`PROGRESS`, `PROGRESS-DESKTOP`,
 `PROGRESS-UI`), the lane B notes (`docs/archive/lane_b/`) and

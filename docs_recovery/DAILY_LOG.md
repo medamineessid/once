@@ -224,7 +224,7 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   (`ReplaySurface`), update the accessible name together with the title, and compare the serialized
   decision by value. Product code was not changed. Filed #65 for the original defect and asked
   User 2 to review/close the owner-authored fix.
-- **Observed:** `cmd.exe /c "cd /d C:\Users\DELL\once && set ONCE_REAL_DESKTOP=1&&
+- **Observed:** `cmd.exe /c "cd /d <once-repo> && set ONCE_REAL_DESKTOP=1&&
   .venv\Scripts\python.exe -m pytest -q tests\test_smart_replay_real_desktop.py"` ->
   `1 passed in 11.71s` on Windows 11 build 10.0.26300.10075; re-ran at the final commit ->
   `1 passed in 14.85s`. Without the flag: `30 passed, 2 skipped in 1.27s` for the two related
@@ -331,7 +331,7 @@ before G2, repair evidence before G3, or second-app evidence before G4.
 
 - **Build:** `python -m PyInstaller once.spec --noconfirm --clean` -> exit 0; log in
   `evidence/p0-13-build.log`.
-- **Smoke test:** `dist\Once\Once.exe --smoke-test --data-dir C:\Users\DELL\AppData\Local\Temp\once-p013-data`
+- **Smoke test:** `dist\Once\Once.exe --smoke-test --data-dir <temp>\once-p013-data`
   -> `EXIT=0`, with isolated `logs`, `once.db`, `recordings`, `workflows`. No user-profile data was
   touched.
 - **Defect found:** the first packaged screenshot rendered every glyph as a box because `once.spec`
@@ -418,3 +418,1017 @@ before G2, repair evidence before G3, or second-app evidence before G4.
   Branch protection requires a code-owner approval; the only code owner is the owner, so a
   collaborator must open the release PR and the owner approves it. No admin merge.
 - User 3 had no new branch, PR, or issue activity in this check.
+
+## 2026-12-06 — U3-6 review page for the new actions
+
+- Every F1 step kind now shows a plain sentence and a "what will happen" line; position-only and
+  observation-only steps carry their honesty marks in the row.
+- Replayable steps have an "Include this step" checkbox. Unchecked steps are filtered out before the
+  existing approval gate, so they never reach the executor; observation-only steps have no checkbox.
+- The 960px shell width was fixed: the clipped display title no longer forces a horizontal
+  scrollbar, and list rows reflow so the include control and titles stay visible.
+- Verification: `tests/test_review_page.py` -> `6 passed`; design/layout/text group -> `39 passed`;
+  Windows CI (`scripts/verify.ps1`) -> `1196 passed, 4 skipped`, including `tests/test_review_page.py`;
+  100%/150% screenshots viewed at 960x900 and 1600x1000, including bottom and skipped states.
+- Live #44 Windows desktop acceptance remains pending; no real-desktop pass is claimed.
+
+## 2026-12-07 — P0-08 completion integrated (PR #93)
+
+- User 2's P0-08 implementation (PR #91, commits `210ba14`/`a9c5ace`) landed through the owner
+  review branch as #93 (`46366b2`); the only merge conflict was the append-only engineering log.
+- Verified on the merged head: four contracted tests `4 passed`; targeted safety/workflow/provider
+  suites `187 passed, 1 skipped`; `scripts/g1_review.py` exit 0 (policy bypass REFUSED, consent
+  0 / 1, 6 named tests); local full suite `1311 passed, 6 skipped in 163.06s`; CI and Sonar green.
+- P0-08 moves to **Passed at L0**. G1 is not called for this revision; no real-desktop run claimed.
+- Closed #44, #53, #56, #57 and #60. Review follow-up: the READ_ONLY-on-state-changing-kind refusal
+  covers deterministic paths; smart replay relies on the resolver policy for those steps.
+
+## 2026-12-07 — F1 harness rework, real F1 tour on Character Map
+
+- The F1 harness (`scripts/accept_f1.py` + the shared launch hook in
+  `scripts/accept_common.py`) now launches its own scratch application, waits for
+  the visible window, drives the F1 steps on the discovered window, and stops
+  only the started process. Fake mode uses a fake window title.
+- Tests: `tests/test_accept_harness.py` green (fake launch, no hard-coded window
+  title, real-launch target shape, fake run not claiming acceptance).
+- Real run: `ONCE_REAL_DESKTOP=1 .\.venv\Scripts\python.exe scripts\accept_f1.py`;
+  report `mode: real`, `gate: G2`, `acceptance_claim: false`, `status: PASS`,
+  `run.status: SUCCEEDED`, all steps `SUCCEEDED`, exit 0; started process stopped
+  afterwards (no leftover process).
+- The tour clicked the invokable button (`automation_id=103`); it did not click an
+  editor. The provider `Edit` refusal remains issue #96.
+- G2 is still **not called**; this is harness evidence, not gate acceptance.
+
+## 2026-12-07 — P0-05 rerun, blocked G2 attempt, retry/harness briefs
+
+- CI recovered after the `startup_failure` window: run `47903292923` on `pilot/u1-g2-status-docs`
+  completed green, and main dispatch `47910007784` ran. PR #94 merged as `46749ac`; PR #95 merged as
+  `a404ebe` (integration head).
+- P0-05 rerun with `scripts/p0_05_review.py` on `a239865`: L0 `2 passed in 0.33s`, L2 Calculator
+  Standard → Scientific `1 passed in 5.60s`, `p005_exit=0`. The owner ran it, so this is not the
+  independent confirmation P0-05 needs; P0-05 stays **Partial**.
+- G2 attempt: a modified Notepad document was already open. The harness expects
+  `Untitled - Notepad`; the focus step failed at 5 s and every later step was `SKIPPED`, exit 1.
+  No input reached any application. G2 remains **not called**; nothing is claimed from the attempt.
+- Inspection after the failure found two harness/provider defects: `accept_f1.py` has no
+  `LAUNCH_APPLICATION` step, so its `CLOSE_APPLICATION` is refused (`registered=false`); and
+  `click_element` refuses `Edit`/`Document` before reaching its center fallback, so the editor click
+  would fail even with a clean window.
+- Scoped `tasks/TASK-023.md` (retry/repair backend: overrides, start-at-step, fresh approval,
+  repairs, history link) to unblock U3-8/U3-9, and `tasks/TASK-024.md` (F1 harness launches its own
+  window and closes only its own PID). The provider click guard is filed as #96 for User 2.
+- No owner-written engine/UI code. No gate was called.
+
+## 2026-12-08 — Uninterrupted session: four items advanced (record of what was done)
+
+Owner granted a broad, uninterrupted pass on 2026-12-08 and asked for everything to be
+documented. Four branches were cut from `pilot/integration 582939f`; nothing is pushed, no PR is
+open, and no gate was called.
+
+- `pilot/u3-evidence-merge` (`8751880`) — TASK-022: `docs_recovery/evidence/u3-summary.md`,
+  `scripts/capture_u3_evidence.py` and the six `shots/u3-evidence/` captures published; the stale
+  #85/#87 rows corrected. Re-viewing the captures found a real overlap in the cloud-consent
+  dialog (1 px at 100%, 23 px at 150%), recorded there and fixed on the next branch.
+- `pilot/u2-96-edit-click-fallback` (`8b36276`) — issue #96 option A: `Edit`/`Document` use the
+  existing verified centre fallback; every other non-invokable control is still refused. Provider
+  file `69 passed`; full suite `1318 passed, 6 skipped`; Ruff clean. No real-desktop run; G2 not
+  called.
+- `pilot/u1-dialog-fit` (`068f08d`) — `fit_dialog_to_content()` in `ui/motion.py`, called by all
+  four dialog surfaces, so a word-wrapped layout can no longer squeeze its last items. New
+  geometry test; full suite `1315 passed, 6 skipped`; 100%/150% captures regenerated with the real
+  Inter font and viewed (8 px gap at both scales).
+- `pilot/u1-v2-v4-approval` (this branch) — V2/V4: the approval panel sits under the banner, its
+  step list is bounded to 96–140 px, and the page scrolls it into view; the approval-pending state
+  keeps the "Run" label and says "Waiting for your approval before this run starts.". New
+  long-list geometry test plus pending-label assertions. `capture_ui_defects.py --out` captures at
+  960x600 and 1920x1020 were regenerated and viewed; they are stored as
+  `docs/ui-reference/my-automations-approval-after-*.png`.
+
+Not done: nothing pushed, no PRs, no issue comments, no G2/G3 call, no real-desktop automation.
+
+## 2026-12-08 — Row overflow, hero height, band rhythm, V9 detail, V3 toolbar (stacked on PR #104)
+
+Intent: the four review PRs were published; next unblocked work was the UI polish the fresh
+captures exposed. Branch `pilot/u1-row-overflow` is stacked on `pilot/u1-v2-v4-approval` (`9e1276f`)
+because PR #104 edits `ui/pages/my_automations.py`; it is stacked rather than conflicting.
+
+What the regenerated captures showed (before):
+- 960x600 Home: the hero was squeezed below its own height, so the 128px display lines painted over
+  the subtitle and both buttons; the one-line subtitle was also cut mid-word.
+- 960x600 My automations: a long automation name pushed the status chip past the row edge and the
+  Run / Open / Delete buttons out of the page entirely, so the actions were unreachable. Activity
+  and Home had the same pattern (see V11 in `docs/UI_DEFECTS.md`).
+- 960x600 My automations: the banner said only that some files could not be read (V9), the toolbar
+  was present with nothing saved, and a one-step approval left 96px of empty tan area.
+- Header bands: 4px between the micro label and the 72px title (V7).
+
+Changes, in the order they were made:
+1. `ui/components/labels.py` (new): `ElidedLabel` keeps the full text for data/tooltips, paints it
+   elided, reports a zero minimum width, and owns the row's leftover width. Used by Home recent
+   runs, Activity run rows and My automations rows (title and caption).
+2. Home scrolls (`ScrollPage`) and the hero holds `sizeHint` height, so a short window scrolls
+   instead of compressing the display type; the hero subtitle elides with a tooltip.
+3. `hero_box_height()` returns max(0.85 line box, Anton cap height + 2): the 0.85 box is 109px
+   against a 110px cap, which made the two display lines touch at 150%. The design test now pins
+   the new invariant instead of the literal 109.
+4. `band.py` uses one 12px rhythm (SPACING_MD) between micro, title and subtitle.
+5. V9: `WorkflowService.unreadable_workflows()` returns (file name, plain reason), stripping
+   absolute paths and naming invalid JSON; the banner lists up to four, then "…and N more.".
+6. Approval panel fits the step list to its rows (fixed height, capped at 140px), so one step no
+   longer leaves 96px empty.
+7. The My automations toolbar hides while nothing is saved.
+
+Defect found in my own first attempt, and fixed: with an `Ignored` size policy the title label has
+no width when it sits next to a stretch, so all row names rendered blank at 1920. The title now
+takes `stretch=1` in all three rows and `tests/test_row_overflow.py` asserts the painted text is
+non-empty, so the blank-name regression cannot come back silently.
+
+Verification actually run:
+- `pytest -q` -> `1324 passed, 6 skipped in 212.41s` (exit 0), after a first run caught the design
+  constant and a doc citation and both were corrected.
+- `ruff check` on every changed file -> clean.
+- Regenerated `scripts/capture_ui_defects.py` at 960x600 and 1920x1020, plus `QT_SCALE_FACTOR=1.5`,
+  and viewed: `docs/ui-reference/home-hero-after-960x600.png`,
+  `home-hero-after-1920x1020.png`, `home-hero-after-960x600-scale1-5.png`,
+  `my-automations-rows-after-960x600.png`, `my-automations-rows-after-1920x1020.png`.
+- `app.py --screenshot ... --page home` and `--page automations` exit 0; the Home capture was
+  viewed and renders the hero at the real 1280x820 default without overlap.
+- V10 (chip over the title) could not be reproduced at 960, 1920 or 150%; no code changed and the
+  doc says so.
+Not done: no gate called, no real-desktop run, nothing pushed yet at the time of writing.
+
+## 2026-12-08 — D5 and D6 closed (same branch, PR #106)
+
+Intent: after the V-items, the only open UI rows were the two PARTIAL D-items; both were small and
+verifiable, so they went into the same branch instead of a new one.
+
+- D5: the details line prefixed every message with `Error:` (`_show_page_error`, the delete failure
+  and `_on_run_failed`), so it read like a log line next to a banner that already carried the
+  severity. The prefix is gone; the plain sentence stays.
+- D6: a run started on My automations wrote history but only that page refreshed, so Activity and
+  Home kept the pre-run list until the user switched pages. The page now emits `run_recorded` from
+  `_on_run_finished`; the shell refreshes `activity_page` and `home_page` from it.
+- Tests: `tests/test_my_automations_page.py` (signal emitted, plain message) and
+  `tests/test_shell.py` (both pages refreshed). `tests/test_shell.py` -> `34 passed in 21.63s`;
+  `tests/test_my_automations_page.py` -> `24 passed in 1.30s`; `ruff check` clean on all four files.
+- No gate called; no real-desktop run. Branch stays stacked on PR #104.
+
+## 2026-12-08 — Activity list measured its rows instead of assuming ROW_HEIGHT (V12)
+
+Intent: V11 fixed the Activity row layout, but that page had never been captured at 960, so it was
+captured before claiming it: the elision worked, and a second defect showed up under it.
+
+- `ui/pages/activity.py` set `_history_list` to `12 + runs * (ROW_HEIGHT + 12)`. A one-line caption
+  row is shorter than `ROW_HEIGHT`, so three runs left ~150px of empty list box and pushed `Select a
+  run to see details.` to the bottom of the page. The list now sums its real
+  `sizeHintForRow(i)` values (capped at 520px, floored at one `ROW_HEIGHT`).
+- Test: `tests/test_activity_page.py::test_the_run_list_is_as_tall_as_the_rows_it_holds`;
+  `tests/test_activity_page.py` -> `10 passed in 1.73s`.
+- Captures viewed: `docs/ui-reference/activity-runs-after-960x600.png` and
+  `docs/ui-reference/activity-runs-after-1920x1020.png`; the details card now sits directly under the
+  last run at 960.
+- No gate called; no real-desktop run.
+## 2026-12-08 — TASK-022 U3 evidence summary and captures landed
+
+- Brought `docs_recovery/evidence/u3-summary.md`, `scripts/capture_u3_evidence.py` and the six
+  `shots/u3-evidence/*.png` from `pilot/u3-evidence` onto a fresh `pilot/u3-evidence-merge` branch
+  from `pilot/integration` `582939f` (PR #100 merge).
+- Corrected the stale statements: U3-5 part 2 merged via PR #85 (`a7f6d75`), U3-6 merged via
+  PR #87 (`d63e691`). U3-8, U3-9 and U3-11 stay **not done** with the same reasons.
+- Every capture is app-window only and under 140 KB; all six were opened again.
+- Re-ran the 100% capture script on the merged tree: exit 0, three files at `960x900`,
+  `1600x1000` and `520x470`. The 150% regeneration run was stopped before it finished, so the
+  committed 150% captures remain the 2026-12-06 originals; that is recorded in the summary.
+- Found and recorded a real layout defect: the cloud-consent dialog's two buttons overlap, by 1 px
+  at 100% (y=374 vs y=374) and 23 px at 150% (y=334 vs y=312 on a `520x355` dialog), measured with
+  a geometry probe. No `ui/` change was made; TASK-022 out of scope. A fix needs its own brief.
+- `ruff check scripts/capture_u3_evidence.py` -> `All checks passed!`. No gate was called.
+
+## 2026-12-08 — Publish the four branches, refresh stale handoff docs
+
+Intent: the four finished branches from the previous pass were only local. Publish them so the
+collaborators can review, then correct the two stale statements the handoff still carried.
+
+- Pushed `pilot/u3-evidence-merge`, `pilot/u2-96-edit-click-fallback`, `pilot/u1-dialog-fit`,
+  `pilot/u1-v2-v4-approval` (each exactly 1 ahead / 0 behind `origin/pilot/integration` `582939f`)
+  and opened PRs #101, #102, #103, #104 into `pilot/integration`. PR bodies state the branch's own
+  test output, what was not verified, and that no gate was called.
+- Corrected `docs_recovery/HANDOFF.md`: head/date, the four open PRs, the "five step kinds cannot
+  execute" claim (they dispatch to provider methods since `a7f6d75`; the *real-desktop* tour is
+  what is unproven), and the #74 line (fixed and merged as `2411c32`).
+- Corrected `docs_recovery/RESUME.md` (current-state block) and `docs/STATE.md` (head, defects
+  list, next steps). `STATE.md` stays at its 80-line governance limit.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_team_plan_docs.py` -> `25 passed in 1.77s`.
+
+## 2026-12-08 — Handoff knows about PR #106 and the later fixes
+
+Intent: #105's handoff was written before #106 existed, so a merged #105 would have hidden the
+newer PR and the D5/D6/V11/V12 fixes.
+
+- `docs_recovery/HANDOFF.md`: added the #105/#106 entries with their branch names and the fact that
+  #106 is stacked on #104.
+- `docs/STATE.md`: the known-defects list now says V3/V6/V7/V9/V11/V12 and D5/D6 are fixed on #106,
+  and V10 was not reproducible. The file stays at its 80-line limit.
+- Verification: `pytest -q tests/test_governance_docs.py tests/test_docs_index.py
+  tests/test_team_plan_docs.py` (rerun below before the push).
+
+## 2026-12-08 — Merge pass: PRs #101–#107 integrated; #105 is the final docs refresh
+
+Intent: the owner authorized "do all necessary checks, fix all the issues and then merge". The
+review PRs were merged into `pilot/integration` after CI and local verification; #105 was refreshed
+to record the final state.
+
+- Merged: #101 (`44e328b`), #102 (`c53f90a`), #103 (`aa7b13d`), #104 (`5c9ecaa`).
+- #106 was opened against the stacked #104 branch, so GitHub merged it there as `efbfc07`; the
+  follow-up PR #107 (`8732979`) carried the same 27-file change into `pilot/integration`.
+- `docs_recovery/DAILY_LOG.md` conflicted on each refresh because every UI PR appends an entry; each
+  conflict was resolved by keeping both entries, with no content dropped.
+- Checks actually run: full `pytest -q` on the #106 stack -> `1328 passed, 6 skipped in 625.41s`;
+  refreshed #104 -> 23 targeted tests passed; refreshed #106 -> 106 targeted tests passed and ruff
+  clean on `ui/`, `controller/`, `tests/`, `scripts/`; docs governance -> 43 passed.
+- CI, SonarCloud and pr-guards were green on #101–#104, #106 and #107. #105 is this docs-only
+  refresh.
+- No gate was called. #96's click fallback is merged but still needs an independent real-desktop
+  run before the issue closes. V10 remains unreproduced. G2 remains not called.
+
+## 2026-12-08 — Post-merge verification at 32b35a7
+
+- Confirmed the final integration head after #105 merged: `32b35a7`.
+- `pytest -q` -> `1333 passed, 6 skipped in 240.53s` (exit 0).
+- `scripts/probe_policy_bypass.py` -> `REFUSED`, exit 0; `scripts/probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0; `scripts/g1_review.py` -> PASS, exit 0 (its manual
+  reviewer steps remain the reviewer's job).
+- `ruff check` / `format --check` on `app.py engine storage controller ui integrations tests scripts
+  recorder` -> clean; the only `ruff check .` errors are untracked `tmp/` and `qtcheck.py` scratch.
+- No gate was called. #96 and #18 stay open for independent real-desktop/visual verification.
+
+## 2026-12-08 — Repair backend, repair panel, and honest G3 harness
+
+Intent: "fix everything, then advance as much as possible" and then "document everything, build
+a repair panel, prep G2/G3 runs".
+
+- Backend (committed earlier as `d753fbb`, docs `2c73592`): migration 2 (`target_overrides`,
+  `repairs`), `storage/overrides.py`, `workflow_fingerprint`, `start_at_step_id`/`overrides` in
+  the runner, and `repair_step`/`save_override`/`retry_from_step`/`record_repair`/`list_repairs`
+  in the controller. `retry_from_step` later gained `allowed_root` so a path check after the
+  repaired step can be verified instead of returning INCONCLUSIVE.
+- Panel (`08fc3d7`): `ui/pages/repair.py` plus an Activity **Repair** action on a run that has a
+  failed step. The panel shows the failed step and its reason, reads the control under the pointer
+  with Ctrl+Alt+P through `controller/pick.py` (never clicks it), saves the target for one step,
+  approves the updated workflow through `engine.desktop.approve_desktop_workflow`, and retries
+  off the GUI thread through a new `RepairRetryWorker`. A new pick supersedes a saved target, so
+  the target that runs is always the one just picked and saved.
+- Harness: `scripts/accept_repair.py --fake` now drives the real contract end to end with inert
+  adapters: fail at the click, save an override, approve the updated workflow, retry from that
+  step, and report `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
+  `repairs_recorded: 1`, `real_pick: false`, `real_click: false`. It still carries
+  `acceptance_claim: false` and calls no gate.
+- Defects found: (1) the old harness workflow was invalid twice — its click target used `path`
+  instead of `window`/`element`, and its verify target was a JSON object instead of an absolute
+  path; it had never run because the harness returned NOT_READY first. (2) Both mutating harness
+  steps lacked a safety class, so the run stopped on the focus step. (3) `--scratch-root` produced
+  a relative data dir, which the validator rejects for path steps. (4) At 728px the banner's
+  unwrapped title pushed Dismiss off the page; the title now wraps and the panel keeps titles
+  short. (5) The panel re-enabled **Save** after a retry and kept a stale override when a new
+  control was picked; both are fixed.
+- Checks actually run: targeted suites green (`tests/test_repair_panel.py` 10 passed; panel +
+  harness + repair 33 passed; `tests/test_ui_text.py` + panel + harness 25 passed); `ruff check .`
+  clean; `ruff format .` applied; full suite recorded in the PR/commit; `app.py --shell
+  --smoke-test` exit 0; `app.py --screenshot --page repair` at 100% and 150% and the panel's
+  picked/retried states at 100%, 150% and 728px were captured and viewed.
+- No gate was called. G2 and G3 remain not called; `docs/RUN_SHEET_G2.md` and
+  `docs/RUN_SHEET_G3.md` are prepared for an independent reviewer.
+- Follow-up commit: added the two tests that were missing from the first pass — Activity's
+  **Repair** action opening the panel through the shell (and staying hidden on a run with no
+  failed step), and `retry_from_step(allowed_root=...)` verifying a path step that comes after the
+  repaired step. The G2 sheet also records the one behaviour the code review could not settle:
+  the centre-click fallback does not check which window is topmost at the click point.
+
+## 2026-12-08 — Centre click now checks the window under the point
+
+- `integrations/windows_desktop.py`: the coordinate fallback for `Edit`/`Document` and patternless
+  controls re-resolves the element, then reads the top-level window under the computed centre
+  (`Desktop.from_point(...).top_level_parent()`). It clicks only when that window has the same
+  title, class and process as the window the element was resolved in; a covered point is refused
+  with "another window is in front", and an unreadable point is refused rather than clicked.
+  Success evidence now carries `topmost=verified`; refusals carry `topmost=covered` or
+  `topmost=unreadable`.
+- Tests: two new named tests (covering window, unreadable point) plus `topmost=verified` in the
+  existing `Edit` success test; `tests/test_windows_desktop.py` -> `71 passed`.
+- This is tests-only evidence until the G2 run confirms an ordinary `Edit` click still lands;
+  `docs/RUN_SHEET_G2.md` step 3 now asks for exactly that.
+
+## 2026-12-08 — A repair retry can be stopped, and the plan is current again
+
+- `retry_from_step` accepts `cancel_check` and passes it to `run_desktop_approved`, so the footer
+  **Stop** and `Ctrl+Alt+Q` now stop a repair retry like every other run. `RepairRetryWorker` owns
+  the cancel event, `RepairPage.worker` exposes the live worker, and `MainWindow._stop_active_run`
+  includes it. A cancelled retry is reported `CANCELLED` (the pending step is `SKIPPED` with
+  "Skipped because the workflow was cancelled."), performs no action, and is still linked in
+  `repairs`.
+- Tests: `test_a_cancelled_retry_is_reported_and_still_linked` (service),
+  `test_the_repair_worker_carries_a_cancel_check` and
+  `test_the_shell_stop_reaches_a_live_repair_retry` (wiring). Repair files now collect 35 tests.
+- `docs/PLAN.md` head and status paragraph refreshed to `32be044`: the repair loop is implemented
+  and tests-only, G2/G3 are not called, and the run sheets are waiting for a reviewer. No task
+  checkbox was ticked.
+
+## 2026-12-08 — A live repair retry is owned at close and navigation
+
+- `RepairPage.shutdown` now calls `cancel_and_join`, which sets the retry's cooperative cancel flag
+  and joins the thread (or registers it for a safe exit) instead of only quitting its event loop.
+  Closing the window during a retry can no longer leave the engine acting while the database closes
+  or detach an uncancelled `QThread`.
+- `MainWindow._open_repair` refuses to open another run while `repair_page.worker` is live and shows
+  "A repair is still running", so finished results are never displayed under a different failed
+  step.
+- Tests: `test_closing_the_window_cancels_and_joins_a_live_retry`,
+  `test_activity_repair_does_not_replace_a_running_retry`. Repair files now collect 37 tests;
+  `pytest -q` -> `1377 passed, 6 skipped in 193.10s`; `ruff check .` clean. Captures of the busy
+  shell were viewed at 960/1280/1600 logical width and at `QT_SCALE_FACTOR=1.5`, plus the repair
+  page at 100%/150%. No real desktop action; G2/G3 not called.
+
+## 2026-12-08 — A saved repair target survives a restart
+
+- `WorkflowService.saved_override_for_step` returns a stored target only when applying it to the
+  current workflow reproduces its stored `workflow_fingerprint`. Reopening the panel after leaving
+  it, or after restarting Once, now restores the descriptor, saved-override id and repaired
+  workflow, enables retry, and shows "Saved target restored". The restart test loads the workflow
+  from its JSON file, because the picked descriptor exists only in SQLite.
+- An edited workflow no longer offers the old target: the panel shows "The saved target is out of
+  date", leaves retry disabled, and runs nothing. The panel banner is cleared when the empty state
+  is shown, and the no-failure warning is now shown after that reset so it stays visible.
+- `docs/RUN_SHEET_G3.md` step 6 now expects the restored-target and out-of-date messages.
+- Tests: `test_a_saved_target_is_found_after_a_restart`,
+  `test_a_saved_target_is_not_found_after_the_workflow_changes`,
+  `test_a_saved_target_is_restored_when_the_panel_reopens`,
+  `test_a_saved_target_is_not_restored_after_the_workflow_changes`, plus the banner assertion in
+  `test_a_run_that_did_not_fail_offers_nothing_to_repair`. Repair/override files collect 41 tests;
+  `pytest -q` -> `1381 passed, 6 skipped in 179.94s`; `ruff check .` clean. Restored-target captures
+  were viewed at 100%/150% and 960/1600 logical width; the stale warning at 100%/150%. No real
+  desktop action; G2/G3 not called.
+
+## 2026-12-08 — Sonar new-code gate cleared on the repair stack
+
+- Grouped the two over-parameterised constructors instead of suppressing S107: `PointerInput`
+  in `PywinautoDesktopActions` and `RepairStores.for_connection` in `WorkflowService`.
+  `storage/overrides.py` now maps rows through `dict(row)`, and the redundant `JSONDecodeError`
+  catch is gone. Three test-only findings were also fixed.
+- Tests: `pytest -q` -> `1381 passed, 6 skipped in 147.46s`; `ruff check .` clean. PR #109 at
+  `ad40b84` is green on CI, pr-guards and SonarCloud (0 new-code issues, reliability A), merge
+  state CLEAN. Nothing merged. No real desktop action; G2/G3 not called.
+
+## 2026-12-09 — The integration branch now carries the repair stack
+
+- Found while measuring the branch lead: the 14 repair commits existed only on the local
+  `pilot/integration` and on the pushed `pilot/repair-loop`. `origin/pilot/integration` was still
+  `5008f39` (PR #108), so the documented resume command
+  `git switch pilot/integration && git pull --ff-only` produced a tree with no migration 2, no
+  `ui/pages/repair.py`, no `storage/overrides.py` and no fingerprint/`start_at_step_id` runner.
+- Fix: `git push origin pilot/integration` fast-forwarded the remote `5008f39..43c0a40`. Pre-flight
+  and the verified result are in `docs/integration-publish-plan.md`: ancestor check exit 0, remote
+  had no commit the local branch lacked (`0 14`), branch not protected, no `*.db`/`*.env`/binary in
+  the diff, all 8 captures under 300 KB.
+- Verified after the push: `origin/pilot/integration` is `43c0a40` (branch API), local and remote
+  agree (`0 0`), `pilot/repair-loop` is 2 ahead (`ad40b84`, `3e9ad63`), integration is 83 ahead of
+  `main`. PR #109 stayed open and CLEAN; GitHub still showed its cached base `5008f39` right after
+  the push, while `compare/43c0a40...3e9ad63` already reported `ahead_by: 2, files: 12`. The cache
+  did not clear within ~10 minutes, through a second push (`2184fa8`, CI `48241472592` pass) and a
+  PR-body edit: the PR page still listed 17 commits and 45 files. The PR body now states the real
+  3-commit delta and how to read it; `docs/integration-publish-plan.md` keeps the full record.
+- Gap left open: `.github/workflows/tests.yml` triggers on `push` to `main` and on pull requests,
+  so a push to `pilot/integration` runs no CI; the tree's evidence is PR #109's green run
+  `48179437654` and the local `1381 passed, 6 skipped`. No real desktop action; G2/G3 not called.
+
+## 2026-12-09 — CI on the integration branch, a recomputed PR, and #109 merged
+
+- `pilot/integration` had no check of its own head: `.github/workflows/tests.yml` triggered on
+  `push` to `main` and on pull requests only. `8ce8d6d` adds `pilot/integration` to the push
+  branches, and `tests/test_ci.py` now pins both names instead of `main` alone. Verified after the
+  merge: push run `48245596926` on `31d5b75` -> `success` in 6m18s.
+- PR #109's page kept a stale base (`5008f39`, 18 commits, 45 files) through three pushes and a body
+  edit. Closing and reopening the PR recomputed it: base `43c0a40`, 5 commits, 16 files, `+366/-68`.
+  Reopening also started pull-request run `48244558890` -> `success` (CI 7m26s, SonarCloud,
+  pr-guards).
+- `gh pr merge 109 --merge` merged the review commits into `pilot/integration` as `31d5b75`
+  ("Merge pull request #109 from medamineessid/pilot/repair-loop"). `main` is untouched at
+  `c0561d3`; a release PR still needs an independent code-owner review. No gate was called and no
+  real desktop action was performed; G2/G3 remain not called.
+
+## 2026-12-09 — Audit: stale scope claims in the docs and one UI comment
+
+Read-only audit after the merge, with four contradictions corrected (no behaviour change):
+
+- `AGENTS.md` said "the repair UI is not built yet"; `ui/pages/repair.py` exists, is routed from
+  Activity, and has a test file. It now says the loop is tested only with no real-desktop run.
+- `docs/known_limits.md` said "No permanent deletion ... anywhere in the app", while
+  `WorkflowService.delete_automation` unlinks the workflow JSON and `delete_runs` deletes run rows
+  after the confirmation dialog. The page now describes what the code does; its header was also
+  five weeks stale (`main f2e6ca3`, 2026-11-26).
+- `docs_recovery/EVIDENCE.md` listed P0-06, P0-07, P0-10 and P0-11 as "Not started" although pick
+  mode, the repair loop, restart persistence and cancellation are implemented and tested. Their
+  rows now link the owner-run tests (16 passed on 2026-12-09) as Partial; none claims L3 or an
+  independent check.
+- `ui/strings.py`'s module comment still described smart replay as observation-only and typing as
+  "spec and lab only" (2026-11-23). Typing is the `TYPE_TEXT` step kind and smart replay is behind
+  its Settings switch.
+
+Also updated: `docs/STATE.md`, `docs/README.md`, `docs/PLAN.md` heads, and the plan doc's cached PR
+count (17 -> 18 commits, matching the GitHub observation).
+
+## 2026-12-09 — Plan after the merge, and the stale "what next" text it exposed
+
+`docs/repair-loop-next-plan.md` records the ordered steps after PR #109: keep the published state
+honest (S1, done), two owner scope rulings (S2 smart replay global vs per-app, S3 acceptance-checker
+copy), the G3 real-desktop run (S4), an independent Notepad `Edit` run for #96 (S5), and the release
+PR to `main` (S6, blocked on a collaborator author).
+
+Acting on S1 found four more stale claims, all corrected:
+
+- `HANDOFF.md` still told User 2 the repair stack was "local-only (`57bf7cf`, 14 commits ahead of
+  `origin`), so the owner must publish it" — it is merged and published.
+- `RESUME.md` said integration was 99 commits ahead (it is 91) and that the "first `main` release"
+  was still allowed, after `main` was released once at `c0561d3`.
+- `docs/gaps-and-risks.md` still listed V2/V4 and V6/V7/V9/V10 as open, although #104 and #106
+  fixed them and V10 was not reproduced; those rows are replaced by the two scope questions.
+- Both handoff heads named `31d5b75`; they now name `56d732a`, and the verification table gains the
+  integration-push CI row.
+
+No behaviour changed; no gate was called.
+
+## 2026-12-09 — Release readiness, architecture drift, and an honest checker card
+
+Three fronts advanced after the plan landed:
+
+- **S6 readiness is now measured, not assumed:** local full suite `1381 passed, 6 skipped in
+  170.55s` (exit 0); `probe_policy_bypass.py` -> `REFUSED`; `probe_consent.py` -> `0 network calls /
+  1 network call`; integration is 91 ahead, `134 files, +10691/-859`, zero deleted files, no
+  dependency change. It *does* add migration 2, so RESUME's "no storage changes" was wrong and the
+  release note must mention the schema upgrade.
+- **Architecture drift:** `docs_recovery/ARCHITECTURE.md` still titled §5.5 "implemented, not wired
+  into the app" and claimed `app.py`/`controller/`/`ui/` never read the flag. The controller does
+  (`smart_replay_enabled`, `_active_smart_replay`). `CURRENT_SCOPE.md` (2026-11-27) now carries a
+  historical-snapshot banner so nobody reads "smart replay not wired" as current.
+- **S3 copy:** the Settings card said "The checker reruns acceptance cases…" while it runs a command
+  the person configures. It now says so. Captures at 100% and 150% were generated and viewed: one
+  line at 100%, clean two-line wrap at 150%, no clipped or overlapping text; `--diagnose` reports
+  Anton/Inter and 24x24 icons. Whether the feature ships at all remains the owner's call, and it is
+  recorded that way in `docs/gaps-and-risks.md`.
+
+Nothing ran on a real desktop; G2/G3 are still not called.
+
+## 2026-12-09 — Changelog caught up to the merged state
+
+`CHANGELOG.md` still ended at 2026-11-26. It gains a 2026-12-09 section for the repair loop landing
+(PR #109, `31d5b75`), the publish fast-forward, the CI trigger on `pilot/integration`, the
+recomputed PR base, and the corrected claims (repair UI, deletion, evidence rows, checker copy). It
+states that earlier December changes are in the engineering log rather than reconstructed, and its
+header hash is `bfb9ff3`.
+
+## 2026-12-09 — Release PR prepared, not opened
+
+`docs/release-pr-pilot-integration.md` holds the `pilot/integration` -> `main` release: a copy-paste
+body, the migration-2 note, the collaborator's pre-flight commands, and merge conditions verified
+against the live settings. It is deliberately not an open PR — CODEOWNERS needs an owner review, the
+owner is the only code owner, and GitHub forbids self-approval, so a collaborator must author it.
+
+Facts in it were measured, not copied: `git rev-list` -> `0 94`, 138 files, `+10811/-867`, 0 deleted
+files, no dependency changes; migration 2 creates `target_overrides` and `repairs` and backs the
+database up to `once.db.v1.bak` first; `main` protection needs 1 approval + code-owner + `CI`, and
+only merge commits are enabled. The diff figures are placeholders in the body because they move with
+every commit.
+
+## 2026-12-09 — UI audit harness made trustworthy (TASK-007)
+
+Ported draft PR #12's harness onto current integration as `feat/ui-audit-harness` and fixed the
+measurement, not the assertions. Visibility now follows the explicit-hide chain and every ancestor
+scroll viewport; button colours come from the rendered window instead of `widget.grab()` (which
+rendered transparent buttons black); scroll content below the fold is no longer "off-screen"; elided
+labels are not "clipped"; dialogs are measured in their own coordinates; required elements prefer the
+visible duplicate and search the root itself. Stale spec names were replaced (`heroSecondaryButton`,
+`myAutomationsToolbar`, `bannerDismiss`, `tokenDialog`, `parameterDialog`), and the hero rule now
+matches the right-hung accent line.
+
+Result: 10 harness tests pass and fail on the broken fixtures. The real shell at 100% reports 9
+findings that are real defects: parameter-dialog OK/Cancel contrast (1.08:1, 1.89:1), the details
+title cut mid-word at 960px, the workflow list overlapping the details label at 1280x800, and a
+running row's button at 1.69:1. Captures were viewed. TASK-007's "pass on the real shell" is not met;
+fixing those three defects is UI work outside the brief.
+
+## 2026-12-09 — UI audit harness: SonarCloud new-code debt cleared in code
+
+SonarCloud listed 20 open new-code issues on PR #111: S3776 cognitive complexity in
+`check_containment`, `check_text_clipped` and `check_buttons`; S1172 unused `page` rule
+parameters; S8705/S8707 via the removed `--out` CLI path; S7632 bad suppression syntax;
+S9100 yield-based fixture; duplicated-lines density 5.2% > 3%. Code now: rule signatures
+drop the unused `page`, `--out` is gone (the audit child owns its temp folder and prints
+its report path), the noqa comment is `# noqa: S603`, the `qt_app` fixture returns, and
+every `Finding(...)` construction goes through `_finding` / `_widget_name`.
+
+Verification: `ruff format --check .` -> `393 files already formatted`; `ruff check .` ->
+`All checks passed!`; `pytest -q` -> `1391 passed, 6 skipped`; `pytest -q
+tests/test_ui_audit.py` -> `10 passed`; `python scripts/ui_audit.py --scale 100
+--offscreen` -> 9 findings (unchanged). The Sonar re-analysis after push is the open
+question.
+
+## 2026-12-13 — UI audit clean; G2 and G3 ready for their reviewers
+
+Took `feat/ui-audit-harness` from "9 findings, some of them harness noise" to a clean
+real-platform audit, and fixed the two real defects it found (the parameter dialog's
+platform buttons, the details title cut mid-word). Measurement fixes: skip a stacked page
+that is not current, settle the layout before measuring, allow only the designed
+`BAND_CROP_PX` title overhang, and make `--scale`/`--offscreen` actually apply on the
+single-scale path (it previously reported a scale it never set).
+
+Verification: `ruff check .` -> All checks passed!; `ruff format --check .` -> 393 files
+already formatted; `pytest -q` -> `1395 passed, 6 skipped in 149.91s`; `scripts/ui_audit.py`
+on the real Windows platform (3 scales x 3 sizes) -> `total: 0`, exit 0; offscreen
+100/125/150 -> `findings: 0` each with `"platform": "offscreen"`; details, automations and
+parameter-dialog captures at 100% and 150% viewed.
+
+Gate preparation: all four `accept_*.py --fake` harnesses report `"status": "PASS"` with
+`"acceptance_claim": false` (wiring only, never evidence). G2 is assigned to User 2
+(`tasks/TASK-025.md` + `docs/RUN_SHEET_G2.md`) and G3 to User 3 (`tasks/TASK-026.md` +
+`docs/RUN_SHEET_G3.md`); both sheets were re-checked against this tree (labels in
+`ui/strings.py`, `requirements*.txt`, the log path). **No gate was called: G1 PASSED;
+G2-G5 not called.**
+
+## 2026-12-13 — 10-day gate sprint adopted
+
+Rules changed so the gates can close by 2026-12-23, because the observed cadence (owner
+near-daily; Users 2 and 3 in roughly one-day bursts, last active 2026-12-07) cannot meet
+a two-week full-time plan. Independence, not identity, is the only requirement to run a
+gate; one runner may clear G2 and G3 in one sitting; the tested head is frozen per run;
+each gate gets one fix round; every person posts a daily line on PR #111; only the owner
+moves a gate row. Dates: G2/G3 2026-12-15, G4 2026-12-17, G5 2026-12-23, release PR
+2026-12-22. The dated plan is `docs_recovery/GATE_PLAN_10_DAYS.md`; the old two-week day
+plans are marked historical. Docs only; no gate was called.
+
+## 2026-12-13 — sprint compressed 10 days → 4 (floor 3)
+
+The earlier entry today set a 10-day calendar; it is superseded. Engineering was never
+the constraint (each run is 1–3 h), and the padding only delayed the real risk. New
+target: **G2 and G3 on D1 (2026-12-14), G4 on D2, G5 and the decision pack on D3, release
+and retro on D4 (2026-12-17)**. Floor is 3 days (2026-12-16) if the G5 sessions are already
+booked; 5 days (2026-12-18) if the D1 review changes the head and the runs move to D2
+morning. Nothing was waived: independence, head freeze, one fix round on the next working
+day, owner-only gate rows, real-desktop evidence, reviewed release PR. G4 now has its run
+sheet (`docs/RUN_SHEET_G4.md`, Calculator harness). Plan: `docs_recovery/GATE_SPRINT_PLAN.md`.
+Docs only; no gate was called.
+
+## 2026-12-13 — D1 started early: gate fixed, code frozen at 1ef35e1
+
+PR #111's Sonar gate was red on the previous head: the `--scale` value reached a path join and
+the audit child's argv (S8707/S8705) and the capture script carried a copy of the fixture
+builder (4.8% duplication, required ≤3%). Fixed the causes in `1ef35e1` — canonical scale, one
+fixture module — no suppressions. Checks on that hash: SonarCloud passed, CI success,
+`pr-guards` success, `1395 passed, 6 skipped`.
+
+That hash is the frozen code the gates run on; runs check out `git switch --detach 1ef35e1`
+(docs commits after it are docs only). G4 now has `docs/RUN_SHEET_G4.md`, and Users 2 and 3
+were asked on PR #111 to review with `docs/REVIEW_PR111.md` (30 min) and say whether they can
+run G2/G3 today. No gate was called; the merge of #111 waits for the review.
+
+## 2026-12-14 — docs pass: personal-data neutralisation and README truth
+
+Neutralised the real mailbox in `docs/archive/8266c03.diff` and the owner's
+`C:\Users\<user>\...` paths across the tracked docs, evidence captures and the
+`scripts/mvp_*probe*.py` setup;
+the append-only engineering log keeps six older entries and is recorded as a known gap.
+README now matches STATE: smart replay is wired behind the default-off Settings switch, the
+repair loop is listed tests-only, and the UI audit is PR #111. Repaired the TASK-005 and
+TASK-006 briefs. Verification: `ruff check .` -> `All checks passed!`;
+`pytest -q` -> `1395 passed, 6 skipped in 182.18s`. Docs and dev probes only; no gate called.
+
+### 2026-12-14 — gate preflight and PR triage (same day, later)
+
+- **Run sheets:** G2, G3 and G4 now name the frozen hash `1ef35e1` and the detached checkout, so a
+  runner cannot test the wrong head. Re-verified today: all four `accept_*.py --fake` harnesses
+  report `PASS` with `acceptance_claim: false`; `g1_review.py` exit 0; the policy-bypass probe
+  refuses the mutating step; the consent probe makes 0 calls without consent and 1 with.
+- **Pristine delta:** `git diff --name-only 1ef35e1..HEAD` has nothing under `engine/`,
+  `controller/`, `ui/`, `storage/`, `integrations/` or `tests/` — the freeze still describes the
+  code under test.
+- **Review queue:** `docs_recovery/REVIEW_QUEUE_2026-12-14.md`. #113/#115/#116 pass their targeted
+  tests (`7`, `22`, `11 passed`) and fail `pr-guards` only on owner-only paths; #114 overclaims one
+  regenerated capture; #110 reuses `tasks/TASK-025.md` and adds a second G4 sheet.
+- **Blocked:** PR #111 still has 0 reviews. No gate was called.
+
+## 2026-12-17 — D4: owner PR reviews, integration of U3 fixes, gate outcome
+
+- **Reviewed and merged to `pilot/integration`:** #117 (`21c6237`, evidence template),
+  #118 (`1c0d4bd`, privacy checklist), #119 (`92c3aa7`, pick-one dialog + read-only run
+  report), #120 (`dba8e9c`, two new scenario-lab cases). Each had CI, SonarCloud and
+  pr-guards green. Checks run locally by the owner: `tests/test_docs_truth.py` `1 passed`
+  (#117, #118); `tests/test_run_report.py tests/test_shell.py tests/test_b4_status_labels.py
+  tests/test_contrast.py` `81 passed` (#119); `tests/test_scenarios_lab.py` `8 passed`
+  (#120). All six #119 captures were viewed: no clipped text, no internal ids, Activity
+  highlight held. The audit script was not run for #119 because TASK-007 is not on that base.
+- **#113, #115, #116 integrated via owner PR #121** (`089f3a1`): Hedi's commits were
+  cherry-picked onto `pilot/integration` with authorship preserved; the three PRs failed
+  `pr-guards` structurally on owner-only paths. No code was rewritten. Local checks:
+  `tests/test_migrations.py tests/test_storage_safety.py tests/test_history.py
+  tests/test_repair.py tests/test_controller_service.py` -> `37 passed`; `ruff check .` ->
+  `All checks passed!`. #121 was green on CI, SonarCloud and pr-guards before merge.
+  Old PRs #113/#115/#116 closed as superseded.
+- **#114 reviewed: changes requested.** Only five of the six captures changed;
+  `consent-dialog-scale1.png` (100%) is byte-identical to the base, so the "all six
+  regenerated / both scales" sentences are not supported. Fix is the author's.
+- **Gates:** no independent runner posted a record for G2, G3, G4 or G5. All four remain
+  **not called**. The release PR #112 stays open; the owner decision is still to be written.
+  #111 still has 0 reviews. Review queue: `docs_recovery/REVIEW_QUEUE_2026-12-17.md`.
+
+## 2026-12-17 — D4 close: salvage #110, written release decision, preflight re-check
+
+- **#110 closed as superseded; PR #122 opened** (`docs/salvage-feasibility-review`). Brings
+  only `docs/feasibility-study.md` and `docs/pilot-review.md` from #110, with salvage status
+  lines, plus `tasks/TASK-027.md` and a log entry; it drops #110's overwrite of
+  `tasks/TASK-025.md`, its duplicate G4 sheet and its stale rewrites. On that branch:
+  `tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py
+  tests/test_team_plan_docs.py` -> `26 passed`; `ruff check .` -> `All checks passed!`;
+  `ruff format --check .` -> `393 files already formatted`.
+- **D4 decision written** (`docs_recovery/D4_RELEASE_DECISION.md`): **G5 DEFER** (0 real
+  participants observed) and **release DEFER** (PR #112 unmerged), with the conditions to
+  revisit the release. `EVIDENCE.md`, `HANDOFF.md`, `RESUME.md` and `STATE.md` updated to match.
+- **Preflight re-check on `feat/ui-audit-harness` @ `a74e6cd`** (code still `1ef35e1`:
+  `git diff --name-only 1ef35e1..HEAD` has 0 files under code or test dirs):
+  `.venv/Scripts/python.exe -m pytest -q` -> `1395 passed, 6 skipped in 161.60s`;
+  `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `401 files already
+  formatted`; `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0`;
+  `scripts/g1_review.py` -> both probes PASS; all four `accept_*.py --fake` -> `PASS` with
+  `acceptance_claim: false` (wiring only, never gate evidence). Note: the system Python
+  lacks `pynput`, so checks must use `.venv/Scripts/python.exe`; the earlier system-Python
+  `accept_repair.py --fake` failure was that environment gap, not a product defect.
+- **#114** still awaits the author's capture-claim fix; **#111** still has 0 reviews. No gate
+  was called.
+
+## 2026-12-10 — Release PR opened; U3 status corrected against the merged repair loop
+
+Opened the `pilot/integration` -> `main` release PR as a collaborator (#112, head `6f71c22`) using
+the body prepared in `docs/release-pr-pilot-integration.md`; no code and no extra commit were added.
+`CI` passed on the release head (`1383 passed, 4 skipped`, `ALL CHECKS PASSED`), and `pr-guards`
+passed through the release exemption. SonarCloud then failed the quality gate on five
+`python:S6663` findings in `storage/history.py` (the `sqlite3.Row` string-key pattern). The one-file
+fix is #113 (`dict(row)` in `_record`): `CI` pass (`1383 passed, 4 skipped`), SonarCloud pass,
+and one expected structural `pr-guards` failure because `storage/` is owner-only for collaborators.
+The release waits on the owner merging #113, then its body figures and checks will be refreshed.
+
+Regenerated five captures on `6f71c22` (activity at 100% and 150%, consent at 150%) and viewed all
+six; the 100% consent capture is unchanged from 2026-12-08.
+The old consent-button overlap is gone; the dialog now measures 520x458 at 100% and 780x584 at
+150%. `tests/test_contrast.py tests/test_ui_text.py` -> `33 passed`; `app.py --diagnose` reports
+Anton/Inter and 24x24 icons. Corrected `docs_recovery/evidence/u3-summary.md`: U3-8 is implemented
+(core flow, tests only), U3-9 is Partial (the failed/repair/retry link is stored and shown in the
+panel, but Activity has no grouped story or resolution evidence), U3-11 is still not done, and
+U3-12's captures are current. No gate is called and no live desktop run is claimed.
+
+## 2026-12-17 — Closing owner pass: #111/#125/#126 merged, gate sheets re-frozen at `fed15d9`
+
+- **Merged into `pilot/integration`:** #125 (`3806634`) and #126 (`64fc8a3`) docs PRs reviewed and
+  merged; PR #111 approved by User 3 (`@Hedi-Choukeni`) on the UI half and merged as `fed15d9`.
+  User 2's audit half of `docs/REVIEW_PR111.md` was not reviewed before merge; the two
+  non-blocking doc corrections from User 3's review (saved-row title label, `5 passed` in
+  `tests/test_parameters.py`) are applied to the review doc.
+- **Re-freeze:** no gate run had been made on `1ef35e1`, so the run sheets G2/G3/G4 and
+  TASK-025/TASK-026 now point at the code head `fed15d9`; `D4_RELEASE_DECISION.md`,
+  `REVIEW_QUEUE_2026-12-17.md`, `EVIDENCE.md`, `HANDOFF.md`, `RESUME.md` and `STATE.md` updated.
+- **Owner checks on `fed15d9`** (not gate evidence): `.venv/Scripts/python.exe -m pytest -q` ->
+  `1409 passed, 6 skipped in 158.51s` (exit 0); `.venv/Scripts/ruff.exe check .` -> `All checks
+  passed!`; `ruff format --check .` -> `412 files already formatted`;
+  `scripts/ui_audit.py --scale 100 --offscreen` -> `findings: 0` (exit 0); `scripts/g1_review.py`
+  -> exit 0; `probe_policy_bypass.py` -> `REFUSED`, exit 0; `probe_consent.py` ->
+  `0 network calls / 1 network call`, exit 0; all four `accept_*.py --fake` -> `PASS` with
+  `acceptance_claim: false`; `grep -rn "Calculator" --include=*.py engine integrations controller
+  storage recorder` -> no matches.
+- **Gates:** no gate was called. G2, G3, G4 and G5 remain **not called**; the D4 decision stays
+  **G5 DEFER, release DEFER** (PR #112 unmerged; condition 1 now met, conditions 2–5 remain).
+  Not verified: any real Windows desktop run or gate sheet in this pass.
+
+## 2026-12-17 — Next-window assignments written for User 2 and User 3
+
+- Added the current assignments at the top of `docs_recovery/USER2_TASKS.md` (G2 first, G4
+  second, G5 help, optional PR #111 audit-half review) and `docs_recovery/USER3_TASKS.md` (G3
+  first, G4 second, G5 help); added a matching "Next window assignments" section in
+  `docs_recovery/HANDOFF.md`, pointed `docs_recovery/RESUME.md` at it, and named PR #112 as the
+  place to post each record template in the G2/G3/G4 run sheets and TASK-025/TASK-026.
+- Owner diagnostic note: this Windows PC is French (`fr-FR`). Running the G4 Calculator harness
+  as an owner check stopped at `seven` because the window title was `Calculatrice`; the G4 sheet
+  requires English UI and says to stop on another language. No code or harness was changed, the
+  harness's Calculator was closed, no gate was called, and this is not gate evidence.
+
+## 2026-12-17 — UI polish merged (#129): UI recheck fixes and freeze moved to `e3e6c70`
+
+- **UI recheck:** fresh real `app.py` captures at 100% and 150% (`shots/tmp/ui-recheck-2026-12-17`,
+  ignored) and the full real-Windows audit (`total: 0`) found four visible defects: the invisible
+  Settings checkbox indicator, the clipped Home Build arrow at 150% (missing pixmap DPR), the
+  full-width Repair "Go to Activity" action, and the blank Details canvas.
+- **Fix (PR #129, code commit `e3e6c70`):** set the pixmap DPR in `render_icon_pixmap`; added
+  tokenised `QCheckBox` indicator styles with a visible border and check mark; left-aligned the
+  `EmptyState` action; hid the Details canvas until a workflow or proposal is loaded. Focused
+  tests cover the DPR, stylesheet/asset, action width and canvas visibility.
+- **Verification on `e3e6c70`** (not gate evidence): full suite `1412 passed, 6 skipped in 196.91s`
+  (exit 0); Ruff clean; real-Windows UI audit `total: 0`; 12 fresh app captures at 100%/150%,
+  crops, and the checked delete dialog capture viewed; `g1_review.py` exit 0; policy probe refused
+  mutating workflow, consent probe `0 / 1`; four fake harnesses `PASS` with `acceptance_claim:
+  false`. No gate called; G2-G5 remain **not called**, release stays **DEFER**.
+- **Freeze:** active run sheets, TASK-025/026 and state/handoff docs moved from `fed15d9` to
+  `e3e6c70`; `fed15d9` and `1ef35e1` were superseded before any gate run. Build this on a fresh
+  docs branch; code PR #129 is already merged.
+
+## 2026-12-18 — 5-day handover window: Users 2 and 3 take the remaining work
+
+- **Decision:** Users 2 and 3 proposed to take the remainder because the contribution is uneven.
+  Git snapshot (`--all --no-merges`): owner 593 of 656 commits (90.4%), including 87
+  owner-authored commits with a Copilot co-author trailer and 12 with a Codebuff co-author trailer
+  (the owner reports 86 + 11; ±1 counting difference); User 3 54 (8.2%), User 2 7 (1.1%),
+  Copilot-author 2 (0.3%). Net lines: owner 127,909 of 140,597 (91.0%). Without any AI
+  co-author trailer the owner's direct commits are 494 of 656 (75.3%). The owner accepted: the
+  remaining work is the independent evidence work the owner cannot do (G2/G3/G4 runs, G5
+  sessions, PR #112 upkeep).
+- **New plan:** `docs_recovery/NEXT_WINDOW_PLAN.md` — D1 Fri 2026-12-18 → D5 Tue 2026-12-22,
+  hard stop 18:00 on D5. User 2: G2 D1, G4 D2, G5 P1–P2; User 3: G3 D1, PR #112 fresh D2, G5
+  P3–P4; owner reads records, updates gate rows/`EVIDENCE.md`, reviews as code owner and writes
+  the decision. Daily line and records on PR #112.
+- **Rules updated:** `AGENTS.md` (Gate run rules), `docs/COLLABORATOR.md`; active docs
+  `docs/STATE.md`, `docs_recovery/USER2_TASKS.md`, `USER3_TASKS.md`, `HANDOFF.md`, `RESUME.md`,
+  `D4_RELEASE_DECISION.md`, `GATE_SPRINT_PLAN.md` (historical note),
+  `REVIEW_QUEUE_2026-12-17.md` (next actions superseded).
+- **Checks:** docs tests `26 passed in 1.40s`; `ruff check .` `All checks passed!`; `ruff format
+  --check .` `413 files already formatted`; `docs/STATE.md` 80 lines (limit 80). Code unchanged
+  at `e3e6c70`; no gate called; G2–G5 remain **not called** and D4 stays **G5 DEFER, release
+  DEFER**.
+
+## 2026-12-21 — G2 frozen-head conflict resolved; QA Framework authorized
+
+- **Resolution (issue #132):** confirmed `e3e6c70` (`e3e6c70bccd34f72c0322d690fbaa8317dcaecb9`)
+  as the authoritative gate code head. The stale `fed15d9` text was the older docs copy inside
+  the frozen commit (PR #130 corrected it on `pilot/integration` after the freeze). Active run
+  sheets G2/G3/G4 and TASK-025/026 now say to read the sheet and brief from the docs head on
+  `origin/pilot/integration`, not from the checked-out frozen tree; `docs_recovery/GATE_FREEZE.md`
+  records the rule and `tests/test_gate_freeze_docs.py` guards it.
+- **G2 baseline confirmed:** on `e3e6c70` full suite `1412 passed, 6 skipped`;
+  `accept_notepad.py --fake`, `accept_second_app.py --fake`, `accept_f1.py --fake` each `PASS`
+  with `acceptance_claim: false` (wiring only; never G2 evidence). Reviewer must not have authored
+  PR #102/#103/#104/#106 and must use an English Windows 10/11 x64 PC at 100% and 150%.
+- **QA Framework:** `tasks/TASK-028.md` authorizes the v1.1/v1.2 stacked work (baseline,
+  evidence integrity, Git attribution, JUnit/parser hardening, protected CI workflow/test
+  changes). Local branches remain unpushed; owner review required before merge.
+- **Checks:** targeted docs/freeze tests `29 passed in 0.13s`; `ruff check .` `All checks
+  passed!`; `ruff format --check .` `416 files already formatted`; `docs/STATE.md` 80 lines.
+  Code unchanged at `e3e6c70`; no gate called; G2–G5 remain **not called**; D4 stays **G5
+  DEFER, release DEFER**.
+
+## 2026-12-21 — G3 dry-run blockers fixed; freeze moved to `6585635`; acceleration plan
+
+- **Owner-side fix (not gate evidence):** PR #134 (`6585635`, merged as `414415c`; `tasks/TASK-029.md`)
+  is owner-authored (AI-assisted; disclosed, independent review owed). It fixes User 3's
+  2026-12-20 G3 dry-run blockers: editor kind selector and `FOCUS_WINDOW`, authorized-folder
+  forwarding/persistence, repair retry with smart replay off (picked element identity copied
+  into deterministic target), real process clue (`explorer.exe`), refusal of unnamed password
+  fields via UIA property `30019`, honest failed-retry label, readable inspector combos and no
+  horizontal scrollbar, and read-only `scripts/show_run_evidence.py` for run ids/`override_applied`.
+- **Checks on `6585635`** (owner checks only; no real-desktop run): `.venv/Scripts/python.exe -m
+  pytest -q` -> `1436 passed, 6 skipped in 218.86s` (exit 0); `ruff check .` -> `All checks
+  passed!`; `ruff format --check .` -> `418 files already formatted`; four `accept_*.py --fake`
+  -> `PASS` with `acceptance_claim: false` (repair block `first_run_status: FAILED`,
+  `prior_step_status: SKIPPED`, `repairs_recorded: 1`, `real_pick: false`, `real_click: false`);
+  `probe_policy_bypass.py` -> `REFUSED` (exit 0); `probe_consent.py` -> `0 network calls / 1
+  network call` (exit 0); `g1_review.py` -> exit 0; `app.py --diagnose` -> exit 0 (Anton/Inter,
+  24x24 icons). 100% app captures of the editor inspector and failed-retry repair history were
+  viewed under `shots/tmp/g3-fixes/`; offscreen 960/1600 and 150% captures were layout-only
+  because the offscreen platform has no bundled fonts; 150% native on this PC is screen-height
+  constrained. No real desktop was touched.
+- **Re-freeze:** `docs_recovery/GATE_FREEZE.md` now names `6585635`
+  (`6585635999b29629dff85a8b0bd9ee455ab2c3c3`, superseded `e3e6c70`, `fed15d9`, `1ef35e1`
+  before any gate run); G2/G3/G4 sheets and TASK-025/026 updated together (G3 sheet covers the
+  real editor, Explorer row picking, evidence helper and honest history); PR #112 refreshed and
+  announced.
+- **Acceleration plan:** `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` issued — G2 (User 2) and
+  G3 (User 3) in parallel today; G4 after G2 in the same sitting (User 2, basis stated) or
+  another independent runner; G5 recruitment now and sessions after G2 is read; owner reads
+  records within 2 hours and writes the dated decision by 17:00 on 2026-12-22; hard stop 18:00.
+- **Docs verification:** targeted `pytest -q tests/test_gate_freeze_docs.py tests/test_docs_index.py
+  tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` -> `29
+  passed in 0.17s`; `docs/STATE.md` 78 lines (limit 80); `docs/PLAN.md` 119 lines (limit 120);
+  `ruff check .` `All checks passed!`; `ruff format --check .` `420 files already formatted`.
+- **Gates:** no gate was called; **G2–G5 remain not called**; PR #112 stays open and **DEFER**
+  (G5 DEFER, release DEFER).
+- **Owner daily line 2026-12-21:** done — PR #134 merged, freeze `6585635`, docs and acceleration
+  plan, #112 announcement; next — read G2/G3/G4 records within 2 hours, update rows/evidence,
+  review #112 when green, read G5 rows; blocker — no gate runs posted yet and no G5 participant
+  bookings yet; Users 2/3 to run G2/G3/G4 and recruit now.
+
+## 2026-12-22 — Day 5: QA Framework merged, G3 editor safety blocker fixed, freeze moved to 421070b
+
+- **QA Framework stack merged (PR #139, `6fa983a`).** User 2's #136/#137/#138 could not merge
+  as collaborator PRs (#136 touches `.github/workflows/tests.yml`, an owner-only path; #137/#138
+  lacked a `Task:` line). The owner opened PR #139 with User 2's commits preserved unchanged and
+  fixed the two SonarCloud gate failures in `c8678fc`: the S5863 reliability bug on #136
+  (`assert new_run_id() != new_run_id()`) and the 3.9% new-code duplication on #137 (shared
+  `tests/qa_helpers.py` fixture; 4 duplicated blocks removed). Log entry `2ba6108`; docs update
+  `5fa6bdf`. CI, `pr-guards` and SonarCloud passed (quality gate OK: reliability A, 0.6%
+  new-code duplication). #137/#138 were closed as superseded; #136 was auto-marked merged.
+  Tests only; no gate called.
+- **G3 blocker fix merged (PR #140, merge `1cce42f`; head `421070b`, code commit `e6879b3`).**
+  Decision: option 1 of User 3's two options. `WorkflowEditorSession.update_step` re-derives
+  `safety` with `classify_safety` when the step kind changes and no explicit class was given, so
+  an editor-built `CLICK_UI_ELEMENT` is `REVERSIBLE` and runs. Target-only edits keep the stored
+  class, so a recorded `CLOSE_APPLICATION` with save evidence is not downgraded. Brief
+  `tasks/TASK-030.md`; tests in `tests/test_controller_editor.py` (kind-change classes and an
+  editor-built click running through `WorkflowRunner`) and `tests/test_editor_inspector.py`.
+  Owner-authored (AI-assisted, disclosed); User 3 did not author it and may rerun G3.
+- **Checks on `421070b`** (owner only, not gate evidence): full suite `1655 passed, 6 skipped in
+  169.75s`; Ruff format/check clean; four `accept_*.py --fake` `PASS` with
+  `acceptance_claim: false` (repair block `first_run_status: FAILED`, `prior_step_status:
+  SKIPPED`, `repairs_recorded: 1`, `real_pick: false`, `real_click: false`); policy probe
+  `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0. CI,
+  `pr-guards` and SonarCloud were green on PR #139 and PR #140.
+- **Freeze moved to `421070b`** (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`): `GATE_FREEZE.md`,
+  the G2/G3/G4 sheets and TASK-025/026 were updated together; `EVIDENCE.md`, `HANDOFF.md`,
+  `RESUME.md`, `STATE.md` and `PLAN.md` were refreshed; the announcement is posted on PR #112
+  before any run. G2–G5 remain **not called**; PR #112 stays unmerged (release DEFER).
+- **Docs checks:** targeted docs tests `63 passed in 15.89s`; `docs/STATE.md` 77 lines (limit
+  80); `docs/PLAN.md` 118 lines (limit 120).
+
+## 2026-12-22 (afternoon) — G3 record posted: owner read prep, G4 withdrawal recorded, stale docs fixed
+
+- **Trigger:** User 3 reported the G3 record posted on PR #112, the local suite matching the
+  baseline, G2 is User 2's, G4 withdrawn, and G5 needs participants. Owner asked to advance what is
+  possible and document every step.
+- **List of what can move now (made before acting):** (1) verify the posted G3 record against the
+  sheet, the frozen head and the independence rule for the owner read; (2) fix stale tracked docs
+  that still say G3 has no record, G4 is ready to run, the frozen head is `6585635`, or G4 is still
+  assigned; (3) record the G4 withdrawal that was only in a PR comment; (4) record the G5 blockers;
+  (5) leave the G3 gate row and the release decision unmoved, because the owner must read and
+  decide, G2 has no record, G4 is withdrawn and G5 has no participants.
+- **Plan incoherences found and fixed before acting:** G3 status was stale in HANDOFF, EVIDENCE,
+  STATE, PLAN, RESUME, D4, RUN_SHEET_G3 and TASK-026; G4 was still "ready" in GATE_FREEZE,
+  RUN_SHEET_G4, HANDOFF, USER2_TASKS, ACCELERATION_PLAN and NEXT_WINDOW_PLAN while the owner had
+  withdrawn it on PR #112 (2026-12-21); USER2_TASKS, USER3_TASKS, D4, ACCELERATION_PLAN and
+  NEXT_WINDOW_PLAN still named head `6585635`; the G5 pack did not say its "G2 record read"
+  precondition is unmet. Plan corrected to keep every gate "not called" and to mark G4 withdrawn.
+- **Checks and evidence (this session, 2026-12-22):**
+  - PR #112 G3 record by User 3 at 2026-12-22 12:45 UTC; correction at 13:31 UTC (local suite
+    `1655 passed, 6 skipped`, matching the owner baseline; earlier 4 Chrome + 1 `git_sha` failures
+    were environment-only). Record head: `421070b docs(log): record the G3 editor safety fix entry`.
+  - `git log -1 --oneline 421070b` -> `421070b docs(log): record the G3 editor safety fix entry`;
+    `git diff --name-only 421070b..origin/pilot/integration` -> only `docs/*` and `tasks/*` files
+    (code head still `421070b`).
+  - Independence basis for the owner read: repair files (`d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`,
+    `6585635`) are owner-authored; User 3 authored `d9699ca` (`_validate_approved_overrides` in
+    `controller/service.py`), on the approved run path exercised by the retry, so the owner must
+    state that basis before calling G3.
+  - Record template complete (all 17 lines); baseline `ba73c888` SUCCEEDED; failed run `0003305e`
+    (`Could not find the 'once-g3-target' listitem in g3-run-final. after 1 attempt(s).`); retry
+    `96536fbd` SUCCEEDED with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and
+    `override_applied=step-2`; restart restore and stale-target refusal verified.
+  - `accept_repair.py --fake` on the tree -> exit 0, `status: PASS`, `acceptance_claim: false`,
+    `first_run_status: FAILED`, `prior_step_status: SKIPPED`, `repairs_recorded: 1`, `real_pick:
+    false`, `real_click: false`.
+  - PR #112 head `1efa211`: `gh pr checks 112` -> CI pass, pr-guards pass; SonarCloud quality gate
+    passed comment 12:24 UTC. Release DEFER.
+  - Docs changes in commit `d255eb5` (16 files); docs tests `63 passed in 6.37s`;
+    `ruff format --check .` `442 files already formatted`; `ruff check .` `All checks passed!`;
+    `docs/STATE.md` 76 lines (limit 80); `docs/PLAN.md` 118 lines (limit 120).
+- **Not done / not possible now:** G3 row not moved (owner decision pending); G2 not run and no
+  record (User 2); G4 not run (withdrawn, no eligible runner); G5 blocked (participants and the
+  G2-read precondition); independent review of PR #134/#140 still owed; release stays DEFER;
+  nothing pushed.
+
+## 2026-12-22 (afternoon, owner decision) — G3 called PASS; window-close decision written
+
+- **Owner action taken:** read User 3's G3 record (PR #112, 12:45 UTC, correction 13:31 UTC, on
+  frozen `421070b`) into a decision and called **G3 PASS 2026-12-22**. Independence basis stated:
+  User 3 did not author the repair panel/backend, pick mode, override storage or history UI
+  (owner-authored `d753fbb`, `08fc3d7`, `7d46884`, `57bf7cf`, `6585635`); `d9699ca` is an
+  approved-override safety guard in the shared approval gate, not the repair behaviour under test.
+- **Updated:** `docs_recovery/HANDOFF.md`, `docs_recovery/EVIDENCE.md` (G3 row; P0-06 and P0-07 to
+  Passed at L0 + L3), `docs_recovery/D4_RELEASE_DECISION.md` (dated 2026-12-22 decision: G3 PASS,
+  G2 not called, G4 withdrawn, G5 DEFER, release DEFER; gate-state table), `docs/STATE.md`,
+  `docs/PLAN.md`, `docs_recovery/RESUME.md`, `docs_recovery/GATE_FREEZE.md`,
+  `docs/RUN_SHEET_G3.md`, `tasks/TASK-026.md`, `docs_recovery/USER3_TASKS.md`, `AGENTS.md`
+  (gate table, freeze pointer, known limitations).
+- **Decision on remaining items:** G2 stays not called (no record from User 2); G4 stays withdrawn
+  (no eligible independent runner); G5 stays DEFER (0 participants and "G2 record read" unmet);
+  PR #112 head `1efa211` is green on CI, pr-guards and SonarCloud but release stays DEFER
+  (conditions 2, 4, 5 open; condition 5 written). Independent review of PR #134/#140 still owed.
+  No product code or test changed; no push.
+- **Checks:** `wc -l docs/STATE.md docs/PLAN.md` -> 74 and 118 lines; docs tests `63 passed in
+  2.30s`; `ruff format --check .` -> `442 files already formatted`; `ruff check .` -> `All checks
+  passed!`; commit `0f4e1e1` (docs) plus the log commit.
+
+## 2026-12-22 (evening) — Issue #143: G2 launch troubleshooting added to the run sheet
+
+- **Report:** User 2 opened issue #143: on stale `6585635` `python app.py` is not on PATH, and
+  `.venv\Scripts\python.exe app.py` returned to the prompt with no window and no output; his
+  tests and fake harnesses passed. G2 stays Not called.
+- **Owner check:** the current `421070b` launch works here: existing Python 3.14.3 venv and a
+  fresh Python 3.12.6 venv (`requirements-dev.txt`) both ran `app.py --smoke-test` exit 0, and
+  `app.py` stayed running until the timeout (exit 124; log `Once started (smoke_test=False,
+  shell=False)`). `app.py` is identical between `6585635` and `421070b`. Root cause on User 2's
+  machine is not known yet; no product code changed.
+- **Action:** `docs/RUN_SHEET_G2.md` now has the corrected pip command, a before-step-1 start
+  check, and issue #143 diagnostics (exit code, once.log tail, `QT_QPA_PLATFORM`, interactive
+  desktop, fresh venv, crash code). Asked User 2 on issue #143 for the exit code and log tail and
+  to move to `421070b`.
+- **Checks:** docs tests `63 passed in 14.72s`; append-only log guard PASS; ruff clean.
+
+## 2026-12-23 (early) — Owner recording test failed; shell-noise fix branch; PR #145 reopened and reviewed
+
+- **Owner practice (not gate evidence):** checks 1–2 passed (Home/sidebar/Record+Build, no overlap;
+  cloud consent dialog shows "Keep it local" and "Send this recording for analysis."). Recording
+  failed in both local and cloud choices with "Automation could not finish." Read-only inspection
+  of `%LOCALAPPDATA%/Once`: both saved drafts began with `FOCUS_WINDOW` `Rechercher`
+  (`SearchHost.exe`; the Windows key is never recorded). Runs `892713e0-284e-4700-a548-5b2c1af2e4e6`
+  and `8881bc2c-ff6d-4ff9-9102-ca2d340622ac` FAILED at `observation-1` with "The identified window
+  was not found within 5 seconds, so focus was not changed." and skipped the rest. Earlier attempt
+  `recording-1797979992928957600` has only two `WindowsTerminal` title events; cause not reproduced.
+  Notepad closed without a save prompt and left a post-close `Fermer` click. See
+  `docs/recording-walkthrough.md`.
+- **Fix branch:** cherry-picked `520b87d` onto `origin/pilot/integration` as `dc29469` on
+  `fix/recording-noise-2026-12-23`; added `tasks/TASK-032.md` and docs (`recording-walkthrough.md`,
+  `first_run.md`, `REAL_DESKTOP_CHECKLIST.md`, `README.md`, `STATE.md`, `HANDOFF.md`, `RESUME.md`).
+  Old saved workflows are not rewritten; delete and re-record. Tests only; no real-desktop replay;
+  no gate called or moved; freeze stays `421070b`.
+- **PR #145:** closed and reopened to trigger a fresh `pull_request` run (old run failed because its
+  event payload had the old body); `pr-guards` passes; owner review APPROVED (AI-assisted review on
+  the owner account; selector change matches `window_matches()` and the helper's accessible name;
+  opt-in real-desktop run still pending).
+- **Checks:** targeted tests `108 passed in 2.32s`; docs tests `63 passed in 4.67s`; ruff format
+  `444 files already formatted`; ruff check `All checks passed!`; append-only guard PASS on both
+  logs; STATE 76 lines, PLAN 118 lines.
+
+## 2026-12-23 (later) — PR #145 and PR #146 merged; merged head checked
+
+- **PR #145** (`fix/issue-65-window-selector`, User 2): CI pass `12m2s`, `pr-guards` pass,
+  SonarCloud pass; owner code-owner review APPROVED; merged as `9c1e730` at 09:36:17Z. The
+  opt-in `ONCE_REAL_DESKTOP=1` real-desktop run is still pending as the PR says.
+- **PR #146** (`fix/recording-noise-2026-12-23`, owner-authored AI-assisted, brief
+  `tasks/TASK-032.md`): CI pass `12m5s`, `pr-guards` pass, SonarCloud pass; merged as `538f211`
+  at 09:36:25Z. Local `pilot/integration` pulled to `538f211`.
+- **Merged-tree checks:** `app.py --smoke-test --data-dir tmp/smoke_merge` -> exit 0; targeted
+  tests `108 passed in 0.70s`; docs tests `63 passed in 2.74s`; docs/log tests plus append-only
+  guard PASS. No gate called or moved; gate freeze stays `421070b`.
+- **Owner next:** restart Once, open **My automations**, delete both old `Recorded task draft`
+  rows (11 and 10 steps; first step is the old `FOCUS_WINDOW` `Rechercher`), then re-record using
+  `docs/recording-walkthrough.md`. Real-desktop replay of the fix is not verified yet.
+
+## 2026-12-23 (later) — Second recording bug fixed; easy launcher and shortcut
+
+- **Owner reports:** after one recording, **Start recording** only animates and does
+  nothing until Once is restarted; also asks for an easier way to launch Once.
+- **Cause (code inspection):** `RecordingService.stop()` set `_stopping = True` and
+  cleared it only on failure (`if not completed`). After a normal stop the next
+  `start()` raised `RuntimeError("A recording is already active.")`; `MainWindow._start_recording`
+  caught it and only showed a banner. Fix: clear `_stopping` in `finally`
+  (`controller/recording.py`).
+- **Regression tests:** `tests/test_recording_service.py::test_recording_service_starts_a_second_session_after_stopping`;
+  `tests/test_shell.py::test_record_button_starts_a_second_recording_without_restart`.
+- **Launcher:** new `Once.cmd` (double-click; starts `.venv\Scripts\pythonw.exe app.py %*`,
+  no terminal stays open; message and pause when `.venv` is missing); `run-shell.bat`
+  delegates to it; `.gitattributes` adds `*.cmd text eol=crlf`. Desktop shortcut `Once.lnk`
+  created on the owner PC, pointing to the repo `.venv\Scripts\pythonw.exe` with argument
+  `app.py`. Test: `tests/test_launcher.py`. Docs: `README.md`, `docs/first_run.md`,
+  `docs/recording-walkthrough.md`.
+- **Checks:** targeted tests `42 passed in 30.03s`; docs tests `63 passed in 4.29s`;
+  `ruff format --check .` -> `447 files already formatted`; `ruff check .` -> `All checks passed!`;
+  `pythonw app.py --smoke-test --data-dir tmp/launcher_smoke` -> exit 0;
+  `cmd /c Once.cmd --smoke-test --data-dir tmp/launcher_cmd_smoke` -> log line
+  `Once started (smoke_test=True, shell=False)`; a copy without `.venv` printed the
+  missing-environment message and exited 1. No real-desktop run; no gate called or moved;
+  freeze remains `421070b`. Branch `fix/recording-restart-launcher-2026-12-23`;
+  brief `tasks/TASK-033.md`.
+
+## 2026-12-23 (later 2) — Notepad opened but typing failed; wait + typing-chunk merge
+
+- **Owner run (real desktop, not gate evidence):** runs
+  `8b770aae-cd34-44f1-85bb-e2735fb0528d` and
+  `35414570-6b62-4865-8d99-5c2d4037fc37` on workflow
+  `recording-recording-1798025025157686500.json` launched Notepad and failed at
+  the first type step: `Nothing was clicked: "Type in Éditeur de texte" could not
+  be found in the current view. Nothing was clicked. after 1 attempt(s).`
+  Notepad stayed open. Read-only inspection: `smart-replay.json` has
+  `{"enabled": true}`; `launch_application` returns right after `Popen`; the
+  type step looked for the window immediately and found no candidates (with the
+  window open later, the step resolves `RESOLVED`, score 60). The recording
+  split `hello im alive` into four `TEXT_INPUT` chunks (`he`, `llo`, ` `,
+  `im alive`) with changing titles (`Sans titre – Bloc-notes` → `*he – Bloc-notes`
+  → `*hello – Bloc-notes`); each `TYPE_TEXT` replay clears the field.
+- **Fix (branch `fix/notepad-typing-2026-12-23`, brief `tasks/TASK-034.md`):**
+  `controller/service.py::desktop_smart_replay_step` gives a desktop
+  smart-replay descriptor step with no wait budget a bounded `ELEMENT_PRESENT`
+  wait (5 s, poll 0.2 s); `ai/provider.py` merges adjacent `TEXT_INPUT` chunks
+  on the same control/application into one step with the first chunk's window
+  title and the joined text. Tests:
+  `tests/test_desktop_controller.py::test_desktop_smart_replay_step_waits_for_launched_window_when_no_wait_set`
+  and `tests/test_recording_provider.py::test_slow_typing_chunks_merge_into_one_type_step_with_first_title`.
+- **Checks:** targeted tests `49 passed in 3.88s`; docs tests pending in the PR;
+  `ruff format --check .` -> `447 files already formatted`; `ruff check .` ->
+  `All checks passed!`; the saved recording now maps to 3 steps (`Open Notepad`,
+  one `Type in Éditeur de texte` with text `hello im alive` and window
+  `Sans titre – Bloc-notes`, `Close Notepad`); resolver on the open blank
+  Notepad window `RESOLVED`. The leftover blank Notepad from the failed run was
+  closed. No real-desktop run; no gate called or moved; freeze remains
+  `421070b`. Old saved `Recorded task draft` still has four split type steps:
+  delete and re-record.

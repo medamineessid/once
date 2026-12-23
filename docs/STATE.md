@@ -1,17 +1,30 @@
-# State — once (as of the last owner PR)
+# State — once
 
 Status: current
-Last verified: 2026-12-06 · `4d7dcec` (`pilot/integration`; PR #82 merged)
+Last verified: 2026-12-23 (smart-replay wait + typing-chunk merge on branch `fix/notepad-typing-2026-12-23`) · `pilot/integration` `3296f74`
+(PR #148 merge; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
+`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER; second recording + `Once.cmd` merged in `3296f74`)
 Owner: owner
-
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
 session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-06 — G1 **Passed**. User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50: harness exit 0, both probes green, six named tests passed, all 13 mutating kinds refused, forged approvals rejected. The #74 fix (author User 2, integrated by owner PR #79 as `2411c32`) was independently reviewed by User 1. P0-03 is Passed. PR #81 added the mechanical G1 harness, PR #82 recorded the release audit. The first `pilot/integration` -> `main` release is allowed and needs a collaborator-authored PR because the owner is the only code owner; live head is tracked in `docs_recovery/HANDOFF.md`
+2026-12-23 (later 2) — Notepad opened but typing failed: smart replay looked for the window before it appeared and slow typing split into four chunks; added a bounded 5 s element wait for smart-replay steps and merge adjacent TEXT_INPUT chunks (tests only; real desktop not re-run yet).
+2026-12-23 (later) — second recording works again: `RecordingService.stop()` now clears its stopping flag; `Once.cmd` double-click launcher and Desktop shortcut added; tests only, no real-desktop check yet.
+2026-12-23 — owner recording practice on French Windows 11 failed at the recorded `SearchHost` `Rechercher` first step; fix `dc29469` (owner-authored, AI-assisted) filters shell noise and keeps clean cloud drafts. PR #146 merged as `538f211` and PR #145 merged as `9c1e730` after CI, pr-guards and SonarCloud passed. Tests only, no real-desktop replay yet; no gate called or moved. See `docs/recording-walkthrough.md`.
+2026-12-22 (afternoon, owner decision) — G3 **Passed 2026-12-22**: User 3 posted the G3 record
+on PR #112 on `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`,`override_applied=step-2`;
+suite corrected to `1655 passed, 6 skipped`); owner read and called it. G4 withdrawn (no eligible
+independent runner). G2 has no record; G5 0 participants and its "G2 record read" precondition is
+unmet; release DEFER. Earlier: PR #140 (`421070b`) fixed the G3 editor safety blocker; PR #139
+(`6fa983a`) merged the QA Framework.
 
+Earlier: 2026-12-21 PR #134 (`6585635`) fixed the G3 dry-run blockers and issue #132 was resolved
+(docs-head read rule); 2026-12-18 Users 2/3 take remaining work; 2026-12-17 PR #129 UI polish,
+#125/#126/#111 merged; 2026-12-08 repair loop tests-only; 2026-12-06 G1 **Passed** (User 2 review
+on `4d7dcec`, P0-03 Passed).
 ## Capabilities
 
 | capability | status | evidence level | notes |
@@ -20,48 +33,45 @@ session can continue from the repo alone.
 | Workflow persistence and history SQLite | Done | tests only | `storage/`; runs, step results, decisions |
 | GUI: shell, Home, My automations, Activity, Settings, editor | Done | tests only | `ui/`, `app.py`; shell is the default, `--classic` is the escape hatch |
 | Record → review → approve → run a desktop task | Done for launch/close | real desktop (Notepad) | `scripts/prove_notepad_flow.py`; typing and clicks replay only when the step carries a descriptor |
-| Buttons and sidebar defects V5, V8 | Fixed | tests only | PR #27; `ui/components/buttons.py`, `ui/components/sidebar_item.py` |
-| Delete confirmation defect V1 | Fixed | tests only | PR #29; `ui/components/delete_confirm.py` + `ui/components/dialog.py` |
-| Smart replay (resolver, policy, adapters, lab) | Implemented behind default-off switch; approval → rerun proven on a controlled real window | real desktop (controlled test window) | The controller routes descriptor steps; Settings persists the local switch and failed writes are surfaced. The opt-in test saved, approved, reloaded, reordered the target control, re-resolved it, reran and checked history on Windows 11 (2026-12-04). A full external-application changed-screen tour remains open |
-| P0-05 moved/renamed control handling | Moved control found by identity; renamed control stops | tests + scripted real desktop (L2) | Two contracted tests in `tests/test_uia_adapter.py`; Calculator Standard → Scientific opt-in test `1 passed in 3.48s` on Windows 11 build 10.0.26300.10075 (2026-12-04, PR #69 merged as `6c3cda2`). The tests and run are owner-authored; independent review pending. Not G2 |
-| P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `once.spec` now collects `assets/fonts`; `dist\Once\Once.exe --smoke-test --data-dir <temp>` exit 0 with isolated `logs`, `once.db`, `recordings`, `workflows`; 100%/150% captures viewed, fonts correct (2026-12-04). Packaging evidence only; no gate |
-| UI audit harness and spec | Not merged | not verified | draft PR #12 (`ui/audit-harness-wip`) |
-| Team workflow: branch protection, merge settings | Done | GitHub API output | required CI check, 1 review, code-owner review; squash and rebase disabled; branches auto-deleted |
+| Smart replay (resolver, policy, adapters, lab) | Default-off; controlled-window rerun proven | real desktop (controlled test window) | Full external-application changed-screen tour remains open (G2) |
+| Repair loop: saved targets, cancellable retry, linked repairs, repair panel | Done; dry-run blockers fixed | real desktop (G3) | `storage/overrides.py`, `engine/workflow.py`, `controller/service.py`, `ui/pages/repair.py`; G3 **Passed 2026-12-22** |
+| G3 blocker fixes (2026-12-21/22) | Fixed (owner-authored, disclosed) | tests only + owner captures | PR #134 (`6585635`) and PR #140 (`421070b`, `tasks/TASK-030.md`): editor kind/FOCUS_WINDOW, allowed folder, retry target with smart replay off, process clue, unnamed password refusal, failed-retry label, read-only evidence helper, editor kind change re-derives safety |
+| QA Framework and CI profiles | Merged (PR #139) | tests only | `qa/` profiles, evidence and gates; CI runs fast/integration/safety/extended; owner Sonar fixes `c8678fc`; not gate evidence |
+| P0-05 moved/renamed control handling | Moved found by identity; renamed stops | tests + scripted L2 | Calculator Standard → Scientific opt-in test (2026-12-04); independent rerun pending; not G2 |
+| P0-13 one-folder packaging | Passed (L1 + L2) | packaged build + viewed captures | `dist\Once\Once.exe --smoke-test` exit 0; 100%/150% captures viewed (2026-12-04); no gate |
+| UI audit harness and spec | Clean on the real shell | tests only + viewed captures | full real-Windows audit 0 findings (2026-12-13) |
+| Pick-one dialog and read-only run report | Merged (#119) | tests only + viewed captures | not wired to a real resolver conflict yet |
+| Approved-override guard and atomic migration 2 | Merged (#121) | tests only | `run_desktop_approved` refuses an unapproved override; migration 2 rolls back cleanly |
 | File-management integration | Archived / historical | not verified | `docs/archive/`; not built in this line |
 
-## Known defects
+## Known defects / limits
 
-- V2, V3, V4, V6, V7, V9, V10 are open in `docs/UI_DEFECTS.md`.
-- Smart replay's approval → rerun loop is proven on a real desktop against a
-  controlled local Qt window, and P0-05's narrow Calculator Standard → Scientific
-  replay passes (L2). A full external-application changed-screen tour is still
-  unproven (G2).
-- Remaining `QMessageBox` call sites are not yet on the tokenised dialog.
-- #74 is fixed: `DesktopApproval` is no longer directly constructible, forged approvals are
-  rejected, and the fix is merged at `2411c32` (PR #79) after owner review. G1 **passed** on
-  2026-12-06 after User 2's independent review on `4d7dcec`.
+- G2 is **not called**; G4 is **withdrawn**; G5 is **DEFER** (0 participants, G2-read
+  precondition unmet); G3 **Passed 2026-12-22**; PR #112 is unmerged (release DEFER). The
+  2026-12-23 recording-noise fix is after the window close; a future G2 needs a new owner freeze.
+- UIA password-property read falls back to the name heuristic when unreadable; Activity does not
+  show run ids/`override_applied` (G3 uses the read-only helper); Explorer property-cell picking
+  is a sheet instruction, not a picker rewrite.
+- #96's click fallback is merged (#102) and refuses a covered point, but still needs an
+  independent real-desktop run; the issue stays open. Smart replay's changed-screen external tour
+  is unproven; packaging is verified for the one-folder build only, with no distribution decision.
 
-G1 is **passed**: the first `pilot/integration` -> `main` release is allowed. A collaborator must
-open the release PR because the owner is the only code owner and cannot self-approve; do not
-admin-merge.
+G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, PR #86).
 
-## Next five steps
+## Next steps
 
-1. Land the UI audit harness (draft PR #12) so the remaining V-defects can be
-   enumerated and checked.
-2. Close V2 and V3 on My automations (approval panel, toolbar row).
-3. Extend the A3 proof to a full external-application G2 tour. The controlled
-   window and the narrow Calculator P0-05 replay pass; the five F1 provider
-   methods are still missing.
-4. Take the Chrome tab case (A5) or record why it slips.
-5. Run `docs/REAL_DESKTOP_CHECKLIST.md` on a real PC and record the result in
+1. Window close (2026-12-22, hard stop 18:00): G3 **Passed 2026-12-22** and recorded. Remaining:
+   G2 record (User 2); G4 stays withdrawn; G5 stays DEFER until participants and a G2 record
+   exist; PR #112 stays open (release DEFER).
+2. No gate row moves without a read record from an independent runner; the owner cannot
+   self-clear. Independent review of PR #134/#140 is still owed.
+3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per
    `docs/evidence/TEMPLATE.md`.
 
 ## How to read an evidence level
 
 - **tests only** — green pytest for the relevant tests; no real desktop run.
-- **tests + own real screen** — tests green **and** captures from the real
-  `app.py` path that a person has looked at.
-- **real desktop** — an approved, repeated run on a real Windows desktop with a
-  completed `docs/evidence/TEMPLATE.md`.
+- **tests + own real screen** — tests green **and** captures from the real `app.py` path viewed.
+- **real desktop** — an approved, repeated run on a real Windows desktop with a completed
+  `docs/TEMPLATE.md`.
 - **not verified** — not done; claim only if you are prepared to run it.

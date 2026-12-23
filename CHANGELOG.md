@@ -1,11 +1,59 @@
 # Changelog
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-14 · `feat/ui-audit-harness`
 Owner: owner
 
 
 All notable changes to Once. Dates are the day the work landed on this branch.
+
+## 2026-12-14
+
+### Personal-data neutralisation and README truth pass
+
+- Removed the real author mailbox from `docs/archive/8266c03.diff` and replaced
+  `C:\Users\<user>\...` machine paths with placeholders across the archive, the
+  living docs, the evidence captures and the dev probe scripts. Six older
+  entries in the append-only engineering log keep machine paths; editing them
+  would break the append-only rule, so they are recorded as a known gap.
+- README status now matches `docs/STATE.md`: smart replay is wired behind the
+  default-off Settings switch, the repair loop is listed as tests-only, and the
+  UI audit is PR #111, not draft PR #12.
+- Repaired `tasks/TASK-005.md` (it held Python test code instead of a brief) and
+  `tasks/TASK-006.md` (it named a path that does not exist and ran ruff on
+  Markdown).
+- Verification: `ruff check .` -> `All checks passed!`; `ruff format --check .`
+  -> `399 files already formatted`; `pytest -q` -> `1395 passed, 6 skipped in
+  182.18s`. Docs, evidence redaction and dev probes only; no gate was called.
+
+## 2026-12-09
+
+### Repair loop landed
+
+- The repair loop is on `pilot/integration` and merged through PR #109 (`31d5b75`): migration 2 with
+  saved targets, `workflow_fingerprint`, retry from the failed step, linked repairs, the panel in
+  `ui/pages/repair.py`, close/navigation ownership of a live retry, and saved-target restore with a
+  stale-target warning. Evidence is **tests only**; G3 is not called.
+- The 14 repair commits that existed only locally were published as a fast-forward `5008f39` ->
+  `43c0a40`; the record and its pre-flight checks are in `docs/integration-publish-plan.md`.
+
+### CI and pull requests
+
+- CI now runs on pushes to `pilot/integration`, not only `main` and pull requests
+  (`.github/workflows/tests.yml`, pinned by `tests/test_ci.py`). The merge commit's own push run
+  passed.
+- PR #109's page kept a stale base (`5008f39`, 45 files) through three pushes; closing and reopening
+  it recomputed the diff (5 commits, 16 files, `+366/-68`).
+
+### Corrected claims
+
+- `AGENTS.md` said the repair UI was not built; `docs/known_limits.md` denied permanent deletion that
+  `delete_automation` performs; `docs_recovery/EVIDENCE.md` marked P0-06/07/10/11 "Not started"; the
+  Settings acceptance-checker card did not say it runs a command the person configures. Each was
+  corrected with the tests or app-window captures cited alongside it.
+- This entry deliberately covers only what was verified on 2026-12-09. Earlier December changes are
+  recorded per-change in `docs/ai_engineering_log.md` and `docs_recovery/DAILY_LOG.md` rather than
+  reconstructed here.
 
 ## 2026-11-26
 
