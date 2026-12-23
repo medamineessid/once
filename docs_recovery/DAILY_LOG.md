@@ -1358,3 +1358,18 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Checks:** targeted tests `108 passed in 2.32s`; docs tests `63 passed in 4.67s`; ruff format
   `444 files already formatted`; ruff check `All checks passed!`; append-only guard PASS on both
   logs; STATE 76 lines, PLAN 118 lines.
+
+## 2026-12-23 (later) — PR #145 and PR #146 merged; merged head checked
+
+- **PR #145** (`fix/issue-65-window-selector`, User 2): CI pass `12m2s`, `pr-guards` pass,
+  SonarCloud pass; owner code-owner review APPROVED; merged as `9c1e730` at 09:36:17Z. The
+  opt-in `ONCE_REAL_DESKTOP=1` real-desktop run is still pending as the PR says.
+- **PR #146** (`fix/recording-noise-2026-12-23`, owner-authored AI-assisted, brief
+  `tasks/TASK-032.md`): CI pass `12m5s`, `pr-guards` pass, SonarCloud pass; merged as `538f211`
+  at 09:36:25Z. Local `pilot/integration` pulled to `538f211`.
+- **Merged-tree checks:** `app.py --smoke-test --data-dir tmp/smoke_merge` -> exit 0; targeted
+  tests `108 passed in 0.70s`; docs tests `63 passed in 2.74s`; docs/log tests plus append-only
+  guard PASS. No gate called or moved; gate freeze stays `421070b`.
+- **Owner next:** restart Once, open **My automations**, delete both old `Recorded task draft`
+  rows (11 and 10 steps; first step is the old `FOCUS_WINDOW` `Rechercher`), then re-record using
+  `docs/recording-walkthrough.md`. Real-desktop replay of the fix is not verified yet.
