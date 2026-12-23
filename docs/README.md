@@ -1,14 +1,14 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-11-26 · `main 6724552`
+Last verified: 2026-12-23 · README refresh landed on `main`
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
 or historical, and which lane owns it. A document that is not in this table is
 not a living document: it is history under `docs/archive/`, or it is one of the
-conventional root files (`README.md`, `CHANGELOG.md`, `AGENTS.md`, and the
-notices).
+conventional root files (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
+`AGENTS.md`, and the notices).
 
 ## Naming
 
@@ -44,6 +44,8 @@ notices).
 | `docs/acceptance_checklist.md` | The 20-minute manual pass before a release | current | lane C (proof and delivery) |
 | `docs/MVP_CHECKLIST.md` | The MVP gate, with the proof for each row | current | lane C (proof and delivery) |
 | `docs/demo_checklist.md` | The demo script and its fallback | current | lane C (proof and delivery) |
+| `docs/DEMO.md` | Demo kit: headless scenario lab and app demo tracks | current | lane C (proof and delivery) |
+| `docs/RECORD_DEMO.md` | How to record the README demo GIF honestly | current | owner |
 | `docs/REAL_DESKTOP_CHECKLIST.md` | The checklist a person runs on their own PC | current | lane C (proof and delivery) |
 | `docs/first_run.md` | The first-run walkthrough and the places people get stuck | current | lane B (app experience) |
 | `docs/PERMISSIONS.md` | What past sessions were allowed to do | current (ledger) | owner |

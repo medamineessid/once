@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: What Once cannot do yet
+    url: https://github.com/medamineessid/once/blob/main/docs/known_limits.md
+    about: Read the known limits before reporting a missing capability.
+  - name: First-run walkthrough
+    url: https://github.com/medamineessid/once/blob/main/docs/first_run.md
+    about: The shortest path through Once, with the places people get stuck.
