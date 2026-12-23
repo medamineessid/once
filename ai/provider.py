@@ -326,6 +326,58 @@ def _is_clickable_control_click(action: RawDraftAction) -> bool:
     )
 
 
+def _same_text_entry_target(left: RawDraftAction, right: RawDraftAction) -> bool:
+    """True when two adjacent TEXT_INPUT actions are chunks of one typing run."""
+    if left.element != right.element:
+        return False
+    left_exe = (_recorded_executable(left) or "").strip().casefold()
+    right_exe = (_recorded_executable(right) or "").strip().casefold()
+    if left_exe and right_exe and left_exe != right_exe:
+        return False
+    left_proc = left.process_name.strip().casefold() if isinstance(left.process_name, str) else ""
+    right_proc = (
+        right.process_name.strip().casefold() if isinstance(right.process_name, str) else ""
+    )
+    if left_proc and right_proc and left_proc != right_proc:
+        return False
+    if left_exe or right_exe or left_proc or right_proc:
+        return bool((left_exe and left_exe == right_exe) or (left_proc and left_proc == right_proc))
+    return (left.window_title or "").strip() == (right.window_title or "").strip()
+
+
+def _merge_adjacent_text_inputs(
+    actions: Sequence[RawDraftAction],
+) -> tuple[RawDraftAction, ...]:
+    """Join timer-split chunks of one typing run into one TEXT_INPUT action.
+
+    The recorder flushes typed text after a short idle pause, so slow typing
+    produced several TEXT_INPUT actions for one field. Replay replaced the field
+    for each chunk and matched changing window titles; the chunks now become one
+    action with the first chunk's window title (the state before typing) and the
+    joined text.
+    """
+    merged: list[RawDraftAction] = []
+    for action in actions:
+        if (
+            merged
+            and action.source_event is RecordedEventKind.TEXT_INPUT
+            and merged[-1].source_event is RecordedEventKind.TEXT_INPUT
+            and _same_text_entry_target(merged[-1], action)
+        ):
+            previous = merged[-1]
+            combined = (previous.text or "") + (action.text or "")
+            title = (previous.window_title or "").strip()
+            description = (
+                f"Text input in {title}: '{combined[:60]}'."
+                if title
+                else "Non-password text input observed."
+            )
+            merged[-1] = replace(previous, text=combined, description=description)
+            continue
+        merged.append(action)
+    return tuple(merged)
+
+
 def recording_analysis_actions(
     actions: Sequence[RawDraftAction],
 ) -> tuple[RawDraftAction, ...]:
@@ -343,7 +395,9 @@ def recording_analysis_actions(
     - window title changes and flapping closes are recorder artifacts;
     - window focus of an application this draft already launches is redundant;
     - a mouse click recorded after its window closed is the fading title-bar
-      close button, not a fresh user action.
+      close button, not a fresh user action;
+    - adjacent TEXT_INPUT chunks on one control (the recorder's idle-flush split
+      of slow typing) are joined into one typing action.
     """
     raw_actions = tuple(actions)
     kept: list[RawDraftAction] = []
@@ -375,7 +429,7 @@ def recording_analysis_actions(
         elif action.source_event is RecordedEventKind.MOUSE_CLICK and keys & closed:
             continue
         kept.append(action)
-    return tuple(kept)
+    return _merge_adjacent_text_inputs(kept)
 
 
 def _step_for_action(

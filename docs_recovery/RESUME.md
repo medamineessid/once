@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-23 (second-recording fix and launcher on branch `fix/recording-restart-launcher-2026-12-23`) on `pilot/integration` (code head `eac225c`, PR #147 docs merge on top of PR #146 merge `538f211`; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on frozen `421070b`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-23 (smart-replay wait + typing-chunk merge on branch `fix/notepad-typing-2026-12-23`) on `pilot/integration` (code head `3296f74`, PR #148 merge; second recording + `Once.cmd` launcher; PR #146 merge `538f211`; fix `dc29469`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`, merged as `1cce42f`; suite `1655 passed, 6 skipped` on frozen `421070b`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 
@@ -29,6 +29,7 @@ git pull --ff-only
 
 ## Current state (2026-12-23)
 
+- **2026-12-23 (later 2) Notepad typing fix (branch `fix/notepad-typing-2026-12-23`, brief `tasks/TASK-034.md`):** runs `8b770aae` and `35414570` launched Notepad and then failed at the first `TYPE_TEXT` with `could not be found in the current view` because smart replay (enabled in the owner's `smart-replay.json`) looked for the window before it appeared; slow typing also split `hello im alive` into four type steps with changing titles. `controller/service.py::desktop_smart_replay_step` now adds a bounded 5 s `ELEMENT_PRESENT` wait to a descriptor step with no wait budget; `ai/provider.py` merges adjacent `TEXT_INPUT` chunks on one control/application into one step with the first window title and joined text. Targeted tests `49 passed`, ruff clean; the real recording maps to 3 steps and resolves on Notepad (`RESOLVED`). Tests only; real desktop not re-run. Old saved `Recorded task draft` still has the four split type steps: delete and re-record. No gate called or moved; freeze `421070b`.
 - **2026-12-23 (later) second recording fix + easy launcher (branch `fix/recording-restart-launcher-2026-12-23`, brief `tasks/TASK-033.md`):** `RecordingService.stop()` now clears its `_stopping` flag in `finally`, so the next **Start recording** works without restarting Once. New `Once.cmd` (double-click, `pythonw.exe app.py`, clear message when `.venv` is missing), old `run-shell.bat` delegates to it, `.gitattributes` adds `*.cmd text eol=crlf`, and a Windows shortcut `Once.lnk` was created on the owner's Desktop pointing to the repo `.venv\Scripts\pythonw.exe app.py`. Regression tests: `tests/test_recording_service.py`, `tests/test_shell.py`, `tests/test_launcher.py`. Local targeted tests `42 passed`, docs tests `63 passed`, ruff clean, `pythonw` smoke exit 0, `Once.cmd` smoke logged `Once started`. Tests only; real-desktop confirmation pending. No gate called or moved; freeze remains `421070b`.
 - **2026-12-23 PR #145 and PR #146 merged:** code head is `538f211` (PR #146 merge of fix
   `dc29469`, brief `tasks/TASK-032.md`); PR #145 merged as `9c1e730`. Both passed CI, `pr-guards`

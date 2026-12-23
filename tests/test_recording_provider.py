@@ -916,3 +916,65 @@ def test_notepad_search_recording_maps_to_launch_type_and_close_only() -> None:
     }
     assert type_target["text"] == "hello"
     assert json.loads(proposal.workflow.steps[2].target) == {"executable": notepad}
+
+
+def test_slow_typing_chunks_merge_into_one_type_step_with_first_title() -> None:
+    """Owner's 2026-12-23 Notepad recording: slow typing split 'hello im alive'.
+
+    The draft had four TYPE_TEXT steps (he / llo / space / im alive) whose
+    window titles changed with every chunk, so replay replaced the field per
+    chunk and failed on the later titles. Adjacent chunks on the same control
+    and app must become one step with the title before typing.
+    """
+    notepad = (
+        r"C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0"
+        r"_x64__8wekyb3d8bbwe\Notepad\Notepad.exe"
+    )
+    doc = UIElementInfo(
+        control_type="Document",
+        name="\u00c9diteur de texte",
+        class_name="RichEditD2DPT",
+    )
+    title = "Sans titre \u2013 Bloc-notes"
+
+    def action(
+        sequence: int,
+        kind: RecordedEventKind,
+        window_title: str,
+        *,
+        text: str | None = None,
+    ) -> RawDraftAction:
+        return RawDraftAction(
+            sequence,
+            "observed",
+            kind,
+            process_name="Notepad.exe",
+            window_title=window_title,
+            executable_path=notepad,
+            element=doc if kind is RecordedEventKind.TEXT_INPUT else None,
+            text=text,
+        )
+
+    draft = _draft(
+        (
+            action(1, RecordedEventKind.WINDOW_OPEN, title),
+            action(2, RecordedEventKind.WINDOW_FOCUS, title),
+            action(3, RecordedEventKind.TEXT_INPUT, title, text="he"),
+            action(4, RecordedEventKind.WINDOW_TITLE_CHANGED, "*he \u2013 Bloc-notes"),
+            action(5, RecordedEventKind.TEXT_INPUT, "*he \u2013 Bloc-notes", text="llo"),
+            action(6, RecordedEventKind.TEXT_INPUT, "*hello \u2013 Bloc-notes", text=" "),
+            action(7, RecordedEventKind.TEXT_INPUT, "*hello \u2013 Bloc-notes", text="im alive"),
+            action(8, RecordedEventKind.WINDOW_CLOSE, "*hello im alive \u2013 Bloc-notes"),
+        )
+    )
+
+    proposal = deterministic_recording_provider().analyze(AnalysisRequest(draft))
+
+    assert [(step.kind, step.name) for step in proposal.workflow.steps] == [
+        (StepKind.LAUNCH_APPLICATION, "Open Notepad"),
+        (StepKind.TYPE_TEXT, "Type in \u00c9diteur de texte"),
+        (StepKind.CLOSE_APPLICATION, "Close Notepad"),
+    ]
+    type_target = json.loads(proposal.workflow.steps[1].target)
+    assert type_target["window"] == {"title": title}
+    assert type_target["text"] == "hello im alive"

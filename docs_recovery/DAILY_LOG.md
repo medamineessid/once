@@ -1399,3 +1399,36 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   missing-environment message and exited 1. No real-desktop run; no gate called or moved;
   freeze remains `421070b`. Branch `fix/recording-restart-launcher-2026-12-23`;
   brief `tasks/TASK-033.md`.
+
+## 2026-12-23 (later 2) — Notepad opened but typing failed; wait + typing-chunk merge
+
+- **Owner run (real desktop, not gate evidence):** runs
+  `8b770aae-cd34-44f1-85bb-e2735fb0528d` and
+  `35414570-6b62-4865-8d99-5c2d4037fc37` on workflow
+  `recording-recording-1798025025157686500.json` launched Notepad and failed at
+  the first type step: `Nothing was clicked: "Type in Éditeur de texte" could not
+  be found in the current view. Nothing was clicked. after 1 attempt(s).`
+  Notepad stayed open. Read-only inspection: `smart-replay.json` has
+  `{"enabled": true}`; `launch_application` returns right after `Popen`; the
+  type step looked for the window immediately and found no candidates (with the
+  window open later, the step resolves `RESOLVED`, score 60). The recording
+  split `hello im alive` into four `TEXT_INPUT` chunks (`he`, `llo`, ` `,
+  `im alive`) with changing titles (`Sans titre – Bloc-notes` → `*he – Bloc-notes`
+  → `*hello – Bloc-notes`); each `TYPE_TEXT` replay clears the field.
+- **Fix (branch `fix/notepad-typing-2026-12-23`, brief `tasks/TASK-034.md`):**
+  `controller/service.py::desktop_smart_replay_step` gives a desktop
+  smart-replay descriptor step with no wait budget a bounded `ELEMENT_PRESENT`
+  wait (5 s, poll 0.2 s); `ai/provider.py` merges adjacent `TEXT_INPUT` chunks
+  on the same control/application into one step with the first chunk's window
+  title and the joined text. Tests:
+  `tests/test_desktop_controller.py::test_desktop_smart_replay_step_waits_for_launched_window_when_no_wait_set`
+  and `tests/test_recording_provider.py::test_slow_typing_chunks_merge_into_one_type_step_with_first_title`.
+- **Checks:** targeted tests `49 passed in 3.88s`; docs tests pending in the PR;
+  `ruff format --check .` -> `447 files already formatted`; `ruff check .` ->
+  `All checks passed!`; the saved recording now maps to 3 steps (`Open Notepad`,
+  one `Type in Éditeur de texte` with text `hello im alive` and window
+  `Sans titre – Bloc-notes`, `Close Notepad`); resolver on the open blank
+  Notepad window `RESOLVED`. The leftover blank Notepad from the failed run was
+  closed. No real-desktop run; no gate called or moved; freeze remains
+  `421070b`. Old saved `Recorded task draft` still has four split type steps:
+  delete and re-record.
