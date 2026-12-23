@@ -1333,3 +1333,28 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   desktop, fresh venv, crash code). Asked User 2 on issue #143 for the exit code and log tail and
   to move to `421070b`.
 - **Checks:** docs tests `63 passed in 14.72s`; append-only log guard PASS; ruff clean.
+
+## 2026-12-23 (early) — Owner recording test failed; shell-noise fix branch; PR #145 reopened and reviewed
+
+- **Owner practice (not gate evidence):** checks 1–2 passed (Home/sidebar/Record+Build, no overlap;
+  cloud consent dialog shows "Keep it local" and "Send this recording for analysis."). Recording
+  failed in both local and cloud choices with "Automation could not finish." Read-only inspection
+  of `%LOCALAPPDATA%/Once`: both saved drafts began with `FOCUS_WINDOW` `Rechercher`
+  (`SearchHost.exe`; the Windows key is never recorded). Runs `892713e0-284e-4700-a548-5b2c1af2e4e6`
+  and `8881bc2c-ff6d-4ff9-9102-ca2d340622ac` FAILED at `observation-1` with "The identified window
+  was not found within 5 seconds, so focus was not changed." and skipped the rest. Earlier attempt
+  `recording-1797979992928957600` has only two `WindowsTerminal` title events; cause not reproduced.
+  Notepad closed without a save prompt and left a post-close `Fermer` click. See
+  `docs/recording-walkthrough.md`.
+- **Fix branch:** cherry-picked `520b87d` onto `origin/pilot/integration` as `dc29469` on
+  `fix/recording-noise-2026-12-23`; added `tasks/TASK-032.md` and docs (`recording-walkthrough.md`,
+  `first_run.md`, `REAL_DESKTOP_CHECKLIST.md`, `README.md`, `STATE.md`, `HANDOFF.md`, `RESUME.md`).
+  Old saved workflows are not rewritten; delete and re-record. Tests only; no real-desktop replay;
+  no gate called or moved; freeze stays `421070b`.
+- **PR #145:** closed and reopened to trigger a fresh `pull_request` run (old run failed because its
+  event payload had the old body); `pr-guards` passes; owner review APPROVED (AI-assisted review on
+  the owner account; selector change matches `window_matches()` and the helper's accessible name;
+  opt-in real-desktop run still pending).
+- **Checks:** targeted tests `108 passed in 2.32s`; docs tests `63 passed in 4.67s`; ruff format
+  `444 files already formatted`; ruff check `All checks passed!`; append-only guard PASS on both
+  logs; STATE 76 lines, PLAN 118 lines.

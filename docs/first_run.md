@@ -91,3 +91,27 @@ run only, then asks again next time. Nothing about the value is saved.
 
 If a task needs one of those, Once is the wrong tool and should say so rather
 than improvise.
+
+## 8. Recording snags on a real Windows PC (2026-12-23)
+
+- **Open Notepad without typing into the search box by hand.** Press the
+  Windows key, type `Notepad` (English) or `Bloc-notes` (French), then press
+  Enter or click the result. Windows 11 Notepad may restore the last session's
+  tab (`car stunt.txt`); press **Ctrl+N** for a blank tab. This is Notepad
+  session restore, not Once.
+- **The Windows key is never recorded or replayed.** The search window
+  (`SearchHost.exe`) is transient shell UI and is now dropped from the draft
+  and the cloud prompt. An automation recorded before 2026-12-23 can still
+  contain a first `FOCUS_WINDOW` on `Rechercher` and fail with "The identified
+  window was not found within 5 seconds, so focus was not changed." Delete the
+  old automation (My automations → Delete) and record it again after restarting
+  Once.
+- **Notepad may close without a save prompt.** The recording still captures
+  the close. If a prompt does appear, Once answers **Don't save**; a type-only
+  task never writes a file. Add a Ctrl+S step before closing if you want to
+  save.
+- **"Start recording" only animates?** Check for the red **Stop recording**
+  button and the active banner before doing the task. If they do not appear,
+  click **Back** and try again, or close Once and start it again.
+- The full click-only test, the 13 checks and the owner's answers are in
+  `docs/recording-walkthrough.md`.

@@ -65,10 +65,13 @@ def _trailing_title_segment(title: str) -> str:
     Windows applications use different title separators depending on context:
     - Standard document/app: 'Untitled - Notepad' -> 'Notepad'
     - Multi-level / search: 'query - Search Results in Home : File Explorer' -> 'File Explorer'
-    - Em-dash or pipe: 'Document — App' or 'Page | Service'
+    - Dash variants (em/en dash, minus sign) or pipe: 'Document - App' or
+      'Page | Service'
     """
     clean = _normalize_title(title)
-    parts = [p.strip() for p in re.split(r"\s+[-:—|]\s+", clean) if p.strip()]
+    parts = [
+        p.strip() for p in re.split(r"\s+[\-:—\u2013\u2212\u2012\u2015|]\s+", clean) if p.strip()
+    ]
     return parts[-1] if parts else clean
 
 
