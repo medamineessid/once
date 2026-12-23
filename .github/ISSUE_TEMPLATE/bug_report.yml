@@ -1,0 +1,61 @@
+name: Bug report
+description: Report something that broke or did not do what it said.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please do not paste passwords, secrets,
+        personal files or full-desktop screenshots.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did Once do? Copy the exact plain-language message if one is shown.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What should have happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, in order, before the problem appeared?
+      placeholder: |
+        1. Open Once
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Paste the output of `git log -1 --oneline` from your Once folder.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version and display scale
+      placeholder: Windows 11 24H2, 100%
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or evidence
+      description: Optional. App-window screenshots only, no personal data.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed passwords, personal files and full-desktop screenshots.
+          required: true
