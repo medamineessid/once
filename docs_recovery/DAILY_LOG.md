@@ -1473,3 +1473,9 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - Merged `origin/pilot/integration` `6ba87f4` into `fix/confirm-destructive-step-2026-12-23` as `5859e5c`; only the append-only engineering log conflicted and the base stays a byte prefix.
 - Updated stale `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed issues #15–#19 and #20–#26 with evidence comments; left #33, #34, #41, #96 and #143 open.
 - Checks: targeted suite `284 passed, 1 skipped in 20.57s`; full suite `1674 passed, 6 skipped in 282.75s`; Ruff `451 files already formatted` / `All checks passed!`; docs tests `63 passed in 6.62s`; both append-only checks PASS. Viewed 960×600 and 150% captures for the four affected UI surfaces. Real desktop not re-run; no gate called or moved; freeze remains `421070b`.
+
+## 2026-12-24 — CI append-only gate fix
+
+- PR #152 CI run `51564409503` failed only on the engineering-log gate because `scripts/verify.ps1` compared against `origin/main`, which is no longer a prefix after the main-only README log entry (PR #151).
+- `scripts/verify.ps1` now uses the PR base merge base, the prior push head, or locally the newest merge base with `origin/main` / `origin/pilot/integration`; prefix mode stays strict. New test in `tests/test_ci.py`; brief `tasks/TASK-036.md`.
+- Verification: `pytest -q tests/test_ci.py` -> `9 passed`; `ruff` clean; full local `scripts/verify.ps1` -> `pytest -q` `1675 passed, 6 skipped in 273.28s`, all required checks PASS including append-only against `6ba87f4`. No gate called or moved.

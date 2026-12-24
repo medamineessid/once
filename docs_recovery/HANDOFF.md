@@ -11,7 +11,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 
 - Merged `origin/pilot/integration` `6ba87f4` into the fix branch (`5859e5c`); only `docs/ai_engineering_log.md` conflicted, resolved by keeping the incoming README entry first and appending the fix entries unchanged.
 - Updated stale claims in `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed issues #15–#19 and #20–#26 with evidence comments; left #33, #34, #41, #96 and #143 open.
-- Local checks: targeted TASK-035 suite `284 passed, 1 skipped`; full suite `1674 passed, 6 skipped`; Ruff `451 files already formatted`, `All checks passed!`; docs tests `63 passed`; both append-only checks PASS. Real desktop not re-run; no gate moved.
+- PR #152 CI run `51564409503` failed only on the engineering-log gate (`origin/main` stopped being a prefix after the main-only README entry, PR #151). Fixed `scripts/verify.ps1` to use the PR base / push previous head / local newest merge base (`TASK-036`); local full verify now `1675 passed, 6 skipped`, all required checks PASS. Local targeted TASK-035 suite `284 passed, 1 skipped`; Ruff clean; docs tests `63 passed`; both append-only checks PASS. Real desktop not re-run; no gate moved.
 
 ## 2026-12-23 (later 3) — Close Notepad failed after typing; destructive-step confirmation and pacing
 
