@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-12-14 · `feat/ui-audit-harness`
+Last verified: 2026-12-24 · `pilot/integration` `6ba87f4`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;
@@ -35,6 +35,11 @@ Once only claims what a step can prove. This page lists what it cannot do today;
   no element to verify, is not implemented.
 - **Password fields are not automatable**, and neither is anything on the secure
   desktop (UAC prompts).
+- **Destructive steps need a per-run confirmation.** Steps classified
+  `DESTRUCTIVE` (for example `CLOSE_APPLICATION`) are refused unless the approval
+  names that step as confirmed. Visible desktop steps are paced 0.6 s apart.
+  Confirmation and pacing are **tests only** until the saved Notepad task is
+  re-run on a real desktop.
 
 ## Fragile surfaces
 
@@ -79,9 +84,11 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 
 ## Evidence
 
-- The only real-desktop proof in the repository is the Notepad launch/close flow
-  and the kill switch (`shots/after/*.json`). Everything else is **tests only**
-  or **not verified**.
+- Real-desktop proof in the repository: the Notepad launch/close flow and the
+  kill switch (`shots/after/*.json`), and the G3 repair-loop record on PR #112
+  (2026-12-22), which includes read-only pick mode (`Ctrl+Alt+P`) and a retry
+  from the failed step. The G2 external-application smart-replay tour is **not
+  called**. Everything else is **tests only** or **not verified**.
 
 ## Personal data in old records
 

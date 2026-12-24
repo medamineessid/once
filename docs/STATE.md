@@ -1,8 +1,8 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-23 (destructive-step confirmation, failure step name and replay pacing on branch `fix/confirm-destructive-step-2026-12-23`) · `pilot/integration` `92f016c`
-(PR #149 merge; PR #148 merge `3296f74`; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
+Last verified: 2026-12-24 (destructive-step confirmation, failure step name and replay pacing on branch `fix/confirm-destructive-step-2026-12-23`) · `pilot/integration` `6ba87f4`
+(PR #150 README merge; PR #149 merge `92f016c`; PR #148 merge `3296f74`; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
 `421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
@@ -11,6 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-24 — merged `pilot/integration` `6ba87f4` into the fix branch (`5859e5c`); updated stale `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed task issues #15–#19 and #20–#26 after evidence checks; tests only (`1674 passed, 6 skipped`), real desktop not re-run yet; PR to `pilot/integration` pending.
 2026-12-23 (later 3) — `Close Notepad` failed after typing because `CLOSE_APPLICATION` is `DESTRUCTIVE` and had no per-run confirmation. Added explicit confirmation of named destructive steps on `DesktopApproval`, checkboxes in the editor / My automations / repair panels, plain-word approval details, 0.6 s pacing between visible desktop steps, and failed-step name in the editor banner; the editor now scrolls at 960×600 with two action rows; tests only (`1674 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 2) — Notepad opened but typing failed: smart replay looked for the window before it appeared and slow typing split into four chunks; added a bounded 5 s element wait for smart-replay steps and merge adjacent TEXT_INPUT chunks (tests only; real desktop not re-run yet).
 2026-12-23 (later) — second recording works again: `RecordingService.stop()` now clears its stopping flag; `Once.cmd` double-click launcher and Desktop shortcut added; tests only, no real-desktop check yet.
