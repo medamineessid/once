@@ -13,8 +13,6 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QMessageBox
-
 from controller.service import WorkflowService
 from controller.verifier_config import load_verifier_config, save_verifier_config
 from engine.errors import OnceError
@@ -306,14 +304,9 @@ def test_main_window_agent_proposals_tab_completes_the_journey(
 
 
 def test_main_window_requires_configured_checker_for_verification(
-    qtbot: QtBot, tmp_path: Path, monkeypatch
+    qtbot: QtBot, tmp_path: Path
 ) -> None:
     service = WorkflowService(history=ExecutionHistory(connect(tmp_path / "history.db")))
-    warnings: list[str] = []
-    monkeypatch.setattr(
-        "ui.review_view.QMessageBox.warning",
-        lambda _parent, _title, message, *args, **kwargs: warnings.append(message),
-    )
     window = MainWindow(service)
     qtbot.addWidget(window)
     panel = window._review_panel
@@ -322,7 +315,7 @@ def test_main_window_requires_configured_checker_for_verification(
     panel.refresh_proposals()
     panel._proposal_list.setCurrentRow(0)
     panel._verify_selected()
-    assert any("No acceptance checker" in message for message in warnings)
+    assert "No acceptance checker" in panel.status_text()
     assert not panel._approve_button.isEnabled()
     service.close()
 
@@ -393,22 +386,15 @@ def test_verifier_dialog_saves_a_valid_configuration(qtbot: QtBot, tmp_path: Pat
 def test_verifier_dialog_refuses_invalid_configuration(qtbot: QtBot, tmp_path: Path) -> None:
     from ui.verifier_dialog import VerifierConfigDialog
 
-    warnings: list[str] = []
-    monkeypatch_warn = QMessageBox.warning
-    QMessageBox.warning = lambda *args, **kwargs: (
-        warnings.append(str(args)) or QMessageBox.StandardButton.Ok
-    )
-    try:
-        dialog = VerifierConfigDialog(tmp_path / "appdata")
-        qtbot.addWidget(dialog)
-        dialog._cases_path.setText(str(tmp_path / "missing-cases.json"))
-        dialog._arguments.setPlainText("python {input}")
-        dialog._timeout.setValue(10.0)
-        dialog._worktree_root.setText(str(tmp_path / "worktrees"))
-        assert dialog.apply_config() is None
-    finally:
-        QMessageBox.warning = monkeypatch_warn
-    assert warnings, "the refusal must be explained to the user"
+    dialog = VerifierConfigDialog(tmp_path / "appdata")
+    qtbot.addWidget(dialog)
+    dialog._cases_path.setText(str(tmp_path / "missing-cases.json"))
+    dialog._arguments.setPlainText("python {input}")
+    dialog._timeout.setValue(10.0)
+    dialog._worktree_root.setText(str(tmp_path / "worktrees"))
+    assert dialog.apply_config() is None
+    assert dialog.error_text(), "the refusal must be explained to the user"
+    assert "cases file" in dialog.error_text()
     assert not (tmp_path / "appdata" / "verifier.json").exists()
 
 

@@ -16,8 +16,8 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
@@ -85,11 +85,17 @@ class VerifierConfigDialog(QDialog):
         cancel_button = QPushButton("Cancel", self)
         cancel_button.clicked.connect(self.reject)
 
+        # A rejected save is shown inline in the dialog, not in a modal box.
+        self._error_label = QLabel("", self)
+        self._error_label.setObjectName("rowErrorReason")
+        self._error_label.setWordWrap(True)
+
         buttons = QHBoxLayout()
         buttons.addWidget(save_button)
         buttons.addWidget(cancel_button)
         layout = QVBoxLayout()
         layout.addLayout(form)
+        layout.addWidget(self._error_label)
         layout.addLayout(buttons)
         self.setLayout(layout)
         self.setWindowTitle("Acceptance checker configuration")
@@ -104,6 +110,10 @@ class VerifierConfigDialog(QDialog):
         return tuple(
             line.strip() for line in self._arguments.toPlainText().splitlines() if line.strip()
         )
+
+    def error_text(self) -> str:
+        """Return the inline reason shown when the last save was refused."""
+        return self._error_label.text()
 
     def _browse_cases(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Acceptance cases file")
@@ -126,7 +136,8 @@ class VerifierConfigDialog(QDialog):
                 self._worktree_root.text().strip(),
             )
         except Exception as error:  # show the exact validation problem
-            QMessageBox.warning(self, "Configuration not saved", str(error))
+            self._error_label.setText(str(error))
             return None
+        self._error_label.setText("")
         self.accept()
         return self.saved

@@ -19,12 +19,15 @@ failure or safety problem that must have a mitigation.
 | Smart replay is switched globally, not per application | Tests only (`controller/service.py:smart_replay_enabled`, `ui/pages/settings.py`) | Owner ruling: either state the global switch as the policy in `AGENTS.md`, or add a per-application gate with a test for an application Once has never seen | The policy in `AGENTS.md` and the behaviour agree with what the Settings switch does |
 | My-automations and run-history refresh has follow-up gaps | Tests only | Audit the save/run/delete refresh paths, use one refresh/reconcile function after each worker result, and ensure unreadable validation text includes an exact reason. | Every mutation updates the visible list, detail, and Activity state with no stale row or raw id. |
 | Packaging is verified for the one-folder build only | Packaged build + viewed captures (P0-13, 2026-12-04) | Test from a clean Windows account and temporary data directory, and decide whether a public distribution exists. | A fresh build opens, saves, runs, and closes on a clean account without repository or developer-machine paths, and the distribution decision is recorded. |
-| Remaining modal `QMessageBox` call sites have not all been migrated | Tests only | Replace each remaining call with the tokenised dialog/banner component and add focused tests for default action and keyboard focus. | No modal call remains outside startup-failure handling unless an explicit acceptance test permits it. |
 | Repository status documents can drift from live HEAD | Verified in this inspection | Update [docs/STATE.md](./STATE.md), [docs/PLAN.md](./PLAN.md), [docs/MVP_CHECKLIST.md](./MVP_CHECKLIST.md), and evidence counts only after a recorded verification command. | The live branch/hash and current test evidence match the source of truth. |
 | No license file is present | Verified | Ask the owner which license policy is intended, add a conventional `LICENSE`, and update package and notice metadata consistently. | A standard license text and its SPDX identifier, if applicable, are present. |
 
 Closed since 2026-12-04: V2/V4 were fixed by PR #104, V6/V7/V9 by PR #106, and V10 was not
 reproduced. Those two rows were removed on 2026-12-09 instead of being left to look open. The
+remaining non-startup modal `QMessageBox` calls (classic window, proposal review panel,
+acceptance checker dialog) were replaced on 2026-12-24 (TASK-037) by the tokenised
+`ConfirmDialog` or inline text; only startup-failure `QMessageBox.critical` in `app.py` remains,
+which the row allowed. The
 Settings "Acceptance checker" card now says it runs the command the person configures, and the
 100%/150% captures were viewed on 2026-12-09; whether that feature ships at all remains the owner's
 call. The repair-loop plan is `docs/repair-loop-next-plan.md`.

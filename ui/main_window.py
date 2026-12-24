@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 from typing import override
@@ -18,7 +19,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
-    QMessageBox,
     QPushButton,
     QTabWidget,
     QVBoxLayout,
@@ -36,9 +36,11 @@ from engine.errors import AIProviderError, WorkflowValidationError
 from engine.replay import ReplayPreview
 from engine.workflow import StepKind, Workflow, WorkflowRun, WorkflowStep
 from recorder.drafts import build_raw_draft
+from ui.components.dialog import ConfirmDialog
 from ui.review_view import ProposalReviewPanel
 from ui.workers import WorkflowWorker
 
+logger = logging.getLogger(__name__)
 WINDOW_TITLE = "Once"
 STARTUP_MESSAGE = "Choose a saved workflow or run the local demo."
 
@@ -275,14 +277,12 @@ class MainWindow(QMainWindow):
         if self._current_workflow is None or self._authorized_root is None:
             self._show_error("Preview a supported workflow and choose an authorized folder first.")
             return
-        if (
-            QMessageBox.question(
-                self,
-                "Confirm replay",
-                "Execute the approved read-only replay in the selected folder?",
-            )
-            is not QMessageBox.StandardButton.Yes
-        ):
+        if not ConfirmDialog(
+            "Confirm replay",
+            "Execute the approved read-only replay in the selected folder?",
+            action_label="Run",
+            parent=self,
+        ).ask():
             return
         self._start_run(
             self._current_workflow,
@@ -464,14 +464,13 @@ class MainWindow(QMainWindow):
             self._show_error("Select a saved recording before deleting it.")
             return
         recording_id = self._recording_list.currentItem().text()
-        answer = QMessageBox.question(
-            self,
+        if not ConfirmDialog(
             "Delete recording",
             f"Delete recording '{recording_id}'? This cannot be undone.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel,
-        )
-        if answer != QMessageBox.StandardButton.Yes:
+            action_label="Delete",
+            filled_danger=True,
+            parent=self,
+        ).ask():
             return
         try:
             self._recording_service.delete(recording_id)
@@ -574,7 +573,7 @@ class MainWindow(QMainWindow):
 
     def _show_error(self, message: str) -> None:
         self._status_label.setText(f"Error: {message}")
-        QMessageBox.warning(self, "Workflow error", message)
+        logger.warning("Classic window operation failed: %s", message)
 
     def _start_recording(self) -> None:
         if self._recording_service is None:
