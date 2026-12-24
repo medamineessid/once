@@ -1,7 +1,7 @@
 # Gaps and risks
 
 Status: current
-Last verified: 2026-12-24 · `pilot/integration` `2978378`
+Last verified: 2026-12-24 · `pilot/integration` `943812a`
 Owner: owner
 
 This register separates known implementation gaps from operational risks. It

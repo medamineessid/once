@@ -68,3 +68,5 @@ QT_QPA_PLATFORM=offscreen .venv/Scripts/python.exe -m pytest -q tests/test_legac
   action label, the Cancel default, and that no run/replay starts without the
   answer.
 - Tests only plus viewed dialog captures; no real-desktop run.
+- Merged to `pilot/integration` via PR #153 as `943812a` (2026-12-24); PR CI
+  run `51631498811` passed in 11m56s with SonarCloud and pr-guards.

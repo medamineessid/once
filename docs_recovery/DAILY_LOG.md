@@ -1489,3 +1489,8 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 
 - Replaced the non-startup `QMessageBox` calls in `ui/main_window.py`, `ui/review_view.py`, and `ui/verifier_dialog.py` with the tokenised `ConfirmDialog` or inline text; startup-failure `QMessageBox.critical` in `app.py` stays as the gap row allowed.
 - Tests updated to assert the dialog text, action label, Cancel default and inline messages. Focused suite `19 passed in 19.40s`; Ruff clean. Viewed classic 100%/150% app captures and four dialog captures; real desktop not re-run; no gate called or moved.
+
+## 2026-12-24 — PR #153 merged to pilot/integration
+
+- PR #153 merged as `943812a` after CI run `51631498811` (11m56s), SonarCloud and pr-guards passed. `docs/gaps-and-risks.md` now names `943812a` and keeps the note that only startup-failure `QMessageBox.critical` in `app.py` remains.
+- Tests only plus viewed captures; real desktop not re-run; no gate called or moved; freeze remains `421070b`.
