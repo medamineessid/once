@@ -211,6 +211,11 @@ DESKTOP_APPROVAL_BINDING_NOTE = (
 DESKTOP_APPROVAL_REJECTED_TITLE = "This automation cannot be approved"
 DESKTOP_APPROVAL_APPROVE = "Approve for this run"
 DESKTOP_APPROVAL_CANCEL = "Do not run"
+DESTRUCTIVE_STEP_CONFIRM_TEMPLATE = 'I confirm: step "{step_name}" may delete or change data.'
+EDITOR_RUN_FAILED_STEP_TEMPLATE = "{step_name}: {reason}"
+DESKTOP_APPROVAL_DESTRUCTIVE_LEAD = (
+    "These steps can delete or change data. Tick each one to allow it for this run only."
+)
 
 # --- Repair -----------------------------------------------------------------
 REPAIR_ACTION = "Repair"

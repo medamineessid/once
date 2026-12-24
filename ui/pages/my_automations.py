@@ -39,6 +39,8 @@ from ui.components.delete_confirm import (
 )
 from ui.components.formatting import (
     automation_display_name,
+    clean_step_message,
+    failure_reason,
     friendly_step_display,
     friendly_step_status,
     human_timestamp,
@@ -644,11 +646,15 @@ class MyAutomationsPage(QWidget):
     def _on_run_finished(self, run: object) -> None:
         status_value = getattr(getattr(run, "status", None), "value", "Unknown")
         label, _chip = status_display(status_value, getattr(run, "results", None))
+        reason = ""
+        if status_value == "FAILED":
+            reason = clean_step_message(failure_reason(getattr(run, "results", None)))
         # Refresh first (it updates the row's last-run pill and resets the
         # details placeholder), then show the outcome so it is not wiped.
         self._refresh()
+        suffix = f" {reason}" if reason else ""
         self._details_label.setText(
-            f"Run {label}: {len(run.results)} steps recorded."  # type: ignore[attr-defined]
+            f"Run {label}: {len(run.results)} steps recorded.{suffix}"  # type: ignore[attr-defined]
         )
         # Activity and Home read the same history; without this they kept the
         # pre-run list until the user switched pages (D6).

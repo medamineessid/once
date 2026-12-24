@@ -1432,3 +1432,50 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
   closed. No real-desktop run; no gate called or moved; freeze remains
   `421070b`. Old saved `Recorded task draft` still has four split type steps:
   delete and re-record.
+
+## 2026-12-23 (later 3) — Close Notepad failed after typing; confirmation, pacing, failure step name
+
+- **Owner run (real desktop, not gate evidence):** workflow
+  `recording-recording-1798027338651260100.json` (Open Notepad, Type `hello`,
+  Press CTRL+N, Close Notepad). Runs `ec5b328b-4cfb-4965-9ae4-ac32a12c6cbb` and
+  `af8a2a2c-7e5d-4b25-a751-752311f69cbf`: steps 0–2 SUCCEEDED; step 3
+  `observation-20` (`Close Notepad`, `CLOSE_APPLICATION`, `descriptor: null`)
+  FAILED with the destructive refusal (`This step can delete or change data, so
+  Once stopped before performing it. Nothing was changed. Confirm the step
+  separately or remove it, then run the workflow again. after 1 attempt(s).`).
+  `CLOSE_APPLICATION` is `DESTRUCTIVE`; the runner had no per-run confirmation
+  path, and the editor banner only said `Automation could not finish.`
+- **Fix (branch `fix/confirm-destructive-step-2026-12-23`, brief `tasks/TASK-035.md`):**
+  `engine/desktop.py` stores explicit confirmed destructive step ids on the
+  `DesktopApproval` only; `engine/workflow.py`/`engine/replay.py` accept them
+  and pace successful visible mutating steps; `controller/service.py` passes
+  them with `DESKTOP_STEP_PACING_SECONDS = 0.6`; checkboxes gate approval/retry
+  in the editor, My automations and repair panels; editor approval details use
+  plain words; the failure banner names the failed step and cleaned reason and
+  My automations includes the failure reason. Unconfirmed destructive steps
+  still refuse; smart replay destructive handling is unchanged; old workflows
+  are not rewritten.
+- **Checks:** final full suite `1674 passed, 6 skipped in 195.89s` (exit 0);
+  targeted UI tests `49 passed in 6.46s` after the plain-word test update; `ruff format --check .`
+  -> `449 files already formatted`; `ruff check .` -> `All checks passed!`;
+  docs tests `63 passed`. Captures from the real window path at 960×600,
+  1280×800, 1600×1000 and 150% viewed for editor approval, editor failure
+  banner, My automations approval and repair. The 960×600 capture caught the
+  editor overlapping/clipping; `ui/pages/editor.py` now wraps the body in
+  `ScrollPage` and splits its actions into two rows, and the editor layout tests
+  `88 passed` after that change. Checkboxes and disabled Approve render, no
+  overlap or horizontal clipping, no enum names. Tests only; the real Notepad
+  re-run is the owner's next check. No gate called or moved; freeze remains
+  `421070b`.
+
+## 2026-12-24 — Replay fix prepared for PR; stale docs fixed; 12 task issues closed
+
+- Merged `origin/pilot/integration` `6ba87f4` into `fix/confirm-destructive-step-2026-12-23` as `5859e5c`; only the append-only engineering log conflicted and the base stays a byte prefix.
+- Updated stale `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed issues #15–#19 and #20–#26 with evidence comments; left #33, #34, #41, #96 and #143 open.
+- Checks: targeted suite `284 passed, 1 skipped in 20.57s`; full suite `1674 passed, 6 skipped in 282.75s`; Ruff `451 files already formatted` / `All checks passed!`; docs tests `63 passed in 6.62s`; both append-only checks PASS. Viewed 960×600 and 150% captures for the four affected UI surfaces. Real desktop not re-run; no gate called or moved; freeze remains `421070b`.
+
+## 2026-12-24 — CI append-only gate fix
+
+- PR #152 CI run `51564409503` failed only on the engineering-log gate because `scripts/verify.ps1` compared against `origin/main`, which is no longer a prefix after the main-only README log entry (PR #151).
+- `scripts/verify.ps1` now uses the PR base merge base, the prior push head, or locally the newest merge base with `origin/main` / `origin/pilot/integration`; prefix mode stays strict. New test in `tests/test_ci.py`; brief `tasks/TASK-036.md`.
+- Verification: `pytest -q tests/test_ci.py` -> `9 passed`; `ruff` clean; full local `scripts/verify.ps1` -> `pytest -q` `1675 passed, 6 skipped in 273.28s`, all required checks PASS including append-only against `6ba87f4`. No gate called or moved.

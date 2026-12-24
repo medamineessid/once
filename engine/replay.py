@@ -151,6 +151,8 @@ class ReplayExecutor:
         smart_replay: SmartReplayProvider | None = None,
         start_at_step_id: str | None = None,
         overrides: Mapping[str, StepDescriptor] | None = None,
+        confirmed_destructive_steps: frozenset[str] = frozenset(),
+        step_pacing_seconds: float = 0.0,
     ) -> WorkflowRun:
         """Preview or execute the allowlisted read-only actions."""
         self.validate(workflow)
@@ -187,4 +189,6 @@ class ReplayExecutor:
             smart_replay=smart_replay,
             start_at_step_id=start_at_step_id,
             overrides=overrides,
+            confirmed_destructive_steps=confirmed_destructive_steps,
+            step_pacing_seconds=step_pacing_seconds,
         )

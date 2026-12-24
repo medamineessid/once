@@ -9,6 +9,7 @@ code path can issue an execution-valid approval.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -22,7 +23,7 @@ from engine.replay import (
     ReplayExecutor,
     ReplayPolicy,
 )
-from engine.resolve.models import Clue
+from engine.resolve.models import Clue, SafetyClass
 from engine.workflow import (
     MAX_WORKFLOW_STEPS,
     ExpectedOutcome,
@@ -71,6 +72,7 @@ class _DesktopApprovalRegistration:
     token: object
     workflow: Workflow
     snapshot: Workflow
+    confirmed_destructive_steps: frozenset[str]
 
 
 _DESKTOP_APPROVALS: WeakKeyDictionary[DesktopApproval, _DesktopApprovalRegistration] = (
@@ -117,15 +119,36 @@ def is_desktop_approval(value: object) -> TypeGuard[DesktopApproval]:
 
 
 def approve_desktop_workflow(
-    workflow: Workflow, *, allow_observations: bool = False
+    workflow: Workflow,
+    *,
+    allow_observations: bool = False,
+    confirmed_destructive_steps: Iterable[str] = (),
 ) -> DesktopApproval:
-    """Validate and approve one desktop workflow for exactly these steps."""
+    """Validate and approve one desktop workflow for exactly these steps.
+
+    A ``DESTRUCTIVE`` step stays refused unless a person explicitly confirms
+    that exact step. The confirmation is bound to this approval only; it is
+    never stored on the workflow and never reused by a later run.
+    """
     if not _has_builtin_workflow_types(workflow):
         raise WorkflowValidationError("Only built-in workflow definitions can be approved.")
     snapshot = deepcopy(workflow)
     policy = DESKTOP_EXECUTION_POLICY if allow_observations else DESKTOP_INTERACTION_POLICY
     executor = ReplayExecutor(policy)
     executor.validate(snapshot)
+    steps_by_id = {step.step_id: step for step in workflow.steps}
+    confirmed: set[str] = set()
+    for step_id in confirmed_destructive_steps:
+        if not isinstance(step_id, str) or step_id not in steps_by_id:
+            raise WorkflowValidationError(
+                "A confirmed step is not part of this workflow, so the approval was refused."
+            )
+        if steps_by_id[step_id].safety is not SafetyClass.DESTRUCTIVE:
+            raise WorkflowValidationError(
+                f"Step {step_id} is not marked as able to delete or change data, so "
+                "confirming it was refused."
+            )
+        confirmed.add(step_id)
     token = object()
     approval = object.__new__(DesktopApproval)
     object.__setattr__(approval, "workflow", workflow)
@@ -135,6 +158,7 @@ def approve_desktop_workflow(
         token=token,
         workflow=workflow,
         snapshot=snapshot,
+        confirmed_destructive_steps=frozenset(confirmed),
     )
     return approval
 
@@ -151,6 +175,20 @@ def workflow_for_desktop_execution(approval: object) -> Workflow:
             "Only a workflow approved through the desktop approval gate can run desktop actions."
         )
     return deepcopy(registration.snapshot)
+
+
+def confirmed_destructive_steps(approval: object) -> frozenset[str]:
+    """Return the destructive step ids a person explicitly confirmed for this approval."""
+    if not is_desktop_approval(approval):
+        raise WorkflowValidationError(
+            "Only a workflow approved through the desktop approval gate can run desktop actions."
+        )
+    registration = _DESKTOP_APPROVALS.get(approval)
+    if registration is None:
+        raise WorkflowValidationError(
+            "Only a workflow approved through the desktop approval gate can run desktop actions."
+        )
+    return registration.confirmed_destructive_steps
 
 
 def mutating_kind_names(workflow: Workflow) -> tuple[str, ...]:

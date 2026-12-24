@@ -565,3 +565,61 @@ def test_cancellation_still_wins_over_a_destructive_step() -> None:
 
     assert run.status is WorkflowStatus.CANCELLED
     assert actions.calls == []
+
+
+def test_a_confirmed_destructive_deterministic_step_reaches_the_provider() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow("w", "W", (_click_step(SafetyClass.DESTRUCTIVE),))
+
+    run = WorkflowRunner().run(
+        workflow,
+        desktop_actions=actions,
+        confirmed_destructive_steps=frozenset({"click"}),
+    )
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert actions.calls == [("CLICK_UI_ELEMENT", _DELETE_TARGET)]
+    assert "confirmed_by_user=true" in run.results[0].evidence
+
+
+def test_a_confirmation_for_another_step_does_not_release_a_destructive_step() -> None:
+    actions = _RecordingDesktopActions()
+    workflow = Workflow("w", "W", (_click_step(SafetyClass.DESTRUCTIVE),))
+
+    run = WorkflowRunner().run(
+        workflow,
+        desktop_actions=actions,
+        confirmed_destructive_steps=frozenset({"other"}),
+    )
+
+    assert run.status is WorkflowStatus.FAILED
+    assert actions.calls == []
+
+
+def test_approval_refuses_confirmations_that_do_not_match_destructive_steps() -> None:
+    from engine.desktop import approve_desktop_workflow
+
+    reversible = Workflow("w", "W", (_click_step(SafetyClass.REVERSIBLE, step_id="click"),))
+    with pytest.raises(WorkflowValidationError, match="not marked"):
+        approve_desktop_workflow(reversible, confirmed_destructive_steps=("click",))
+
+    destructive = Workflow("w", "W", (_click_step(SafetyClass.DESTRUCTIVE, step_id="click"),))
+    with pytest.raises(WorkflowValidationError, match="not part of this workflow"):
+        approve_desktop_workflow(destructive, confirmed_destructive_steps=("missing",))
+
+
+def test_desktop_pacing_pauses_between_performed_steps() -> None:
+    waits: list[float] = []
+    first = _click_step(SafetyClass.REVERSIBLE, step_id="one")
+    second = _click_step(SafetyClass.REVERSIBLE, step_id="two")
+    workflow = Workflow("w", "W", (first, second))
+    actions = _RecordingDesktopActions()
+
+    run = WorkflowRunner(sleep=waits.append).run(
+        workflow,
+        desktop_actions=actions,
+        step_pacing_seconds=0.6,
+    )
+
+    assert run.status is WorkflowStatus.SUCCEEDED
+    assert waits == [0.6]

@@ -184,3 +184,37 @@ def test_recorded_vscode_close_without_save_stops_the_replay(tmp_path) -> None:
     ]
     assert [result.status for result in run.results] == [StepStatus.SUCCEEDED, StepStatus.FAILED]
     assert "delete or change data" in run.results[1].message
+
+
+def test_recorded_close_runs_when_the_person_confirms_that_step(tmp_path) -> None:
+    from ai.provider import deterministic_recording_provider
+    from engine.desktop import approve_desktop_workflow
+    from engine.resolve.models import SafetyClass
+
+    service = RecordingService(tmp_path / "recordings", recorder_factory=WindowRecordingStub)
+    service.start("vscode-demo")
+    recording = service.stop()
+
+    proposal = deterministic_recording_provider().analyze(
+        AnalysisRequest(build_raw_draft(recording))
+    )
+    close = next(
+        step for step in proposal.workflow.steps if step.kind is StepKind.CLOSE_APPLICATION
+    )
+    assert close.safety is SafetyClass.DESTRUCTIVE
+    approval = approve_desktop_workflow(
+        proposal.workflow, confirmed_destructive_steps=(close.step_id,)
+    )
+    desktop = FakeLaunchCloseDesktopActions()
+    app = WorkflowService(
+        history=ExecutionHistory(connect(tmp_path / "history.db")), desktop_actions=desktop
+    )
+
+    run = app.run_desktop_approved(approval, cancel_check=lambda: False)
+
+    assert run.status.value == "SUCCEEDED"
+    assert [kind for kind, _target in desktop.calls] == [
+        "LAUNCH_APPLICATION",
+        "CLOSE_APPLICATION",
+    ]
+    assert "confirmed_by_user=true" in run.results[1].evidence

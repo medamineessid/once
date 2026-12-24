@@ -110,19 +110,75 @@ function Invoke-Check {
 # with the file at HEAD. The previous `git diff --numstat` deletion count was
 # replaced because it reported a deletion when the base copy merely lacked a
 # trailing newline.
-$targetRef = 'origin/main'
-& git rev-parse --verify origin/main >$null 2>&1
-if ($LASTEXITCODE -ne 0) {
-    & git rev-parse --verify main >$null 2>&1
+#
+# The base is the commit the change is compared with, not always origin/main:
+# main and pilot/integration both append to this log, so after a main-only entry
+# (README refresh, PR #151) origin/main is no longer a prefix of the integration
+# log. For PRs use the pull-request base, for pushes use the previous head, and
+# locally use the newest common ancestor with main or pilot/integration.
+$targetRef = $null
+$baseBranch = $env:GITHUB_BASE_REF
+if ($baseBranch -and ($baseBranch -match '^[A-Za-z0-9][A-Za-z0-9._/-]*$')) {
+    $candidateRef = "origin/$baseBranch"
+    & git rev-parse --verify "$candidateRef^{commit}" >$null 2>&1
     if ($LASTEXITCODE -eq 0) {
-        $targetRef = 'main'
+        $prBase = (& git merge-base $candidateRef HEAD 2>$null | Select-Object -First 1)
+        if ($LASTEXITCODE -eq 0 -and $prBase) {
+            $targetRef = $prBase.Trim()
+        }
     }
 }
-& git merge-base $targetRef HEAD >$null 2>&1
-if ($LASTEXITCODE -ne 0) {
-    $shallowRoot = (git rev-list --max-parents=0 HEAD | Select-Object -First 1)
-    if ($shallowRoot) {
-        $targetRef = $shallowRoot.Trim()
+if (-not $targetRef -and $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_EVENT_PATH -and (Test-Path -LiteralPath $env:GITHUB_EVENT_PATH)) {
+    try {
+        $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+        $before = [string]$event.before
+        if (($before -match '^[0-9a-f]{40}$') -and ($before -notmatch '^0+$')) {
+            & git cat-file -e "$before^{commit}" >$null 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                $pushBase = (& git merge-base $before HEAD 2>$null | Select-Object -First 1)
+                if ($LASTEXITCODE -eq 0 -and $pushBase) {
+                    $targetRef = $pushBase.Trim()
+                }
+            }
+        }
+    } catch {
+        $targetRef = $null
+    }
+}
+if (-not $targetRef) {
+    $newestBase = $null
+    foreach ($baseRef in @('origin/main', 'origin/pilot/integration')) {
+        & git rev-parse --verify "$baseRef^{commit}" >$null 2>&1
+        if ($LASTEXITCODE -ne 0) { continue }
+        $commonBase = (& git merge-base $baseRef HEAD 2>$null | Select-Object -First 1)
+        if ($LASTEXITCODE -ne 0 -or -not $commonBase) { continue }
+        $commonBase = $commonBase.Trim()
+        if (-not $newestBase) {
+            $newestBase = $commonBase
+            continue
+        }
+        & git merge-base --is-ancestor $newestBase $commonBase >$null 2>&1
+        if ($LASTEXITCODE -eq 0 -and $newestBase -ne $commonBase) {
+            $newestBase = $commonBase
+        }
+    }
+    if ($newestBase) { $targetRef = $newestBase }
+}
+if (-not $targetRef) {
+    $targetRef = 'origin/main'
+    & git rev-parse --verify origin/main >$null 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        & git rev-parse --verify main >$null 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            $targetRef = 'main'
+        }
+    }
+    & git merge-base $targetRef HEAD >$null 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $shallowRoot = (git rev-list --max-parents=0 HEAD | Select-Object -First 1)
+        if ($shallowRoot) {
+            $targetRef = $shallowRoot.Trim()
+        }
     }
 }
 $logScript = Join-Path $root 'scripts\check_log_append_only.py'

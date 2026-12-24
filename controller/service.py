@@ -31,6 +31,9 @@ from engine.desktop import (
     is_desktop_approval,
     workflow_for_desktop_execution,
 )
+from engine.desktop import (
+    confirmed_destructive_steps as _approval_confirmed_destructive_steps,
+)
 from engine.errors import AgentIntegrationError, StorageError, WorkflowValidationError
 from engine.loop import FixProposer, LoopController, LoopPolicy, LoopRun
 from engine.replay import (
@@ -86,6 +89,9 @@ ALLOWED_ROOT_FILENAME = "authorized-folder.json"
 #: can appear a moment later (seen with Notepad, 2026-12-23).
 SMART_REPLAY_STEP_WAIT_SECONDS = 5.0
 SMART_REPLAY_STEP_POLL_SECONDS = 0.2
+#: Small bounded pause between visible desktop actions, so a recorded task
+#: reads as a human sequence instead of flashing past in one frame.
+DESKTOP_STEP_PACING_SECONDS = 0.6
 
 
 def desktop_smart_replay_step(step: WorkflowStep) -> WorkflowStep:
@@ -696,6 +702,7 @@ class WorkflowService:
                 "run desktop actions."
             )
         workflow = workflow_for_desktop_execution(approval)
+        confirmed_destructive = _approval_confirmed_destructive_steps(approval)
         self._validate_approved_overrides(workflow, overrides)
         self.approve_workflow_applications(workflow)
         kill_switch = self._start_kill_switch()
@@ -720,6 +727,8 @@ class WorkflowService:
                 smart_replay=self._active_smart_replay(),
                 start_at_step_id=start_at_step_id,
                 overrides=overrides,
+                confirmed_destructive_steps=confirmed_destructive,
+                step_pacing_seconds=DESKTOP_STEP_PACING_SECONDS,
             )
         finally:
             self._stop_kill_switch(kill_switch)

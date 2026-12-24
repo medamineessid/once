@@ -8,10 +8,23 @@ automations, Activity, and the review page all show the chosen name.
 
 from __future__ import annotations
 
+import json
+from datetime import UTC, datetime
+
 from PySide6.QtCore import Qt
 
 from controller.service import WorkflowService
-from engine.workflow import StepKind, StepResult, StepStatus, Workflow, WorkflowStep
+from engine.desktop import DesktopApproval, confirmed_destructive_steps
+from engine.resolve.models import SafetyClass
+from engine.workflow import (
+    StepKind,
+    StepResult,
+    StepStatus,
+    Workflow,
+    WorkflowRun,
+    WorkflowStatus,
+    WorkflowStep,
+)
 from ui.shell import MainWindow, ShellPages
 
 
@@ -205,7 +218,8 @@ def test_editor_shows_existing_desktop_approval_gate(qtbot, tmp_path) -> None:
     qtbot.mouseClick(window.editor_page._run_button, Qt.MouseButton.LeftButton)
 
     assert window.editor_page._approval_panel.isVisible()
-    assert "TYPE_TEXT" in window.editor_page._approval_details.text()
+    assert "type text" in window.editor_page._approval_details.text().lower()
+    assert "TYPE_TEXT" not in window.editor_page._approval_details.text()
     assert window._editor_thread is None
 
 
@@ -311,3 +325,83 @@ def test_editor_shortcuts_undo_outside_text_fields_but_not_inside_them(qtbot, tm
     window.editor_page._canvas.setFocus()
     qtbot.keyClick(window.editor_page._canvas, Qt.Key_Z, Qt.KeyboardModifier.ControlModifier)
     assert window.editor_page._session.workflow().name == "New automation"
+
+
+def test_editor_asks_for_confirmation_before_running_a_destructive_step(qtbot, tmp_path) -> None:
+    from ui.pages.editor import EditorPage
+
+    page = EditorPage()
+    qtbot.addWidget(page)
+    workflow = Workflow(
+        "close-task",
+        "Close task",
+        (
+            WorkflowStep(
+                "close",
+                "Close Notepad",
+                StepKind.CLOSE_APPLICATION,
+                "Close Notepad.",
+                target=json.dumps({"executable": r"C:\Program Files\Example\app.exe"}),
+                safety=SafetyClass.DESTRUCTIVE,
+            ),
+        ),
+    )
+    page.open_workflow(workflow)
+
+    qtbot.mouseClick(page._run_button, Qt.MouseButton.LeftButton)
+
+    assert page._approval_panel.isVisibleTo(page)
+    assert page._approve_run_button.isEnabled() is False
+    check = page._destructive_checks["close"]
+    assert "Close Notepad" in check.text()
+    check.setChecked(True)
+    assert page._approve_run_button.isEnabled() is True
+
+    emitted: list[object] = []
+    page.run_requested.connect(emitted.append)
+    page._approve_and_run()
+
+    assert len(emitted) == 1
+    approval = emitted[0]
+    assert isinstance(approval, DesktopApproval)
+    assert confirmed_destructive_steps(approval) == frozenset({"close"})
+
+
+def test_editor_failure_banner_names_the_failed_step(qtbot, tmp_path) -> None:
+    window = _make_window(qtbot, tmp_path)
+    workflow = Workflow(
+        "close-task",
+        "Close task",
+        (
+            WorkflowStep(
+                "close",
+                "Close Notepad",
+                StepKind.CLOSE_APPLICATION,
+                "Close Notepad.",
+                target=json.dumps({"executable": r"C:\Program Files\Example\app.exe"}),
+                safety=SafetyClass.DESTRUCTIVE,
+            ),
+        ),
+    )
+    window._editor_workflow = workflow
+    run = WorkflowRun(
+        run_id="run-1",
+        workflow_id="close-task",
+        status=WorkflowStatus.FAILED,
+        results=(
+            StepResult(
+                "close",
+                StepStatus.FAILED,
+                "This step can delete or change data, so Once stopped before performing it.",
+            ),
+        ),
+        started_at=datetime.now(UTC),
+        finished_at=datetime.now(UTC),
+    )
+
+    window._on_editor_finished(run)
+
+    body = window.editor_page._banner.body_text
+    assert "Close Notepad" in body
+    assert "delete or change data" in body
+    assert "Status: FAILED" in body

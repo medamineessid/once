@@ -18,6 +18,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -30,7 +31,7 @@ from controller.pick import PickService
 from controller.service import WorkflowService
 from engine.desktop import approve_desktop_workflow
 from engine.errors import OnceError
-from engine.resolve.models import ClueKind
+from engine.resolve.models import ClueKind, SafetyClass
 from engine.workflow import StepDescriptor, StepStatus, Workflow, WorkflowStep
 from ui.components.band import PageBand
 from ui.components.banner import (
@@ -49,6 +50,7 @@ from ui.components.formatting import (
 )
 from ui.components.scroll_page import ScrollPage
 from ui.strings import (
+    DESTRUCTIVE_STEP_CONFIRM_TEMPLATE,
     REPAIR_APPROVAL_FAILED_TITLE,
     REPAIR_BACK,
     REPAIR_EMPTY_ACTION,
@@ -231,6 +233,12 @@ class RepairPage(QWidget):
         self._save_button.clicked.connect(self._save_target)
         content_layout.addWidget(self._save_button)
 
+        self._destructive_check = QCheckBox("", self._content)
+        self._destructive_check.setObjectName("destructiveConfirmCheck")
+        self._destructive_check.hide()
+        self._destructive_check.toggled.connect(self._update_retry_enabled)
+        content_layout.addWidget(self._destructive_check)
+
         self._retry_button = QPushButton(REPAIR_RETRY, self._content)
         self._retry_button.setObjectName("primaryActionButton")
         self._retry_button.setMinimumHeight(38)
@@ -301,6 +309,8 @@ class RepairPage(QWidget):
 
     def show_closed(self) -> None:
         """Show the empty state: nothing is selected or running."""
+        self._destructive_check.setChecked(False)
+        self._destructive_check.hide()
         self._band.set_micro("no step selected")
         self._content.setVisible(False)
         self._history_heading.setVisible(False)
@@ -339,6 +349,12 @@ class RepairPage(QWidget):
             return False
         step = next(step for step in workflow.steps if step.step_id == failed.step_id)
         self._step_id = step.step_id
+        needs_confirm = step.safety is SafetyClass.DESTRUCTIVE
+        self._destructive_check.setText(
+            DESTRUCTIVE_STEP_CONFIRM_TEMPLATE.format(step_name=step.name)
+        )
+        self._destructive_check.setChecked(False)
+        self._destructive_check.setVisible(needs_confirm)
         self._band.set_micro(workflow.name)
         reason = clean_step_message(getattr(failed, "message", ""))
         self._step_label.setText(f'Step "{step.name}" stopped: {reason}')
@@ -390,7 +406,7 @@ class RepairPage(QWidget):
         self._target_label.setText(describe_descriptor(saved.descriptor))
         self._pick_hint.setText(REPAIR_SAVED_TARGET_HINT)
         self._save_button.setEnabled(False)
-        self._retry_button.setEnabled(True)
+        self._update_retry_enabled()
         self._banner.show_message(
             SEVERITY_INFO,
             REPAIR_SAVED_TARGET_TITLE,
@@ -406,6 +422,8 @@ class RepairPage(QWidget):
         self._descriptor = None
         self._override_id = None
         self._updated_workflow = None
+        self._destructive_check.setChecked(False)
+        self._destructive_check.hide()
         self._save_button.setEnabled(False)
         self._retry_button.setEnabled(False)
         self._results_label.clear()
@@ -513,7 +531,7 @@ class RepairPage(QWidget):
             self._banner.show_message(SEVERITY_ERROR, REPAIR_SAVE_FAILED_TITLE, str(error))
             return
         self._save_button.setEnabled(False)
-        self._retry_button.setEnabled(True)
+        self._update_retry_enabled()
         self._banner.show_message(
             SEVERITY_SUCCESS,
             REPAIR_TARGET_SAVED,
@@ -533,8 +551,21 @@ class RepairPage(QWidget):
             or self._thread is not None
         ):
             return
+        step = next(
+            (item for item in self._updated_workflow.steps if item.step_id == self._step_id),
+            None,
+        )
+        confirmed: tuple[str, ...] = ()
+        if step is not None and step.safety is SafetyClass.DESTRUCTIVE:
+            if not self._destructive_check.isChecked():
+                return
+            confirmed = (step.step_id,)
         try:
-            approval = approve_desktop_workflow(self._updated_workflow, allow_observations=True)
+            approval = approve_desktop_workflow(
+                self._updated_workflow,
+                allow_observations=True,
+                confirmed_destructive_steps=confirmed,
+            )
         except OnceError as error:
             self._banner.show_message(SEVERITY_ERROR, REPAIR_APPROVAL_FAILED_TITLE, str(error))
             return
@@ -578,8 +609,27 @@ class RepairPage(QWidget):
         self._save_button.setEnabled(
             not busy and self._descriptor is not None and self._override_id is None
         )
-        self._retry_button.setEnabled(not busy and self._override_id is not None)
+        self._update_retry_enabled(busy=busy)
         self._back_button.setEnabled(not busy)
+
+    def _update_retry_enabled(self, _checked: bool = False, *, busy: bool = False) -> None:
+        """Retry needs a saved target and, for a destructive step, a confirmation."""
+        step = next(
+            (
+                item
+                for item in (self._workflow.steps if self._workflow is not None else ())
+                if item.step_id == self._step_id
+            ),
+            None,
+        )
+        needs_confirm = step is not None and step.safety is SafetyClass.DESTRUCTIVE
+        confirmed = not needs_confirm or self._destructive_check.isChecked()
+        self._retry_button.setEnabled(
+            not busy
+            and self._override_id is not None
+            and self._updated_workflow is not None
+            and confirmed
+        )
 
     def _on_retry_finished(self, run: object) -> None:
         """Report the retry honestly, including the steps that were skipped."""

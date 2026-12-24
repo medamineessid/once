@@ -35,6 +35,7 @@ from ui.components.footer import (
     FOOTER_RUNNING,
     StatusFooter,
 )
+from ui.components.formatting import clean_step_message
 from ui.components.pick_one_dialog import PickChoice, PickOneDialog
 from ui.components.sidebar_item import SidebarItem
 from ui.components.spacer import Spacer
@@ -219,6 +220,7 @@ class MainWindow(QMainWindow):
         self._demo_thread: QThread | None = None
         self._editor_worker: WorkflowWorker | None = None
         self._editor_thread: QThread | None = None
+        self._editor_workflow: Workflow | None = None
         self._pick_one_dialog: PickOneDialog | None = None
         # Register the bundled faces before styling, so display metrics use
         # Anton/Inter rather than a wider system fallback.
@@ -581,6 +583,7 @@ class MainWindow(QMainWindow):
         self._editor_thread = QThread(self)
         approval = workflow if isinstance(workflow, DesktopApproval) else None
         plain_workflow = approval.workflow if approval is not None else workflow
+        self._editor_workflow = plain_workflow if isinstance(plain_workflow, Workflow) else None
         self._editor_worker = WorkflowWorker(
             self._service,
             plain_workflow,
@@ -644,8 +647,29 @@ class MainWindow(QMainWindow):
         elif status == "CANCELLED":
             self.editor_page.show_run_message("warning", EDITOR_RUN, EDITOR_RUN_CANCELLED)
         else:
+            detail = ""
+            failed_step = ""
+            for result in getattr(run, "results", ()):
+                if getattr(getattr(result, "status", None), "value", "") != "FAILED":
+                    continue
+                step_id = getattr(result, "step_id", "")
+                if self._editor_workflow is not None:
+                    failed_step = next(
+                        (
+                            step.name
+                            for step in self._editor_workflow.steps
+                            if step.step_id == step_id
+                        ),
+                        "",
+                    )
+                reason = clean_step_message(getattr(result, "message", ""))
+                if reason:
+                    detail = f" {failed_step}: {reason}" if failed_step else f" {reason}"
+                elif failed_step:
+                    detail = f" {failed_step}"
+                break
             self.editor_page.show_run_message(
-                "warning", EDITOR_RUN, f"{EDITOR_RUN_FAILED} Status: {status}."
+                "warning", EDITOR_RUN, f"{EDITOR_RUN_FAILED}{detail} Status: {status}."
             )
         self.activity_page.refresh()
         self.my_automations_page.refresh()

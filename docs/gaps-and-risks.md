@@ -1,7 +1,7 @@
 # Gaps and risks
 
 Status: current
-Last verified: 2026-12-09 · `pilot/integration` `56d732a`
+Last verified: 2026-12-24 · `pilot/integration` `6ba87f4`
 Owner: owner
 
 This register separates known implementation gaps from operational risks. It
@@ -18,7 +18,7 @@ failure or safety problem that must have a mitigation.
 | Chrome/tab replay is not built | Not verified | Add one explicit Chrome integration flow using DevTools tab APIs, bind target identity to the expected page, and test changing tab and result order. | The Chrome scenario passes tests and a real-PC checklist without ambiguous or wrong-tab actions. |
 | Smart replay is switched globally, not per application | Tests only (`controller/service.py:smart_replay_enabled`, `ui/pages/settings.py`) | Owner ruling: either state the global switch as the policy in `AGENTS.md`, or add a per-application gate with a test for an application Once has never seen | The policy in `AGENTS.md` and the behaviour agree with what the Settings switch does |
 | My-automations and run-history refresh has follow-up gaps | Tests only | Audit the save/run/delete refresh paths, use one refresh/reconcile function after each worker result, and ensure unreadable validation text includes an exact reason. | Every mutation updates the visible list, detail, and Activity state with no stale row or raw id. |
-| Packaging is stale | Not verified | Rebuild with the pinned environment, run `Once.exe --smoke-test`, and test from a clean Windows account and temporary data directory. | A fresh build opens, saves, runs, and closes without repository or developer-machine paths. |
+| Packaging is verified for the one-folder build only | Packaged build + viewed captures (P0-13, 2026-12-04) | Test from a clean Windows account and temporary data directory, and decide whether a public distribution exists. | A fresh build opens, saves, runs, and closes on a clean account without repository or developer-machine paths, and the distribution decision is recorded. |
 | Remaining modal `QMessageBox` call sites have not all been migrated | Tests only | Replace each remaining call with the tokenised dialog/banner component and add focused tests for default action and keyboard focus. | No modal call remains outside startup-failure handling unless an explicit acceptance test permits it. |
 | Repository status documents can drift from live HEAD | Verified in this inspection | Update [docs/STATE.md](./STATE.md), [docs/PLAN.md](./PLAN.md), [docs/MVP_CHECKLIST.md](./MVP_CHECKLIST.md), and evidence counts only after a recorded verification command. | The live branch/hash and current test evidence match the source of truth. |
 | No license file is present | Verified | Ask the owner which license policy is intended, add a conventional `LICENSE`, and update package and notice metadata consistently. | A standard license text and its SPDX identifier, if applicable, are present. |
@@ -49,14 +49,18 @@ call. The repair-loop plan is `docs/repair-loop-next-plan.md`.
 | No license blocks reuse decisions | Users cannot know whether or how they may use the software | Label the repository as all-rights-reserved until a decision is made. | Owner approves and adds a license before any public distribution or third-party reuse. |
 | Dependencies or environment versions drift | Development and packaged behavior become inconsistent | Pin all manifests and use the pinned Python 3.12 toolchain. | Add clean-environment installation and lockfile/import verification to CI. |
 
+G1 **Passed 2026-12-06**; G3 **Passed 2026-12-22**; G2 is **not called**; G4 is
+**withdrawn**; G5 and release are **DEFER**. On 2026-12-24 task issues #15–#18 and
+#19–#26 were checked against the merged code/docs and closed; #33 (real-PC
+checklist) and #34 (demo rehearsal) stay open.
+
 ## Immediate priority
 
-1. User 1 may record G1 after User 2's independent issue #50 review passes.
-2. Complete the issue #44 User 3 mapping only after its provider adapter consumes the User 2 step and safety interfaces.
-3. Execute the person-run smart-replay and desktop checklist and record evidence honestly.
-4. Close V2 and V4 before broadening replay surfaces.
-5. Replace stale status claims and remove remaining raw/internal UI text.
-6. Rebuild and verify the packaged executable on a clean Windows machine.
+1. Resolve the G2 launch block (#143; waits for User 2's exit code and `once.log` tail), then record G2 with `docs/evidence/TEMPLATE.md`.
+2. Re-run the saved Notepad task on a real desktop after ticking the destructive-step confirmation; the fix is tests only until then.
+3. Run the person-owned `docs/REAL_DESKTOP_CHECKLIST.md` pass (TASK-019) and record the demo (TASK-020; the GIF is still a placeholder).
+4. Keep G5 and release at DEFER until their preconditions are met; PR #112 stays open and conflicting until the owner revives release.
+5. Close a remaining gap row only with named tests or an approved real-desktop record.
 
 ## Operating rule
 

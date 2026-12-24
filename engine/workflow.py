@@ -523,6 +523,11 @@ _STATE_CHANGING_STEP_KINDS = frozenset(
     }
 )
 
+#: Visible desktop/browser actions that get the small inter-step pacing pause.
+_PACED_DESKTOP_KINDS = _STATE_CHANGING_STEP_KINDS | frozenset(
+    {StepKind.SCROLL_UI_ELEMENT, StepKind.FOCUS_WINDOW}
+)
+
 
 @dataclass(frozen=True)
 class ApprovedApplication:
@@ -1325,6 +1330,8 @@ class WorkflowRunner:
         smart_replay: SmartReplayProvider | None = None,
         start_at_step_id: str | None = None,
         overrides: Mapping[str, StepDescriptor] | None = None,
+        confirmed_destructive_steps: frozenset[str] = frozenset(),
+        step_pacing_seconds: float = 0.0,
     ) -> WorkflowRun:
         """Run a workflow until completion, failure, or cancellation.
 
@@ -1377,6 +1384,7 @@ class WorkflowRunner:
                 desktop_actions,
                 browser_actions,
                 smart_replay,
+                confirmed_destructive=step.step_id in confirmed_destructive_steps,
             )
             if step.step_id in applied:
                 # The evidence names the step whose target was replaced, so a
@@ -1390,6 +1398,18 @@ class WorkflowRunner:
                 progress_callback(result)
             if result.status in PERFORMED_STEP_STATUSES and step.kind is not StepKind.REPORT:
                 performed_any = True
+            if (
+                step_pacing_seconds > 0
+                and result.status in PERFORMED_STEP_STATUSES
+                and effective.kind in _PACED_DESKTOP_KINDS
+                and index + 1 < len(workflow.steps)
+                and not is_cancelled()
+            ):
+                # Human-credible pacing between visible desktop actions: one
+                # small bounded pause, so an open/type/close task does not
+                # flash past in a single frame. It never runs after the last
+                # step and never delays a cancelled run.
+                self._sleep(step_pacing_seconds)
             if result.status not in CONTINUING_STEP_STATUSES:
                 # The retry loop is the only producer of a SKIPPED step result,
                 # and it skips only when the user cancelled, so that case needs no
@@ -1464,6 +1484,7 @@ class WorkflowRunner:
         desktop_actions: DesktopActions | None = None,
         browser_actions: BrowserActions | None = None,
         smart_replay: SmartReplayProvider | None = None,
+        confirmed_destructive: bool = False,
     ) -> StepResult:
         attempts: list[str] = []
         for attempt in range(1, step.max_attempts + 1):
@@ -1492,6 +1513,7 @@ class WorkflowRunner:
                     browser_actions,
                     smart_replay,
                     cancel_check,
+                    confirmed_destructive=confirmed_destructive,
                 )
             if result.status in CONTINUING_STEP_STATUSES:
                 if step.postcondition is None:
@@ -1529,13 +1551,29 @@ class WorkflowRunner:
         raise AssertionError("Retry loop must return a result.")
 
     @staticmethod
-    def _safety_refusal(step: WorkflowStep) -> StepResult | None:
+    def _mark_user_confirmed(step: WorkflowStep, result: StepResult, confirmed: bool) -> StepResult:
+        """Record that a person explicitly confirmed this destructive step."""
+        if (
+            confirmed
+            and step.safety is SafetyClass.DESTRUCTIVE
+            and result.status in PERFORMED_STEP_STATUSES
+        ):
+            return replace(
+                result,
+                message=f"{result.message} You confirmed this step.",
+                evidence=(*result.evidence, "confirmed_by_user=true"),
+            )
+        return result
+
+    @staticmethod
+    def _safety_refusal(step: WorkflowStep, *, confirmed: bool = False) -> StepResult | None:
         """The action-level safety gate for the deterministic provider paths.
 
         Smart replay enforces the same classes through the resolver policy
         (including its existing per-step confirmation), so a DESTRUCTIVE step
         handled there never reaches this gate. Every other path to a provider
-        passes here: DESTRUCTIVE stops before the provider is called, a
+        passes here: DESTRUCTIVE stops before the provider is called unless
+        the approval carries an explicit confirmation for this exact step; a
         missing or unknown class fails closed, and a READ_ONLY label on a
         state-changing kind is inconsistent and also fails closed. Workflow
         approval alone therefore cannot bypass the destructive rule by
@@ -1543,6 +1581,8 @@ class WorkflowRunner:
         """
         safety = step.safety
         if safety is SafetyClass.DESTRUCTIVE:
+            if confirmed:
+                return None
             return StepResult(
                 step.step_id,
                 StepStatus.FAILED,
@@ -1579,6 +1619,7 @@ class WorkflowRunner:
         browser_actions: BrowserActions | None = None,
         smart_replay: SmartReplayProvider | None = None,
         cancel_check: CancelCheck | None = None,
+        confirmed_destructive: bool = False,
     ) -> StepResult:
         if smart_replay is not None:
             try:
@@ -1627,7 +1668,7 @@ class WorkflowRunner:
                 "No Windows UI Automation element inspector was configured.",
             )
         if step.kind in DESKTOP_PROVIDER_KINDS:
-            refusal = self._safety_refusal(step)
+            refusal = self._safety_refusal(step, confirmed=confirmed_destructive)
             if refusal is not None:
                 return refusal
             if desktop_actions is None:
@@ -1638,11 +1679,12 @@ class WorkflowRunner:
                     "could not run. Nothing was changed on the desktop.",
                 )
             try:
-                return self._run_desktop_step(step, desktop_actions)
+                result = self._run_desktop_step(step, desktop_actions)
             except (ExecutionError, OSError, RuntimeError, ValueError) as error:
                 return StepResult(step.step_id, StepStatus.FAILED, str(error))
+            return self._mark_user_confirmed(step, result, confirmed_destructive)
         if step.kind in BROWSER_PROVIDER_KINDS:
-            refusal = self._safety_refusal(step)
+            refusal = self._safety_refusal(step, confirmed=confirmed_destructive)
             if refusal is not None:
                 return refusal
             if browser_actions is None:
@@ -1653,9 +1695,10 @@ class WorkflowRunner:
                     "could not run. Nothing was changed in any browser.",
                 )
             try:
-                return self._run_browser_step(step, browser_actions)
+                result = self._run_browser_step(step, browser_actions)
             except (ExecutionError, OSError, RuntimeError, ValueError) as error:
                 return StepResult(step.step_id, StepStatus.FAILED, str(error))
+            return self._mark_user_confirmed(step, result, confirmed_destructive)
         if step.kind is StepKind.FAIL:
             return StepResult(step.step_id, StepStatus.FAILED, step.message)
         # A report observes; it does not perform, so it cannot claim SUCCEEDED.
