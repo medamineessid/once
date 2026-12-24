@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-12-24 · `pilot/integration` `6ba87f4`
+Last verified: 2026-12-24 · `pilot/integration` `2978378`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;

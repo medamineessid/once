@@ -145,9 +145,9 @@ tests only and has not been replayed on a real desktop yet.
   2. Open the saved automation and press **Run**.
   3. Tick `I confirm: step "Close Notepad" may delete or change data.`
   4. Press **Approve and run**.
-  Branch `fix/confirm-destructive-step-2026-12-23`, commit `ce86190`; PR to
-  `pilot/integration` pending (merge record in `docs/STATE.md`). Brief
-  `tasks/TASK-035.md`.
+  Branch `fix/confirm-destructive-step-2026-12-23`, commit `ce86190`; merged to
+  `pilot/integration` via PR #152 as `2978378` on 2026-12-24. Real desktop
+  re-run remains not verified. Brief `tasks/TASK-035.md`.
 - **"The run says Automation could not finish."** That is the editor banner
   for a failed run. On these two runs the cause was the recorded
   `Rechercher`/`SearchHost` first step. Delete the old test automations and

@@ -3972,3 +3972,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `.venv/Scripts/python.exe -m pytest -q tests/test_ci.py` -> `9 passed in 0.11s`; `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `452 files already formatted`; `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` -> `pytest -q` `1675 passed, 6 skipped in 273.28s`, ruff and both smoke tests PASS, append-only PASS against `6ba87f4b44e907257f4c31a11a660409def139b9`, `ALL CHECKS PASSED` (exit 0). Real desktop not affected; no gate called or moved; freeze remains `421070b`.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-24 — PR #152 merged to pilot/integration; final state recorded   (commit: pending)
+- Task: record the delivered replay fix, the CI gate fix, issue closures and the merge result after all checks passed.
+- AI contribution: updated `docs/STATE.md`, `docs_recovery/HANDOFF.md`, `docs_recovery/RESUME.md`, `docs/gaps-and-risks.md`, `docs/known_limits.md`, `tasks/TASK-035.md`, `tasks/TASK-036.md`, `docs/recording-walkthrough.md` and this log with PR #152 / merge `2978378`; appended to `docs_recovery/DAILY_LOG.md`.
+- Defect found: none new in the final record; note that the first PR #152 CI run `51564409503` failed only on the engineering-log base (`origin/main` after PR #151), fixed by `e82d986` (`TASK-036`). The rerun CI `51566957515` passed in 13m9s with SonarCloud and pr-guards; PR #152 merged as `2978378` at 2026-12-24T16:44:30Z by `medamineessid`. Open issues now #33, #34, #41, #96, #143; PR #112 remains open and DIRTY (release DEFER).
+- Verification: docs set (`tests/test_docs_index.py`, `tests/test_docs_truth.py`, `tests/test_governance_docs.py`, `tests/test_team_plan_docs.py`, `tests/test_gate_freeze_docs.py`, `tests/test_check_log_append_only.py`) -> `63 passed`; `scripts/check_log_append_only.py origin/pilot/integration docs/ai_engineering_log.md` and `docs_recovery/DAILY_LOG.md` -> PASS; `wc -l docs/STATE.md docs/PLAN.md` -> 79 and 118; `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `452 files already formatted`. No product code changed in this commit; real desktop re-run remains not verified; no gate called or moved; freeze remains `421070b`.
+- Outcome: PASSED
+- Human review:

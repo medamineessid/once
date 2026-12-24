@@ -1479,3 +1479,8 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - PR #152 CI run `51564409503` failed only on the engineering-log gate because `scripts/verify.ps1` compared against `origin/main`, which is no longer a prefix after the main-only README log entry (PR #151).
 - `scripts/verify.ps1` now uses the PR base merge base, the prior push head, or locally the newest merge base with `origin/main` / `origin/pilot/integration`; prefix mode stays strict. New test in `tests/test_ci.py`; brief `tasks/TASK-036.md`.
 - Verification: `pytest -q tests/test_ci.py` -> `9 passed`; `ruff` clean; full local `scripts/verify.ps1` -> `pytest -q` `1675 passed, 6 skipped in 273.28s`, all required checks PASS including append-only against `6ba87f4`. No gate called or moved.
+
+## 2026-12-24 — PR #152 merged to pilot/integration
+
+- PR #152 merged as `2978378` at 2026-12-24T16:44:30Z after CI `51566957515` (13m9s), SonarCloud and pr-guards passed. First CI run `51564409503` failed only on the engineering-log base; fixed by `e82d986` (`TASK-036`).
+- State/handoff docs now name `2978378`; open issues are #33, #34, #41, #96, #143; PR #112 stays open and DIRTY (release DEFER). Real desktop re-run of the saved Notepad task remains not verified; no gate called or moved.

@@ -61,3 +61,5 @@ None — no UI change.
   formatted`; `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
   scripts/verify.ps1` -> `pytest -q` `1675 passed, 6 skipped in 273.28s` and
   `ALL CHECKS PASSED` (exit 0).
+- Merged to `pilot/integration` via PR #152 as `2978378` (2026-12-24); PR CI
+  run `51566957515` passed in 13m9s with SonarCloud and pr-guards.

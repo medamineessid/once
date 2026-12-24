@@ -81,9 +81,10 @@ path at 100% and 150%, inspect every image, and state what was viewed.
   splitting the editor actions into two rows to stop overlap/clipping; the
   editor tests (`88 passed`) and captures at 960×600, 1280×800, 1600×1000 and
   150% cover it.
-- Status: branch `fix/confirm-destructive-step-2026-12-23`, commits `ce86190`
-  and `61ad55f`, merged with `pilot/integration` `6ba87f4`; PR to
-  `pilot/integration` pending (merge record in `docs/STATE.md`).
+- Status: merged to `pilot/integration` via PR #152 as `2978378` (2026-12-24;
+  CI run `51566957515`, SonarCloud and pr-guards passed). Branch commits were
+  `ce86190`, `61ad55f`, docs `3de6ede`, CI gate fix `e82d986`. Real-desktop
+  re-run remains not verified.
 - Checks: original full suite `1674 passed, 6 skipped in 195.89s` (exit 0);
   after merging `pilot/integration` `6ba87f4`: `284 passed, 1 skipped in 20.57s`
   (targeted), `1674 passed, 6 skipped in 282.75s` (full), docs tests

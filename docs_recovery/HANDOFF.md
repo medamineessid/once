@@ -1,7 +1,7 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-24
-Last verified: 2026-12-24 (destructive-step confirmation, failure step name and replay pacing on branch `fix/confirm-destructive-step-2026-12-23`) on `pilot/integration` (code head `6ba87f4`, PR #150 README merge; PR #149 merge `92f016c`; PR #148 merge `3296f74`; PR #146 merge `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`; full suite `1674 passed, 6 skipped` on the fix branch; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Last verified: 2026-12-24 (destructive-step confirmation, failure step name and replay pacing merged via PR #152) on `pilot/integration` (code head `2978378`, PR #152 merge; PR #150 README merge `6ba87f4`; PR #149 merge `92f016c`; PR #148 merge `3296f74`; PR #146 merge `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`; full suite `1674 passed, 6 skipped` on the fix branch; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
@@ -11,7 +11,7 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 
 - Merged `origin/pilot/integration` `6ba87f4` into the fix branch (`5859e5c`); only `docs/ai_engineering_log.md` conflicted, resolved by keeping the incoming README entry first and appending the fix entries unchanged.
 - Updated stale claims in `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed issues #15–#19 and #20–#26 with evidence comments; left #33, #34, #41, #96 and #143 open.
-- PR #152 CI run `51564409503` failed only on the engineering-log gate (`origin/main` stopped being a prefix after the main-only README entry, PR #151). Fixed `scripts/verify.ps1` to use the PR base / push previous head / local newest merge base (`TASK-036`); local full verify now `1675 passed, 6 skipped`, all required checks PASS. Local targeted TASK-035 suite `284 passed, 1 skipped`; Ruff clean; docs tests `63 passed`; both append-only checks PASS. Real desktop not re-run; no gate moved.
+- PR #152 merged to `pilot/integration` as `2978378` on 2026-12-24 (CI run `51566957515` 13m9s, SonarCloud and pr-guards passed; PR #152 URL /pull/152). First CI run `51564409503` failed only on the engineering-log gate (`origin/main` stopped being a prefix after the main-only README entry, PR #151); fixed `scripts/verify.ps1` to use the PR base / push previous head / local newest merge base (`TASK-036`/`e82d986`). Local targeted TASK-035 suite `284 passed, 1 skipped`; local full suite `1674 passed, 6 skipped`; full local verify after the gate fix `1675 passed, 6 skipped`, all required checks PASS; Ruff clean; docs tests `63 passed`; both append-only checks PASS. Real desktop not re-run; no gate moved; PR #112 stays open and DIRTY (release DEFER).
 
 ## 2026-12-23 (later 3) — Close Notepad failed after typing; destructive-step confirmation and pacing
 
