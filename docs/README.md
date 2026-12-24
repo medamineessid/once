@@ -1,7 +1,7 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-12-09 · `origin/pilot/integration 8b847ac`
+Last verified: 2026-12-24 · `pilot/integration c566329`
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
@@ -42,6 +42,7 @@ notices).
 | `docs/desktop_automation.md` | Desktop and browser engine: what exists, target rules, limits | current | lane A (replay core) |
 | `docs/known_limits.md` | What Once cannot do, in plain words | current | lane A (replay core) |
 | `docs/gaps-and-risks.md` | Implementation gaps, mitigations, and removal criteria | current | owner |
+| `docs/defect-analysis.md` | Why the recorded defects happened, what stops each cause, and how to search for the next ones | current | owner |
 | `docs/product_vision.md` | Record, review, approve, replay; smart replay; non-goals | current | owner |
 | `docs/UI_DEFECTS.md` | V1–V10, each with a capture and its fix state | current | lane B (app experience) |
 | `docs/acceptance_checklist.md` | The 20-minute manual pass before a release | current | lane C (proof and delivery) |
