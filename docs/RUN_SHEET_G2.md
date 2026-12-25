@@ -14,13 +14,22 @@
 >
 > `421070b` is the authoritative G2/G3/G4 head. The freeze applies to code and tests;
 > docs corrections live on `pilot/integration`. See `docs_recovery/GATE_FREEZE.md`.
+>
+> **Head in one answer (2026-12-25).** Use `421070b`. The worktree User 2 prepared at
+> `6585635` is superseded and must be discarded, even though `app.py`, `ui/shell.py` and
+> `ui/main_window.py` are identical between the two. `6585635` predates PR #139 (QA tooling)
+> and PR #140 (editor safety class), and a run there is void. If a sheet, plan or brief
+> names another head, `GATE_FREEZE.md` wins and the other text is a bug: report it.
 
 Status: prepared, not run; assigned to User 2 as `tasks/TASK-025.md` (owner may reassign)
-Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
+Last verified: 2026-12-25 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
 code commit `e6879b3`, merged as `1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9`,
-`1ef35e1` before any gate run. Every commit after `421070b` is docs-only — `git diff --name-only
-421070b..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`, `integrations/`,
-`recorder/` or `tests/`). On `421070b` the four `accept_*.py --fake` harnesses report `PASS`
+`1ef35e1` before any gate run). Code landed **after** the freeze on 2026-12-23 — `86c5399`
+(launched-window wait, slow-typing merge), `ce86190` (destructive-step confirmation, replay
+pacing, failed-step name) and `dc29469` (recording noise filter; `integrations/uia_targeting.py`)
+— so this sheet is no longer docs-only against `pilot/integration`. G2 evidence covers
+`421070b` only; the owner has not moved the freeze (`docs/STATE.md`: newer code needs a new
+owner freeze). On `421070b` the four `accept_*.py --fake` harnesses report `PASS`
 with `acceptance_claim: false`, the full suite is `1655 passed, 6 skipped`, the policy-bypass
 and consent probes refuse/allow as designed, and the labels in this sheet were checked against
 `ui/strings.py`. PR #139 integrated the QA Framework test tooling (no app behaviour change).

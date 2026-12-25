@@ -1,6 +1,7 @@
 # Gate freeze — authoritative code head
 
-Status: current · Last verified: 2026-12-22 (re-freeze after PR #140) · Owner: User 1 (`@medamineessid`)
+Status: current · Last verified: 2026-12-25 (head re-confirmed for G2 after a collaborator question;
+no re-freeze) · Owner: User 1 (`@medamineessid`)
 
 Authoritative frozen code head: `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`)
 
@@ -10,6 +11,28 @@ superseded `1ef35e1` — all before any G2/G3/G4 run was made. `421070b` is the 
 `pilot/integration` as `1cce42f`. The code change is `e6879b3`; the PR also adds
 `tasks/TASK-030.md` and the engineering-log entry. PR #140 is owner-authored (AI-assisted); it
 is not independent gate evidence and the owner cannot run G2–G5 to clear it.
+
+## Head confirmed for G2 — 2026-12-25
+
+User 2 asked which revision to use for the G2 acceptance. User 2 had a prepared, clean worktree at
+`6585635`, and two plan pages on the docs head (`docs_recovery/NEXT_WINDOW_PLAN.md` rule 2 and its
+D1 row, and `docs_recovery/ACCELERATION_PLAN_2026-12-21.md` lanes A/B/E) still told a runner to
+check out `6585635`. That is a documentation defect: the freeze and the G2 sheet said `421070b`,
+the plans said `6585635`, and the plans were wrong.
+
+**Answer: use `421070b`. Discard the `6585635` worktree.** A run on `6585635` is void, because that
+head predates PR #139 (QA tooling) and PR #140 (`engine`/editor safety re-derivation). `app.py`,
+`ui/shell.py` and `ui/main_window.py` are identical between the two heads, so the launch symptom in
+issue #143 is not a reason to prefer the older head. The plans are corrected, and
+`tests/test_gate_freeze_docs.py` now fails if an active plan tells a runner to check out another
+head.
+
+**Code after the freeze.** Three code commits landed on `pilot/integration` after `421070b`:
+`86c5399` (launched-window wait, slow-typing merge), `ce86190` (destructive-step confirmation,
+replay pacing, failed-step name) and `dc29469` (recording noise filter, `integrations/uia_targeting.py`).
+They are outside G2's scope. The owner did not move the freeze, because a new freeze would split
+G3's passed evidence (run on `421070b`) from G2's. A future G2 on newer code needs a new owner
+freeze through the procedure in rule 3.
 
 ## Rules
 

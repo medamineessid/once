@@ -1,7 +1,7 @@
 # Defect analysis: why our defects happened, and how to find the next ones
 
 Status: current
-Last verified: 2026-12-24 · `pilot/integration` `c566329`
+Last verified: 2026-12-25 · `pilot/integration` `51a0371`
 Owner: owner
 
 This page reads the whole engineering log and answers three questions: why the
@@ -94,6 +94,32 @@ existed. The UI audit measured hidden widgets.
 
 Why: no harness was ever tested against a known-bad input.
 
+## Cases found after the first pass
+
+### 2026-12-25 — an active plan told a runner to use a superseded head
+
+User 2 prepared a clean worktree at `6585635` for the G2 acceptance and then saw that the G2
+sheet names `421070b`. User 2 stopped and asked which revision to use. The question was right:
+`docs_recovery/GATE_FREEZE.md`, `docs/RUN_SHEET_G2.md` and `tasks/TASK-025.md` all said
+`421070b`, but `docs_recovery/NEXT_WINDOW_PLAN.md` (rule 2 and the D1 row) and
+`docs_recovery/ACCELERATION_PLAN_2026-12-21.md` (lanes A/B/E and one checkpoint) still told a
+runner to check out `6585635`.
+
+This is cause 3 (two sources of truth for one rule) on top of cause 7 (the record and the code
+moved apart). The guard existed and did not cover the whole set: `tests/test_gate_freeze_docs.py`
+checked the run sheets and briefs, not the plans that tell a person what to do first.
+
+Cost: one prepared worktree thrown away, and a working day lost on a question that no page
+should have raised.
+
+Fix: both plans now name `421070b` and mark `6585635` as superseded; `GATE_FREEZE.md` records
+the answer and the reason; `tests/test_gate_freeze_docs.py` now fails if a plan tells a runner
+to check out another head. The negative check was run: the same rule reports `6585635` on the
+text from `51a0371` and nothing on the corrected text.
+
+Lesson for the search above: guard the **instruction**, not only the record. A page that says
+"use this hash" is a second source of truth the moment the hash moves.
+
 ## What stops each cause
 
 Ordered by value for the effort. The first two are missing today.
@@ -107,6 +133,7 @@ Ordered by value for the effort. The first two are missing today.
 | 5 | Write the bad case first for every safety class | 6 | Yes (classifier and gate tests) |
 | 6 | Test each harness against a known-bad sample | 8 | Missing |
 | 7 | Print `git log -1 --oneline` in the same command that uses the head | 7 | Yes (gate run rules) |
+| 9 | A test that every active page's head instruction equals the freeze | 3, 7 | Yes since 2026-12-25 (`tests/test_gate_freeze_docs.py`) |
 | 8 | Put a cause label in every log entry, then count per cause | all | Missing |
 
 ## How to search for mistakes we have not found

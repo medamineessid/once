@@ -1494,3 +1494,11 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 
 - PR #153 merged as `943812a` after CI run `51631498811` (11m56s), SonarCloud and pr-guards passed. `docs/gaps-and-risks.md` now names `943812a` and keeps the note that only startup-failure `QMessageBox.critical` in `app.py` remains.
 - Tests only plus viewed captures; real desktop not re-run; no gate called or moved; freeze remains `421070b`.
+
+## 2026-12-25 — G2 head question: two plans named a superseded head (TASK-039)
+
+- **User 2 asked which revision to use for G2.** The freeze, the G2 sheet and TASK-025 named `421070b`; `NEXT_WINDOW_PLAN.md` rule 2 and its D1 row, and `ACCELERATION_PLAN_2026-12-21.md` lanes A/B/E and one checkpoint, still told a runner to check out the superseded `6585635`. User 2 had a prepared worktree there. The question was right and the plans were wrong.
+- **Answer: `421070b`.** The `6585635` worktree is discarded and a run there is void; that head predates PR #139 and PR #140, and `app.py`, `ui/shell.py` and `ui/main_window.py` are identical between the heads, so issue #143 is not a reason to use the older one.
+- **Docs corrected:** both plans now instruct `421070b` and keep `6585635` only as superseded history; `docs_recovery/GATE_FREEZE.md` records the answer, the reason and the code that landed after the freeze (`86c5399`, `ce86190`, `dc29469`); `docs/RUN_SHEET_G2.md` states the answer and drops the false "every commit after `421070b` is docs-only" claim.
+- **Guard extended:** `tests/test_gate_freeze_docs.py` now fails if a plan tells a runner to check out another head, and if the post-freeze code commits are missing from the G2 sheet. Negative check: the rule reports `6585635` on the `51a0371` text and nothing on the corrected text.
+- No product code changed; no gate called or moved; freeze remains `421070b`; PR #112 not touched.
