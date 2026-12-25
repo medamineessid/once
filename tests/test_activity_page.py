@@ -362,7 +362,13 @@ def test_history_groups_failed_repair_and_retry(qtbot, tmp_path):
     assert "Open the saved file" in story
     assert "The control was not found" in story
     repair = service.list_repairs(flow.workflow_id)[0]
-    assert f"Repaired on {human_timestamp(repair.created_at)}" in story
+    repaired_when = human_timestamp(repair.created_at)
+    expected_repaired = (
+        f"Repaired {repaired_when}"
+        if repaired_when.startswith("today")
+        else f"Repaired on {repaired_when}"
+    )
+    assert expected_repaired in story
     assert "Old target → new target" in story
     assert "Retried from step 2 — Succeeded." in story
     assert "Step 1 was not repeated." in story

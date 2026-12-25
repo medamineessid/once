@@ -515,9 +515,12 @@ class ActivityPage(QWidget):
                 new_descriptor, fallback="The saved target is no longer stored"
             )
             when = human_timestamp(getattr(repair, "created_at", None))
-            repaired_line = "Repaired"
             if when:
-                repaired_line += f" on {when}"
+                repaired_line = (
+                    f"Repaired {when}" if when.startswith("today") else f"Repaired on {when}"
+                )
+            else:
+                repaired_line = "Repaired"
             repaired_line += f". Old target → new target: {old_text} → {new_text}."
             lines.append(repaired_line)
 
