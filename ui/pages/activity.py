@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
@@ -20,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from controller.service import WorkflowService
 from engine.errors import OnceError
-from engine.workflow import StepStatus
+from engine.workflow import NOT_REPEATED_MESSAGE, StepStatus
 from ui.components.band import PageBand
 from ui.components.buttons import ActionButton
 from ui.components.cards import Chip, EmptyState
@@ -36,6 +37,8 @@ from ui.components.formatting import (
     friendly_step_status,
     human_duration,
     human_timestamp,
+    plain_target_description,
+    plain_target_evidence,
     status_display,
 )
 from ui.components.labels import ElidedLabel
@@ -120,6 +123,63 @@ class RunRow(QWidget):
         self._caption.setText(text)
 
 
+@dataclass(frozen=True)
+class _RepairStory:
+    """One failed -> repair -> retry story and the links to its runs."""
+
+    text: str
+    links: tuple[tuple[str, str], ...]
+    raw: tuple[str, ...]
+
+
+def _result_for_step(run: object | None, step_id: str) -> object | None:
+    if run is None:
+        return None
+    for result in getattr(run, "results", ()) or ():
+        if getattr(result, "step_id", None) == step_id:
+            return result
+    return None
+
+
+def _step_number(run: object | None, step_id: str) -> int | None:
+    if run is None:
+        return None
+    for index, result in enumerate(getattr(run, "results", ()) or (), start=1):
+        if getattr(result, "step_id", None) == step_id:
+            return index
+    return None
+
+
+def _workflow_step_number(workflow: object | None, step_id: str) -> int | None:
+    if workflow is None:
+        return None
+    for index, step in enumerate(getattr(workflow, "steps", ()) or (), start=1):
+        if getattr(step, "step_id", None) == step_id:
+            return index
+    return None
+
+
+def _not_repeated_steps(run: object, step_id: str) -> tuple[int, ...]:
+    """Numbers of the prior steps a retry deliberately did not run again."""
+    numbers: list[int] = []
+    for index, result in enumerate(getattr(run, "results", ()) or (), start=1):
+        if getattr(result, "step_id", None) == step_id:
+            break
+        if (
+            getattr(result, "status", None) == StepStatus.SKIPPED
+            and getattr(result, "message", "") == NOT_REPEATED_MESSAGE
+        ):
+            numbers.append(index)
+    return tuple(numbers)
+
+
+def _not_repeated_sentence(numbers: tuple[int, ...]) -> str:
+    if len(numbers) == 1:
+        return f"Step {numbers[0]} was not repeated."
+    joined = ", ".join(str(number) for number in numbers[:-1]) + f" and {numbers[-1]}"
+    return f"Steps {joined} were not repeated."
+
+
 class ActivityPage(QWidget):
     """Readable activity feed drawn from execution history."""
 
@@ -182,6 +242,40 @@ class ActivityPage(QWidget):
         self._details_label.setObjectName("activityDetailsLabel")
         self._details_label.setWordWrap(True)
         details_layout.addWidget(self._details_label)
+
+        self._story_container = QWidget(self._details_container)
+        story_layout = QVBoxLayout(self._story_container)
+        story_layout.setContentsMargins(0, SPACING_SM, 0, 0)
+        story_layout.setSpacing(SPACING_XS)
+        self._story_heading = QLabel("Repair story", self._story_container)
+        self._story_heading.setObjectName("rowTitle")
+        story_layout.addWidget(self._story_heading)
+        self._story_label = QLabel("", self._story_container)
+        self._story_label.setObjectName("activityDetailsLabel")
+        self._story_label.setWordWrap(True)
+        story_layout.addWidget(self._story_label)
+        self._story_links_host = QWidget(self._story_container)
+        self._story_links_layout = QHBoxLayout(self._story_links_host)
+        self._story_links_layout.setContentsMargins(0, 0, 0, 0)
+        self._story_links_layout.setSpacing(SPACING_SM)
+        self._story_links_layout.addStretch(1)
+        story_layout.addWidget(self._story_links_host)
+        self._story_container.setVisible(False)
+        self._story_link_buttons: dict[str, QPushButton] = {}
+        details_layout.addWidget(self._story_container)
+
+        self._details_toggle = QPushButton("Details", self._details_container)
+        self._details_toggle.setObjectName("linkActionButton")
+        self._details_toggle.setCheckable(True)
+        self._details_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._details_toggle.toggled.connect(self._on_details_toggled)
+        self._details_toggle.setVisible(False)
+        details_layout.addWidget(self._details_toggle, alignment=Qt.AlignmentFlag.AlignLeft)
+        self._raw_details_label = QLabel("", self._details_container)
+        self._raw_details_label.setObjectName("activityDetailsLabel")
+        self._raw_details_label.setWordWrap(True)
+        self._raw_details_label.setVisible(False)
+        details_layout.addWidget(self._raw_details_label)
         body_layout.addWidget(self._details_container)
 
         self._empty_state = EmptyState(
@@ -208,6 +302,7 @@ class ActivityPage(QWidget):
         row = self._history_list.currentRow()
         if row < 0 or row >= len(self._runs):
             self._details_label.setText(ACTIVITY_DETAILS_EMPTY)
+            self._reset_story()
             return
         run = self._runs[row]
         name = friendly_run_name(self._service, getattr(run, "workflow_id", ""))
@@ -222,8 +317,305 @@ class ActivityPage(QWidget):
         self._details_label.setText(
             f"{name} — {label} ({count} {step_word})" + (f"\n{step_lines}" if step_lines else "")
         )
+        self._refresh_story(run)
         self._details_label.adjustSize()
+        self._story_label.adjustSize()
         self._details_container.updateGeometry()
+
+    def _on_details_toggled(self, checked: bool) -> None:
+        self._details_toggle.setText("Hide details" if checked else "Details")
+        self._raw_details_label.setVisible(checked)
+        self._details_container.updateGeometry()
+
+    def _clear_story_links(self) -> None:
+        while self._story_links_layout.count():
+            item = self._story_links_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._story_link_buttons = {}
+
+    def _show_story_links(self, links: tuple[tuple[str, str], ...]) -> None:
+        self._clear_story_links()
+        for run_id, label in links:
+            button = QPushButton(label, self._story_links_host)
+            button.setObjectName("linkActionButton")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _checked=False, target=run_id: self.select_run(target))
+            self._story_links_layout.addWidget(button)
+            self._story_link_buttons[run_id] = button
+        self._story_links_layout.addStretch(1)
+        self._story_links_host.setVisible(bool(links))
+
+    def _reset_story(self) -> None:
+        self._story_label.setText("")
+        self._clear_story_links()
+        self._story_container.setVisible(False)
+        self._details_toggle.blockSignals(True)
+        self._details_toggle.setChecked(False)
+        self._details_toggle.setText("Details")
+        self._details_toggle.blockSignals(False)
+        self._details_toggle.setVisible(False)
+        self._raw_details_label.setText("")
+        self._raw_details_label.setVisible(False)
+
+    def _refresh_story(self, run: object) -> None:
+        story = self._build_story(run)
+        self._details_toggle.blockSignals(True)
+        self._details_toggle.setChecked(False)
+        self._details_toggle.setText("Details")
+        self._details_toggle.blockSignals(False)
+        self._raw_details_label.setText(self._raw_details_text(run, story))
+        self._raw_details_label.setVisible(False)
+        self._details_toggle.setVisible(True)
+        if story is None:
+            self._story_label.setText("")
+            self._clear_story_links()
+            self._story_container.setVisible(False)
+            return
+        self._story_label.setText(story.text)
+        self._show_story_links(story.links)
+        self._story_container.setVisible(True)
+
+    @staticmethod
+    def _connected_repairs(repairs: tuple[object, ...], run_id: str) -> tuple[object, ...]:
+        if not run_id:
+            return ()
+        chosen_ids: set[str] = set()
+        seen_runs = {run_id}
+        changed = True
+        while changed:
+            changed = False
+            for repair in repairs:
+                repair_id = str(getattr(repair, "repair_id", "") or "")
+                if not repair_id or repair_id in chosen_ids:
+                    continue
+                members = {getattr(repair, "failed_run_id", None)}
+                retry_id = getattr(repair, "retry_run_id", None)
+                if retry_id:
+                    members.add(retry_id)
+                members.discard(None)
+                if members & seen_runs:
+                    chosen_ids.add(repair_id)
+                    before = len(seen_runs)
+                    seen_runs |= members
+                    changed = changed or len(seen_runs) != before
+        selected = [
+            repair
+            for repair in repairs
+            if str(getattr(repair, "repair_id", "") or "") in chosen_ids
+        ]
+        selected.sort(
+            key=lambda repair: (
+                str(getattr(repair, "created_at", "") or ""),
+                str(getattr(repair, "repair_id", "") or ""),
+            )
+        )
+        return tuple(selected)
+
+    def _saved_workflow(self, workflow_id: str) -> object | None:
+        service = self._service
+        if service is None or not workflow_id:
+            return None
+        for path in service.list_saved():
+            try:
+                workflow = service.load(path)
+            except (OnceError, OSError):
+                continue
+            if getattr(workflow, "workflow_id", None) == workflow_id:
+                return workflow
+        return None
+
+    def _build_story(self, run: object) -> _RepairStory | None:
+        service = self._service
+        if service is None:
+            return None
+        workflow_id = str(getattr(run, "workflow_id", "") or "")
+        try:
+            repairs = tuple(service.list_repairs(workflow_id))
+        except OnceError:
+            return None
+        connected = self._connected_repairs(repairs, str(getattr(run, "run_id", "") or ""))
+        if not connected:
+            return None
+        try:
+            overrides = {
+                record.override_id: record for record in service.list_overrides(workflow_id)
+            }
+        except OnceError:
+            overrides = {}
+        workflow = self._saved_workflow(workflow_id)
+        steps = (
+            {step.step_id: step for step in getattr(workflow, "steps", ())}
+            if workflow is not None
+            else {}
+        )
+        runs = {getattr(item, "run_id", ""): item for item in self._runs}
+        blocks: list[str] = []
+        links: list[tuple[str, str]] = []
+        raw_lines: list[str] = []
+        linked: set[str] = set()
+
+        def add_link(run_id: str | None, label: str) -> None:
+            if run_id and run_id in runs and run_id not in linked:
+                links.append((run_id, label))
+                linked.add(run_id)
+
+        for repair in connected:
+            failed_run = runs.get(repair.failed_run_id)
+            retry_run = runs.get(repair.retry_run_id) if repair.retry_run_id else None
+            failed_result = _result_for_step(failed_run, repair.step_id)
+            retry_result = _result_for_step(retry_run, repair.step_id)
+            step = steps.get(repair.step_id)
+            number = (
+                _step_number(failed_run, repair.step_id)
+                or _step_number(retry_run, repair.step_id)
+                or _workflow_step_number(workflow, repair.step_id)
+            )
+            step_name = str(getattr(step, "name", "") or "")
+            override = overrides.get(repair.override_id)
+            old_descriptor = getattr(step, "descriptor", None) if step is not None else None
+            new_descriptor = getattr(override, "descriptor", None) if override is not None else None
+
+            lines: list[str] = []
+            if failed_run is None:
+                if number:
+                    at_step = f"step {number} — {step_name}" if step_name else f"step {number}"
+                    lines.append(
+                        f"Failed at {at_step}. The failed run is no longer in your history."
+                    )
+                else:
+                    lines.append("The failed run is no longer in your history.")
+            else:
+                if number:
+                    failed_line = f"Failed at step {number}"
+                elif step_name:
+                    failed_line = "Failed at the recorded step"
+                else:
+                    failed_line = "A step failed"
+                if step_name:
+                    failed_line += f" — {step_name}"
+                reason = (
+                    clean_step_message(getattr(failed_result, "message", ""))
+                    if failed_result is not None
+                    else ""
+                )
+                if reason:
+                    lines.append(f"{failed_line}: {reason}")
+                else:
+                    lines.append(f"{failed_line}.")
+                if failed_result is None:
+                    lines.append("The step result is no longer in your history.")
+
+            old_text = plain_target_description(
+                old_descriptor, fallback="The earlier target is not saved"
+            )
+            new_text = plain_target_description(
+                new_descriptor, fallback="The saved target is no longer stored"
+            )
+            when = human_timestamp(getattr(repair, "created_at", None))
+            repaired_line = "Repaired"
+            if when:
+                repaired_line += f" on {when}"
+            repaired_line += f". Old target → new target: {old_text} → {new_text}."
+            lines.append(repaired_line)
+
+            resolution = (
+                getattr(retry_result, "resolution", None) if retry_result is not None else None
+            )
+            evidence = plain_target_evidence(
+                new_descriptor,
+                old_descriptor,
+                source=getattr(override, "source", None) if override is not None else None,
+                resolution=resolution,
+            )
+            if evidence:
+                lines.append(" ".join(evidence))
+            elif override is None:
+                lines.append("The chosen target is no longer stored.")
+
+            if repair.retry_run_id is None:
+                lines.append("This repair has not been retried yet.")
+            elif retry_run is None:
+                lines.append("The retry run is no longer in your history.")
+            else:
+                retry_label, _kind = status_display(
+                    getattr(getattr(retry_run, "status", None), "value", "Unknown"),
+                    getattr(retry_run, "results", ()),
+                )
+                retry_line = f"Retried from step {number}" if number else "Retried"
+                retry_reason = ""
+                if (
+                    retry_result is not None
+                    and getattr(retry_result, "status", None) == StepStatus.FAILED
+                ):
+                    retry_reason = clean_step_message(getattr(retry_result, "message", ""))
+                if retry_reason:
+                    lines.append(f"{retry_line} — {retry_label}: {retry_reason}")
+                else:
+                    lines.append(f"{retry_line} — {retry_label}.")
+                not_repeated = _not_repeated_steps(retry_run, repair.step_id)
+                if not_repeated:
+                    lines.append(_not_repeated_sentence(not_repeated))
+
+            blocks.append("\n".join(lines))
+            add_link(repair.failed_run_id, "View failed run steps")
+            if repair.retry_run_id:
+                add_link(repair.retry_run_id, "View retry run steps")
+
+            failed_status = getattr(getattr(failed_run, "status", None), "value", "missing")
+            retry_status = (
+                getattr(getattr(retry_run, "status", None), "value", "missing")
+                if repair.retry_run_id
+                else "none"
+            )
+            raw_lines.append(
+                f"Repair {repair.repair_id} · step {repair.step_id} · "
+                f"failed run {repair.failed_run_id} ({failed_status}) · "
+                f"retry run {repair.retry_run_id or 'none'} ({retry_status}) · "
+                f"saved target {repair.override_id}"
+            )
+            if resolution is not None:
+                strategies = ",".join(
+                    str(value) for value in (getattr(resolution, "strategy", ()) or ())
+                )
+                differences = " | ".join(
+                    str(value) for value in (getattr(resolution, "differed", ()) or ())
+                )
+                raw_lines.append(
+                    f"Resolution: decision={getattr(resolution, 'decision', '')} · "
+                    f"strategy={strategies} · "
+                    f"confidence={getattr(resolution, 'confidence', '')} · "
+                    f"differed={differences}"
+                )
+        return _RepairStory(text="\n\n".join(blocks), links=tuple(links), raw=tuple(raw_lines))
+
+    def _raw_details_text(self, run: object, story: _RepairStory | None) -> str:
+        lines = [
+            f"Run {getattr(run, 'run_id', '')}",
+            f"Automation {getattr(run, 'workflow_id', '')}",
+            f"Status {getattr(getattr(run, 'status', None), 'value', '')}",
+        ]
+        for index, result in enumerate(getattr(run, "results", ()) or (), start=1):
+            status_value = getattr(getattr(result, "status", None), "value", "")
+            line = f"Step {index}: {getattr(result, 'step_id', '')} · {status_value}"
+            evidence = tuple(getattr(result, "evidence", ()) or ())
+            if evidence:
+                line += " · evidence " + "; ".join(str(item) for item in evidence)
+            resolution = getattr(result, "resolution", None)
+            if resolution is not None:
+                strategies = ",".join(
+                    str(value) for value in (getattr(resolution, "strategy", ()) or ())
+                )
+                line += (
+                    f" · resolution {getattr(resolution, 'decision', '')}"
+                    f" {strategies} ({getattr(resolution, 'confidence', '')})"
+                )
+            lines.append(line)
+        if story is not None:
+            lines.extend(story.raw)
+        return "\n".join(lines)
 
     def refresh(self) -> None:
         """Reload the history shown on this read-only page."""
@@ -245,6 +637,7 @@ class ActivityPage(QWidget):
         if self._service is None:
             self._runs = ()
             self._band.set_micro("0 runs recorded")
+            self._reset_story()
             self._apply_empty_state()
             return
         self._runs = self._service.history()
@@ -287,6 +680,7 @@ class ActivityPage(QWidget):
         rows_height += 2 * self._history_list.frameWidth()
         self._history_list.setFixedHeight(max(ROW_HEIGHT, min(520, rows_height)))
         self._details_label.setText(ACTIVITY_DETAILS_EMPTY)
+        self._reset_story()
         self._apply_empty_state()
 
     def _caption_for(self, run: object, when: str) -> str:
