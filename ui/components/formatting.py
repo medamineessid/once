@@ -287,8 +287,36 @@ _COMPARED_CLUE_KINDS: tuple[str, ...] = (
     "CONTAINER_TEXT",
     "AUTOMATION_ID",
 )
-_DIFFERED_CHANGED = re.compile(r'^([A-Z_]+):\s*recorded "(.*)",\s*found "(.*)"$')
-_DIFFERED_MISSING = re.compile(r"^([A-Z_]+):\s*not found$")
+
+
+def _parse_differed_clue(text: str) -> tuple[str, str, str | None, str | None] | None:
+    """Split a resolver ``differed`` line without backtracking regexes.
+
+    Returns ``(kind, "changed", before, after)`` or
+    ``(kind, "missing", None, None)``; unrecognised text returns ``None``.
+    """
+    kind, separator, rest = text.partition(":")
+    if not separator or not kind or any(ch != "_" and not "A" <= ch <= "Z" for ch in kind):
+        return None
+    rest = rest.strip()
+    if rest == "not found":
+        return kind, "missing", None, None
+    marker = 'recorded "'
+    if not rest.startswith(marker):
+        return None
+    before_and_after = rest[len(marker) :]
+    if not before_and_after.endswith('"'):
+        return None
+    inner = before_and_after[:-1]
+    search_end = len(inner)
+    while True:
+        index = inner.rfind('",', 0, search_end)
+        if index < 0:
+            return None
+        found_rest = inner[index + 2 :].lstrip()
+        if found_rest.startswith('found "'):
+            return kind, "changed", inner[:index], found_rest[len('found "') :]
+        search_end = index
 
 
 def _clue_items(descriptor: object | None) -> list[tuple[str, str]]:
@@ -373,20 +401,17 @@ def _strategy_words_from_descriptor(descriptor: object | None) -> list[str]:
 def _differed_evidence(resolution: object) -> list[str]:
     lines: list[str] = []
     for raw_line in getattr(resolution, "differed", ()) or ():
-        text = str(raw_line).strip()
-        changed = _DIFFERED_CHANGED.fullmatch(text)
-        if changed is not None:
-            word = _CLUE_WORDS.get(changed.group(1))
-            if word:
-                lines.append(
-                    f'The {word} changed from "{changed.group(2)}" to "{changed.group(3)}".'
-                )
+        parsed = _parse_differed_clue(str(raw_line).strip())
+        if parsed is None:
             continue
-        missing = _DIFFERED_MISSING.fullmatch(text)
-        if missing is not None:
-            word = _CLUE_WORDS.get(missing.group(1))
-            if word:
-                lines.append(f"The {word} was not found on the control.")
+        kind, change, before, after = parsed
+        word = _CLUE_WORDS.get(kind)
+        if not word:
+            continue
+        if change == "changed":
+            lines.append(f'The {word} changed from "{before}" to "{after}".')
+        else:
+            lines.append(f"The {word} was not found on the control.")
     return lines
 
 

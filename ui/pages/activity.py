@@ -180,6 +180,254 @@ def _not_repeated_sentence(numbers: tuple[int, ...]) -> str:
     return f"Steps {joined} were not repeated."
 
 
+def _repair_sort_key(repair: object) -> tuple[str, str]:
+    return (
+        str(getattr(repair, "created_at", "") or ""),
+        str(getattr(repair, "repair_id", "") or ""),
+    )
+
+
+def _repair_members(repair: object) -> tuple[str, ...]:
+    failed = getattr(repair, "failed_run_id", None)
+    retry = getattr(repair, "retry_run_id", None)
+    return tuple(str(member) for member in (failed, retry) if member)
+
+
+def _index_repairs(
+    repairs: tuple[object, ...],
+) -> tuple[dict[str, object], dict[str, list[str]]]:
+    by_id: dict[str, object] = {}
+    by_run: dict[str, list[str]] = {}
+    for repair in repairs:
+        repair_id = str(getattr(repair, "repair_id", "") or "")
+        if not repair_id or repair_id in by_id:
+            continue
+        by_id[repair_id] = repair
+        for member in _repair_members(repair):
+            by_run.setdefault(member, []).append(repair_id)
+    return by_id, by_run
+
+
+def _unseen_repair_members(repair: object, seen_runs: set[str]) -> list[str]:
+    unseen: list[str] = []
+    for member in _repair_members(repair):
+        if member not in seen_runs:
+            seen_runs.add(member)
+            unseen.append(member)
+    return unseen
+
+
+def _collect_repair_ids(
+    by_id: dict[str, object],
+    by_run: dict[str, list[str]],
+    start_run: str,
+) -> set[str]:
+    chosen: set[str] = set()
+    seen_runs = {start_run}
+    pending_runs = [start_run]
+    while pending_runs:
+        run_id = pending_runs.pop()
+        for repair_id in by_run.get(run_id, ()):
+            if repair_id in chosen:
+                continue
+            chosen.add(repair_id)
+            pending_runs.extend(_unseen_repair_members(by_id[repair_id], seen_runs))
+    return chosen
+
+
+def _connected_repairs_for_run(repairs: tuple[object, ...], run_id: str) -> tuple[object, ...]:
+    if not run_id:
+        return ()
+    by_id, by_run = _index_repairs(repairs)
+    chosen_ids = _collect_repair_ids(by_id, by_run, run_id)
+    selected = [by_id[repair_id] for repair_id in chosen_ids]
+    selected.sort(key=_repair_sort_key)
+    return tuple(selected)
+
+
+def _missing_failed_run_lines(number: int | None, step_name: str) -> list[str]:
+    if not number:
+        return ["The failed run is no longer in your history."]
+    at_step = f"step {number} — {step_name}" if step_name else f"step {number}"
+    return [f"Failed at {at_step}. The failed run is no longer in your history."]
+
+
+def _failure_headline(number: int | None, step_name: str) -> str:
+    if number:
+        headline = f"Failed at step {number}"
+    elif step_name:
+        headline = "Failed at the recorded step"
+    else:
+        headline = "A step failed"
+    return f"{headline} — {step_name}" if step_name else headline
+
+
+def _story_failure_lines(
+    failed_run: object | None,
+    failed_result: object | None,
+    number: int | None,
+    step_name: str,
+) -> list[str]:
+    if failed_run is None:
+        return _missing_failed_run_lines(number, step_name)
+    headline = _failure_headline(number, step_name)
+    reason = ""
+    if failed_result is not None:
+        reason = clean_step_message(getattr(failed_result, "message", ""))
+    lines = [f"{headline}: {reason}" if reason else f"{headline}."]
+    if failed_result is None:
+        lines.append("The step result is no longer in your history.")
+    return lines
+
+
+def _story_repaired_line(
+    repair: object,
+    old_descriptor: object | None,
+    new_descriptor: object | None,
+) -> str:
+    old_text = plain_target_description(old_descriptor, fallback="The earlier target is not saved")
+    new_text = plain_target_description(
+        new_descriptor, fallback="The saved target is no longer stored"
+    )
+    when = human_timestamp(getattr(repair, "created_at", None))
+    if when:
+        repaired = f"Repaired {when}" if when.startswith("today") else f"Repaired on {when}"
+    else:
+        repaired = "Repaired"
+    return f"{repaired}. Old target → new target: {old_text} → {new_text}."
+
+
+def _story_evidence_lines(
+    override: object | None,
+    old_descriptor: object | None,
+    new_descriptor: object | None,
+    resolution: object | None,
+) -> list[str]:
+    evidence = plain_target_evidence(
+        new_descriptor,
+        old_descriptor,
+        source=getattr(override, "source", None) if override is not None else None,
+        resolution=resolution,
+    )
+    if evidence:
+        return [" ".join(evidence)]
+    if override is None:
+        return ["The chosen target is no longer stored."]
+    return []
+
+
+def _story_retry_lines(
+    repair: object,
+    retry_run: object | None,
+    retry_result: object | None,
+    number: int | None,
+) -> list[str]:
+    if repair.retry_run_id is None:
+        return ["This repair has not been retried yet."]
+    if retry_run is None:
+        return ["The retry run is no longer in your history."]
+    retry_label, _kind = status_display(
+        getattr(getattr(retry_run, "status", None), "value", "Unknown"),
+        getattr(retry_run, "results", ()),
+    )
+    retry_line = f"Retried from step {number}" if number else "Retried"
+    retry_reason = ""
+    if retry_result is not None and getattr(retry_result, "status", None) == StepStatus.FAILED:
+        retry_reason = clean_step_message(getattr(retry_result, "message", ""))
+    lines = [
+        f"{retry_line} — {retry_label}: {retry_reason}"
+        if retry_reason
+        else f"{retry_line} — {retry_label}."
+    ]
+    not_repeated = _not_repeated_steps(retry_run, repair.step_id)
+    if not_repeated:
+        lines.append(_not_repeated_sentence(not_repeated))
+    return lines
+
+
+def _story_raw_lines(
+    repair: object,
+    failed_run: object | None,
+    retry_run: object | None,
+    resolution: object | None,
+) -> list[str]:
+    failed_status = getattr(getattr(failed_run, "status", None), "value", "missing")
+    retry_status = (
+        getattr(getattr(retry_run, "status", None), "value", "missing")
+        if repair.retry_run_id
+        else "none"
+    )
+    lines = [
+        f"Repair {repair.repair_id} · step {repair.step_id} · "
+        f"failed run {repair.failed_run_id} ({failed_status}) · "
+        f"retry run {repair.retry_run_id or 'none'} ({retry_status}) · "
+        f"saved target {repair.override_id}"
+    ]
+    if resolution is not None:
+        strategies = ",".join(str(value) for value in (getattr(resolution, "strategy", ()) or ()))
+        differences = " | ".join(
+            str(value) for value in (getattr(resolution, "differed", ()) or ())
+        )
+        lines.append(
+            f"Resolution: decision={getattr(resolution, 'decision', '')} · "
+            f"strategy={strategies} · "
+            f"confidence={getattr(resolution, 'confidence', '')} · "
+            f"differed={differences}"
+        )
+    return lines
+
+
+def _add_story_link(
+    links: list[tuple[str, str]],
+    linked: set[str],
+    run_id: str | None,
+    label: str,
+    runs: dict[str, object],
+) -> None:
+    if run_id and run_id in runs and run_id not in linked:
+        links.append((run_id, label))
+        linked.add(run_id)
+
+
+def _build_repair_story(
+    connected: tuple[object, ...],
+    runs: dict[str, object],
+    steps: dict[str, object],
+    overrides: dict[str, object],
+    workflow: object | None,
+) -> _RepairStory:
+    blocks: list[str] = []
+    links: list[tuple[str, str]] = []
+    raw_lines: list[str] = []
+    linked: set[str] = set()
+    for repair in connected:
+        failed_run = runs.get(repair.failed_run_id)
+        retry_run = runs.get(repair.retry_run_id) if repair.retry_run_id else None
+        failed_result = _result_for_step(failed_run, repair.step_id)
+        retry_result = _result_for_step(retry_run, repair.step_id)
+        step = steps.get(repair.step_id)
+        number = (
+            _step_number(failed_run, repair.step_id)
+            or _step_number(retry_run, repair.step_id)
+            or _workflow_step_number(workflow, repair.step_id)
+        )
+        step_name = str(getattr(step, "name", "") or "")
+        override = overrides.get(repair.override_id)
+        old_descriptor = getattr(step, "descriptor", None) if step is not None else None
+        new_descriptor = getattr(override, "descriptor", None) if override is not None else None
+        resolution = getattr(retry_result, "resolution", None) if retry_result is not None else None
+        lines = _story_failure_lines(failed_run, failed_result, number, step_name)
+        lines.append(_story_repaired_line(repair, old_descriptor, new_descriptor))
+        lines.extend(_story_evidence_lines(override, old_descriptor, new_descriptor, resolution))
+        lines.extend(_story_retry_lines(repair, retry_run, retry_result, number))
+        blocks.append("\n".join(lines))
+        _add_story_link(links, linked, repair.failed_run_id, "View failed run steps", runs)
+        if repair.retry_run_id:
+            _add_story_link(links, linked, repair.retry_run_id, "View retry run steps", runs)
+        raw_lines.extend(_story_raw_lines(repair, failed_run, retry_run, resolution))
+    return _RepairStory(text="\n\n".join(blocks), links=tuple(links), raw=tuple(raw_lines))
+
+
 class ActivityPage(QWidget):
     """Readable activity feed drawn from execution history."""
 
@@ -378,42 +626,6 @@ class ActivityPage(QWidget):
         self._show_story_links(story.links)
         self._story_container.setVisible(True)
 
-    @staticmethod
-    def _connected_repairs(repairs: tuple[object, ...], run_id: str) -> tuple[object, ...]:
-        if not run_id:
-            return ()
-        chosen_ids: set[str] = set()
-        seen_runs = {run_id}
-        changed = True
-        while changed:
-            changed = False
-            for repair in repairs:
-                repair_id = str(getattr(repair, "repair_id", "") or "")
-                if not repair_id or repair_id in chosen_ids:
-                    continue
-                members = {getattr(repair, "failed_run_id", None)}
-                retry_id = getattr(repair, "retry_run_id", None)
-                if retry_id:
-                    members.add(retry_id)
-                members.discard(None)
-                if members & seen_runs:
-                    chosen_ids.add(repair_id)
-                    before = len(seen_runs)
-                    seen_runs |= members
-                    changed = changed or len(seen_runs) != before
-        selected = [
-            repair
-            for repair in repairs
-            if str(getattr(repair, "repair_id", "") or "") in chosen_ids
-        ]
-        selected.sort(
-            key=lambda repair: (
-                str(getattr(repair, "created_at", "") or ""),
-                str(getattr(repair, "repair_id", "") or ""),
-            )
-        )
-        return tuple(selected)
-
     def _saved_workflow(self, workflow_id: str) -> object | None:
         service = self._service
         if service is None or not workflow_id:
@@ -436,7 +648,7 @@ class ActivityPage(QWidget):
             repairs = tuple(service.list_repairs(workflow_id))
         except OnceError:
             return None
-        connected = self._connected_repairs(repairs, str(getattr(run, "run_id", "") or ""))
+        connected = _connected_repairs_for_run(repairs, str(getattr(run, "run_id", "") or ""))
         if not connected:
             return None
         try:
@@ -452,147 +664,7 @@ class ActivityPage(QWidget):
             else {}
         )
         runs = {getattr(item, "run_id", ""): item for item in self._runs}
-        blocks: list[str] = []
-        links: list[tuple[str, str]] = []
-        raw_lines: list[str] = []
-        linked: set[str] = set()
-
-        def add_link(run_id: str | None, label: str) -> None:
-            if run_id and run_id in runs and run_id not in linked:
-                links.append((run_id, label))
-                linked.add(run_id)
-
-        for repair in connected:
-            failed_run = runs.get(repair.failed_run_id)
-            retry_run = runs.get(repair.retry_run_id) if repair.retry_run_id else None
-            failed_result = _result_for_step(failed_run, repair.step_id)
-            retry_result = _result_for_step(retry_run, repair.step_id)
-            step = steps.get(repair.step_id)
-            number = (
-                _step_number(failed_run, repair.step_id)
-                or _step_number(retry_run, repair.step_id)
-                or _workflow_step_number(workflow, repair.step_id)
-            )
-            step_name = str(getattr(step, "name", "") or "")
-            override = overrides.get(repair.override_id)
-            old_descriptor = getattr(step, "descriptor", None) if step is not None else None
-            new_descriptor = getattr(override, "descriptor", None) if override is not None else None
-
-            lines: list[str] = []
-            if failed_run is None:
-                if number:
-                    at_step = f"step {number} — {step_name}" if step_name else f"step {number}"
-                    lines.append(
-                        f"Failed at {at_step}. The failed run is no longer in your history."
-                    )
-                else:
-                    lines.append("The failed run is no longer in your history.")
-            else:
-                if number:
-                    failed_line = f"Failed at step {number}"
-                elif step_name:
-                    failed_line = "Failed at the recorded step"
-                else:
-                    failed_line = "A step failed"
-                if step_name:
-                    failed_line += f" — {step_name}"
-                reason = (
-                    clean_step_message(getattr(failed_result, "message", ""))
-                    if failed_result is not None
-                    else ""
-                )
-                if reason:
-                    lines.append(f"{failed_line}: {reason}")
-                else:
-                    lines.append(f"{failed_line}.")
-                if failed_result is None:
-                    lines.append("The step result is no longer in your history.")
-
-            old_text = plain_target_description(
-                old_descriptor, fallback="The earlier target is not saved"
-            )
-            new_text = plain_target_description(
-                new_descriptor, fallback="The saved target is no longer stored"
-            )
-            when = human_timestamp(getattr(repair, "created_at", None))
-            if when:
-                repaired_line = (
-                    f"Repaired {when}" if when.startswith("today") else f"Repaired on {when}"
-                )
-            else:
-                repaired_line = "Repaired"
-            repaired_line += f". Old target → new target: {old_text} → {new_text}."
-            lines.append(repaired_line)
-
-            resolution = (
-                getattr(retry_result, "resolution", None) if retry_result is not None else None
-            )
-            evidence = plain_target_evidence(
-                new_descriptor,
-                old_descriptor,
-                source=getattr(override, "source", None) if override is not None else None,
-                resolution=resolution,
-            )
-            if evidence:
-                lines.append(" ".join(evidence))
-            elif override is None:
-                lines.append("The chosen target is no longer stored.")
-
-            if repair.retry_run_id is None:
-                lines.append("This repair has not been retried yet.")
-            elif retry_run is None:
-                lines.append("The retry run is no longer in your history.")
-            else:
-                retry_label, _kind = status_display(
-                    getattr(getattr(retry_run, "status", None), "value", "Unknown"),
-                    getattr(retry_run, "results", ()),
-                )
-                retry_line = f"Retried from step {number}" if number else "Retried"
-                retry_reason = ""
-                if (
-                    retry_result is not None
-                    and getattr(retry_result, "status", None) == StepStatus.FAILED
-                ):
-                    retry_reason = clean_step_message(getattr(retry_result, "message", ""))
-                if retry_reason:
-                    lines.append(f"{retry_line} — {retry_label}: {retry_reason}")
-                else:
-                    lines.append(f"{retry_line} — {retry_label}.")
-                not_repeated = _not_repeated_steps(retry_run, repair.step_id)
-                if not_repeated:
-                    lines.append(_not_repeated_sentence(not_repeated))
-
-            blocks.append("\n".join(lines))
-            add_link(repair.failed_run_id, "View failed run steps")
-            if repair.retry_run_id:
-                add_link(repair.retry_run_id, "View retry run steps")
-
-            failed_status = getattr(getattr(failed_run, "status", None), "value", "missing")
-            retry_status = (
-                getattr(getattr(retry_run, "status", None), "value", "missing")
-                if repair.retry_run_id
-                else "none"
-            )
-            raw_lines.append(
-                f"Repair {repair.repair_id} · step {repair.step_id} · "
-                f"failed run {repair.failed_run_id} ({failed_status}) · "
-                f"retry run {repair.retry_run_id or 'none'} ({retry_status}) · "
-                f"saved target {repair.override_id}"
-            )
-            if resolution is not None:
-                strategies = ",".join(
-                    str(value) for value in (getattr(resolution, "strategy", ()) or ())
-                )
-                differences = " | ".join(
-                    str(value) for value in (getattr(resolution, "differed", ()) or ())
-                )
-                raw_lines.append(
-                    f"Resolution: decision={getattr(resolution, 'decision', '')} · "
-                    f"strategy={strategies} · "
-                    f"confidence={getattr(resolution, 'confidence', '')} · "
-                    f"differed={differences}"
-                )
-        return _RepairStory(text="\n\n".join(blocks), links=tuple(links), raw=tuple(raw_lines))
+        return _build_repair_story(connected, runs, steps, overrides, workflow)
 
     def _raw_details_text(self, run: object, story: _RepairStory | None) -> str:
         lines = [

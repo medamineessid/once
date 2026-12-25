@@ -526,7 +526,7 @@ def test_story_uses_a_recorded_resolution_in_plain_language(qtbot, tmp_path, mon
         strategy=("NAME", "ROLE"),
         confidence=60,
         alternatives=(),
-        differed=('NAME: recorded "Old", found "Save"',),
+        differed=('NAME: recorded "Old", found "Save"', "ROLE: not found"),
         explanation="One clear match.",
     )
     results = tuple(
@@ -551,6 +551,7 @@ def test_story_uses_a_recorded_resolution_in_plain_language(qtbot, tmp_path, mon
     story = page._story_label.text()
     assert "Found by name and role." in story
     assert 'The name changed from "Old" to "Save".' in story
+    assert "The role was not found on the control." in story
     assert "You chose this target." in story
     for internal in ("NAME", "ROLE", "RESOLVED", "StepResolution"):
         assert internal not in story
