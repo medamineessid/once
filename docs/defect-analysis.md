@@ -247,6 +247,33 @@ unmerged: G2 is not called, G5 has 0 participants, and the release conditions in
 a green CI run without gate evidence, so no rebase or merge is made. The owner revisits it
 after a read G2 record and a G5 decision.
 
+### Case 2026-12-26 — a work split equal in count but uneven in difficulty
+
+**What happened.** The remaining window plan gave each collaborator one lane and two G5
+sessions. Counted that way the split was even. In difficulty it was not: User 2 held the only
+open gate (G2) and the only open blocker (issue #143 on User 2's own PC), while G3 was already
+passed on `421070b` and User 3's only open work was PR #154 and a G3 re-run that no decision
+required. A count-only split let one person carry the critical path alone.
+
+**Why it happened.** The plan counted tasks, not open weight. The re-freeze at `ad54891` also
+opened a real G3 question (the repair approval path changed after the 2026-12-22 pass), and that
+decision was left open instead of being assigned.
+
+**Fix (2026-12-26, `docs_recovery/BALANCE_PLAN_2026-12-26.md`, `tasks/TASK-041.md`):**
+1. Decide the G3 re-run now: required before a release from `ad54891`, assigned to User 3 (the
+   only eligible independent runner for the repair loop). Each lane now has one real-desktop
+   gate run.
+2. Give User 3 the #143 start-path cross-check on a clean PC from `ad54891`, so the blocker is
+   separated into "User 2's machine" or "the head" instead of sitting with one person.
+3. Cross peer reviews: User 2 reviews PR #154 (history grouping; User 2 owns history data
+   shapes), User 3 reviews `c87bdf4` (status enums in the UI; User 3 owns the UI). One verdict
+   each per `docs/REVIEW_PROMPT.md`. A peer review is not a gate record.
+4. Keep G2 with User 2 (only eligible runner), keep G4 withdrawn, keep PR #112 open and DEFER.
+
+**Check that stops it.** Compare lanes by open items and by weight (gate runs, blockers, open
+PRs, review work) before posting a plan. Each lane has one gate run, one #143 item, one peer
+review and two G5 rows.
+
 ## Limits of this page
 
 The classification is a reading of the log text. The counts in the table come

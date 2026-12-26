@@ -1,7 +1,7 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-26 (G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted) · `pilot/integration` `ad54891`
+Last verified: 2026-12-26 (G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes set) · `pilot/integration` `ad54891`
 (PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`
 `ad548918de213dd283a82813158cd58f937bcb20`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
@@ -11,7 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
-2026-12-26 — G2 re-frozen at `ad54891` (last code commit `c87bdf4`): `421070b` cannot finish the G2 sheet (close always refused, second recording blocked, wait/typing merge missing); G3 stays Passed on `421070b` only; status comparisons read the `WorkflowStatus`/`StepStatus` enums; scan hits 9 -> 2 accepted; mypy, mutmut and PR #112 stay deferred. Tests and docs only, no real desktop on the new head.
+2026-12-26 — G2 re-frozen at `ad54891` (last code commit `c87bdf4`): `421070b` cannot finish the G2 sheet (close always refused, second recording blocked, wait/typing merge missing); G3 stays Passed on `421070b` only; status comparisons read the `WorkflowStatus`/`StepStatus` enums; scan hits 9 -> 2 accepted; mypy, mutmut and PR #112 stay deferred. Balanced lanes (`BALANCE_PLAN_2026-12-26.md`, TASK-041): G3 re-run on `ad54891` required before release (User 3), #143 clean-PC check (User 3), peer reviews both ways, two G5 rows each. Tests and docs only, no real desktop on the new head.
 2026-12-24 — PR #152 merged `fix/confirm-destructive-step-2026-12-23` into `pilot/integration` as `2978378` after CI run `51566957515`, SonarCloud and pr-guards passed (earlier CI run `51564409503` exposed the append-only base bug, fixed in `TASK-036`/`e82d986`); updated stale `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed task issues #15–#19 and #20–#26 after evidence checks; tests only (`1674 passed, 6 skipped`; full local verify `1675 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 3) — `Close Notepad` failed after typing because `CLOSE_APPLICATION` is `DESTRUCTIVE` and had no per-run confirmation. Added explicit confirmation of named destructive steps on `DesktopApproval`, checkboxes in the editor / My automations / repair panels, plain-word approval details, 0.6 s pacing between visible desktop steps, and failed-step name in the editor banner; the editor now scrolls at 960×600 with two action rows; tests only (`1674 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 2) — Notepad opened but typing failed: smart replay looked for the window before it appeared and slow typing split into four chunks; added a bounded 5 s element wait for smart-replay steps and merge adjacent TEXT_INPUT chunks (tests only; real desktop not re-run yet).
@@ -63,9 +63,9 @@ G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, 
 
 ## Next steps
 
-1. G2 record (User 2) on the re-frozen `ad54891`, then the owner reads it; G4 stays withdrawn;
-   G5 stays DEFER until participants and a G2 record exist; PR #112 stays open (release DEFER);
-   before a release decide if a G3 re-run on `ad54891` is needed (G3 passed on `421070b`).
+1. G2 (User 2) and G3 re-run (User 3) records on `ad54891`; the owner reads both; #143
+   clean-PC check (User 3); peer reviews (User 2 -> PR #154, User 3 -> `c87bdf4`); G4 stays
+   withdrawn; G5 DEFER until records exist; PR #112 open (release DEFER).
 2. No gate row moves without a read record from an independent runner; the owner cannot
    self-clear. Independent review of PR #134/#140 is still owed.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per

@@ -8,7 +8,7 @@
 > `git show origin/pilot/integration:docs/RUN_SHEET_G3.md` and
 > `:tasks/TASK-026.md`. See `docs_recovery/GATE_FREEZE.md`.
 
-Status: **G3 PASSED 2026-12-22** on `421070b` — record posted on PR #112 by User 3 on 2026-12-22 and read by the owner; assigned to User 3 as `tasks/TASK-026.md`. The freeze moved to `ad54891` on 2026-12-26; G3 has **no** real-desktop record on `ad54891`, and the repair panels changed after `421070b` (destructive-step checkbox, `ce86190`). A re-run on `ad54891` uses this sheet; the owner decides before a release whether one is needed.
+Status: **G3 PASSED 2026-12-22** on `421070b` — record posted on PR #112 by User 3 on 2026-12-22 and read by the owner; assigned to User 3 as `tasks/TASK-026.md`. The freeze moved to `ad54891` on 2026-12-26; G3 has **no** real-desktop record on `ad54891`, and the repair panels changed after `421070b` (destructive-step checkbox, `ce86190`). **Decision 2026-12-26: a re-run on `ad54891` is required before a release from this head; it uses this sheet and belongs to User 3** (`tasks/TASK-041.md`, `docs_recovery/BALANCE_PLAN_2026-12-26.md`).
 Last verified: 2026-12-26 · **frozen code hash `ad54891`** (`pilot/integration`;
 `ad548918de213dd283a82813158cd58f937bcb20`; last code commit `c87bdf4`; it superseded
 `421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run;

@@ -12,6 +12,10 @@ Label: `lane/gate`, `gate/g2`
 
 > **G4 is withdrawn** (owner decision 2026-12-21): no eligible independent runner exists. Run only
 > the G2 sheet; do not run `docs/RUN_SHEET_G4.md`.
+>
+> **Balanced lanes (2026-12-26):** G2 stays with User 2; User 3 does the issue #143 start-path
+> cross-check on a clean PC and re-runs G3 on `ad54891`; User 2 peer-reviews PR #154 and User 3
+> peer-reviews `c87bdf4` (`tasks/TASK-041.md`, `docs_recovery/BALANCE_PLAN_2026-12-26.md`).
 
 ## Deadline
 

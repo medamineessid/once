@@ -1,7 +1,7 @@
 # Once — three-lane team plan (3 weeks)
 
 Status: current
-Last verified: 2026-12-26 · frozen code `ad54891` (last code commit `c87bdf4`; PR #153 merge `943812a`, PR #152 merge `2978378`); `1686 passed, 6 skipped`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER; plan `docs_recovery/NEXT_WINDOW_PLAN.md`
+Last verified: 2026-12-26 · frozen code `ad54891` (last code commit `c87bdf4`; PR #153 merge `943812a`, PR #152 merge `2978378`); `1686 passed, 6 skipped`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER; plan `docs_recovery/NEXT_WINDOW_PLAN.md`; balanced lanes in `docs_recovery/BALANCE_PLAN_2026-12-26.md`
 Owner: owner
 
 ## Finish line
@@ -10,7 +10,7 @@ The demo is the finish line: record once; change the screen (more tabs, wanted r
 
 ## Status
 
-Current (2026-12-26): G2 re-frozen at `ad54891` because `421070b` cannot finish the G2 sheet (close always refused, second recording blocked, wait/typing merge missing); G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER (0 participants); PR #112 **DEFER** and open; mypy/mutmut deferred.
+Current (2026-12-26): G2 re-frozen at `ad54891` because `421070b` cannot finish the G2 sheet (close always refused, second recording blocked, wait/typing merge missing); G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER (0 participants); PR #112 **DEFER** and open; mypy/mutmut deferred; balanced lanes: G3 re-run on `ad54891` required before release (User 3), #143 clean-PC check, peer reviews both ways, two G5 rows each.
 The table below is historical (2026-12-08).
 
 Checked 2026-12-08 against `pilot/integration 57bf7cf`; the 2026-12-08 review PRs #101–#106 merged (with #106 integrated via #107); A3 re-checked 2026-12-04 against `abcde87`; P0-05 merged at `6c3cda2` (PR #69); test-only #72 merged at `5df5127`; G1 passed on 2026-12-06 after User 2's independent review on `4d7dcec`; the #74 fix is merged at `2411c32` (PR #79) and P0-03 is Passed; the repair loop is implemented and tested only (saved targets, cancellable retry from the failed step, repair panel, linked history, close cancels a live retry, saved target restored after restart when its fingerprint matches; `08fc3d7`, `57bf7cf`), G2/G3 are **not called** and their run sheets wait for an independent reviewer; the first `main` release merged as `c0561d3` (PR #86, owner-approved) on 2026-12-06; PR #88 (P0-05 rerun harness) merged as `a13606a`, PR #89 (TASK-021 brief) merged as `b5b068be`, PR #90 (release-PR pr-guards exemption) merged as `6709b0f`, PR #85 (U3 #44 mapping + replay) merged as `a7f6d75`, PR #87 (U3-6 review page) merged as `d63e691`, PR #92 (launch root cause docs) merged as `d28bd1b`, and PR #93 (User 2 P0-08 safety gate) merged as `46366b2` with P0-08 now Passed at L0; PR #87's U3-12 evidence extras are preserved on `pilot/u3-evidence` with `tasks/TASK-022.md` as their brief; pilot P0-13 one-folder packaging passed separately (see `docs_recovery/EVIDENCE.md`), while C3's team-plan spike note remains open. `not verified` means no real-desktop run.

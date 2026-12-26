@@ -14,7 +14,8 @@ Label: `lane/gate`, `gate/g3`
 > (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`). The owner read it and called
 > **G3 PASSED 2026-12-22**. **2026-12-26:** the freeze moved to `ad54891` for G2. G3 has no
 > real-desktop record on `ad54891`, and the repair panel and approval flow changed after
-> `421070b`; the owner decides before a release whether a G3 re-run is needed.
+> `421070b`. **2026-12-26 decision: a G3 re-run on `ad54891` is required before a release from
+> this head and is assigned to User 3** (`tasks/TASK-041.md`, `docs_recovery/BALANCE_PLAN_2026-12-26.md`).
 
 ## Deadline
 

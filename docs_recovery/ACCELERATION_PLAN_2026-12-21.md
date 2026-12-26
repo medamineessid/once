@@ -2,6 +2,11 @@
 
 Status: historical plan · Issued 2026-12-21 · Updated 2026-12-22 · Corrected 2026-12-25 and 2026-12-26 · Owner: User 1 (`@medamineessid`)
 
+**2026-12-26 balance plan.** The remaining work is re-split for equal difficulty in
+`docs_recovery/BALANCE_PLAN_2026-12-26.md` (`tasks/TASK-041.md`): G2 stays with User 2, G3
+re-run on `ad54891` is required before release and belongs to User 3, User 3 does the #143
+clean-PC start check, User 2 reviews PR #154, User 3 reviews `c87bdf4`, and G5 stays two
+participants each. The lanes and D1–D5 dates below are the closed 2026-12-21 plan.
 **2026-12-26 correction.** The freeze moved to `ad54891` (last code commit `c87bdf4`) for G2.
 The 2026-12-25 answer `421070b` is superseded: on `421070b` the G2 sheet cannot finish
 (closing Notepad is always refused, a second recording does not start without a restart, and

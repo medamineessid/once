@@ -54,6 +54,22 @@ commit after the frozen head is docs-only.
 `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0. No
 real-desktop run has been made on this head.
 
+## G3 re-run decision — 2026-12-26
+
+**Decision: a G3 re-run on `ad54891` is required before a release from this head; assigned to
+User 3 (`tasks/TASK-041.md`, `docs_recovery/BALANCE_PLAN_2026-12-26.md`).**
+
+The 2026-12-22 G3 pass was made on `421070b`. After it, the frozen head changed the repair
+approval path (`ce86190`/`61ad55f`: destructive-step confirmation in `ui/pages/repair.py`,
+`ui/components/approval_panel.py`, `ui/pages/editor.py`, step pacing, failed-step name), the
+modal dialogs (`9c62d49`) and the UI status comparisons (`c87bdf4`). G3's central step is
+"save, approve, retry" through the repair panel, so the `421070b` record does not cover the
+changed panel and approval flow. All those changes are owner-authored; User 3 did not author
+the repair panel or the retry backend, so the independence basis of the 2026-12-22 record still
+holds. G3 stays **Passed 2026-12-22 on `421070b` only**; the re-run record on `ad54891` is read
+by the owner and recorded in `EVIDENCE.md` like any other record. The row moves only after that
+read.
+
 ## Head confirmed for G2 — 2026-12-25 (superseded 2026-12-26)
 
 User 2 asked which revision to use for the G2 acceptance. User 2 had a prepared, clean worktree at

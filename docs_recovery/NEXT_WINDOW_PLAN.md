@@ -8,6 +8,13 @@ Last verified: 2026-12-26 · `pilot/integration` code head `ad54891`
 G2 not called; G5 DEFER; release DEFER
 Owner: User 1 (`@medamineessid`)
 
+> **2026-12-26 balance plan:** the remaining lanes are re-split for equal difficulty in
+> `docs_recovery/BALANCE_PLAN_2026-12-26.md` (brief `tasks/TASK-041.md`). Frozen head is
+> `ad54891`. User 2: G2 on `ad54891`, #143 start data from own PC, peer review of PR #154,
+> G5 P1–P2. User 3: G3 **re-run** on `ad54891` (required before release), #143 start check on a
+> clean PC, PR #154 rework, peer review of `c87bdf4`, G5 P3–P4. The original day table below is
+> the closed D1–D5 plan.
+>
 > **2026-12-26 correction:** the freeze moved to `ad54891` (last code commit `c87bdf4`; see
 > `docs_recovery/GATE_FREEZE.md`). The 2026-12-25 answer `421070b` is superseded: on `421070b`
 > the G2 sheet cannot finish (closing Notepad is always refused, a second recording does not

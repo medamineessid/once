@@ -1,27 +1,53 @@
 # User 3 tasks — recorder, review, repair, history
 
-## Current assignment — accelerated window (2026-12-21 → 2026-12-22 18:00)
+## Current assignment — balanced remaining lanes (2026-12-26)
 
-**Read this first.** The freeze is `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last
-code commit `c87bdf4`), moved on 2026-12-26 for G2 and superseding `421070b` and `6585635`.
-**G2 is not called; G3 Passed 2026-12-22 on `421070b` only; G4 withdrawn; G5 DEFER.** Plan:
-`docs_recovery/NEXT_WINDOW_PLAN.md`; freeze: `docs_recovery/GATE_FREEZE.md`.
+**Read this first.** The frozen code head is `ad54891`
+(`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`); it superseded
+`421070b` and `6585635` for G2 on 2026-12-26. **G2 is not called; G3 Passed 2026-12-22 on
+`421070b` only; G4 withdrawn; G5 DEFER; release DEFER.** The balanced plan is
+`docs_recovery/BALANCE_PLAN_2026-12-26.md`; the task brief is `tasks/TASK-041.md`. Freeze:
+`docs_recovery/GATE_FREEZE.md`.
 
-1. **G3 PASSED 2026-12-22 — done.** Your record on PR #112 (12:45 UTC, corrected 13:31 UTC:
-   local suite `1655 passed, 6 skipped`) is on frozen `421070b`, and the owner read it and called
-   G3 PASS. Thank you.
+1. **G3 re-run on `ad54891` — required before a release from this head (yours).**
+   - Sheet: `docs/RUN_SHEET_G3.md`; brief: `tasks/TASK-026.md`. Your 2026-12-22 pass stays on
+     `421070b`; this is a new record on `ad54891`.
+   - Reason: after the 2026-12-22 pass the repair approval path changed (`ce86190`/`61ad55f`:
+     destructive-step confirmation in `ui/pages/repair.py`, `ui/components/approval_panel.py`,
+     `ui/pages/editor.py`, step pacing and the failed-step name), plus the modal cleanup
+     (`9c62d49`) and the status-enum fix (`c87bdf4`). The `421070b` record does not cover that
+     repair panel and approval flow. All of those changes are owner-authored, and you did not
+     author the repair panel or the retry backend, so the existing independence basis holds.
+   - `git fetch origin && git switch --detach ad54891`; read the sheet and brief from
+     `origin/pilot/integration`; paste `git log -1 --oneline` into the record; post the sheet
+     template **verbatim** on PR #112 and tag `@medamineessid`. If the re-run fails, record
+     the exact message and stop; the owner takes the one fix round and you re-run.
 
-2. **G4 is withdrawn (owner decision 2026-12-21).** No eligible independent runner exists; do not
-   run `docs/RUN_SHEET_G4.md`.
+2. **Issue #143 start-path cross-check on a clean Windows PC.** On your own Windows PC (the one
+   used for G3), create a fresh `.venv-g2` from `ad54891` (`py -3.12 -m venv .venv-g2`, install
+   `requirements-dev.txt` with `.venv-g2\Scripts\python.exe`), then run
+   `.venv-g2\Scripts\python.exe app.py --smoke-test` and `app.py` in an interactive desktop
+   session. Post the exit code and the `once.log` tail on issue #143. This separates "User 2's
+   machine" from "the head `ad54891`". It is not gate evidence and does not call G2.
 
-3. **Recruit G5 participants (P3–P4), sessions after the G2 record is read.** Recruit at least
-   two people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a
-   flow you did not write (if it includes your code, User 2 observes); record rows `P3` and `P4`
-   per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until then
-   (G2 has no record and 0 participants are booked).
+3. **PR #154 rework and peer review.**
+   - Rebase PR #154 onto `pilot/integration`, remove the `tasks/TASK-039.md` collision with the
+     current owner brief (put the history-grouping brief under its own TASK id), and answer
+     User 2's review. Keep the six captures under `shots/u3-history/` consistent with `ad54891`.
+   - Review `c87bdf4` (owner's 4-file status-enum fix in `ui/pages/activity.py`, `home.py`,
+     `my_automations.py`, `ui/shell.py`): check the 7 comparisons read `WorkflowStatus`/
+     `StepStatus` values, no visible text changed, and the named tests pass. Post one verdict
+     comment per `docs/REVIEW_PROMPT.md` (APPROVE / REQUEST CHANGES / ESCALATE). You own the
+     UI, so this review is yours. A peer review is not a gate record.
 
-4. **Release handoff (by 17:00 on 2026-12-22).** Keep PR #112 ready for the owner decision; post
-   your retro line.
+4. **G5 participants (P3–P4), sessions after the G2 record is read.** Recruit at least two
+   people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a flow
+   you did not write (if the flow includes your code, User 2 observes); record rows `P3` and
+   `P4` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until
+   then.
+
+5. **G4 is withdrawn (owner decision 2026-12-21).** Do not run `docs/RUN_SHEET_G4.md`. Keep
+   PR #112 ready for the owner decision; post your daily line.
 
 > **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
 > sprint `docs_recovery/GATE_SPRINT_PLAN.md` and the 5-day handover plan

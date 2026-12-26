@@ -1,40 +1,52 @@
 # User 2 tasks — engine, resolver, replay, policy
 
-## Current assignment — accelerated window (2026-12-21 → 2026-12-22 18:00)
+## Current assignment — balanced remaining lanes (2026-12-26)
 
-**Read this first.** The freeze moved to `ad54891`
-(`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`) on 2026-12-26; it
-superseded `421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run.
-**G2 is not called; G3 Passed 2026-12-22 on `421070b`; G4 withdrawn; G5 DEFER.** Plan:
-`docs_recovery/NEXT_WINDOW_PLAN.md`; freeze: `docs_recovery/GATE_FREEZE.md`.
+**Read this first.** The frozen code head is `ad54891`
+(`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`). It superseded
+`421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run. **G2 is not
+called; G3 Passed 2026-12-22 on `421070b` only; G4 withdrawn; G5 DEFER; release DEFER.** The
+balanced plan is `docs_recovery/BALANCE_PLAN_2026-12-26.md`; the task brief is
+`tasks/TASK-041.md`. Freeze: `docs_recovery/GATE_FREEZE.md`. G3's re-run on `ad54891` is
+required before a release and belongs to User 3.
 
-1. **Run G2 — external application + the `Edit` click (critical path; no record posted).**
+1. **Run G2 on `ad54891` — external application + the `Edit` click (critical path; no record
+   posted).**
    - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
    - On your own **English** Windows 10/11 PC: `git fetch origin`, then
      `git switch --detach ad54891`; paste `git log -1 --oneline` into the record. Read the
      sheet and brief from `origin/pilot/integration`, not from the checked-out `ad54891` tree.
-     Discard any worktree at `6585635` or `421070b`; a run there is void (`421070b` cannot
-     finish the sheet: close is always refused, a second recording is blocked, and the
-     launched-window wait/typing merge are missing).
+     Discard any worktree at `6585635` or `421070b`; a run there is void.
    - Pre-checks on `ad54891`: `pytest -q` -> `1686 passed, 6 skipped`; the three
      `accept_*.py --fake` scripts -> `PASS`, `acceptance_claim: false`.
    - Follow the sheet end to end: Notepad record/approve/run, the `Edit` menu click (#96),
      wrong-window/stale/covered refusals, 150% scaling, kill switch, nothing left behind.
    - Paste the record template **verbatim** on PR #112, tag `@medamineessid`, and post your
      daily line. App-window captures only, under 300 KB. Do not edit the gate table or the
-     harness. PR #134/#140/#152/#153 are owner-authored; you did not author the code under
-     test, so you may run G2.
+     harness. You did not author the code under test, so you may run G2.
 
-2. **G4 is withdrawn (owner decision 2026-12-21).** No eligible independent runner exists (all
-   three team members authored files on the tested path). Do not run `docs/RUN_SHEET_G4.md`.
+2. **Issue #143 on your PC (start-path blocker).** Run the G2 sheet start check
+   (`app.py --smoke-test`, `app.py`). If no window opens, post the exit code and the last 10
+   lines of `%LOCALAPPDATA%\Once\logs\once.log` on issue #143 / PR #112, then use the sheet's
+   recovery order (clear `QT_QPA_PLATFORM`, interactive session, fresh `.venv-g2` from
+   `ad54891`). User 3 does the same start check on a clean PC to tell a machine problem from a
+   head problem. A start check is not G2 evidence.
 
-3. **Recruit G5 participants (P1–P2), sessions after the G2 record is read.** Recruit at least
-   two people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a
-   flow you did not write (if it includes your code, User 3 observes); record rows `P1` and `P2`
-   per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until then.
+3. **Peer review of PR #154 (User 3's history grouping).** Read `ui/pages/activity.py`,
+   `ui/components/formatting.py`, `tests/test_activity_page.py`, the six captures under
+   `shots/u3-history/`, and the `tasks/TASK-039.md` path collision with the current
+   `tasks/TASK-039.md`. Use `docs/REVIEW_PROMPT.md` and post one verdict comment on PR #154:
+   APPROVE, REQUEST CHANGES, or ESCALATE. You own the history data shapes and storage, so this
+   review is yours. A peer review is not a gate record.
 
-4. **Handoff (by 17:00 on 2026-12-22).** Give the owner the final record list and post your
-   retro line. Issue #96 closes only after an independent real-desktop `Edit` run.
+4. **G5 participants (P1–P2), sessions after the G2 record is read.** Recruit at least two
+   people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a flow
+   you did not write (if the flow includes your code, User 3 observes); record rows `P1` and
+   `P2` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until
+   then.
+
+5. **G4 is withdrawn (owner decision 2026-12-21).** Do not run `docs/RUN_SHEET_G4.md`.
+   Issue #96 closes only after an independent real-desktop `Edit` run (your G2 record).
 
 > **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
 > sprint `docs_recovery/GATE_SPRINT_PLAN.md` and the 5-day handover plan

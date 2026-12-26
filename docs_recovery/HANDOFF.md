@@ -1,11 +1,18 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-24
-Last verified: 2026-12-24 (destructive-step confirmation, failure step name and replay pacing merged via PR #152) on `pilot/integration` (code head `2978378`, PR #152 merge; PR #150 README merge `6ba87f4`; PR #149 merge `92f016c`; PR #148 merge `3296f74`; PR #146 merge `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`; full suite `1674 passed, 6 skipped` on the fix branch; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Status: current, 2026-12-26
+Last verified: 2026-12-26 (balanced remaining lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-26 — Balanced remaining lanes; G3 re-run on `ad54891` required before release (TASK-041)
+
+- **Balance plan:** the remaining work was equal in count but uneven in difficulty — User 2 held the only open gate (G2) and the only open blocker (#143 on User 2's PC), while G3 was already passed. The new plan is `docs_recovery/BALANCE_PLAN_2026-12-26.md` (brief `tasks/TASK-041.md`); `USER2_TASKS.md` and `USER3_TASKS.md` carry the same lanes.
+- **Decisions:** (1) a G3 re-run on `ad54891` is required before a release from this head and belongs to User 3, because the repair approval path changed after the 2026-12-22 pass on `421070b` (`ce86190`/`61ad55f` destructive-step confirmation in the repair/approval/editor panels, pacing, failed-step name; `9c62d49`; `c87bdf4`). G3 stays **Passed 2026-12-22** on `421070b` only; the owner reads the new record before any row moves. (2) User 3 does the #143 start-path check on a clean Windows PC from `ad54891` (not gate evidence) to separate User 2's machine from the head. (3) Peer reviews both ways: User 2 reviews PR #154 (history grouping), User 3 reviews `c87bdf4` (status enums in the UI). (4) G2 stays with User 2 (only eligible runner); G4 stays withdrawn; PR #112 stays open (release DEFER).
+- **Lanes:** User 2 = G2 on `ad54891`, #143 start data from own PC, peer review of PR #154, G5 P1–P2. User 3 = G3 re-run on `ad54891`, #143 clean-PC start check, PR #154 rebase (remove the `tasks/TASK-039.md` collision), peer review of `c87bdf4`, G5 P3–P4. Each lane has one real-desktop gate run, one #143 item, one peer review and two G5 rows.
+- **Checks:** guard tests, append-only checks and Ruff clean; no product code changed; no gate row moved; no freeze moved. Announced on PR #112.
 
 ## 2026-12-26 — G2 re-frozen at `ad54891`; statuses read the enums; scan triaged
 
