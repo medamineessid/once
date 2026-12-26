@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from controller.service import WorkflowService
 from engine.errors import OnceError
+from engine.workflow import WorkflowStatus
 from ui.components.cards import Chip, EmptyState, StatBlock
 from ui.components.delete_confirm import DeleteConfirmDialog, run_delete_message
 from ui.components.formatting import (
@@ -193,8 +194,18 @@ class HomePage(QWidget):
             results = getattr(run, "results", None)
             label, chip_kind = status_display(status_value, results)
             when = human_timestamp(getattr(run, "finished_at", None))
-            reason = failure_reason(results) if status_value == "FAILED" else ""
-            rows.append((run_id, name, label, chip_kind, when, reason, status_value == "RUNNING"))
+            reason = failure_reason(results) if status_value == WorkflowStatus.FAILED.value else ""
+            rows.append(
+                (
+                    run_id,
+                    name,
+                    label,
+                    chip_kind,
+                    when,
+                    reason,
+                    status_value == WorkflowStatus.RUNNING.value,
+                )
+            )
         return tuple(rows)
 
     def _refresh_activity(self) -> None:

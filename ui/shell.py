@@ -26,7 +26,7 @@ from controller.service import WorkflowService
 from controller.verifier_config import VerifierConfig
 from engine.desktop import DesktopApproval
 from engine.errors import OnceError
-from engine.workflow import Workflow
+from engine.workflow import StepStatus, Workflow, WorkflowStatus
 from recorder.drafts import build_raw_draft
 from ui.components.banner import SEVERITY_SUCCESS, SEVERITY_WARNING, Banner
 from ui.components.footer import (
@@ -553,14 +553,17 @@ class MainWindow(QMainWindow):
         self.status_footer.set_state(FOOTER_READY)
         # OBSERVATION_ONLY is a finished demo, not a failed one: the demo only
         # reports, it never performs anything (docs/contracts/run-outcomes.md).
-        if status is not None and status.value in {"SUCCEEDED", "OBSERVATION_ONLY"}:
+        if status is not None and status.value in {
+            WorkflowStatus.SUCCEEDED.value,
+            WorkflowStatus.OBSERVATION_ONLY.value,
+        }:
             self.banner.show_message(
                 "success",
                 DEMO_FINISHED_TITLE,
                 DEMO_FINISHED_BODY,
                 dismiss_button=True,
             )
-        elif status is not None and status.value == "CANCELLED":
+        elif status is not None and status.value == WorkflowStatus.CANCELLED.value:
             self.banner.show_message("warning", DEMO_STOPPED_TITLE, RUN_CANCELLED_MESSAGE)
         else:
             self.banner.show_message("error", DEMO_FAILED_TITLE, "The run did not succeed.")
@@ -624,33 +627,36 @@ class MainWindow(QMainWindow):
         for result in getattr(run, "results", ()):
             self.editor_page.show_step_result(result)
         status = getattr(getattr(run, "status", None), "value", "UNKNOWN")
-        if status == "SUCCEEDED":
+        if status == WorkflowStatus.SUCCEEDED.value:
             self.editor_page.show_run_message("success", EDITOR_RUN, EDITOR_RUN_SUCCEEDED)
-        elif status == "PARTIALLY_PERFORMED":
+        elif status == WorkflowStatus.PARTIALLY_PERFORMED.value:
             results = getattr(run, "results", ())
             performed = sum(
                 1
                 for r in results
-                if getattr(getattr(r, "status", None), "value", "") in ("SUCCEEDED", "VERIFIED")
+                if getattr(getattr(r, "status", None), "value", "")
+                in {StepStatus.SUCCEEDED.value, StepStatus.VERIFIED.value}
             )
             observed = sum(
-                1 for r in results if getattr(getattr(r, "status", None), "value", "") == "OBSERVED"
+                1
+                for r in results
+                if getattr(getattr(r, "status", None), "value", "") == StepStatus.OBSERVED.value
             )
             self.editor_page.show_run_message(
                 "warning",
                 EDITOR_RUN,
                 f"Partly performed: {performed} done, {observed} only observed.",
             )
-        elif status == "OBSERVATION_ONLY":
+        elif status == WorkflowStatus.OBSERVATION_ONLY.value:
             # The run completed but performed nothing, so it is not a failure.
             self.editor_page.show_run_message("warning", EDITOR_RUN, EDITOR_RUN_OBSERVED)
-        elif status == "CANCELLED":
+        elif status == WorkflowStatus.CANCELLED.value:
             self.editor_page.show_run_message("warning", EDITOR_RUN, EDITOR_RUN_CANCELLED)
         else:
             detail = ""
             failed_step = ""
             for result in getattr(run, "results", ()):
-                if getattr(getattr(result, "status", None), "value", "") != "FAILED":
+                if getattr(getattr(result, "status", None), "value", "") != StepStatus.FAILED.value:
                     continue
                 step_id = getattr(result, "step_id", "")
                 if self._editor_workflow is not None:

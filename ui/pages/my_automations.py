@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from controller.service import WorkflowService
 from engine.errors import OnceError, WorkflowValidationError
-from engine.workflow import Workflow
+from engine.workflow import Workflow, WorkflowStatus
 from ui.components.approval_panel import DesktopApprovalPanel
 from ui.components.band import PageBand
 from ui.components.banner import Banner
@@ -647,7 +647,7 @@ class MyAutomationsPage(QWidget):
         status_value = getattr(getattr(run, "status", None), "value", "Unknown")
         label, _chip = status_display(status_value, getattr(run, "results", None))
         reason = ""
-        if status_value == "FAILED":
+        if status_value == WorkflowStatus.FAILED.value:
             reason = clean_step_message(failure_reason(getattr(run, "results", None)))
         # Refresh first (it updates the row's last-run pill and resets the
         # details placeholder), then show the outcome so it is not wiped.

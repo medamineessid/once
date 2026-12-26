@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from controller.service import WorkflowService
 from engine.errors import OnceError
+from engine.workflow import StepStatus
 from ui.components.band import PageBand
 from ui.components.buttons import ActionButton
 from ui.components.cards import Chip, EmptyState
@@ -303,7 +304,7 @@ class ActivityPage(QWidget):
     def _stopped_on_a_step(run: object) -> bool:
         """True when this run has a failed step the repair panel can replace."""
         return any(
-            getattr(getattr(result, "status", None), "value", "") == "FAILED"
+            getattr(getattr(result, "status", None), "value", "") == StepStatus.FAILED.value
             for result in getattr(run, "results", ())
         )
 
