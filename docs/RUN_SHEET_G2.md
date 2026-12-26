@@ -1,9 +1,9 @@
 # G2 run sheet — external application, real desktop
 
 > **Read this sheet and `tasks/TASK-025.md` from the docs head on `origin/pilot/integration`.**
-> The frozen code commit `421070b` predates this docs refresh, so the copies of this
-> sheet and `tasks/TASK-025.md` inside that commit still name the earlier `6585635`.
-> Those copies are historical: do not follow them. Check out the code at `421070b`
+> The frozen code commit `ad54891` predates docs corrections, so the copies of this
+> sheet and `tasks/TASK-025.md` inside that commit name the earlier heads.
+> Those copies are historical: do not follow them. Check out the code at `ad54891`
 > detached, and read this sheet and its brief from `origin/pilot/integration`:
 >
 > ```bash
@@ -12,34 +12,31 @@
 > git show origin/pilot/integration:tasks/TASK-025.md
 > ```
 >
-> `421070b` is the authoritative G2/G3/G4 head. The freeze applies to code and tests;
+> `ad54891` is the authoritative G2/G3/G4 head. The freeze applies to code and tests;
 > docs corrections live on `pilot/integration`. See `docs_recovery/GATE_FREEZE.md`.
 >
-> **Head in one answer (2026-12-25).** Use `421070b`. The worktree User 2 prepared at
-> `6585635` is superseded and must be discarded, even though `app.py`, `ui/shell.py` and
-> `ui/main_window.py` are identical between the two. `6585635` predates PR #139 (QA tooling)
-> and PR #140 (editor safety class), and a run there is void. If a sheet, plan or brief
-> names another head, `GATE_FREEZE.md` wins and the other text is a bug: report it.
+> **Head in one answer (2026-12-26).** Use `ad54891`. The worktrees User 2 prepared at
+> `6585635` and `421070b` are superseded and must be discarded; a run on either is void.
+> `421070b` cannot finish this sheet: closing Notepad is refused there (no per-run
+> confirmation before `ce86190`), a second recording does not start without a restart
+> (`e85e5da`), and the launched-window wait and typing merge (`86c5399`) are missing.
+> `ad54891` includes all of those fixes. If a sheet, plan or brief names another head,
+> `GATE_FREEZE.md` wins and the other text is a bug: report it.
 
 Status: prepared, not run; assigned to User 2 as `tasks/TASK-025.md` (owner may reassign)
-Last verified: 2026-12-25 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
-code commit `e6879b3`, merged as `1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9`,
-`1ef35e1` before any gate run). Code landed **after** the freeze on 2026-12-23 — `86c5399`
-(launched-window wait, slow-typing merge), `ce86190` (destructive-step confirmation, replay
-pacing, failed-step name) and `dc29469` (recording noise filter; `integrations/uia_targeting.py`)
-— so this sheet is no longer docs-only against `pilot/integration`. G2 evidence covers
-`421070b` only; the owner has not moved the freeze (`docs/STATE.md`: newer code needs a new
-owner freeze). On `421070b` the four `accept_*.py --fake` harnesses report `PASS`
-with `acceptance_claim: false`, the full suite is `1655 passed, 6 skipped`, the policy-bypass
-and consent probes refuse/allow as designed, and the labels in this sheet were checked against
-`ui/strings.py`. PR #139 integrated the QA Framework test tooling (no app behaviour change).
-PR #140 fixed the G3 editor safety blocker (a kind change now re-derives the step safety
-class); the Notepad `Edit` path is unchanged. PR #134/#140 are owner-authored and are not gate
-evidence
+Last verified: 2026-12-26 · **frozen code hash `ad54891`** (`pilot/integration`;
+`ad548918de213dd283a82813158cd58f937bcb20`; last code commit `c87bdf4`; it superseded
+`421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run;
+`docs_recovery/GATE_FREEZE.md`). No code commit follows the frozen head. On `ad54891` the four
+`accept_*.py --fake` harnesses report `PASS` with `acceptance_claim: false`, the full suite is
+`1686 passed, 6 skipped`, the policy-bypass and consent probes refuse/allow as designed, and the labels in
+this sheet were checked against `ui/strings.py`. The `#96` `Edit` path is unchanged. G3 was
+passed on `421070b`; the repair panels changed after it, so G3 evidence covers `421070b` only.
+PR #134, #140, #152 and #153 are owner-authored and are not gate evidence
 Owner: the independent reviewer who runs it
 
-**Frozen head:** check out `421070b` detached before the first action —
-`git fetch origin && git switch --detach 421070b` — and paste `git log -1 --oneline` into the
+**Frozen head:** check out `ad54891` detached before the first action —
+`git fetch origin && git switch --detach ad54891` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G2 stays
@@ -61,9 +58,12 @@ else.
 
 ## Who may run it
 
-A person who is not the author of PR #102/#103/#104/#106 or the owner-side PR #134/#139/#140. The
-author of a fix cannot be its independent reviewer. The run happens on that person's own
-machine, signed in as themselves, on English Windows 10/11 x64 with a normal desktop.
+A person who is not the author of the click fallback (PR #102/#103/#104/#106) or of the
+owner-authored replay, recording, status and editor changes in the frozen head (PR #134,
+#140, #146, #152, #153). The owner cannot run G2 as evidence. User 2's merged #139 (QA
+tooling) and #145 (test-only selector) do not change the product path under test.
+The run happens on that person's own machine, signed in as themselves, on English Windows
+10/11 x64 with a normal desktop.
 The owner cannot run G2 as evidence.
 
 ## Preconditions
@@ -92,7 +92,7 @@ The owner cannot run G2 as evidence.
      clear it with `Remove-Item Env:QT_QPA_PLATFORM` and retry.
   3. Run it yourself in an interactive desktop session, not from a remote
      agent, SSH or service session.
-  4. Try a fresh environment from `421070b`: `py -3.12 -m venv .venv-g2`,
+  4. Try a fresh environment from `ad54891`: `py -3.12 -m venv .venv-g2`,
      install `requirements-dev.txt` with `.venv-g2\Scripts\python.exe`, then
      repeat the two commands.
   5. If `app.py` exits with a crash code (for example `-1073741819`), record
@@ -107,7 +107,7 @@ The owner cannot run G2 as evidence.
 
 ## Mechanical pre-check (optional, before the manual run)
 
-On the frozen head `421070b` the baseline is:
+On the frozen head `ad54891` the baseline is:
 
 ```bash
 .venv\Scripts\python.exe -m pytest -q
@@ -116,9 +116,9 @@ On the frozen head `421070b` the baseline is:
 .venv\Scripts\python.exe scripts\accept_f1.py --fake
 ```
 
-Expected: full suite `1655 passed, 6 skipped` (exit 0), and each fake report must
+Expected: full suite `1686 passed, 6 skipped` (exit 0), and each fake report must
 say `"status": "PASS"` and `"acceptance_claim": false`. (`accept_repair.py --fake`
-also passes on `421070b`; it belongs to the G3 baseline.) Fake output is wiring
+also passes on `ad54891`; it belongs to the G3 baseline.) Fake output is wiring
 only and is never recorded as G2 evidence.
 
 ## Steps

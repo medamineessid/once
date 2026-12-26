@@ -1,9 +1,9 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-24 (destructive-step confirmation, failure step name and replay pacing merged via PR #152) · `pilot/integration` `2978378`
-(PR #152 merge of `fix/confirm-destructive-step-2026-12-23`; PR #150 README merge `6ba87f4`; PR #149 merge `92f016c`; PR #148 merge `3296f74`; PR #146 fix `dc29469` merged as `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`
-`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-26 (G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted) · `pilot/integration` `ad54891`
+(PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`
+`ad548918de213dd283a82813158cd58f937bcb20`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 Owner-only. Updated by the owner in the PR that changes what works, so a fresh
@@ -11,6 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-26 — G2 re-frozen at `ad54891` (last code commit `c87bdf4`): `421070b` cannot finish the G2 sheet (close always refused, second recording blocked, wait/typing merge missing); G3 stays Passed on `421070b` only; status comparisons read the `WorkflowStatus`/`StepStatus` enums; scan hits 9 -> 2 accepted; mypy, mutmut and PR #112 stay deferred. Tests and docs only, no real desktop on the new head.
 2026-12-24 — PR #152 merged `fix/confirm-destructive-step-2026-12-23` into `pilot/integration` as `2978378` after CI run `51566957515`, SonarCloud and pr-guards passed (earlier CI run `51564409503` exposed the append-only base bug, fixed in `TASK-036`/`e82d986`); updated stale `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed task issues #15–#19 and #20–#26 after evidence checks; tests only (`1674 passed, 6 skipped`; full local verify `1675 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 3) — `Close Notepad` failed after typing because `CLOSE_APPLICATION` is `DESTRUCTIVE` and had no per-run confirmation. Added explicit confirmation of named destructive steps on `DesktopApproval`, checkboxes in the editor / My automations / repair panels, plain-word approval details, 0.6 s pacing between visible desktop steps, and failed-step name in the editor banner; the editor now scrolls at 960×600 with two action rows; tests only (`1674 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 2) — Notepad opened but typing failed: smart replay looked for the window before it appeared and slow typing split into four chunks; added a bounded 5 s element wait for smart-replay steps and merge adjacent TEXT_INPUT chunks (tests only; real desktop not re-run yet).
@@ -48,9 +49,9 @@ on `4d7dcec`, P0-03 Passed).
 
 ## Known defects / limits
 
-- G2 is **not called**; G4 is **withdrawn**; G5 is **DEFER** (0 participants, G2-read
-  precondition unmet); G3 **Passed 2026-12-22**; PR #112 is unmerged (release DEFER). The
-  2026-12-23 recording-noise fix is after the window close; a future G2 needs a new owner freeze.
+- G2 is **not called** (re-frozen 2026-12-26 at `ad54891`; `421070b` cannot finish the sheet);
+  G4 **withdrawn**; G5 **DEFER** (0 participants); G3 **Passed 2026-12-22** on `421070b` only;
+  PR #112 unmerged (release DEFER, DIRTY).
 - UIA password-property read falls back to the name heuristic when unreadable; Activity does not
   show run ids/`override_applied` (G3 uses the read-only helper); Explorer property-cell picking
   is a sheet instruction, not a picker rewrite.
@@ -62,9 +63,9 @@ G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, 
 
 ## Next steps
 
-1. Window close (2026-12-22, hard stop 18:00): G3 **Passed 2026-12-22** and recorded. Remaining:
-   G2 record (User 2); G4 stays withdrawn; G5 stays DEFER until participants and a G2 record
-   exist; PR #112 stays open (release DEFER).
+1. G2 record (User 2) on the re-frozen `ad54891`, then the owner reads it; G4 stays withdrawn;
+   G5 stays DEFER until participants and a G2 record exist; PR #112 stays open (release DEFER);
+   before a release decide if a G3 re-run on `ad54891` is needed (G3 passed on `421070b`).
 2. No gate row moves without a read record from an independent runner; the owner cannot
    self-clear. Independent review of PR #134/#140 is still owed.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per

@@ -1,9 +1,9 @@
 # G4 run sheet — a second UIA application, no app-specific code
 
 > **Read this sheet from the docs head on `origin/pilot/integration`.** The frozen
-> code commit `421070b` predates this docs refresh, so its copy of this sheet still
-> names the earlier `6585635`. That copy is historical; do not follow it. Check
-> out `421070b` detached for the run and read the current sheet from
+> code commit `ad54891` predates this docs refresh, so its copy of this sheet still
+> names earlier heads. That copy is historical; do not follow it. Check
+> out `ad54891` detached for a run and read the current sheet from
 > `origin/pilot/integration`: `git show origin/pilot/integration:docs/RUN_SHEET_G4.md`.
 > See `docs_recovery/GATE_FREEZE.md`.
 
@@ -14,17 +14,17 @@ Status: withdrawn 2026-12-21 (no eligible independent runner); not run; G4 stays
 > launch/click/inspect/close path, and the owner cannot self-clear. The Calculator harness also
 > has a Windows 10 `CalculatorResults` mismatch recorded as a harness defect. Do not run this
 > sheet; G4 stays **not called**.
-Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
-code commit `e6879b3`, merged as `1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9`,
-`1ef35e1`, before any gate run. Every commit after `421070b` is docs-only — `git diff
---name-only 421070b..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`,
-`integrations/`, `recorder/` or `tests/`). On `421070b` `accept_second_app.py --fake` reports
-`PASS` with `acceptance_claim: false`, the full suite is `1655 passed, 6 skipped`, and the
-`Calculator` grep below returns no product-code hits. PR #139 integrated the QA Framework test
-tooling (no app behaviour change); PR #140 fixed the G3 editor safety blocker
+Last verified: 2026-12-26 · **frozen code hash `ad54891`** (`pilot/integration`;
+`ad548918de213dd283a82813158cd58f937bcb20`; last code commit `c87bdf4`; it superseded
+`421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run;
+`docs_recovery/GATE_FREEZE.md`). No code commit follows the frozen head. On `ad54891`
+`accept_second_app.py --fake` reports `PASS` with `acceptance_claim: false`, the full suite is
+`1686 passed, 6 skipped`, and the `Calculator` grep below returns no product-code hits. PR #139
+integrated the QA Framework test tooling (no app behaviour change); PR #140 fixed the G3
+editor safety blocker
 
-**Frozen head:** check out `421070b` detached before the first action —
-`git fetch origin && git switch --detach 421070b` — and paste `git log -1 --oneline` into the
+**Frozen head:** check out `ad54891` detached before the first action —
+`git fetch origin && git switch --detach ad54891` — and paste `git log -1 --oneline` into the
 record. A run on any other head is void.
 
 This is a run sheet, not a result. **No gate is called by this file.** G4 is

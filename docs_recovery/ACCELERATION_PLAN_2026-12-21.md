@@ -1,20 +1,27 @@
 # Acceleration plan — 2026-12-21 → 2026-12-22 (hard stop 18:00)
 
-Status: active plan · Issued 2026-12-21 · Updated 2026-12-22 · Corrected 2026-12-25 · Owner: User 1 (`@medamineessid`)
+Status: historical plan · Issued 2026-12-21 · Updated 2026-12-22 · Corrected 2026-12-25 and 2026-12-26 · Owner: User 1 (`@medamineessid`)
 
+**2026-12-26 correction.** The freeze moved to `ad54891` (last code commit `c87bdf4`) for G2.
+The 2026-12-25 answer `421070b` is superseded: on `421070b` the G2 sheet cannot finish
+(closing Notepad is always refused, a second recording does not start without a restart, and
+the launched-window wait and typing merge are missing). Discard any worktree at `6585635` or
+`421070b`; use `ad54891`. Where this page and `docs_recovery/GATE_FREEZE.md` disagree, the
+freeze file wins.
 **2026-12-25 correction.** The lane text below still named the superseded head `6585635` as the
-checkout. It is replaced with `421070b` everywhere it is an instruction. User 2 asked this
-question before a run; the answer is `421070b`, and a worktree left at `6585635` must be
-discarded. Where this page and `docs_recovery/GATE_FREEZE.md` disagree, the freeze file wins.
-Frozen code head: `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`) — PR #140, merged as `1cce42f`
-(superseded `6585635` before any gate run; see `docs_recovery/GATE_FREEZE.md`). Update 2026-12-22:
-G3 record posted by User 3 on PR #112 (owner read pending, gate not called); G4 withdrawn (no
-eligible independent runner); G2 has no record; G5 has 0 participants and its "G2 record read"
-precondition is unmet. Lane C below is historical and withdrawn.
-Baseline on `421070b` (owner checks, not gate evidence): full suite `1655 passed, 6 skipped`;
+checkout. That text was a documentation defect; User 2 asked the question before any run.
+Frozen code head: `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`) — last code commit
+`c87bdf4` (superseded `421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate
+run; see `docs_recovery/GATE_FREEZE.md`). Update 2026-12-22: G3 record posted by User 3 on
+PR #112 and called **G3 Passed 2026-12-22** on `421070b`; G4 withdrawn (no eligible independent
+runner); G2 has no record; G5 has 0 participants and its "G2 record read" precondition is
+unmet. Lane C below is historical and withdrawn.
+Baseline on `ad54891` (owner checks, not gate evidence; 2026-12-26): full suite `1686 passed, 6 skipped`;
 four `accept_*.py --fake` reports `PASS` with `acceptance_claim: false`; Ruff clean; policy
 probe `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0.
-No real-desktop run has been made. **G2–G5 remain not called and PR #112 stays unmerged.**
+The earlier baseline on `421070b` was `1655 passed, 6 skipped` (2026-12-22).
+No real-desktop run has been made on `ad54891`. **G2 is not called; G4 and G5 stay not called;
+PR #112 stays unmerged.**
 
 This plan replaces the day-by-day D1–D4 schedule for the hours left in the window. It does
 not skip a gate, lower a threshold or let the owner self-clear a gate. Its purpose is to run
@@ -46,7 +53,7 @@ record, gate row and decision complete before the 18:00 hard stop on 2026-12-22.
 
 ### Lane details and order
 
-- **G2 first, then G4 in one sitting (User 2).** Use the frozen head `421070b` detached and
+- **G2 first, then G4 in one sitting (User 2).** Use the frozen head `ad54891` detached and
   read the sheets/briefs from `origin/pilot/integration`. Run G2 completely (both display
   scales and kill switch), post the sheet's record template verbatim on PR #112, then run G4
   from `docs/RUN_SHEET_G4.md` in a fresh data folder and post its record. The AGENTS rule
@@ -54,7 +61,7 @@ record, gate row and decision complete before the 18:00 hard stop on 2026-12-22.
   independence basis must be stated in the record (the tested launch/click/inspect/close
   path; User 2's commit covers smart-replay window matching only). If the owner finds the
   basis does not hold, User 3 or another non-author runs G4.
-- **G3 in parallel (User 3).** Use `421070b` detached and the docs-head G3 sheet. Create a
+- **G3 in parallel (User 3).** Use `ad54891` detached and the docs-head G3 sheet. Create a
   **new** saved automation in the visual editor (the sheet has the three targets), run the
   whole sheet, and post the record template verbatim on PR #112. Do not edit the panel,
   picker or tests; record exact messages. User 3 did not author PR #134, so User 3 can run
@@ -72,7 +79,7 @@ record, gate row and decision complete before the 18:00 hard stop on 2026-12-22.
   sessions may start; run them today and tomorrow morning. Stop immediately on any
   unapproved mutation (NO-GO).
 - **Owner reads and updates.** For each posted record: verify the head pasted in the record is
-  `421070b` (`git log -1 --oneline` starts with `421070b`), confirm the sheet template is
+  `ad54891` (`git log -1 --oneline` starts with `ad54891`), confirm the sheet template is
   complete, confirm the runner's independence basis, and only then update the gate row in
   `docs_recovery/HANDOFF.md` and `docs_recovery/EVIDENCE.md`. The owner does not run gates
   as evidence and does not approve their own fixes as independent verification. Keep PR #112
@@ -84,7 +91,7 @@ record, gate row and decision complete before the 18:00 hard stop on 2026-12-22.
 
 | Time | Checkpoint |
 | --- | --- |
-| 2026-12-21, now | PR #134 merged, freeze was `6585635` (now superseded by `421070b`), docs PR merged, PR #112 announcement posted; G5 recruitment messages sent |
+| 2026-12-21, now | PR #134 merged, freeze was `6585635` (now superseded by `ad54891`), docs PR merged, PR #112 announcement posted; G5 recruitment messages sent |
 | 2026-12-21, +2h | G2 and G3 records posted (or exact blocker posted on PR #112); G4 record posted if User 2 has time; owner reading |
 | 2026-12-21, 18:00 | Daily lines posted on PR #112 by each person (done / next / blocker); owner state line posted |
 | 2026-12-22, 10:00 | G2/G3/G4 records read or gate explicitly marked "not called — blocker"; any one allowed fix round completed by its author and re-run assigned to a non-author |

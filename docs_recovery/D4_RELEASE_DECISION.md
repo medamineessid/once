@@ -1,8 +1,14 @@
 # D4 release and go/no-go decision — 2026-12-17
 
 Status: recorded, 2026-12-17; G3 **Passed 2026-12-22**; G4 withdrawn; G5 DEFER; release DEFER (2026-12-22 decision below)
-Last verified: 2026-12-22 · frozen code `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 code `e6879b3`, merged as `1cce42f`; supersedes `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; docs after `421070b` are docs-only)
+Last verified: 2026-12-26 · frozen code `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`; supersedes `421070b`, `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; no code after `ad54891`; docs after it are docs-only)
 Owner: User 1 (owner)
+
+> **2026-12-26 update:** the freeze moved to `ad54891` for G2 because `421070b` cannot finish the
+> G2 sheet. This decision is unchanged: G2 not called, G3 **Passed 2026-12-22** on `421070b`
+> only, G4 withdrawn, G5 DEFER, release **DEFER**, PR #112 open and DIRTY. Revisit after a read
+> G2 record and a G5 decision; if the release includes code after `421070b`, decide whether a
+> G3 re-run on `ad54891` is needed.
 
 This is the written D4 decision required by `docs_recovery/GATE_SPRINT_PLAN.md`
 rule 8 ("the floor rule"). It records what happened in the four-day sprint

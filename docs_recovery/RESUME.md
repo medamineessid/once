@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-24 (destructive-step confirmation, failure step name and replay pacing merged via PR #152) on `pilot/integration` (code head `2978378`, PR #152 merge; PR #150 README merge `6ba87f4`; PR #149 merge `92f016c`; PR #148 merge `3296f74`; PR #146 merge `538f211`; PR #145 merge `9c1e730`; gate-frozen head stays `421070b`; G3 **Passed 2026-12-22**; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-26 (G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 
@@ -27,8 +27,9 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-24)
+## Current state (2026-12-26)
 
+- **2026-12-26 G2 re-frozen at `ad54891` (TASK-040):** `421070b` cannot finish `docs/RUN_SHEET_G2.md` (close always refused, second recording blocked, wait/typing merge missing). Use `ad54891`; discard `6585635` and `421070b`. G3 stays Passed on `421070b` only. Status comparisons now read `WorkflowStatus`/`StepStatus`; scan hits 9 -> 2 accepted; mypy/mutmut and PR #112 deferred. Details in `docs_recovery/HANDOFF.md` and `docs/defect-analysis.md`.
 - **2026-12-24 PR #152 merged; stale docs fixed; 12 task issues closed:** PR #152 merged `fix/confirm-destructive-step-2026-12-23` into `pilot/integration` as `2978378` after CI run `51566957515`, SonarCloud and pr-guards passed (first CI run failed on the log gate against `origin/main`, fixed in `TASK-036`/`e82d986`); stale `docs/gaps-and-risks.md` and `docs/known_limits.md` updated; issues #15–#19 and #20–#26 closed with evidence comments (open: #33, #34, #41, #96, #143); local full verify `1675 passed, 6 skipped`. Real desktop not re-run; no gate moved; PR #112 open/DIRTY (release DEFER).
 - **2026-12-23 (later 3) destructive confirmation, pacing and failure step name (branch `fix/confirm-destructive-step-2026-12-23`, commits `ce86190`/`61ad55f`, merged with `pilot/integration` `6ba87f4`; PR to `pilot/integration` pending; brief `tasks/TASK-035.md`):** runs `ec5b328b` and `af8a2a2c` failed at step 3 `Close Notepad` after visible typing because `CLOSE_APPLICATION` is `DESTRUCTIVE` and the runner had no per-run confirmation. `approve_desktop_workflow(..., confirmed_destructive_steps=...)` now stores confirmed step ids on the `DesktopApproval` only; the editor, My automations and repair panels require explicit checkboxes for those steps; editor approval details use plain words; the failure banner names the failed step and reason; `DESKTOP_STEP_PACING_SECONDS = 0.6` pauses between successful visible desktop steps. Final full suite `1674 passed, 6 skipped in 195.89s`; targeted UI tests `49 passed`; editor layout tests `88 passed` after wrapping the editor in `ScrollPage` and splitting its actions into two rows (found at 960×600); Ruff clean; captures at 960×600, 1280×800, 1600×1000 and 150% viewed. Tests only plus own screen captures; docs tests `63 passed`, both append-only logs PASS, `docs/STATE.md` 78 lines. Old workflows are unchanged. Next real-desktop check (not verified yet): close the old Once process, start Once again with `Once.cmd` or the Desktop shortcut, open the saved automation, press Run, tick the `Close Notepad` confirmation, press **Approve and run**. Freeze `421070b`.
 - **2026-12-23 (later 2) Notepad typing fix (branch `fix/notepad-typing-2026-12-23`, brief `tasks/TASK-034.md`):** runs `8b770aae` and `35414570` launched Notepad and then failed at the first `TYPE_TEXT` with `could not be found in the current view` because smart replay (enabled in the owner's `smart-replay.json`) looked for the window before it appeared; slow typing also split `hello im alive` into four type steps with changing titles. `controller/service.py::desktop_smart_replay_step` now adds a bounded 5 s `ELEMENT_PRESENT` wait to a descriptor step with no wait budget; `ai/provider.py` merges adjacent `TEXT_INPUT` chunks on one control/application into one step with the first window title and joined text. Targeted tests `49 passed`, ruff clean; the real recording maps to 3 steps and resolves on Notepad (`RESOLVED`). Tests only; real desktop not re-run. Old saved `Recorded task draft` still has the four split type steps: delete and re-record. No gate called or moved; freeze `421070b`.
@@ -43,11 +44,13 @@ git pull --ff-only
   only; no real-desktop replay yet. Old saved workflows still need delete and re-record.
   Gate-frozen code head stays `421070b`; a future G2 needs a new owner freeze. Details:
   `docs/recording-walkthrough.md`.
-- **Frozen code head `421070b`** (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code
-  commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1`
-  before any gate run; `docs_recovery/GATE_FREEZE.md`). PR #140 is owner-authored (AI-assisted;
-  disclosed, not independent gate evidence) and fixes User 3's remaining 2026-12-21 G3 blocker:
-  a visual-editor kind change now re-derives the step safety class with `classify_safety`, so an
+- **Frozen code head `ad54891`** (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit
+  `c87bdf4`; re-frozen 2026-12-26; superseded `421070b`, `6585635`, `e3e6c70`, `fed15d9` and
+  `1ef35e1` before any gate run; `docs_recovery/GATE_FREEZE.md`). G3 stays **Passed 2026-12-22**
+  on `421070b`; the repair panels changed after it, so a G3 re-run on `ad54891` is an owner
+  release decision. Older bullet: PR #140 (`421070b`) was owner-authored (AI-assisted; disclosed,
+  not independent gate evidence) and fixed User 3's remaining 2026-12-21 G3 blocker: a
+  visual-editor kind change now re-derives the step safety class with `classify_safety`, so an
   editor-built `CLICK_UI_ELEMENT` step runs (`tasks/TASK-030.md`).
 - **QA Framework merged:** PR #139 (`6fa983a`) integrated User 2's #136/#137/#138 stack plus
   owner SonarCloud fixes `c8678fc` (S5863 reliability bug; duplicated test fixture moved to

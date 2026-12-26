@@ -1,7 +1,7 @@
 # Defect analysis: why our defects happened, and how to find the next ones
 
 Status: current
-Last verified: 2026-12-25 · `pilot/integration` `51a0371`
+Last verified: 2026-12-26 · `pilot/integration` `ad54891`
 Owner: owner
 
 This page reads the whole engineering log and answers three questions: why the
@@ -120,6 +120,43 @@ text from `51a0371` and nothing on the corrected text.
 Lesson for the search above: guard the **instruction**, not only the record. A page that says
 "use this hash" is a second source of truth the moment the hash moves.
 
+### 2026-12-26 — a freeze kept a head that could not finish its own run sheet
+
+The 2026-12-25 answer kept the G2 freeze on `421070b` and said the later code was "outside
+G2's scope". That was wrong. Three facts show it:
+
+- `CLOSE_APPLICATION` is `DESTRUCTIVE`. On `421070b` the runner always refuses a destructive
+  step; per-run confirmation arrived in `ce86190`. G2 step 1 records a Notepad task that closes
+  Notepad and replays it end to end, so it would stop at the close step for a known reason.
+- On `421070b` `RecordingService.stop()` leaves its stopping flag set (`e85e5da`), so a second
+  **Start recording** is refused until Once restarts. G2 needs at least four recordings.
+- `421070b` lacks the launched-window wait and slow-typing merge (`86c5399`) and the recording
+  noise filter (`dc29469`), which the owner's 2026-12-23 Notepad practice showed are needed.
+
+This is cause 7 again (the record and the code moved apart): the freeze doc listed the later
+commits but judged them "outside G2's scope" without checking the sheet against each one.
+
+Decision: re-freeze at `ad54891` (last code commit `c87bdf4`) on 2026-12-26, discard worktrees
+at `6585635` and `421070b`, and announce the head on PR #112 before any run. Cost, written in
+`GATE_FREEZE.md`: G3's passed record is on `421070b`; the repair panels changed after it, so a
+release with newer code needs an owner decision on a G3 re-run.
+
+Lesson: before freezing a head, read the active sheet and check each post-freeze code commit
+against its steps. A freeze that cannot finish its own sheet is not a freeze.
+
+## Triage of the pattern-scan hits — 2026-12-26
+
+The first run on 2026-12-24 had 9 hits. Decision for each, and why:
+
+| Hit | Decision | Why |
+| --- | --- | --- |
+| 7 `status-string-compare` in `ui/pages/activity.py`, `home.py`, `my_automations.py`, `ui/shell.py` | Fixed in `c87bdf4` | The statuses are `WorkflowStatus` and `StepStatus` enums. The comparisons now read the enum values, so a renamed status cannot drift silently. |
+| `ui/components/formatting.py:188` `except _TARGET_PARSE_ERRORS: pass` | Accepted | Display-only title fallback. A bad target JSON keeps the step message and action label; the target is validated and refused elsewhere. A log line here would add noise without changing behaviour. |
+| `integrations/windows_desktop.py:1131` `except ExecutionError: pass` | Accepted | The value pattern failed, so the code falls through to focused keyboard input and returns a failed result if that fails too. The comment says why; no error is hidden. |
+
+After `c87bdf4`: `patterns scanned: 7 hits: 2` (both accepted). `--strict` still exits 1 on
+the 2 accepted hits; that is intended, because the tool is a review list, not a gate.
+
 ## What stops each cause
 
 Ordered by value for the effort. The first two are missing today.
@@ -191,6 +228,24 @@ Checked 2026-12-24. Versions are what the sources state; none is installed.
 Notes from the sources: `mutmut` 3 needs `fork()`, so it cannot run on Windows
 natively; WSL or the Linux CI job is the place for it. `mypy` needs a version
 that targets 3.12 syntax, which the formatter already targets.
+
+### Decision 2026-12-26 — mypy and mutmut are deferred
+
+Not adopted now. Reasons: (1) no gate or release decision is blocked by them; (2) adding a
+type checker to CI needs a clean baseline or the check is always red, and triaging existing
+errors is a separate task; (3) `mutmut` needs `fork()` and cannot run natively on Windows, so
+it is CI-only work; (4) a new dependency needs owner review. Trigger to start: before the next
+release decision, run mypy with `types-PySide6` in a scratch branch on `engine/`, `controller/`,
+`storage/` and `ui/`, record the error count, and write a brief if the count is small enough
+to fix. The pattern scan and the test suite stay the active checks.
+
+### Decision 2026-12-26 — PR #112 stays open and DEFER
+
+PR #112 (`pilot/integration` -> `main`) is open with a merge conflict (`DIRTY`). It stays
+unmerged: G2 is not called, G5 has 0 participants, and the release conditions in
+`docs_recovery/D4_RELEASE_DECISION.md` are unmet. Rebuilding the release head now would give
+a green CI run without gate evidence, so no rebase or merge is made. The owner revisits it
+after a read G2 record and a G5 decision.
 
 ## Limits of this page
 

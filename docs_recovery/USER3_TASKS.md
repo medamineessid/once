@@ -2,10 +2,10 @@
 
 ## Current assignment — accelerated window (2026-12-21 → 2026-12-22 18:00)
 
-**Read this first.** The freeze is `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140
-head, code commit `e6879b3`, merged as `1cce42f`), superseding `6585635` before any gate run.
-**G2–G5 are not called.** Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; freeze:
-`docs_recovery/GATE_FREEZE.md`.
+**Read this first.** The freeze is `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last
+code commit `c87bdf4`), moved on 2026-12-26 for G2 and superseding `421070b` and `6585635`.
+**G2 is not called; G3 Passed 2026-12-22 on `421070b` only; G4 withdrawn; G5 DEFER.** Plan:
+`docs_recovery/NEXT_WINDOW_PLAN.md`; freeze: `docs_recovery/GATE_FREEZE.md`.
 
 1. **G3 PASSED 2026-12-22 — done.** Your record on PR #112 (12:45 UTC, corrected 13:31 UTC:
    local suite `1655 passed, 6 skipped`) is on frozen `421070b`, and the owner read it and called

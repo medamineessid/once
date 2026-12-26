@@ -7,6 +7,13 @@ Use this file when picking the pilot up cold, or when another agent takes over. 
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 
+## 2026-12-26 — G2 re-frozen at `ad54891`; statuses read the enums; scan triaged
+
+- **Re-freeze (TASK-040):** the 2026-12-25 answer kept G2 on `421070b`, but that head cannot finish `docs/RUN_SHEET_G2.md`: `CLOSE_APPLICATION` is always refused there (no per-run confirmation before `ce86190`), a second recording does not start without a restart (`e85e5da`), and the launched-window wait/typing merge (`86c5399`) and noise filter (`dc29469`) are missing. Frozen head is now **`ad54891`** (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`, after PR #152 `2978378` and PR #153 `943812a`). `6585635` and `421070b` worktrees are void. G3 stays **Passed 2026-12-22** on `421070b`; the repair panel changed after it, so a G3 re-run on `ad54891` is an owner release decision. No code follows the frozen head. Announced on PR #112.
+- **Scan triage:** 7 `status-string-compare` hits fixed in `c87bdf4` (`ui/pages/activity.py`, `home.py`, `my_automations.py`, `ui/shell.py` now read `WorkflowStatus`/`StepStatus` values); 2 `bare-except-pass` hits accepted with reasons in `docs/defect-analysis.md` (display-only title fallback; intentional value-pattern fallback to keyboard typing). Scan now reports 2 accepted hits.
+- **Decisions:** mypy/mutmut deferred (no gate blocked; baseline triage is separate; mutmut needs Linux; new dependency needs owner review); PR #112 stays open/DIRTY and release stays DEFER (no gate evidence yet).
+- **Checks on `ad54891`:** full suite `1686 passed, 6 skipped`; four `accept_*.py --fake` `PASS` `acceptance_claim: false`; Ruff clean; policy probe `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0; docs guard tests pass. No real desktop on this head; no gate called or moved.
+
 ## 2026-12-24 — Replay fix prepared for PR; stale docs fixed; 12 task issues closed
 
 - Merged `origin/pilot/integration` `6ba87f4` into the fix branch (`5859e5c`); only `docs/ai_engineering_log.md` conflicted, resolved by keeping the incoming README entry first and appending the fix entries unchanged.
@@ -334,7 +341,7 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | --- | --- | --- |
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
-| G2 | Not called | The #96 `Edit` fallback is merged (#102); no record from User 2 was posted as of 2026-12-22 13:48 UTC. **Ready from frozen head `421070b`:** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. No gate result exists |
+| G2 | Not called | The #96 `Edit` fallback is merged (#102); no G2 record exists. **Ready from re-frozen head `ad54891` (2026-12-26):** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. `421070b` cannot finish the sheet. No gate result exists |
 | G3 | **Passed 2026-12-22** | User 3 ran the repair loop on a real desktop from frozen `421070b` and posted the record on PR #112 at 12:45 UTC (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`); the owner read it and called the gate the same day. Retry `96536fbd` SUCCEEDED, prior step `SKIPPED` / `Not repeated: completed in an earlier run.`, `override_applied=step-2`, restart and stale-target refusal verified. Independence basis: User 3 did not author the repair panel/backend, pick mode, override storage or history UI; `d9699ca` is an approved-override safety guard in the shared approval gate. See the 2026-12-22 afternoon section and `EVIDENCE.md` |
 | G4 | Not called — withdrawn | Owner decision 2026-12-21: no eligible independent runner (all three team members authored files on the tested launch/click/inspect/close path; the owner cannot self-clear); the Windows 10 `CalculatorResults` mismatch in `scripts/accept_second_app.py` is recorded as a harness defect. Do not run `docs/RUN_SHEET_G4.md` in this window |
 | G5 | Not called — DEFER | Go/no-go decision. **Pack ready:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). 0 participants; the "G2 record read" precondition is also unmet, so sessions are blocked |
@@ -342,17 +349,18 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.
 
-### Gate readiness (re-frozen 2026-12-22 at `421070b`)
+### Gate readiness (re-frozen 2026-12-26 at `ad54891`)
 
-G2 is ready (not called); G3 passed 2026-12-22; G4 is withdrawn. Runs start from the frozen head
-`421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`, PR #140 head, code commit `e6879b3`, merged as
-`1cce42f`; it superseded `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run). Pre-check on `421070b`: full
-suite `1655 passed, 6 skipped`; Ruff clean; policy probe `REFUSED`; consent probe
-`0 network calls / 1 network call`; `g1_review.py` exit 0; all four `accept_*.py --fake` scripts
-report `"status": "PASS"` with `"acceptance_claim": false` — wiring only, never evidence. The
-sheets' on-screen labels match `ui/strings.py`, `requirements*.txt` exist, and the log path is
-`%LOCALAPPDATA%\Once\logs\once.log`. Read the active sheet and brief from the docs head on
-`origin/pilot/integration` (`docs_recovery/GATE_FREEZE.md`).
+G2 is ready (not called); G3 passed 2026-12-22 on `421070b`; G4 is withdrawn; G5 is DEFER. Runs
+start from the frozen head `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last code
+commit `c87bdf4`; it superseded `421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before
+any gate run). Pre-check on `ad54891`: full suite `1686 passed, 6 skipped`; Ruff clean; policy
+probe `REFUSED`; consent probe `0 network calls / 1 network call`; `g1_review.py` exit 0; all
+four `accept_*.py --fake` scripts report `"status": "PASS"` with `"acceptance_claim": false` —
+wiring only, never evidence. The sheets' on-screen labels match `ui/strings.py`,
+`requirements*.txt` exist, and the log path is `%LOCALAPPDATA%\Once\logs\once.log`. Read the
+active sheet and brief from the docs head on `origin/pilot/integration`
+(`docs_recovery/GATE_FREEZE.md`).
 
 - **G2 → User 2:** `tasks/TASK-025.md` + `docs/RUN_SHEET_G2.md` (external app, Notepad `Edit`
   click, wrong-window/stale/covered refusals, 150%, kill switch).
@@ -392,7 +400,8 @@ lanes and checkpoints) and `docs_recovery/NEXT_WINDOW_PLAN.md` (original split a
 same short list is at the top of `docs_recovery/USER2_TASKS.md` and
 `docs_recovery/USER3_TASKS.md`. Post each completed record template on PR #112 and tag the owner
 (`@medamineessid`). Use the frozen code head `421070b`
-(`git fetch origin && git switch --detach 421070b`) on an **English** Windows 10/11 PC.
+(`git fetch origin && git switch --detach ad54891`; the 2026-12-26 re-freeze; `421070b` and
+`6585635` are superseded) on an **English** Windows 10/11 PC.
 Read the active run sheet and task brief from the docs head on `origin/pilot/integration`; the
 checked-out `421070b` tree carries an older docs copy (`docs_recovery/GATE_FREEZE.md`).
 Hard stop: 18:00 on Tue 2026-12-22.

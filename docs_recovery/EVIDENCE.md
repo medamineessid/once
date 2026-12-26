@@ -426,3 +426,21 @@ Owner read and decision on 2026-12-22; the G3 row moved to **Passed** and no oth
   read" precondition is unmet. Both stay **not called**.
 - **PR #112:** head `1efa211`, `CI` and `pr-guards` pass, SonarCloud quality gate passed (12:24
   UTC). Release stays **DEFER** (conditions 2, 4, 5 open).
+
+## G2 re-freeze at `ad54891` (2026-12-26; not a gate)
+
+Owner checks only; no gate row moved, no evidence level moved, no real-desktop run was made.
+
+- **Why:** the 2026-12-25 answer kept G2 on `421070b`, but that head cannot finish
+  `docs/RUN_SHEET_G2.md`: `CLOSE_APPLICATION` is always refused there (no per-run confirmation
+  before `ce86190`), a second recording does not start without a restart (`e85e5da`), and the
+  launched-window wait/typing merge (`86c5399`) and noise filter (`dc29469`) are missing.
+- **New frozen head:** `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit
+  `c87bdf4`, after PR #152 merge `2978378` and PR #153 merge `943812a`). `6585635` and `421070b`
+  worktrees are void. G3 stays **Passed 2026-12-22** on `421070b` only; the repair panel changed
+  after it, so a release decision may require a G3 re-run on this head.
+- **Owner checks on `ad54891`:** full suite `1686 passed, 6 skipped`; Ruff format/check clean;
+  four `accept_*.py --fake` `PASS` with `acceptance_claim: false`; `probe_policy_bypass.py`
+  `REFUSED`; `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
+  real-desktop run; G2–G5 states unchanged (G2 not called, G3 Passed on `421070b`, G4
+  withdrawn, G5 DEFER); PR #112 open and DEFER.

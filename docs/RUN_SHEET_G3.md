@@ -1,26 +1,26 @@
 # G3 run sheet — repair a failed step on a real desktop
 
 > **Read this sheet and `tasks/TASK-026.md` from the docs head on
-> `origin/pilot/integration`.** The frozen code commit `421070b` predates this docs
-> refresh, so its copy of this sheet and `tasks/TASK-026.md` still name the earlier
-> `6585635`. Those copies are historical; do not follow them. Check out `421070b`
-> detached for the run and read the current sheet and brief from the docs head:
+> `origin/pilot/integration`.** The frozen code commit `ad54891` predates this docs
+> refresh, so its copy of this sheet and `tasks/TASK-026.md` still name earlier heads.
+> Those copies are historical; do not follow them. Check out `ad54891`
+> detached for a re-run and read the current sheet and brief from the docs head:
 > `git show origin/pilot/integration:docs/RUN_SHEET_G3.md` and
 > `:tasks/TASK-026.md`. See `docs_recovery/GATE_FREEZE.md`.
 
-Status: **G3 PASSED 2026-12-22** — record posted on PR #112 by User 3 on 2026-12-22 and read by the owner; assigned to User 3 as `tasks/TASK-026.md`
-Last verified: 2026-12-22 · **frozen code hash `421070b`** (`pilot/integration`; PR #140 head,
-code commit `e6879b3`, merged as `1cce42f`; superseded `6585635`, `e3e6c70`, `fed15d9` and
-`1ef35e1` before any gate run. Every commit after `421070b` is docs-only — `git diff --name-only
-421070b..HEAD` shows nothing under `engine/`, `controller/`, `ui/`, `storage/`,
-`integrations/`, `recorder/` or `tests/`). On `421070b` `accept_repair.py --fake` reports
-`PASS` with `acceptance_claim: false`, the full suite is `1655 passed, 6 skipped`, and the
-panel labels in this sheet were checked against `ui/strings.py` and the owner's 100% app
-captures (owner checks only, not gate evidence)
+Status: **G3 PASSED 2026-12-22** on `421070b` — record posted on PR #112 by User 3 on 2026-12-22 and read by the owner; assigned to User 3 as `tasks/TASK-026.md`. The freeze moved to `ad54891` on 2026-12-26; G3 has **no** real-desktop record on `ad54891`, and the repair panels changed after `421070b` (destructive-step checkbox, `ce86190`). A re-run on `ad54891` uses this sheet; the owner decides before a release whether one is needed.
+Last verified: 2026-12-26 · **frozen code hash `ad54891`** (`pilot/integration`;
+`ad548918de213dd283a82813158cd58f937bcb20`; last code commit `c87bdf4`; it superseded
+`421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run;
+`docs_recovery/GATE_FREEZE.md`). No code commit follows the frozen head. On `ad54891`
+`accept_repair.py --fake` reports `PASS` with `acceptance_claim: false`, the full suite is
+`1686 passed, 6 skipped`, and the panel labels in this sheet were checked against `ui/strings.py` and
+the owner's 100% app captures (owner checks only, not gate evidence; the last check was on
+`421070b` on 2026-12-21)
 Owner: the independent reviewer who runs it
 
-**Frozen head:** check out `421070b` detached before the first action —
-`git fetch origin && git switch --detach 421070b` — and paste `git log -1 --oneline` into
+**Frozen head:** check out `ad54891` detached before the first action —
+`git fetch origin && git switch --detach ad54891` — and paste `git log -1 --oneline` into
 the record. A run on any other head is void.
 
 **Sheet correction 2026-12-22 (before the first run):** User 3's G3 attempt on `6585635`
@@ -79,7 +79,7 @@ called **G3 PASS on 2026-12-22**; result in `docs_recovery/EVIDENCE.md`.
 .venv\Scripts\python.exe scripts\accept_repair.py --fake
 ```
 
-Expected: full suite `1655 passed, 6 skipped` (exit 0); repair report
+Expected: full suite `1686 passed, 6 skipped` (exit 0); repair report
 `status: PASS`, `acceptance_claim: false`, with `run.repair` block
 `first_run_status: FAILED`, `prior_step_status: SKIPPED`,
 `repairs_recorded: 1`, `real_pick: false`, `real_click: false`.
@@ -90,7 +90,8 @@ about a real pick, a real control, or a real click. It is not G3 evidence.
 ## Preconditions
 
 - A clean checkout at the head under test; record `git log -1 --oneline`.
-- An authorized folder chosen in **Settings → Choose folder**. On `421070b` the chosen
+- An authorized folder chosen in **Settings → Choose folder**. On `421070b` (where the G3
+  record was made) the chosen
   folder is forwarded to runs and persists across a restart; confirm it is still shown
   after restart at step 6.
 - In that folder, two files:

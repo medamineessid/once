@@ -2,24 +2,28 @@
 
 ## Current assignment — accelerated window (2026-12-21 → 2026-12-22 18:00)
 
-**Read this first.** The freeze moved to `421070b` (`421070bf7cb5c9de137a3e1b91ca2b639a6118e0`,
-PR #140 head, code commit `e6879b3`, merged as `1cce42f`) on 2026-12-22; it superseded `6585635`
-before any gate run. **G2–G5 are not called.** Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`; freeze:
-`docs_recovery/GATE_FREEZE.md`.
+**Read this first.** The freeze moved to `ad54891`
+(`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`) on 2026-12-26; it
+superseded `421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run.
+**G2 is not called; G3 Passed 2026-12-22 on `421070b`; G4 withdrawn; G5 DEFER.** Plan:
+`docs_recovery/NEXT_WINDOW_PLAN.md`; freeze: `docs_recovery/GATE_FREEZE.md`.
 
-1. **Run G2 — external application + the `Edit` click (critical path; no record posted as of
-   2026-12-22 13:48 UTC).**
+1. **Run G2 — external application + the `Edit` click (critical path; no record posted).**
    - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
    - On your own **English** Windows 10/11 PC: `git fetch origin`, then
-     `git switch --detach 421070b`; paste `git log -1 --oneline` into the record. Read the
-     sheet and brief from `origin/pilot/integration`, not from the checked-out `421070b` tree.
-   - Pre-checks on `421070b`: `pytest -q` -> `1655 passed, 6 skipped`; the three
+     `git switch --detach ad54891`; paste `git log -1 --oneline` into the record. Read the
+     sheet and brief from `origin/pilot/integration`, not from the checked-out `ad54891` tree.
+     Discard any worktree at `6585635` or `421070b`; a run there is void (`421070b` cannot
+     finish the sheet: close is always refused, a second recording is blocked, and the
+     launched-window wait/typing merge are missing).
+   - Pre-checks on `ad54891`: `pytest -q` -> `1686 passed, 6 skipped`; the three
      `accept_*.py --fake` scripts -> `PASS`, `acceptance_claim: false`.
    - Follow the sheet end to end: Notepad record/approve/run, the `Edit` menu click (#96),
      wrong-window/stale/covered refusals, 150% scaling, kill switch, nothing left behind.
    - Paste the record template **verbatim** on PR #112, tag `@medamineessid`, and post your
      daily line. App-window captures only, under 300 KB. Do not edit the gate table or the
-     harness. PR #134/#140 are owner-authored; you are not their author, so you may run G2.
+     harness. PR #134/#140/#152/#153 are owner-authored; you did not author the code under
+     test, so you may run G2.
 
 2. **G4 is withdrawn (owner decision 2026-12-21).** No eligible independent runner exists (all
    three team members authored files on the tested path). Do not run `docs/RUN_SHEET_G4.md`.
