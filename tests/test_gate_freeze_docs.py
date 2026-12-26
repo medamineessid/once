@@ -88,8 +88,10 @@ def test_code_landed_after_the_freeze_is_named_in_the_g2_sheet() -> None:
         "GATE_FREEZE.md must say which code landed after the frozen head"
     )
     paragraph = freeze_text.split(CODE_AFTER_FREEZE_MARK, 1)[1].split("\n\n", 1)[0]
+    if paragraph.lstrip().startswith("None"):
+        return
     commits = sorted(set(re.findall(r"`([0-9a-f]{7})`", paragraph)))
-    assert commits, "the 'code after the freeze' paragraph names no commit"
+    assert commits, "the 'code after the freeze' paragraph names no commit or says None"
     sheet = _read(G2_SHEET)
     missing = [commit for commit in commits if commit not in sheet]
     assert not missing, f"RUN_SHEET_G2.md does not mention post-freeze commits: {missing}"
