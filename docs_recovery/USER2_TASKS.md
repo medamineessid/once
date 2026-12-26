@@ -39,13 +39,23 @@ required before a release and belongs to User 3.
    APPROVE, REQUEST CHANGES, or ESCALATE. You own the history data shapes and storage, so this
    review is yours. A peer review is not a gate record.
 
-4. **G5 participants (P1–P2), sessions after the G2 record is read.** Recruit at least two
+4. **Human review of the owner's work (8 items; queue `docs_recovery/REVIEW_QUEUE_2026-12-26.md`).**
+   Review the owner-authored changes since 2026-12-17: R1 TASK-030 editor safety class
+   (`e6879b3`); R2 TASK-034 controller wait (`86c5399`); R3 **safety first** TASK-035 approval
+   gate and pacing (`ce86190`/`61ad55f`); R4 TASK-036 CI log base (`e82d986`); R5 TASK-038
+   defect scan (`51a0371`); R6 TASK-039 G2 head docs (`d54c2f7`); R7 TASK-040 re-freeze and
+   triage (`273bc16`); R8 QA-stack owner fixes (`c8678fc`/`2ba6108`). For each item read the
+   diff, run the named tests, and post one verdict comment on PR #112 (APPROVE / REQUEST
+   CHANGES / ESCALATE) per `docs/REVIEW_PROMPT.md`. The log's `Human review:` lines stay blank
+   because the log is append-only; the queue is the record. A verdict is not a gate record.
+
+5. **G5 participants (P1–P2), sessions after the G2 record is read.** Recruit at least two
    people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a flow
    you did not write (if the flow includes your code, User 3 observes); record rows `P1` and
    `P2` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until
    then.
 
-5. **G4 is withdrawn (owner decision 2026-12-21).** Do not run `docs/RUN_SHEET_G4.md`.
+6. **G4 is withdrawn (owner decision 2026-12-21).** Do not run `docs/RUN_SHEET_G4.md`.
    Issue #96 closes only after an independent real-desktop `Edit` run (your G2 record).
 
 > **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate

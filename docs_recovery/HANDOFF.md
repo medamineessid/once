@@ -7,6 +7,25 @@ Use this file when picking the pilot up cold, or when another agent takes over. 
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
 
+## 2026-12-26 — Human review of the owner's recent work assigned to User 2 and User 3 (TASK-042)
+
+- **Assignment:** every owner-authored change since the last review cycle (`docs/REVIEW_PR111.md`,
+  2026-12-17) is listed with a named reviewer in `docs_recovery/REVIEW_QUEUE_2026-12-26.md`
+  (brief `tasks/TASK-042.md`). User 2 (`@AzerNaouai`) takes 8 items (R1 TASK-030 editor safety
+  class, R2 TASK-034 controller wait, R3 **safety** TASK-035 approval gate and pacing, R4
+  TASK-036 CI log base, R5 TASK-038 defect scan, R6 TASK-039 G2 head docs, R7 TASK-040 re-freeze
+  and triage, R8 QA-stack owner fixes). User 3 (`@Hedi-Choukeni`) takes 7 items (R1 TASK-032
+  noise filter, R2 TASK-033 recording service and launcher, R3 TASK-034 typing-chunk merge, R4
+  **safety** TASK-035 UI destructive checkboxes, R5 TASK-037 modal cleanup, R6 TASK-040 status
+  enums, R7 TASK-041 balance-plan docs). R6 for User 3 is the same review as the `c87bdf4` peer
+  review from TASK-041.
+- **Why the blank log lines stay blank:** `docs/ai_engineering_log.md` is append-only (prefix
+  mode), so a later edit of `- Human review:` fails the gate. The verdict comment on PR #112 is
+  the record, and the owner fills the record table in the queue.
+- **Independence:** the owner wrote all of these changes (AI-assisted); neither collaborator
+  authored them, so both may review them. A verdict is not a gate record; no gate row moves.
+- **GitHub:** review requested from User 2 on PR #154 and PR #112; queue posted on PR #112.
+
 ## 2026-12-26 — Balanced remaining lanes; G3 re-run on `ad54891` required before release (TASK-041)
 
 - **Balance plan:** the remaining work was equal in count but uneven in difficulty — User 2 held the only open gate (G2) and the only open blocker (#143 on User 2's PC), while G3 was already passed. The new plan is `docs_recovery/BALANCE_PLAN_2026-12-26.md` (brief `tasks/TASK-041.md`); `USER2_TASKS.md` and `USER3_TASKS.md` carry the same lanes.

@@ -47,7 +47,14 @@ Before this plan the remaining work was equal in count but not in difficulty:
    pack `docs_recovery/G5_DECISION_PACK.md` is unchanged.
 6. **PR #154 stays open until User 2's peer review and the owner code-owner review.** The owner
    merges.
-7. **Unchanged:** frozen head `ad54891`; no gate row moves; PR #112 stays open (release DEFER);
+7. **Human review of the owner's work since 2026-12-17 is assigned in
+   `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.** User 2 takes 8 items (engine, safety/approval
+   gate, controller, QA/CI, defect scan, gate-head docs, QA-stack owner fixes); User 3 takes 7
+   items (recorder/drafts, recording service and launcher, UI confirmation checkboxes, modal
+   cleanup, status enums, balance-plan docs). One verdict comment per item on PR #112; a
+   verdict is not a gate record. The log's `Human review:` lines stay blank because the log is
+   append-only.
+8. **Unchanged:** frozen head `ad54891`; no gate row moves; PR #112 stays open (release DEFER);
    G4 stays withdrawn; no admin merge; no `--fake` evidence; G3's 2026-12-22 pass stays on
    `421070b` only.
 
@@ -59,12 +66,14 @@ Before this plan the remaining work was equal in count but not in difficulty:
 | Start blocker (#143) | Own PC: post exit code + `once.log` tail; use the G2 sheet start check | Clean-PC start check from `ad54891`; post exit code + log tail |
 | Code work | Peer review of PR #154 | Rebase PR #154, remove the `tasks/TASK-039.md` collision, answer the review |
 | Peer review | PR #154 | `c87bdf4` (status enums in the UI) |
+| Human review of owner work | 8 items (`REVIEW_QUEUE_2026-12-26.md`) | 7 items (R6 is the `c87bdf4` review) |
 | G5 | Recruit P1–P2; sessions after the G2 record is read | Recruit P3–P4; sessions after the G2 record is read |
 
-Each lane has one real-desktop gate run, one #143 item, one review of the other's work and two
-G5 participant rows. User 2 has the critical path; User 3 has one completed gate on the older
-head and the 1,100-line PR #154. Neither lane is given a gate run its runner is not eligible
-for.
+Each lane has one real-desktop gate run, one #143 item, one review of the other's work, the
+human review of the owner's recent work (8 items for User 2, 7 for User 3, one of them shared:
+`c87bdf4`), and two G5 participant rows. User 2 has the critical path; User 3 has one completed
+gate on the older head and the 1,100-line PR #154. Neither lane is given a gate run its runner
+is not eligible for.
 
 ## Order of work
 
