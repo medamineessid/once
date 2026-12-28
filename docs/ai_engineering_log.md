@@ -4028,3 +4028,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `QT_QPA_PLATFORM=offscreen .venv/Scripts/python.exe -m pytest tests/test_docs_index.py tests/test_governance_docs.py tests/test_team_plan_docs.py tests/test_gate_freeze_docs.py -q`; both append-only checks; `ruff check .`; `ruff format --check .`; `wc -l docs/STATE.md docs/PLAN.md`; GitHub review request from User 2 on PR #154 and PR #112; queue posted on PR #112 (results recorded in the final report).
 - Outcome: PENDING
 - Human review:
+
+## 2026-12-28 — Peer review made explicit and reviewers notified (follow-up to TASK-042)   (commit: pending)
+- Task: make explicit that User 2 and User 3 review each other's work as well as the owner's, document it, and notify both reviewers on GitHub.
+- AI contribution: `docs_recovery/REVIEW_QUEUE_2026-12-26.md` gained a "Peer review between the two collaborators" section and two peer-review rows in the record table; a notice was posted on PR #112 and on PR #154; User 3 was added as a reviewer on PR #112.
+- Defect found: PR #112 had review requests for the owner and User 2 only, so User 3 was not notified even though the queue expects a verdict from User 3 on PR #112. The cross-review (User 2 -> PR #154, User 3 -> `c87bdf4`) was documented in the balance plan and task files but not in the review queue itself.
+- Verification: `gh pr edit 112 --add-reviewer Hedi-Choukeni` -> success; `gh pr comment 112` -> https://github.com/medamineessid/once/pull/112#issuecomment-8162265124; `gh pr comment 154` -> https://github.com/medamineessid/once/pull/154#issuecomment-8162265712; `gh pr view 112 --json reviewRequests` now lists `medamineessid`, `AzerNaouai`, `Hedi-Choukeni`.
+- Outcome: PASSED
+- Human review:

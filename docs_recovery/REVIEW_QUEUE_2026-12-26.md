@@ -52,6 +52,20 @@ This page assigns the human review of the owner's work since the last review cyc
 | R6 | TASK-040 (UI part), `c87bdf4` | `ui/pages/activity.py`, `ui/pages/home.py`, `ui/pages/my_automations.py`, `ui/shell.py`: the 7 comparisons read `WorkflowStatus`/`StepStatus` values; visible text did not change. | `pytest -q tests/test_activity_page.py tests/test_b4_status_labels.py tests/test_editor_page.py tests/test_shell.py tests/test_my_automations_page.py tests/test_defect_scan.py` |
 | R7 | TASK-041, `afce981` | `docs_recovery/BALANCE_PLAN_2026-12-26.md`, `USER2_TASKS.md`, `USER3_TASKS.md`, `GATE_FREEZE.md`: the lane tables match the task files; the G3 re-run decision matches the changed repair path; no gate row moved; the freeze stays `ad54891`. | read the diff; `pytest -q tests/test_gate_freeze_docs.py tests/test_team_plan_docs.py` |
 
+## Peer review between the two collaborators (cross-review)
+
+In addition to the owner's items above, the two collaborators review each other's work. A peer
+review is not a gate record.
+
+- **User 2 (`@AzerNaouai`) reviews PR #154** (User 3's history grouping: `ui/pages/activity.py`,
+  `ui/components/formatting.py`, `tests/test_activity_page.py`, the six captures under
+  `shots/u3-history/`, and the `tasks/TASK-039.md` path collision). User 2 owns the history data
+  shapes and storage. Post one verdict comment on PR #154 per `docs/REVIEW_PROMPT.md`.
+- **User 3 (`@Hedi-Choukeni`) reviews `c87bdf4`** (owner's 4-file status-enum fix in
+  `ui/pages/activity.py`, `home.py`, `my_automations.py`, `ui/shell.py`). User 3 owns the UI.
+  Post one verdict comment on PR #112 per `docs/REVIEW_PROMPT.md`. This is also queue item R6
+  for User 3; count it once.
+
 ## What is not in this round
 
 - Collaborator PRs #145, #146 and #154 already have their own review path (owner code-owner
@@ -67,6 +81,8 @@ This page assigns the human review of the owner's work since the last review cyc
 | --- | --- | --- | --- |
 | User 2 R1–R8 | `@AzerNaouai` | not posted | no |
 | User 3 R1–R7 | `@Hedi-Choukeni` | not posted | no |
+| Peer review PR #154 (User 3's PR) | `@AzerNaouai` | not posted | no |
+| Peer review `c87bdf4` (User 3 R6) | `@Hedi-Choukeni` | not posted | no |
 
 Status: no review verdict posted yet. This file is updated only by the owner after a reviewer
 posts a verdict.
