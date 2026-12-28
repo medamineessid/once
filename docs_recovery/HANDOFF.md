@@ -1,11 +1,36 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-26
-Last verified: 2026-12-26 (balanced remaining lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Status: current, 2026-12-28
+Last verified: 2026-12-28 (standing cross-review policy and increased daily load; balanced lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-28 — Standing cross-review and increased daily load (TASK-043)
+
+- **Owner policy (2026-12-28):** User 2 (`@AzerNaouai`) and User 3 (`@Hedi-Choukeni`) review
+  each other's work for **everything** they do, not only the 15 owner-queue items and the two
+  initial peer reviews. Every PR, commit, brief, doc change, gate record and verdict by one
+  user gets one verdict from the other (`docs/REVIEW_PROMPT.md`: APPROVE / REQUEST CHANGES /
+  ESCALATE), posted within one working day on the PR or on PR #112. The author never reviews
+  their own work. The policy runs until the owner says stop in writing in
+  `docs_recovery/REVIEW_QUEUE_2026-12-26.md` or this file.
+- **Increased daily load:** until the owner says otherwise, each collaborator's daily minimum
+  is: two owner-queue verdicts per working day (safety item first) until the queue is done;
+  one cross-review verdict on the other user's new work; one step on the lane gate or blocker
+  (User 2: G2 and #143 own PC; User 3: G3 re-run and #143 clean PC); and the daily line on
+  PR #112 by 18:00. A missed daily minimum is a blocker. A cross-review verdict is not a gate
+  record.
+- **Coding agents:** a read-first notice is at the top of `USER2_TASKS.md`, `USER3_TASKS.md`
+  and `RESUME.md`; the same notice is posted on PR #112 and tags both users.
+- **Docs:** `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (standing policy, daily load table,
+  coding-agent notice, two standing rows in the record table), both task files (notice and item
+  7), `BALANCE_PLAN_2026-12-26.md` (decision 9), `RESUME.md`, `docs/STATE.md`, `docs/PLAN.md`,
+  `tasks/TASK-043.md`.
+- **Unchanged:** frozen head `ad54891`; no gate row moved; G3 Passed 2026-12-22 on `421070b`
+  only; G2 not called; G4 withdrawn; G5 DEFER; release DEFER; PR #112 open. No product code
+  changed.
 
 ## 2026-12-26 — Human review of the owner's recent work assigned to User 2 and User 3 (TASK-042)
 

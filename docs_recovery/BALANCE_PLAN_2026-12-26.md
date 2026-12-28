@@ -1,6 +1,6 @@
 # Balanced remaining lanes — 2026-12-26
 
-Status: current plan · Last verified: 2026-12-26 · Owner: User 1 (`@medamineessid`)
+Status: current plan · Last verified: 2026-12-28 (standing cross-review and higher daily load added) · Owner: User 1 (`@medamineessid`)
 
 Frozen code head: `ad54891` (`docs_recovery/GATE_FREEZE.md`). No gate row moves without a
 read record from an independent runner. No `--fake` output is evidence. The task brief is
@@ -57,6 +57,17 @@ Before this plan the remaining work was equal in count but not in difficulty:
 8. **Unchanged:** frozen head `ad54891`; no gate row moves; PR #112 stays open (release DEFER);
    G4 stays withdrawn; no admin merge; no `--fake` evidence; G3's 2026-12-22 pass stays on
    `421070b` only.
+9. **Standing cross-review and increased daily load (owner decision 2026-12-28; brief
+   `tasks/TASK-043.md`).** The peer-review rule is not one round. Until the owner says stop,
+   User 2 and User 3 review each other's work for **everything** they do: every PR, commit,
+   brief, doc change, gate record and review verdict. One verdict per item per
+   `docs/REVIEW_PROMPT.md` (APPROVE / REQUEST CHANGES / ESCALATE), posted within one working
+   day on the PR or on PR #112. The author never reviews their own work. To meet the release
+   deadline, both raise their daily target: two owner-queue verdicts per working day (safety
+   item first) until the queue is done, one cross-review verdict on the other user's new work,
+   one step on the lane gate/blocker, and the daily line on PR #112 by 18:00. A missed daily
+   minimum is a blocker. Details and the coding-agent notice are in
+   `docs_recovery/REVIEW_QUEUE_2026-12-26.md`. A cross-review verdict is not a gate record.
 
 ## The two lanes (roughly equal weight)
 
@@ -67,6 +78,8 @@ Before this plan the remaining work was equal in count but not in difficulty:
 | Code work | Peer review of PR #154 | Rebase PR #154, remove the `tasks/TASK-039.md` collision, answer the review |
 | Peer review | PR #154 | `c87bdf4` (status enums in the UI) |
 | Human review of owner work | 8 items (`REVIEW_QUEUE_2026-12-26.md`) | 7 items (R6 is the `c87bdf4` review) |
+| Standing cross-review (2026-12-28) | every new item User 3 produces | every new item User 2 produces |
+| Daily minimum (2026-12-28) | 2 queue verdicts + 1 cross-review verdict + 1 G2/#143 step + daily line on PR #112 by 18:00 | 2 queue verdicts + 1 cross-review verdict + 1 G3/#143 step + daily line on PR #112 by 18:00 |
 | G5 | Recruit P1–P2; sessions after the G2 record is read | Recruit P3–P4; sessions after the G2 record is read |
 
 Each lane has one real-desktop gate run, one #143 item, one review of the other's work, the
@@ -107,3 +120,6 @@ is not eligible for.
 - The reviews use `docs/REVIEW_PROMPT.md` and existing tests; they are short.
 - The G5 pack is fixed and unchanged. The only G5 change is the order: sessions start after the
   owner reads a G2 record.
+- The standing cross-review and the daily minimum target (decision 9) are documented in the
+  queue, both task files, the handoff, the resume file and this plan; both coding agents have a
+  read-first notice in their task file and `RESUME.md`, and both users were tagged on PR #112.

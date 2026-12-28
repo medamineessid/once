@@ -1,6 +1,6 @@
 # Human review queue — 2026-12-26
 
-Status: current · Last verified: 2026-12-26 · Owner: User 1 (`@medamineessid`)
+Status: current · Last verified: 2026-12-28 (standing cross-review policy and increased daily load added) · Owner: User 1 (`@medamineessid`)
 
 This page assigns the human review of the owner's work since the last review cycle
 (`docs/REVIEW_PR111.md`, 2026-12-17, base `fed15d9`) to the two collaborators.
@@ -52,10 +52,29 @@ This page assigns the human review of the owner's work since the last review cyc
 | R6 | TASK-040 (UI part), `c87bdf4` | `ui/pages/activity.py`, `ui/pages/home.py`, `ui/pages/my_automations.py`, `ui/shell.py`: the 7 comparisons read `WorkflowStatus`/`StepStatus` values; visible text did not change. | `pytest -q tests/test_activity_page.py tests/test_b4_status_labels.py tests/test_editor_page.py tests/test_shell.py tests/test_my_automations_page.py tests/test_defect_scan.py` |
 | R7 | TASK-041, `afce981` | `docs_recovery/BALANCE_PLAN_2026-12-26.md`, `USER2_TASKS.md`, `USER3_TASKS.md`, `GATE_FREEZE.md`: the lane tables match the task files; the G3 re-run decision matches the changed repair path; no gate row moved; the freeze stays `ad54891`. | read the diff; `pytest -q tests/test_gate_freeze_docs.py tests/test_team_plan_docs.py` |
 
-## Peer review between the two collaborators (cross-review)
+## Standing cross-review policy — from 2026-12-28, until the owner says stop
 
-In addition to the owner's items above, the two collaborators review each other's work. A peer
-review is not a gate record.
+The owner set this standing rule on 2026-12-28 (brief `tasks/TASK-043.md`). It builds on the
+2026-12-26 peer review and applies to all later work.
+
+- **Both users review each other's work for everything they do, not only the items in this
+  queue.** Every PR, commit, branch, task brief, doc change, gate record and review verdict
+  that User 2 (`@AzerNaouai`) produces gets a verdict from User 3 (`@Hedi-Choukeni`). Every
+  such item that User 3 produces gets a verdict from User 2. The author never reviews their own
+  work.
+- **One verdict per item.** Post one comment on the PR (or on PR #112 when the item is a commit
+  or a record) using `docs/REVIEW_PROMPT.md`: item or commit, verdict (`APPROVE`,
+  `REQUEST CHANGES`, or `ESCALATE`), what you checked, and what you could not check.
+- **Within one working day.** Post the verdict no later than the next working day after the
+  item is pushed or posted. A review with no verdict blocks the merge.
+- **The owner's queue items keep the split below** (User 2: 8 items; User 3: 7 items).
+  Owner-authored work still needs one named reviewer per item.
+- **This is not a gate record.** A cross-review verdict moves no gate row and changes no
+  evidence level. G2 stays with User 2 and the G3 re-run stays with User 3.
+- **End condition.** The policy continues until the owner says stop in writing in this file or
+  `docs_recovery/HANDOFF.md`.
+
+### Current cross-review items (2026-12-26, still open)
 
 - **User 2 (`@AzerNaouai`) reviews PR #154** (User 3's history grouping: `ui/pages/activity.py`,
   `ui/components/formatting.py`, `tests/test_activity_page.py`, the six captures under
@@ -65,6 +84,32 @@ review is not a gate record.
   `ui/pages/activity.py`, `home.py`, `my_automations.py`, `ui/shell.py`). User 3 owns the UI.
   Post one verdict comment on PR #112 per `docs/REVIEW_PROMPT.md`. This is also queue item R6
   for User 3; count it once.
+
+## Increased daily load (owner decision 2026-12-28)
+
+The release deadline is near. Each collaborator raises their daily target until the owner says
+otherwise. The target is a minimum, not a cap.
+
+| Person | Daily minimum |
+| --- | --- |
+| User 2 (`@AzerNaouai`) | (1) Two verdict comments on the owner's queue items (safety item first) until the 8 items are done. (2) One cross-review verdict on any new User 3 work pushed that day. (3) Advance the G2 run and the issue #143 data from your PC. (4) Daily line (done / next / blocker) on PR #112 by 18:00. |
+| User 3 (`@Hedi-Choukeni`) | (1) Two verdict comments on the owner's queue items (safety item first) until the 7 items are done. (2) One cross-review verdict on any new User 2 work pushed that day. (3) Advance the G3 re-run and the issue #143 clean-PC check. (4) Daily line (done / next / blocker) on PR #112 by 18:00. |
+
+A missed daily minimum is a blocker: say so in the daily line. The higher load does not change
+the safety rules, the gate rules or the freeze (`ad54891`).
+
+## Coding agent notice (2026-12-28)
+
+Coding agents that work for User 2 or User 3 must read this file before they start a session.
+The load is higher than before because the release deadline is near.
+
+- Before work: check which owner-queue items for your user have no verdict yet, and which work
+the other user pushed since the last verdict.
+- A session is not done until it has: paid steps toward the owner's queue for your user; drafted
+  the cross-review verdict due to the other user; and posted the daily line on PR #112.
+- Never write a review verdict for your own user's work. Only draft the review of the other
+  user's work.
+- The daily line is due by 18:00 on PR #112; a missed daily minimum is a blocker.
 
 ## What is not in this round
 
@@ -83,6 +128,8 @@ review is not a gate record.
 | User 3 R1–R7 | `@Hedi-Choukeni` | not posted | no |
 | Peer review PR #154 (User 3's PR) | `@AzerNaouai` | not posted | no |
 | Peer review `c87bdf4` (User 3 R6) | `@Hedi-Choukeni` | not posted | no |
+| Standing cross-review: every new User 3 item | `@AzerNaouai` | ongoing — none posted yet | no |
+| Standing cross-review: every new User 2 item | `@Hedi-Choukeni` | ongoing — none posted yet | no |
 
 Status: no review verdict posted yet. This file is updated only by the owner after a reviewer
 posts a verdict.

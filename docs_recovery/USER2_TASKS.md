@@ -1,5 +1,14 @@
 # User 2 tasks — engine, resolver, replay, policy
 
+> **Coding agents — read this first (2026-12-28).** Owner policy: from 2026-12-28, until the
+> owner says stop, User 2 and User 3 review each other's work for **everything** they do (not
+> only the owner queue), and the daily load is higher to meet the release deadline. Your daily
+> minimum: (1) two verdict comments on your owner-queue items (safety first) until the 8 items
+> are done; (2) one cross-review verdict on any new User 3 work pushed that day; (3) advance the
+> G2 run and the issue #143 data from your PC; (4) the daily line on PR #112 by 18:00. A missed
+> daily minimum is a blocker. Never write a verdict for your own user's work. Details:
+> `docs_recovery/REVIEW_QUEUE_2026-12-26.md` and `tasks/TASK-043.md`.
+
 ## Current assignment — balanced remaining lanes (2026-12-26)
 
 **Read this first.** The frozen code head is `ad54891`
@@ -57,6 +66,16 @@ required before a release and belongs to User 3.
 
 6. **G4 is withdrawn (owner decision 2026-12-21).** Do not run `docs/RUN_SHEET_G4.md`.
    Issue #96 closes only after an independent real-desktop `Edit` run (your G2 record).
+
+7. **Standing cross-review and increased daily load (owner policy 2026-12-28; brief
+   `tasks/TASK-043.md`).** Until the owner says stop, you review **every** item User 3
+   (`@Hedi-Choukeni`) produces — PR, commit, brief, doc change, gate record, review verdict —
+   not only PR #154. Post one verdict per item on the PR (or PR #112 for a commit or record)
+   per `docs/REVIEW_PROMPT.md` (APPROVE / REQUEST CHANGES / ESCALATE) within one working day.
+   Raise your daily target: two queue verdicts per working day (safety item first) until your
+   8 queue items are done; one cross-review verdict on new User 3 work; one step on G2 and
+   #143; your daily line on PR #112 by 18:00. A missed daily minimum is a blocker. A
+   cross-review verdict is not a gate record.
 
 > **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
 > sprint `docs_recovery/GATE_SPRINT_PLAN.md` and the 5-day handover plan

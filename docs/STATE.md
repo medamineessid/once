@@ -1,7 +1,7 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-26 (G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes set) · `pilot/integration` `ad54891`
+Last verified: 2026-12-28 (standing cross-review and increased daily load set; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes set) · `pilot/integration` `ad54891`
 (PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`
 `ad548918de213dd283a82813158cd58f937bcb20`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
@@ -11,6 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-28 — Standing cross-review (TASK-043): User 2 and User 3 review each other's work for everything they do, until the owner says stop; daily minimum raised to two queue verdicts, one cross-review verdict, one lane step and the daily line on PR #112 by 18:00; coding-agent notice in `USER2_TASKS.md`, `USER3_TASKS.md` and `RESUME.md`. No product code changed; no gate row moved.
 2026-12-26 — G2 re-frozen at `ad54891` (last code commit `c87bdf4`): `421070b` cannot finish the G2 sheet (close always refused, second recording blocked, wait/typing merge missing); G3 stays Passed on `421070b` only; status comparisons read the `WorkflowStatus`/`StepStatus` enums; scan hits 9 -> 2 accepted; mypy, mutmut and PR #112 stay deferred. Balanced lanes (`BALANCE_PLAN_2026-12-26.md`, TASK-041): G3 re-run on `ad54891` required before release (User 3), #143 clean-PC check (User 3), peer reviews both ways, two G5 rows each. Human review of the owner's work since 2026-12-17 is assigned in `REVIEW_QUEUE_2026-12-26.md` (User 2: 8 items, User 3: 7 items; one verdict per item on PR #112; not a gate record). Tests and docs only, no real desktop on the new head.
 2026-12-24 — PR #152 merged `fix/confirm-destructive-step-2026-12-23` into `pilot/integration` as `2978378` after CI run `51566957515`, SonarCloud and pr-guards passed (earlier CI run `51564409503` exposed the append-only base bug, fixed in `TASK-036`/`e82d986`); updated stale `docs/gaps-and-risks.md` and `docs/known_limits.md`; closed task issues #15–#19 and #20–#26 after evidence checks; tests only (`1674 passed, 6 skipped`; full local verify `1675 passed, 6 skipped`), real desktop not re-run yet.
 2026-12-23 (later 3) — `Close Notepad` failed after typing because `CLOSE_APPLICATION` is `DESTRUCTIVE` and had no per-run confirmation. Added explicit confirmation of named destructive steps on `DesktopApproval`, checkboxes in the editor / My automations / repair panels, plain-word approval details, 0.6 s pacing between visible desktop steps, and failed-step name in the editor banner; the editor now scrolls at 960×600 with two action rows; tests only (`1674 passed, 6 skipped`), real desktop not re-run yet.
@@ -64,7 +65,7 @@ G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, 
 ## Next steps
 
 1. G2 (User 2) and G3 re-run (User 3) records on `ad54891`; the owner reads both; #143 clean-PC check
-   (User 3); peer reviews both ways; human review of owner work (`REVIEW_QUEUE_2026-12-26.md`);
+   (User 3); standing cross-review for all work and human review of owner work (`REVIEW_QUEUE_2026-12-26.md`);
    G4 withdrawn; G5 DEFER; PR #112 open (release DEFER).
 2. No gate row moves without a read record from an independent runner; the owner cannot self-clear.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per
