@@ -1,6 +1,6 @@
 # U3 summary — recorder, review, repair, history
 
-Status: current, 2026-12-10
+Status: historical 2026-12-10 check; current status addendum at the end (2026-12-28)
 Owner: User 3 (`@Hedi-Choukeni`)
 Source of truth for the checklist: `docs_recovery/USER3_TASKS.md`
 
@@ -122,3 +122,33 @@ G2, G3 and G4 remain **not called**. The work above is L0 (tests) and L1 (viewed
 - Boundary: this update changes evidence text, the capture script output and the regenerated
   captures only. No `ui/`, `engine/`, `storage/`, `controller/` or `recorder/` change is proposed
   here.
+
+## Status addendum — 2026-12-28 (checked against `origin/pilot/integration` `5fd0dbe`)
+
+The status table and "Not done, and why" section above record the 2026-12-10 tree
+(`6f71c22`) and are kept as history. Current state:
+
+- **U3-9 (history and evidence):** implemented on `pilot/u3-history` as PR #154
+  (head `6930977`, open and not merged). Activity groups a failed run, its repair,
+  and the linked retry as one plain-language "Repair story" with failed step and
+  reason, repaired date, old → new target, resolution evidence, retry result,
+  non-repeated prior steps, and links to each run's steps. Raw IDs, enum names
+  and JSON live only behind a collapsed "Details" toggle. The four D8-named
+  tests are present. Local on `6930977`: `tests/test_activity_page.py` 17 passed;
+  docs tests 27 passed; full suite `1693 passed, 6 skipped in 247.51s`; Ruff
+  clean, `464 files already formatted`; defect scan 2 pre-existing accepted hits
+  and 0 new. CI run `51954442276` `CI`/`pr-guards` success and SonarCloud Quality
+  Gate passed with 0 New issues. Evidence level: **tests only** for this unmerged
+  branch; no gate claim.
+- **U3-11 (real-desktop UI integration):** **not verified** — live GUI flow with
+  User 1 still awaits PR #154 merge and User 1 availability. An offscreen seeded
+  regression probe on `6930977` is staged outside the repo; it is not U3-11 or
+  gate evidence, and its captures were not viewed in the session that prepared it.
+- **Gates (owner-recorded state):** G2 **Not called**; G3 **Passed 2026-12-22 on
+  `421070b` only** (a G3 re-run record on frozen `ad54891` was posted on PR #112
+  on 2026-12-26, comment `8094645958`, and awaits the owner reading it; no gate
+  row was moved by User 3); G4 **Withdrawn 2026-12-21**; G5 **Not called — DEFER**,
+  0 participants contacted or booked by this agent, sessions blocked on the owner
+  reading a G2 record and answering observer eligibility. PR #112 stays open and
+  release is **DEFER** (owner decision).
+
