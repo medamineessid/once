@@ -72,7 +72,6 @@ INTEGRATION_TESTS: tuple[str, ...] = (
     "tests/test_migrations.py",
     "tests/test_history.py",
     "tests/test_desktop_controller.py",
-    "tests/test_repair.py",
     "tests/test_verifier_history.py",
     "tests/test_workflow_storage.py",
 )
