@@ -1582,3 +1582,10 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Fix (`0b4fc57`):** merged `origin/main` into `pilot/integration`. Kept `main`'s refreshed `README.md`; kept the pilot `docs/README.md` line and added `CONTRIBUTING.md`; put `main`'s 2026-12-23 log entry first and appended the pilot entries after it. Docs only; no product code; frozen code head stays `ad54891`.
 - **Release:** stays **DEFER** (G2 has no record; no owner approval review on #112). The owner said he bypasses peer review for #112; recorded on the PR comment. No merge to `main`.
 - **Checks:** doc and guard tests `49 passed in 0.47s`; `docs/STATE.md` 80 lines; `docs/PLAN.md` 118 lines; Ruff check clean; Ruff format check `467 files already formatted`; append-only checks and PR state verified after the push (results in the final report).
+
+## 2026-12-29 — PR #156 state correction (User 2 message)
+
+- **What happened:** User 2 reported that PR #156 is still open and that the QA framework is not on `main`.
+- **Checked:** `gh pr view 156` -> `state=CLOSED`, `closedAt=2026-12-29T17:25:57Z`, head `a03373e`; GitHub contents API for `qa/` on `main` -> 404; `tests/` on `main` has no `test_qa_*.py` files; `pilot/integration` has 10 `qa/` files, 11 `tests/test_qa_*.py` files and `tests/qa_helpers.py`; PR #112 is `MERGEABLE`, `mergeStateStatus=BLOCKED` (review required), `CI` in progress.
+- **Action:** posted a state check on PR #156 (https://github.com/medamineessid/once/pull/156#issuecomment-8195820290): the PR is closed, not open; reopening it is not the release path; the QA framework reaches `main` only through release PR #112. No owner approval review posted; no merge to `main`; release stays **DEFER** (G2 has no record).
+- **Docs:** bullet in `docs_recovery/HANDOFF.md`; this entry and the log entry. No product code changed; no gate row moved; frozen code head stays `ad54891`.

@@ -32,6 +32,13 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
 - **Not changed:** G3 row (Passed 2026-12-29 on `ad54891`), G5 DEFER, G4 withdrawn, G2 not
   called.
 
+- **PR #156 state correction (2026-12-29):** User 2 reported that PR #156 is "still open".
+  Checked `gh pr view 156`: `state=CLOSED` since 17:25:57Z. `qa/` is not on `main` (GitHub
+  contents API 404) but is on `pilot/integration` (10 `qa/` files, 11 `tests/test_qa_*.py`,
+  `tests/qa_helpers.py`). Posted a state check on PR #156 (`8195820290`): reopening #156 is
+  not the path; the QA framework reaches `main` only through release PR #112, which is
+  `MERGEABLE` and still `DEFER` (G2 has no record; no owner approval review posted).
+
 ## 2026-12-29 — G3 Passed on `ad54891`; G5 observer answer (owner call)
 
 - **G3 re-run record read (owner call 2026-12-29):** User 3 posted the `docs/RUN_SHEET_G3.md`

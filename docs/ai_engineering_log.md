@@ -4099,3 +4099,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `pytest tests/test_docs_index.py tests/test_governance_docs.py tests/test_team_plan_docs.py tests/test_gate_freeze_docs.py tests/test_check_pr_guards.py -q` -> `49 passed in 0.47s`; `ruff check .` -> `All checks passed!`; `ruff format --check .` -> `467 files already formatted`; `wc -l docs/STATE.md docs/PLAN.md` -> `80` and `118`; both append-only checks and the `origin/main` prefix check run after the push (results in the final report). No product code changed; no gate row moved; no freeze moved; no merge to `main`.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-29 — PR #156 state correction with User 2 (User 2 message)   (commit: pending)
+- Task: answer User 2's report that PR #156 is still open and that the QA framework is not on `main`.
+- AI contribution: state check with `gh pr view 156` and the GitHub contents API (`qa/` on `main` -> 404; `pilot/integration` has the 10 `qa/` files, 11 `tests/test_qa_*.py` files and `tests/qa_helpers.py`); reply comment on PR #156 (`8195820290`); note in `docs_recovery/HANDOFF.md`, this entry and `docs_recovery/DAILY_LOG.md`.
+- Defect found: the report was not accurate: PR #156 was closed without a merge on 2026-12-29 at 17:25:57Z after the file comparison showed the QA framework is already on `pilot/integration`. The report was right that `main` does not have `qa/` yet; the release path is PR #112, which is `MERGEABLE` and stays `DEFER` because G2 has no record.
+- Verification: `gh pr comment 156` -> https://github.com/medamineessid/once/pull/156#issuecomment-8195820290; `gh pr view 156` -> `state=CLOSED`; `gh api repos/medamineessid/once/contents/qa?ref=main` -> 404; `gh pr view 112` -> `mergeable=MERGEABLE`, `mergeStateStatus=BLOCKED`, `CI` in progress; append-only checks, doc tests and Ruff rerun after this commit (results in the final report). No product code changed; no gate row moved; no freeze moved; no merge to `main`.
+- Outcome: PASSED
+- Human review:
