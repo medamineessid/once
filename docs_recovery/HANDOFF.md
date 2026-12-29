@@ -39,6 +39,8 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   not the path; the QA framework reaches `main` only through release PR #112, which is
   `MERGEABLE` and still `DEFER` (G2 has no record; no owner approval review posted).
 
+- **Owner delegation (2026-12-29):** the owner said "do what u see" after the release question. Decision: do not merge PR #112 to `main`. Release stays **DEFER** under `docs_recovery/D4_RELEASE_DECISION.md` because G2 has no record on `ad54891`; the owner bypass of peer review for #112 does not change the gate condition. Posted a status comment on PR #112 (`8195930678`) and a reminder on issue #143 (`8195931250`). No gate row moved; frozen code head stays `ad54891`.
+
 ## 2026-12-29 — G3 Passed on `ad54891`; G5 observer answer (owner call)
 
 - **G3 re-run record read (owner call 2026-12-29):** User 3 posted the `docs/RUN_SHEET_G3.md`

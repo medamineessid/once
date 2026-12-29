@@ -1589,3 +1589,11 @@ U3-12's captures are current. No gate is called and no live desktop run is claim
 - **Checked:** `gh pr view 156` -> `state=CLOSED`, `closedAt=2026-12-29T17:25:57Z`, head `a03373e`; GitHub contents API for `qa/` on `main` -> 404; `tests/` on `main` has no `test_qa_*.py` files; `pilot/integration` has 10 `qa/` files, 11 `tests/test_qa_*.py` files and `tests/qa_helpers.py`; PR #112 is `MERGEABLE`, `mergeStateStatus=BLOCKED` (review required), `CI` in progress.
 - **Action:** posted a state check on PR #156 (https://github.com/medamineessid/once/pull/156#issuecomment-8195820290): the PR is closed, not open; reopening it is not the release path; the QA framework reaches `main` only through release PR #112. No owner approval review posted; no merge to `main`; release stays **DEFER** (G2 has no record).
 - **Docs:** bullet in `docs_recovery/HANDOFF.md`; this entry and the log entry. No product code changed; no gate row moved; frozen code head stays `ad54891`.
+
+## 2026-12-29 — Release decision on PR #112 after owner delegation
+
+- **Instruction:** the owner said "do what u see" after the question whether to post the owner approval on PR #112 and merge it.
+- **Decision:** do **not** merge PR #112 to `main`. Release stays **DEFER** per `docs_recovery/D4_RELEASE_DECISION.md`: condition 2 is open because G2 has no record on `ad54891`; no gate is skipped. The owner bypass of peer review for #112 does not clear condition 2. No owner approval review was posted; no gate row moved; frozen code head stays `ad54891`.
+- **Checked:** PR #112 `MERGEABLE`, `mergeStateStatus=BLOCKED`, `reviewDecision=REVIEW_REQUIRED`, head `810ba73`; `pr-guards` pass/skip; SonarCloud pass; CI running. PR #156 `CLOSED`. Issue #143 `OPEN`. PR #154 waits on User 2 peer review; PR #155 waits on User 2 cross-review.
+- **Action:** posted a status comment on PR #112 (https://github.com/medamineessid/once/pull/112#issuecomment-8195930678) and a reminder on issue #143 (https://github.com/medamineessid/once/issues/143#issuecomment-8195931250): User 2 posts the G2 record on `ad54891`, the #143 launch data, and the PR #154 peer review; User 3 waits on User 2's PR #155 cross-review.
+- **Docs:** bullet in `docs_recovery/HANDOFF.md`; this entry and the log entry. No product code changed.

@@ -4107,3 +4107,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `gh pr comment 156` -> https://github.com/medamineessid/once/pull/156#issuecomment-8195820290; `gh pr view 156` -> `state=CLOSED`; `gh api repos/medamineessid/once/contents/qa?ref=main` -> 404; `gh pr view 112` -> `mergeable=MERGEABLE`, `mergeStateStatus=BLOCKED`, `CI` in progress; append-only checks, doc tests and Ruff rerun after this commit (results in the final report). No product code changed; no gate row moved; no freeze moved; no merge to `main`.
 - Outcome: PASSED
 - Human review:
+
+## 2026-12-29 — Release decision on PR #112 after owner delegation ("do what u see")   (commit: pending)
+- Task: decide and do what is right for the release after the owner delegated the call ("do what u see") when asked whether to approve and merge PR #112.
+- AI contribution: decision note in `docs_recovery/HANDOFF.md`, this entry and `docs_recovery/DAILY_LOG.md`; status comment on PR #112 (`8195930678`) and reminder comment on issue #143 (`8195931250`).
+- Defect found: none in the repo. The tempting action was to merge PR #112 to put the QA framework on `main`, but `docs_recovery/D4_RELEASE_DECISION.md` says condition 2 is open: G2 has no record on `ad54891`. The owner bypassed peer review, not the gate; merging would skip a gate condition and no gate is skipped to hit a date. So no merge, no owner approval review, release stays **DEFER**.
+- Verification: `gh pr comment 112` -> https://github.com/medamineessid/once/pull/112#issuecomment-8195930678; `gh issue comment 143` -> https://github.com/medamineessid/once/issues/143#issuecomment-8195931250; `gh pr view 112` -> `MERGEABLE`, `BLOCKED`, `REVIEW_REQUIRED`, head `810ba73`, CI running; `gh pr view 156` -> `CLOSED`; append-only checks, doc tests and Ruff rerun after this commit (results in the final report). No product code changed; no gate row moved; no freeze moved; no merge to `main`.
+- Outcome: PASSED
+- Human review:
