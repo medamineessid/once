@@ -1,4 +1,4 @@
-# TASK-043 — U3-9 history and evidence: grouped repair story
+# TASK-044 — U3-9 history and evidence: grouped repair story
 
 Lane: `ui` · Difficulty: `normal` · Owner review required: `yes` ·
 Label: `lane/ui` · Size: `M`
@@ -18,7 +18,7 @@ only in a collapsed "Details" expander.
 - `ui/components/formatting.py`
 - `tests/test_activity_page.py`
 - `shots/u3-history/`
-- `tasks/TASK-043.md`
+- `tasks/TASK-044.md`
 
 ## Files forbidden
 
@@ -56,5 +56,6 @@ repair story and the expanded "Details" panel under `shots/u3-history/`.
 No task brief existed for U3-9 when the owner asked (2026-12-25) to open the
 PR; this minimal brief is proposed by User 3 for owner review/edit so
 `pr-guards` can evaluate the change. It was moved from the proposed
-`tasks/TASK-039.md` path to `tasks/TASK-043.md` on 2026-12-26 after the
-owner's TASK-039 brief landed on `pilot/integration`.
+`tasks/TASK-039.md` path to `tasks/TASK-043.md` on 2026-12-26 (after the
+owner's TASK-039 brief landed), and to `tasks/TASK-044.md` on 2026-12-29
+(after the owner's TASK-043 brief landed on `pilot/integration`).
