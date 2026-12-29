@@ -62,4 +62,6 @@ PR; this minimal brief is proposed by User 3 for owner review/edit so
 TASK-044 and TASK-045 (major vs routine) briefs landed on
 `pilot/integration`. PR #154's body names this brief
 (`Task: tasks/TASK-046.md`) so `pr-guards` evaluates the correct allowed-file
-list; the owner's briefs on `pilot/integration` are not changed here.
+list under the major-vs-routine rule (`tasks/TASK-045.md` on
+`pilot/integration`); the owner's briefs on `pilot/integration` are not changed
+here.
