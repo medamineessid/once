@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-28 (standing cross-review policy and increased daily load added; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-28 (standing cross-review policy, increased daily load, delegation and fixed owner window added; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 > **Coding agents — load notice (2026-12-28).** The owner raised the daily load to meet the
@@ -13,6 +13,11 @@ Owner: owner
 > step on the lane gate/blocker; the daily line on PR #112 by 18:00. A missed daily minimum is
 > a blocker. Read `docs_recovery/REVIEW_QUEUE_2026-12-26.md` first; brief `tasks/TASK-043.md`.
 > Never write a verdict for your own user's work. A cross-review verdict is not a gate record.
+> From 2026-12-28 the owner stops writing product code and normal docs and keeps the gate
+> role (TASK-044). Start your lane work without the owner; the owner-only list (gate rows,
+> `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`, merges into `pilot/integration`, the release,
+> `AGENTS.md`) waits for the owner window: one 60-minute window each working day at 17:00.
+> Gates first: no new code push to `pilot/integration` while a gate run is in flight.
 
 Read this first when taking over with zero context.
 
@@ -38,6 +43,15 @@ git pull --ff-only
 
 ## Current state (2026-12-28)
 
+- **2026-12-28 delegation and fixed owner window (TASK-044):** the owner stops writing product
+  code and normal docs and keeps the gate role (reads records, moves gate rows, approves merges
+  into `pilot/integration`, decides the release). User 2 and User 3 decide alone: order of
+  work, branches, their own task briefs, gate runs and verdicts, one fix round if the fix is in
+  their lane. Owner-only list and the one 60-minute owner window each working day at 17:00
+  (same clock as the 18:00 daily line): `docs_recovery/REVIEW_QUEUE_2026-12-26.md`; brief
+  `tasks/TASK-044.md`. Guardrails: gates first (no new code push while a gate run is in
+  flight), the fix author never runs or reviews that gate, one fix round per gate. Not a gate
+  record; no gate row moved.
 - **2026-12-28 standing cross-review and increased daily load (TASK-043):** until the owner says stop, User 2 and User 3 review each other's work for everything they do (every PR, commit, brief, doc change, gate record and verdict; one verdict per item within one working day) and each raises their daily target: two owner-queue verdicts per working day (safety item first), one cross-review verdict on the other user's new work, one lane gate/blocker step and the daily line on PR #112 by 18:00. Rules, daily load table and coding-agent notice: `docs_recovery/REVIEW_QUEUE_2026-12-26.md`; brief `tasks/TASK-043.md`; both task files, the balance plan and `HANDOFF.md` updated. Not a gate record; no gate row moved.
 - **2026-12-26 human review queue (TASK-042):** the owner's work since 2026-12-17 is assigned for human review in `docs_recovery/REVIEW_QUEUE_2026-12-26.md`: User 2 = 8 items (engine, safety/approval gate, controller, QA/CI, defect scan, gate-head docs, QA-stack owner fixes); User 3 = 7 items (recorder/drafts, recording service and launcher, UI confirmation checkboxes, modal cleanup, status enums, balance-plan docs). One verdict comment per item on PR #112; a verdict is not a gate record. The log's `Human review:` lines stay blank because the log is append-only. Review requested from User 2 on PR #154 and PR #112.
 - **2026-12-26 balanced lanes (TASK-041):** remaining work is re-split for equal difficulty in `docs_recovery/BALANCE_PLAN_2026-12-26.md`: User 2 = G2 on `ad54891`, #143 start data from own PC, peer review of PR #154, G5 P1–P2; User 3 = G3 **re-run on `ad54891` required before release**, #143 clean-PC start check, PR #154 rebase (remove the `tasks/TASK-039.md` collision), peer review of `c87bdf4`, G5 P3–P4. G3 stays Passed on `421070b` only; no gate row moved; PR #112 stays open (release DEFER); no product code changed.

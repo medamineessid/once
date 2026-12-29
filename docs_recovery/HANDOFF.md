@@ -1,11 +1,52 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-28
-Last verified: 2026-12-28 (standing cross-review policy and increased daily load; balanced lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Last verified: 2026-12-28 (standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-28 — Delegation and fixed owner window (TASK-044)
+
+- **Owner decision (2026-12-28):** the owner wrote more than 92% of the project so far and
+  participation is graded. The owner **stops writing product code and normal docs** and keeps the
+  gate role. User 2 (`@AzerNaouai`) and User 3 (`@Hedi-Choukeni`) get more freedom, and the key
+  rules stay the same.
+- **The two users decide alone:** order of their own lane work; branches (`pilot/u2-*`,
+  `pilot/u3-*`) and PRs; their own task briefs under `tasks/` with a new TASK id; gate runs (G2
+  for User 2, G3 re-run for User 3) and gate records; cross-review and owner-queue verdicts; one
+  fix round when a gate fails if the fix is in their lane; docs in their own lane.
+- **Stays with the owner:** moving a gate row or calling a gate Passed or Failed; editing
+  `docs/STATE.md`, `docs_recovery/EVIDENCE.md`, `docs_recovery/GATE_FREEZE.md` or the gate table
+  in this file; approving and merging into `pilot/integration` (CODEOWNERS) and merging to
+  `main`; deciding the release; changing the frozen head or `AGENTS.md`; naming a deadline,
+  ending this policy or changing the daily minimum.
+- **Fixed owner window:** one 60-minute window each working day at **17:00** (same clock as the
+  18:00 daily line). In the window the owner reads PR #112 and the open PRs, reads new gate
+  records, answers ESCALATE verdicts and blockers, moves gate rows from read records, and
+  merges or asks for changes. Outside the window the owner is not expected to answer; work does
+  not wait for the owner unless it is on the owner-only list. An ESCALATE verdict or a blocker
+  waits at most until the next window: post it on PR #112 before the window and state it in the
+  daily line.
+- **Guardrails:** **gates first** (do not push new code to `pilot/integration` while a gate run
+  is in flight; a moved head voids the run; finish the G2 and G3 re-run records on `ad54891`
+  before any new code merge); **independence** (the author of a fix never runs or reviews that
+  gate; if one user fixes a failed gate, the other user runs it; a fix in the other lane goes to
+  the other user, else it waits for the owner window); **one fix round per gate**, a second
+  failure waits for the owner window; small PRs with a cross-review verdict first, then the
+  owner code-owner review at the window; no admin merge, no force-push, no `--fake` evidence.
+  Cross-review does not give write access to owner-only paths: `pr-guards` still blocks those
+  PRs (`.github/CODEOWNERS`) until the owner approves at the window; a PR to `main` is a
+  release the owner decides. The policy runs until the owner says stop in writing in
+  `docs_recovery/REVIEW_QUEUE_2026-12-26.md` or this file.
+- **Docs:** `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (delegation section, coding-agent
+  notice), `USER2_TASKS.md` and `USER3_TASKS.md` (top notice and item 8),
+  `BALANCE_PLAN_2026-12-26.md` (decision 10, failure paths), `RESUME.md`, `docs/STATE.md`,
+  `docs/PLAN.md`, `tasks/TASK-044.md`. A notice comment on PR #112 tags both users.
+- **Unchanged:** frozen head `ad54891`; no gate row moved; G3 Passed 2026-12-22 on `421070b`
+  only; G2 not called; G4 withdrawn; G5 DEFER; release DEFER; PR #112 open. No product code
+  changed.
 
 ## 2026-12-28 — Standing cross-review and increased daily load (TASK-043)
 

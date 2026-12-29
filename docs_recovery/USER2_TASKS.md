@@ -8,6 +8,16 @@
 > G2 run and the issue #143 data from your PC; (4) the daily line on PR #112 by 18:00. A missed
 > daily minimum is a blocker. Never write a verdict for your own user's work. Details:
 > `docs_recovery/REVIEW_QUEUE_2026-12-26.md` and `tasks/TASK-043.md`.
+>
+> **Owner policy (2026-12-28, TASK-044):** the owner stops writing product code and normal docs
+> and keeps the gate role. You do not need the owner to start your lane work: order of work,
+> branches, your own task briefs, gate runs and verdicts are yours to decide. The owner-only
+> list (gate rows, `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`, merges into
+> `pilot/integration`, the release, `AGENTS.md`) waits for the owner window: one 60-minute
+> window each working day at 17:00 (same clock as the 18:00 daily line). Do not wait for the
+> owner unless your item is on the owner-only list. Guardrails: gates first (no new code push
+> while a gate run is in flight), the fix author never runs or reviews that gate, one fix round
+> per gate. Details: `docs_recovery/REVIEW_QUEUE_2026-12-26.md` and `tasks/TASK-044.md`.
 
 ## Current assignment — balanced remaining lanes (2026-12-26)
 
@@ -76,6 +86,17 @@ required before a release and belongs to User 3.
    8 queue items are done; one cross-review verdict on new User 3 work; one step on G2 and
    #143; your daily line on PR #112 by 18:00. A missed daily minimum is a blocker. A
    cross-review verdict is not a gate record.
+
+8. **Freedom, fixed owner window and guardrails (owner policy 2026-12-28; brief
+   `tasks/TASK-044.md`).** The owner stops writing product code and normal docs and keeps the
+   gate role. Decide alone: order of work, branches, your own task briefs, gate runs and
+   verdicts, one fix round if the fix is in your lane. Waits for the owner's one 60-minute
+   window each working day at 17:00: gate rows, `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`,
+   merges into `pilot/integration`, the release, `AGENTS.md`, the freeze, the deadline. Gates
+   first: no new code push to `pilot/integration` while a gate run is in flight. The author of
+   a fix never runs or reviews that gate; if one user fixes a failed gate, the other user runs
+   it; a fix in the other lane goes to the other user, else it waits for the owner window. A
+   second gate failure stops that gate and waits for the owner window.
 
 > **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
 > sprint `docs_recovery/GATE_SPRINT_PLAN.md` and the 5-day handover plan

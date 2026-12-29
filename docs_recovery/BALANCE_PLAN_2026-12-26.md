@@ -1,6 +1,6 @@
 # Balanced remaining lanes — 2026-12-26
 
-Status: current plan · Last verified: 2026-12-28 (standing cross-review and higher daily load added) · Owner: User 1 (`@medamineessid`)
+Status: current plan · Last verified: 2026-12-28 (standing cross-review and higher daily load; delegation and fixed owner window added) · Owner: User 1 (`@medamineessid`)
 
 Frozen code head: `ad54891` (`docs_recovery/GATE_FREEZE.md`). No gate row moves without a
 read record from an independent runner. No `--fake` output is evidence. The task brief is
@@ -68,6 +68,16 @@ Before this plan the remaining work was equal in count but not in difficulty:
    one step on the lane gate/blocker, and the daily line on PR #112 by 18:00. A missed daily
    minimum is a blocker. Details and the coding-agent notice are in
    `docs_recovery/REVIEW_QUEUE_2026-12-26.md`. A cross-review verdict is not a gate record.
+10. **Delegation and fixed owner window (owner decision 2026-12-28; brief `tasks/TASK-044.md`).**
+    The owner wrote more than 92% of the project so far and participation is graded. The owner
+    stops writing product code and normal docs and keeps the gate role (reads records, moves
+    gate rows, approves merges into `pilot/integration`, decides the release). User 2 and User 3
+    decide alone: order of work, branches, their own task briefs, gate runs and verdicts, one
+    fix round if the fix is in their lane. Owner-only and the one 60-minute owner window each
+    working day at 17:00 (same clock as the 18:00 daily line): `REVIEW_QUEUE_2026-12-26.md`.
+    Guardrails: gates first (no new code push to `pilot/integration` while a gate run is in
+    flight); the fix author never runs or reviews that gate; one fix round per gate; a second
+    failure waits for the owner window.
 
 ## The two lanes (roughly equal weight)
 
@@ -101,14 +111,17 @@ is not eligible for.
 
 ## Failure paths
 
-- **G2 fails:** User 2 records the exact message and stops. The owner takes the one fix round.
-  The fix author does not run the gate; User 3 is not eligible for G2, so User 2 re-runs the
-  owner's fix. A second failure stops G2.
-- **G3 re-run fails:** the owner takes the one fix round (owner-only paths); User 3 re-runs. A
-  second failure stops the re-run; G3 stays Passed on `421070b` only and the gap is written in
-  the release decision.
+- **G2 fails:** User 2 records the exact message and stops. The one fix round goes to User 3
+  when the fix is in User 3's lane; otherwise it waits for the owner window. The fix author
+  does not run the gate; User 3 is not eligible for G2, so User 2 re-runs the fix. A second
+  failure stops G2 and waits for the owner window.
+- **G3 re-run fails:** User 3 records the exact message and stops. The one fix round goes to
+  User 2 when the fix is in User 2's lane; otherwise it waits for the owner window. User 3
+  re-runs. A second failure stops the re-run; G3 stays Passed on `421070b` only and the gap is
+  written in the release decision.
 - **#143 check fails on the clean PC too:** the start path is a head defect, not User 2's PC.
-  The owner fixes it; the freeze does not move until the fix is on it and announced.
+  The other user takes the fix if it is in their lane; otherwise it waits for the owner window.
+  The freeze does not move until the fix is on it and announced.
 - **#143 check passes on the clean PC:** the problem is User 2's environment; User 2 uses the
   G2 sheet start check (clear `QT_QPA_PLATFORM`, interactive session, fresh `.venv-g2`).
 
@@ -123,3 +136,6 @@ is not eligible for.
 - The standing cross-review and the daily minimum target (decision 9) are documented in the
   queue, both task files, the handoff, the resume file and this plan; both coding agents have a
   read-first notice in their task file and `RESUME.md`, and both users were tagged on PR #112.
+- The delegation and fixed owner window (decision 10) give the two users the same freedom
+  without an owner answer: they start their lane work themselves and wait for the owner only
+  for the owner-only list, at the 17:00 window each working day.

@@ -1,6 +1,6 @@
 # Human review queue — 2026-12-26
 
-Status: current · Last verified: 2026-12-28 (standing cross-review policy and increased daily load added) · Owner: User 1 (`@medamineessid`)
+Status: current · Last verified: 2026-12-28 (standing cross-review policy, increased daily load, delegation and fixed owner window added) · Owner: User 1 (`@medamineessid`)
 
 This page assigns the human review of the owner's work since the last review cycle
 (`docs/REVIEW_PR111.md`, 2026-12-17, base `fed15d9`) to the two collaborators.
@@ -98,18 +98,79 @@ otherwise. The target is a minimum, not a cap.
 A missed daily minimum is a blocker: say so in the daily line. The higher load does not change
 the safety rules, the gate rules or the freeze (`ad54891`).
 
+## Delegation and fixed owner window — from 2026-12-28, until the owner says stop
+
+The owner wrote more than 92% of the project so far and participation is graded. From
+2026-12-28 the owner stops writing product code and normal docs, and keeps the gate role:
+reading records, moving gate rows, approving merges into `pilot/integration`, deciding the
+release. Brief: `tasks/TASK-044.md`. This policy runs until the owner says stop in writing in
+this file or in `docs_recovery/HANDOFF.md`.
+
+**The two users decide alone (no owner answer needed):**
+
+- The order of their own lane work; branches (`pilot/u2-*`, `pilot/u3-*`) and PRs.
+- Their own task briefs under `tasks/` with a new TASK id.
+- The gate runs (G2 for User 2, G3 re-run for User 3) and the gate records.
+- Cross-review verdicts and owner-queue verdicts (standing rule above).
+- One fix round when a gate fails, if the fix is in their own lane.
+- Docs in their own lane: task briefs, daily lines, verdict comments, gate records.
+
+**Stays with the owner (waits for the window):**
+
+- Moving a gate row or calling a gate Passed or Failed.
+- Editing `docs/STATE.md`, `docs_recovery/EVIDENCE.md`, `docs_recovery/GATE_FREEZE.md`, or the
+  gate table in `docs_recovery/HANDOFF.md`.
+- Approving and merging into `pilot/integration` (CODEOWNERS) and merging to `main`; deciding
+  the release.
+- Changing the frozen code head or the rules in `AGENTS.md`.
+- Naming a new deadline, ending this policy, or changing the daily minimum.
+
+**Fixed owner window:** one 60-minute window each working day at 17:00, on the same clock as
+the 18:00 daily line. In the window the owner reads PR #112 and the open PRs, reads new gate
+records, answers ESCALATE verdicts and blockers, moves gate rows from read records, and merges
+or asks for changes. Outside the window the owner is not expected to answer; work does not wait
+for the owner unless it is on the owner-only list. An ESCALATE verdict or a blocker that needs
+the owner waits at most until the next window: post it on PR #112 before the window and state
+it in the daily line. The owner may answer outside the window when present, but no work depends
+on that.
+
+**Guardrails:**
+
+- **Gates first.** Do not push new code to `pilot/integration` while a gate run is in flight.
+  A moved head voids the run. Finish the G2 and G3 re-run records on `ad54891` before any new
+  code merge.
+- **Independence.** The author of a fix never runs or reviews the gate that tests it. User 2
+  runs G2; User 3 runs the G3 re-run. If one user fixes a failed gate, the other user runs
+  that gate. A fix in the other lane goes to the other user; if neither can do it, it waits
+  for the owner window.
+- **One fix round per gate.** A second failure stops the gate and waits for the owner window.
+- Small PRs on topic branches; cross-review verdict first, then the owner code-owner review at
+  the window. No admin merge, no force-push, no `--fake` gate evidence, no gate row written by
+  a runner or reviewer.
+- **Cross-review does not give write access to owner-only paths.** `pr-guards` still blocks a
+  PR that edits `engine/`, `integrations/`, `recorder/`, `storage/`, `controller/`, `.github/`,
+  `tasks/`, `tests/`, `ui/`, `docs/ai_engineering_log.md`, `docs/STATE.md`, `docs/PLAN.md`,
+  `AGENTS.md` or `scripts/verify.ps1` until the owner reviews and approves it at the window
+  (`.github/CODEOWNERS`). A PR to `main` is a release: the owner decides it. The other user's
+  cross-review verdict does not replace the owner approval or the gate.
+
 ## Coding agent notice (2026-12-28)
 
 Coding agents that work for User 2 or User 3 must read this file before they start a session.
 The load is higher than before because the release deadline is near.
 
 - Before work: check which owner-queue items for your user have no verdict yet, and which work
-the other user pushed since the last verdict.
+  the other user pushed since the last verdict.
 - A session is not done until it has: paid steps toward the owner's queue for your user; drafted
   the cross-review verdict due to the other user; and posted the daily line on PR #112.
 - Never write a review verdict for your own user's work. Only draft the review of the other
   user's work.
+- You do not need the owner to start: briefs, branches, PRs, gate runs and verdicts in your
+  lane are yours to decide (TASK-044). The owner-only list and the 17:00 owner window are in
+  the "Delegation and fixed owner window" section above. Do not wait for the owner unless your
+  item is on the owner-only list.
 - The daily line is due by 18:00 on PR #112; a missed daily minimum is a blocker.
+
 
 ## What is not in this round
 
