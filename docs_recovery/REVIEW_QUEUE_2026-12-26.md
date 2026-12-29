@@ -216,6 +216,15 @@ rule after User 3's cross-review. The 22-line CI change stays a small major PR f
 owner window, after the QA files are on `pilot/integration`. The release to `main` stays
 with the owner and comes from `pilot/integration`.
 
+**Outcome (2026-12-29):** PR #156 is **closed without a merge**. A file comparison with
+`pilot/integration` showed 19 of the 21 QA and test files are byte-identical,
+`qa/evidence.py` already has the credential redaction, `qa/profiles.py` differs only by
+`tests/test_repair.py` (pilot-only), and `qa/quality_gates.py` differs only by the floors
+lowered to `main`'s baseline; `.github/workflows/tests.yml` on `pilot/integration` already
+runs the QA profiles. No split is needed. The release to `main` comes from
+`pilot/integration` and stays with the owner. Comment:
+https://github.com/medamineessid/once/pull/156#issuecomment-8193895894
+
 ## Coding agent notice (2026-12-28)
 
 Coding agents that work for User 2 or User 3 must read this file before they start a session.

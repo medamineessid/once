@@ -70,6 +70,13 @@ If an item is hard to classify, treat it as major and post it for the window.
   window, after the QA files are on `pilot/integration`.
 - The release to `main` stays with the owner and comes from `pilot/integration`.
 
+Outcome (2026-12-29): PR #156 was closed without a merge. 19 of its 21 QA and test files
+are byte-identical to `pilot/integration`; `qa/profiles.py` differs only by the pilot-only
+`tests/test_repair.py`; `qa/quality_gates.py` differs only by the floors lowered to
+`main`'s baseline; and `.github/workflows/tests.yml` on `pilot/integration` already runs
+the QA profiles. No split is needed. Comment:
+https://github.com/medamineessid/once/pull/156#issuecomment-8193895894
+
 ## Guard change
 
 `scripts/check_pr_guards.py` no longer lists `docs/ai_engineering_log.md` as owner-only, so

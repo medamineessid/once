@@ -4060,3 +4060,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: `QT_QPA_PLATFORM=offscreen .venv/Scripts/python.exe -m pytest tests/test_check_pr_guards.py tests/test_docs_index.py tests/test_governance_docs.py tests/test_team_plan_docs.py tests/test_gate_freeze_docs.py -q`; both append-only checks; `.venv/Scripts/ruff.exe check .`; `.venv/Scripts/ruff.exe format --check .`; `wc -l docs/STATE.md docs/PLAN.md` (results in the final report). No product code changed; no gate row moved; no freeze moved.
 - Outcome: PENDING
 - Human review:
+
+## 2026-12-29 — PR #156 closed: QA framework is already on pilot/integration (TASK-045 follow-up)   (commit: pending)
+- Task: resolve User 2's PR #156 request ("review and authorize" the QA framework publication to `main`) under the major vs routine rule, without an owner review of 7,550 lines.
+- AI contribution: a tree comparison of PR #156 head `a03373e` with `pilot/integration` `4d0b754` (19 of 21 QA and test files byte-identical; `qa/evidence.py` already has the credential redaction from `ac872a1`; `qa/profiles.py` differs only by the pilot-only `tests/test_repair.py`; `qa/quality_gates.py` differs only by the floors lowered to `main`'s baseline; `.github/workflows/tests.yml` on `pilot/integration` already runs the QA profiles); a resolution comment on PR #156 and closing the PR; updated `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (outcome), `docs_recovery/HANDOFF.md`, `tasks/TASK-045.md`, `docs/STATE.md`, `docs/PLAN.md`.
+- Defect found: the PR was opened against `main` from a branch based on `main`, so it re-added the QA framework that PR #139 already merged into `pilot/integration`, plus two `main`-only adjustments. Nothing on the branch is missing from `pilot/integration`; merging it would bypass the release path (`pilot/integration -> main`) and leave `main` with older docs and CI. User 2's message also asked for an owner review that the new routine rule removes.
+- Verification: `gh pr comment 156` -> https://github.com/medamineessid/once/pull/156#issuecomment-8193895894; `gh pr close 156` -> closed, `state=CLOSED`; guard tests, append-only checks, Ruff and `wc -l` rerun after this append (results in the final report). No product code changed; no gate row moved; no freeze moved.
+- Outcome: PASSED
+- Human review:

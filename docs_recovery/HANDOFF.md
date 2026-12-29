@@ -35,6 +35,14 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   cross-reviews; closed under the routine rule) and keep the 22-line CI change as a small
   major PR for the owner window; the release to `main` stays with the owner and comes from
   `pilot/integration`.
+- **PR #156 outcome (2026-12-29):** **closed without a merge**. A tree comparison with
+  `pilot/integration` found 19 of the 21 QA and test files byte-identical;
+  `qa/evidence.py` already has the credential redaction from `ac872a1`; `qa/profiles.py`
+  differs only by `tests/test_repair.py` (pilot-only); `qa/quality_gates.py` differs only
+  by the floors lowered to `main`'s baseline; `.github/workflows/tests.yml` on
+  `pilot/integration` already runs the QA profiles. No split is needed; the release to
+  `main` comes from `pilot/integration` and stays with the owner. Comment:
+  https://github.com/medamineessid/once/pull/156#issuecomment-8193895894
 - **Docs:** new `tasks/TASK-045.md`; `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (major vs
   routine section, PR #156 ruling, coding-agent notice), `USER2_TASKS.md`,
   `USER3_TASKS.md`, `RESUME.md`, `docs/STATE.md`, `docs/PLAN.md`, `docs/COLLABORATOR.md`,
