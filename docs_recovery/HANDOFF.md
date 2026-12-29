@@ -1,11 +1,36 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-29
-Last verified: 2026-12-29 (G3 **Passed 2026-12-29** on `ad54891` from the 2026-12-26 re-run record; G5 observer answer 2026-12-29; major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Last verified: 2026-12-29 (document-every-step rule set for everyone, including issues; PR #112 conflicts resolved; G3 **Passed 2026-12-29** on `ad54891` from the 2026-12-26 re-run record; G5 observer answer 2026-12-29; major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-29 — Document-every-step rule (TASK-047); PR #112 conflicts resolved
+
+- **Document-every-step rule (owner decision 2026-12-29):** the owner said "make it a rule
+  for everyone every single step should be well documented even the issues". The rule applies
+  to the owner, User 2, User 3 and every coding agent: every step (planning, edit, test run,
+  failed attempt, decision, review, gate run, PR, merge) is written down in the same session
+  with what was done, why, the exact command or action, the real result and the next step;
+  every GitHub issue opened, commented on, labeled or closed states the reason, the evidence
+  and the next step in the issue and in the repo record. An undocumented step is not finished.
+  Written in `AGENTS.md` (standing rule + working protocol step 5),
+  `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (rule section + coding-agent notice),
+  `docs_recovery/USER2_TASKS.md`, `USER3_TASKS.md`, `RESUME.md` and
+  `docs/WORKING_AGREEMENT.md`. Brief: `tasks/TASK-047.md`.
+- **PR #112 conflicts resolved (`0b4fc57`):** the release PR was `DIRTY` because `main`
+  `b1bc1a0` (PR #151 README refresh) changed `README.md`, `docs/README.md` and
+  `docs/ai_engineering_log.md` after the branch point. Merged `origin/main` into
+  `pilot/integration`: kept `main`'s refreshed `README.md`; kept the pilot `docs/README.md`
+  line and added `CONTRIBUTING.md` to the conventional root files; put `main`'s 2026-12-23
+  log entry first and appended the pilot entries after it (prefix mode PASS against
+  `origin/main`). Docs only; no product code; frozen code head stays `ad54891`. Release stays
+  **DEFER**: G2 has no record and the owner approval on #112 is not posted. Owner said he
+  bypasses peer review for #112; that is recorded on the PR comment.
+- **Not changed:** G3 row (Passed 2026-12-29 on `ad54891`), G5 DEFER, G4 withdrawn, G2 not
+  called.
 
 ## 2026-12-29 — G3 Passed on `ad54891`; G5 observer answer (owner call)
 

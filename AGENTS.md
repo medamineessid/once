@@ -160,13 +160,32 @@ Plan: `docs_recovery/NEXT_WINDOW_PLAN.md`. Users 2 and 3 take the remaining work
    solution that satisfies the brief. No speculative features.
 4. Run `ruff format .`, `ruff check .`, `pytest -q`. Fix the cause of any
    failure. Never weaken, delete, or skip a test to get green.
-5. Append an entry to `docs/ai_engineering_log.md` (format below). It is
-   append-only; earlier entries must never be edited.
+5. Append an entry to `docs/ai_engineering_log.md` (format below) and
+   follow the document-every-step rule. The log is append-only; earlier
+   entries must never be edited.
 6. Commit with a Conventional Commit message. One logical change per commit.
    Never commit a red tree, `.venv`, `__pycache__`, `*.db`, build output, real
    user data, or scratch files from `tmp/`.
 7. Bring the handoff and state docs in line with what you actually verified.
 8. Report with the format below, then stop.
+
+# STANDING RULE — DOCUMENT EVERY STEP (INCLUDING ISSUES)
+
+This rule applies to the owner, User 2, User 3 and every coding agent.
+
+- Write down every step in the same session, before the next step: what you
+  did, why, the exact command or action, the real result, and the next step.
+- This covers planning, edits, test runs, failed attempts, decisions, reviews,
+  gate runs, PRs and merges.
+- GitHub issues count as steps. When you open, comment on, label or close an
+  issue, write the reason, the evidence (command output, commit hash, link) and
+  the next step in the issue itself and in the repo record (task brief,
+  `DAILY_LOG.md`, `HANDOFF.md`, or the log entry).
+- An undocumented step is not finished. If a step is blocked, record the
+  blocker and the question. Do not leave silent work.
+- Append-only files stay append-only: add a new entry, never edit old lines.
+- A brief, PR or review verdict without this record is incomplete. The other
+  user asks for the missing record before a verdict or merge.
 
 # STANDING RULE — VISUAL VERIFICATION
 

@@ -28,6 +28,13 @@
 > `AGENTS.md`, run sheets, `EVIDENCE.md`, `GATE_FREEZE.md`, the gate table, gate rows;
 > deadline and daily minimum) wait for the owner window. The full lists and the PR #156
 > ruling are in `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.
+>
+> **Document-every-step rule (2026-12-29, TASK-047):** write down every step in
+> the same session: what you did, why, the exact command or action, the real
+> result, and the next step. This includes failed attempts, reviews, gate runs,
+> PRs and merges, and every GitHub issue you open, comment on or close (reason,
+> evidence, link in the issue and in the repo record). An undocumented step is
+> not finished. Append-only logs keep their old lines.
 
 ## Current assignment — balanced remaining lanes (2026-12-26)
 

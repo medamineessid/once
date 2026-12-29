@@ -1,6 +1,6 @@
 # D4 release and go/no-go decision — 2026-12-17
 
-Status: recorded, 2026-12-17; G3 **Passed 2026-12-22** on `421070b` and **Passed 2026-12-29** on `ad54891`; G4 withdrawn; G5 DEFER; release DEFER (2026-12-22 decision and 2026-12-29 update below)
+Status: recorded, 2026-12-17; G3 **Passed 2026-12-22** on `421070b` and **Passed 2026-12-29** on `ad54891`; G4 withdrawn; G5 DEFER; release DEFER (2026-12-22 decision and 2026-12-29 update below; PR #112 conflicts resolved 2026-12-29, merge not made)
 Last verified: 2026-12-29 · frozen code `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`; supersedes `421070b`, `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; no code after `ad54891`; docs after it are docs-only)
 Owner: User 1 (owner)
 
@@ -181,6 +181,20 @@ independent person in the window. A fake run was not substituted.
   no other eligible team observer exists; G5 stays **Not called — DEFER** (0 participants). G2
   still has no record; PR #112 is DIRTY on `README.md`, `docs/README.md` and
   `docs/ai_engineering_log.md`; release stays **DEFER**.
+
+### 2026-12-29 (later) — PR #112 conflicts resolved; release still DEFER
+
+- **Cause:** `main` `b1bc1a0` (PR #151 README refresh) changed `README.md`,
+  `docs/README.md` and `docs/ai_engineering_log.md` after the branch point, so PR #112 was
+  `DIRTY` (three conflicts).
+- **Fix:** merged `origin/main` into `pilot/integration` (`0b4fc57`): kept `main`'s refreshed
+  `README.md`; kept the pilot `docs/README.md` line and added `CONTRIBUTING.md`; put `main`'s
+  2026-12-23 log entry first and appended the pilot entries after it. Docs only; no product
+  code; frozen code head stays `ad54891`; log prefix check PASS against `origin/main`.
+- **Owner instruction:** the owner said he bypasses peer review for PR #112. No owner
+  code-owner approval review is posted on #112 here; the release decision does not change.
+- **Release — DEFER.** Condition 2 is still open (G2 has no record). Conditions 4 and 5 remain
+  open (no owner approval on #112; no new release decision paragraph).
 
 ## 2026-12-22 decision (close of the 5-day window; hard stop 18:00)
 

@@ -27,6 +27,14 @@ Owner: owner
 > `AGENTS.md`, run sheets, `EVIDENCE.md`, `GATE_FREEZE.md`, the gate table, gate rows;
 > deadline and daily minimum) wait for the owner window. Full lists in
 > `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.
+>
+> **Document-every-step rule (2026-12-29, owner decision, TASK-047):** every
+> step — planning, edit, test run, failed attempt, decision, review, gate run,
+> PR and merge — is written down in the same session with what was done, why,
+> the exact command or action, the real result and the next step. Every GitHub
+> issue you open, comment on, label or close states the reason, the evidence
+> and the next step in the issue and in the repo record. An undocumented step is
+> not finished; append-only logs keep their old lines.
 
 Read this first when taking over with zero context.
 

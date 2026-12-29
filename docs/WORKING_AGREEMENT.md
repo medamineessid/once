@@ -17,6 +17,7 @@ Owner: owner
 8. No bare "except:" and no "except Exception: pass".
 9. Hard-crash orphan Chrome processes are a documented known limitation; do not work on them. The unreachable selector block at the end of _validate_wait_page_target is harmless; leave it.
 10. Out of scope until after the MVP: file management and undo, multi-tab browsing, downloads and uploads, installer polish, packaging rebuilds.
+11. Document every step, including issues (owner rule 2026-12-29, TASK-047): write what you did, why, the exact command or action, the real result and the next step in the same session, in the repo record and in every GitHub issue you open, comment on or close (reason, evidence, link). An undocumented step is not finished. Append-only files keep their old lines.
 
 ## Evidence rules
 

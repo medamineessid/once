@@ -1,7 +1,7 @@
 # State — once
 
 Status: current
-Last verified: 2026-12-29 (major vs routine owner attention rule set; standing cross-review and increased daily load set; delegation and fixed owner window set; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes set) · `pilot/integration` `ad54891`
+Last verified: 2026-12-29 (document-every-step rule set for everyone, including issues; PR #112 conflicts resolved; major vs routine owner attention rule set; standing cross-review and increased daily load set; delegation and fixed owner window set; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes set) · `pilot/integration` `ad54891`
 (PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`
 `ad548918de213dd283a82813158cd58f937bcb20`; G3 **Passed 2026-12-29** on `ad54891` (2026-12-22 pass on `421070b`); G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
@@ -11,6 +11,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2026-12-29 (latest) — Document-every-step rule (TASK-047) set for everyone: every step and every GitHub issue is written down in the same session; PR #112 conflicts with `main` resolved on `pilot/integration` by merging `main` (README, docs/README, log entry order; docs only, no product code); PR #112 mergeable, release still DEFER (G2 no record).
 2026-12-29 (later) — Owner check (TASK-045 follow-up): PR #154 (`ui/`, `18a50ee`) got the owner code-owner review `APPROVE` (CI, pr-guards and Sonar pass; six captures viewed; focused tests `17 passed`); merge waits for User 2's peer review and the G2 record on `ad54891`. G3 re-run record on `ad54891` is complete and waits for the owner call. PR #112 is `DIRTY` (`README.md`, `docs/README.md`, `docs/ai_engineering_log.md` conflict with `main` `b1bc1a0`); release DEFER. G5 still needs the owner answer on observer eligibility. Review-queue record table filled for User 3 R1–R7; no merge. Owner call later on 2026-12-29: G3 **Passed on `ad54891`** from the 2026-12-26 re-run record (row moved in `HANDOFF.md`/`EVIDENCE.md`; no other row moved); G5 observer answer: User 3 cannot observe P3–P4, no eligible team observer, G5 stays DEFER; frozen head `ad54891`; G2 not called; release DEFER.
 2026-12-29 — Major vs routine (TASK-045): the owner keeps all ownership (`CODEOWNERS`, `main` protection, gate rows, release decision, `AGENTS.md`) and wants only the major items at the 17:00 window: any PR to `main`, product code, `.github/` and guard/verify scripts, dependencies, rules and gate state, deadlines. Routine work (task briefs, `qa/` and `tests/`, routine docs, sync lines in `STATE.md`/`PLAN.md`, an append to the log) needs no owner step: one cross-review `APPROVE` plus green `CI` and `pr-guards`, merged into `pilot/integration` by the author or the reviewer. `scripts/check_pr_guards.py` no longer lists the log as owner-only; `CODEOWNERS` and the append-only check are unchanged. PR #156 is major as it stands; later on 2026-12-29 it was closed without a merge because 19 of its 21 QA/test files are already identical on `pilot/integration` and the other two are `main`-baseline adjustments; the release to `main` comes from `pilot/integration`. No product code changed; no gate row moved.
 2026-12-28 — Delegation and fixed owner window (TASK-044): the owner stops writing product code and normal docs and keeps the gate role; User 2 and User 3 decide their lane work alone; owner-only items (gate rows, `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`, merges to `pilot/integration`, the release, `AGENTS.md`) wait for one 60-minute owner window each working day at 17:00; gates first; the fix author never runs that gate. No product code changed; no gate row moved.
@@ -53,7 +54,7 @@ on `4d7dcec`, P0-03 Passed).
 
 ## Known defects / limits
 
-- G2 is **not called** (re-frozen 2026-12-26 at `ad54891`; `421070b` cannot finish the sheet); G4 **withdrawn**; G5 **DEFER** (0 participants); G3 **Passed 2026-12-22** on `421070b` only; PR #112 unmerged (release DEFER, DIRTY).
+- G2 is **not called** (re-frozen 2026-12-26 at `ad54891`; `421070b` cannot finish the sheet); G4 **withdrawn**; G5 **DEFER** (0 participants); G3 **Passed 2026-12-29** on `ad54891`; PR #112 unmerged (release DEFER; conflicts resolved).
 - UIA password-property read falls back to the name heuristic when unreadable; Activity does not
   show run ids/`override_applied` (G3 uses the read-only helper); Explorer property-cell picking
   is a sheet instruction, not a picker rewrite.

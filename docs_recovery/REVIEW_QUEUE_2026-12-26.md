@@ -225,6 +225,24 @@ runs the QA profiles. No split is needed. The release to `main` comes from
 `pilot/integration` and stays with the owner. Comment:
 https://github.com/medamineessid/once/pull/156#issuecomment-8193895894
 
+## Document-every-step rule (owner decision 2026-12-29, TASK-047)
+
+The owner said on 2026-12-29: "make it a rule for everyone every single step
+should be well documented even the issues". This applies to the owner, User 2,
+User 3 and every coding agent. Brief: `tasks/TASK-047.md`.
+
+- **Every step is written down in the same session:** what was done, why, the
+  exact command or action, the real result, and the next step.
+- **What counts as a step:** planning, edits, test runs, failed attempts,
+  decisions, reviews, gate runs, PRs and merges.
+- **Issues count:** every GitHub issue opened, commented on, labeled or closed
+  states the reason, the evidence (output, commit hash, link) and the next step
+  in the issue itself and in the repo record (`DAILY_LOG.md` or `HANDOFF.md`).
+- **An undocumented step is not finished.** Report a blocker and the question
+  in writing; do not leave silent work. Append-only files keep their old lines.
+- **Incomplete work:** a PR, brief or verdict without this record is not
+  complete; the reviewer asks for the missing record before the verdict.
+
 ## Coding agent notice (2026-12-28)
 
 Coding agents that work for User 2 or User 3 must read this file before they start a session.
@@ -245,6 +263,11 @@ The load is higher than before because the release deadline is near.
 green `CI` and `pr-guards` is enough to merge into `pilot/integration` (never `main`).
 Major items wait for the owner window. The major list is in the "Major vs routine" section
 above.
+- **Document every step, including issues (2026-12-29, TASK-047):** every action,
+  command, result, failed attempt, decision, review, gate run, PR and merge goes
+  into the repo record in the same session. Every GitHub issue you open, comment
+  on or close carries the reason, the evidence and the next step. An
+  undocumented step is not finished.
 
 
 ## What is not in this round
