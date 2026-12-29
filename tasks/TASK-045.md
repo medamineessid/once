@@ -60,5 +60,5 @@ PR; this minimal brief is proposed by User 3 for owner review/edit so
 `tasks/TASK-044.md` on 2026-12-29, and to `tasks/TASK-045.md` on 2026-12-29
 after the owner's TASK-039, TASK-043 and TASK-044 briefs landed on
 `pilot/integration`. PR #154's body names this brief
-(`Task: tasks/TASK-045.md`); the owner's briefs on `pilot/integration` are not
-changed here.
+(`Task: tasks/TASK-045.md`) so `pr-guards` evaluates the correct allowed-file
+list; the owner's briefs on `pilot/integration` are not changed here.
