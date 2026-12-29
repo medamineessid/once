@@ -100,7 +100,10 @@ e3e6c70`), not from `main`. One fix round per gate, on the next day.
    safety, the step schema and migrations, `docs/ai_engineering_log.md`,
    `docs/STATE.md`, `scripts/verify.ps1`, `scripts/check_log_append_only.py`,
    `.github/`. `ui/styles/__init__.py` is allowed only for lane B when the brief
-   names it.
+   names it. From 2026-12-29 (TASK-045) routine work — task briefs, `qa/`, `tests/`,
+   routine docs and an append to the log — needs no owner step: close it on a cross-review
+   verdict and green CI; see the major vs routine rule in
+   `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.
 5. Never delete, skip or weaken a test. If a test must skip, add a comment on
    the same line: `# allowed-skip: <reason>`.
 6. No bare `except:`, no `except Exception: pass`.

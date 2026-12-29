@@ -4052,3 +4052,11 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Verification: guard tests `30 passed`, both append-only checks PASS, `ruff check .` clean, `ruff format --check .` clean, `docs/STATE.md` 77 lines, `docs/PLAN.md` 118 lines (exact output in the final report). No product code changed; no gate row moved; no freeze moved.
 - Outcome: PENDING
 - Human review:
+
+## 2026-12-29 — Major vs routine: only major items come to the owner (TASK-045)   (commit: pending)
+- Task: keep all ownership with the owner but stop routine work from reaching the owner: only major items wait for the 17:00 window; the two users close routine work on a cross-review APPROVE and green CI.
+- AI contribution: new `tasks/TASK-045.md`; `scripts/check_pr_guards.py` (the engineering log is no longer an owner-only path, so a routine append passes inside a brief); `tests/test_check_pr_guards.py` (two tests: a routine log append passes, major paths stay refused); `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (major vs routine section, routine closure steps, PR #156 ruling, coding-agent notice); `docs_recovery/USER2_TASKS.md`, `USER3_TASKS.md`, `HANDOFF.md`, `RESUME.md`, `docs/STATE.md`, `docs/PLAN.md`, `docs/COLLABORATOR.md`, `docs/WORKING_AGREEMENT.md`.
+- Defect found: TASK-044 sent every merge into `pilot/integration` and every owner-only path to the 17:00 window, so routine items (task briefs, tests, QA, docs, log appends) still bothered the owner, and `pr-guards` blocked a collaborator log append. PR #156 targets `main` from a branch off `main` and changes the CI workflow, so it is a release-shaped PR and not routine. `docs/ai_engineering_log.md` was listed as owner-only in both `CODEOWNERS` and `pr-guards`; `CODEOWNERS` and the append-only check stay unchanged.
+- Verification: `QT_QPA_PLATFORM=offscreen .venv/Scripts/python.exe -m pytest tests/test_check_pr_guards.py tests/test_docs_index.py tests/test_governance_docs.py tests/test_team_plan_docs.py tests/test_gate_freeze_docs.py -q`; both append-only checks; `.venv/Scripts/ruff.exe check .`; `.venv/Scripts/ruff.exe format --check .`; `wc -l docs/STATE.md docs/PLAN.md` (results in the final report). No product code changed; no gate row moved; no freeze moved.
+- Outcome: PENDING
+- Human review:

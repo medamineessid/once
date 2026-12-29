@@ -1,6 +1,6 @@
 # Human review queue — 2026-12-26
 
-Status: current · Last verified: 2026-12-28 (standing cross-review policy, increased daily load, delegation and fixed owner window added) · Owner: User 1 (`@medamineessid`)
+Status: current · Last verified: 2026-12-29 (major vs routine owner attention rule added) · Owner: User 1 (`@medamineessid`)
 
 This page assigns the human review of the owner's work since the last review cycle
 (`docs/REVIEW_PR111.md`, 2026-12-17, base `fed15d9`) to the two collaborators.
@@ -154,6 +154,68 @@ on that.
   (`.github/CODEOWNERS`). A PR to `main` is a release: the owner decides it. The other user's
   cross-review verdict does not replace the owner approval or the gate.
 
+## Major vs routine — owner attention rule (owner decision 2026-12-29)
+
+The owner said on 2026-12-29: "I'm not giving my ownership, but unless it's pretty major I
+don't want to bother with it." Ownership is unchanged: `.github/CODEOWNERS`, the `main`
+protection (code-owner review and the `CI` check), the gate rows, the release decision and
+the rules in `AGENTS.md` stay with the owner. Only a **major** item comes to the owner
+window. The two users close **routine** work without the owner. Brief: `tasks/TASK-045.md`.
+This rule runs until the owner says stop in writing in this file or in
+`docs_recovery/HANDOFF.md`.
+
+**Major — waits for the owner window (17:00):**
+
+- Any PR with base `main`: the release. Only the owner merges to `main`, and only from
+  `pilot/integration`. Another branch is not a release path.
+- Product code: `engine/`, `integrations/`, `recorder/`, `storage/`, `controller/`, `ui/`,
+  `ai/`, `app.py`. The approval gate, safety classes, step kinds and the one execution path
+  are never routine.
+- Guards, CI and dependencies: `.github/` (workflows, `CODEOWNERS`, template),
+  `scripts/verify.ps1`, `scripts/check_pr_guards.py`, `scripts/check_log_append_only.py`,
+  `requirements*.txt`, `pyproject.toml`, `setup.cfg`.
+- Rules and gate state: `AGENTS.md`, `docs/RUN_SHEET_G2.md`, `docs/RUN_SHEET_G3.md`,
+  `docs/RUN_SHEET_G4.md`, `docs_recovery/EVIDENCE.md`, `docs_recovery/GATE_FREEZE.md`, the
+  gate table in `docs_recovery/HANDOFF.md`, a gate row, a gate call.
+- The deadline, the daily minimum, the owner window, this rule, or ending the policy.
+
+A PR that touches one major path is major as a whole. The other user still posts the
+cross-review verdict first, covering the whole diff; the owner reads only the major files.
+
+**Routine — no owner step, closed by the two users:**
+
+- A new task brief under `tasks/` with a new TASK id (the brief lists `tasks/TASK-0NN.md`
+  itself under "Files allowed").
+- `qa/` and `tests/` (tests, helpers, the QA framework), test fixtures, and app-window
+  captures under `shots/` (each under 300 KB).
+- Routine docs: `docs_recovery/HANDOFF.md` (not the gate table), `RESUME.md`,
+  `DAILY_LOG.md`, `USER2_TASKS.md`, `USER3_TASKS.md`, `BALANCE_PLAN_2026-12-26.md`,
+  gate-record text and `docs/evidence/` added with a gate record, and sync lines in
+  `docs/STATE.md` and `docs/PLAN.md` that record a change already decided (no new
+  capability claim, no gate row move, limits unchanged).
+- An append to `docs/ai_engineering_log.md` (append only; never edit an old line; the
+  append-only check in `verify.ps1` still runs on every PR) and `.gitignore` entries for
+  build output.
+
+**How a routine item is closed:** the other user posts one cross-review `APPROVE` verdict
+per `docs/REVIEW_PROMPT.md`; `CI` and `pr-guards` pass; the PR touches no major path; then
+the author or the reviewer merges it into `pilot/integration` with a normal merge (no admin
+override, no force-push, never `main`) and writes the merge hash in the daily line on PR
+#112. If an item is hard to classify, treat it as major and post it for the window.
+
+**Guard change:** `scripts/check_pr_guards.py` no longer lists `docs/ai_engineering_log.md`
+as owner-only, so a routine log append can pass inside a brief. `.github/CODEOWNERS` is
+unchanged.
+
+**PR #156 ruling (2026-12-29):** `feat(qa): publish evidence-based QA framework to main`
+is major as it stands: its base is `main` (a release decision) and it changes
+`.github/workflows/tests.yml`. Its routine part (`qa/`, `tests/`, `docs_recovery/`,
+`docs/STATE.md`, `docs/PLAN.md`, `.gitignore`, `tasks/TASK-028.md`, the log append) can go
+to `pilot/integration` from a branch based on `pilot/integration` and be closed under this
+rule after User 3's cross-review. The 22-line CI change stays a small major PR for the
+owner window, after the QA files are on `pilot/integration`. The release to `main` stays
+with the owner and comes from `pilot/integration`.
+
 ## Coding agent notice (2026-12-28)
 
 Coding agents that work for User 2 or User 3 must read this file before they start a session.
@@ -170,6 +232,10 @@ The load is higher than before because the release deadline is near.
   the "Delegation and fixed owner window" section above. Do not wait for the owner unless your
   item is on the owner-only list.
 - The daily line is due by 18:00 on PR #112; a missed daily minimum is a blocker.
+- Routine work needs no owner step: one cross-review `APPROVE` from the other user plus
+green `CI` and `pr-guards` is enough to merge into `pilot/integration` (never `main`).
+Major items wait for the owner window. The major list is in the "Major vs routine" section
+above.
 
 
 ## What is not in this round

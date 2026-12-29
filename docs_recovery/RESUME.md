@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-28 (standing cross-review policy, increased daily load, delegation and fixed owner window added; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-29 (major vs routine owner attention rule added; standing cross-review policy, increased daily load, delegation and fixed owner window; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 > **Coding agents — load notice (2026-12-28).** The owner raised the daily load to meet the
@@ -18,6 +18,15 @@ Owner: owner
 > `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`, merges into `pilot/integration`, the release,
 > `AGENTS.md`) waits for the owner window: one 60-minute window each working day at 17:00.
 > Gates first: no new code push to `pilot/integration` while a gate run is in flight.
+> Owner attention rule (2026-12-29, TASK-045): the owner keeps all ownership and wants only
+> the major items. Routine work — a new task brief, `qa/` and `tests/`, routine docs, sync
+> lines in `STATE.md`/`PLAN.md`, an append to the log — needs no owner step: one
+> cross-review `APPROVE` from the other user plus green `CI` and `pr-guards` is enough, and
+> the author or the reviewer merges it into `pilot/integration` (never `main`). Major items
+> (any PR to `main`; product code; `.github/`, guard and verification scripts; dependencies;
+> `AGENTS.md`, run sheets, `EVIDENCE.md`, `GATE_FREEZE.md`, the gate table, gate rows;
+> deadline and daily minimum) wait for the owner window. Full lists in
+> `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.
 
 Read this first when taking over with zero context.
 
@@ -41,8 +50,18 @@ git pull --ff-only
 ./.venv/Scripts/python.exe scripts/probe_consent.py
 ```
 
-## Current state (2026-12-28)
+## Current state (2026-12-29)
 
+- **2026-12-29 major vs routine (TASK-045):** the owner keeps all ownership (`CODEOWNERS`,
+  `main` protection, gate rows, release decision, `AGENTS.md`) and wants only the major
+  items at the 17:00 window: any PR to `main`, product code, `.github/` and guard/verify
+  scripts, dependencies, rules and gate state, deadlines. Routine work (task briefs, `qa/`
+  and `tests/`, routine docs, sync lines in `STATE.md`/`PLAN.md`, an append to the log)
+  needs no owner step: one cross-review `APPROVE` plus green `CI` and `pr-guards`, merged
+  into `pilot/integration` by the author or the reviewer. `scripts/check_pr_guards.py` no
+  longer lists the log as owner-only; `CODEOWNERS` and the append-only check are unchanged.
+  PR #156 is major as it stands (base `main`, CI change); its routine part moves to a PR
+  against `pilot/integration`. Brief `tasks/TASK-045.md`; no gate row moved.
 - **2026-12-28 delegation and fixed owner window (TASK-044):** the owner stops writing product
   code and normal docs and keeps the gate role (reads records, moves gate rows, approves merges
   into `pilot/integration`, decides the release). User 2 and User 3 decide alone: order of

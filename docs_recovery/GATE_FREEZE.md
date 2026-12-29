@@ -46,8 +46,11 @@ whether a G3 re-run on this head is needed. This is a known gap, not a silent pa
 either is void. The 2026-12-25 "use `421070b`" answer is superseded. The new head was
 announced on PR #112 before any run.
 
-**Code after the freeze.** None. The last code commit before the freeze is `c87bdf4`; every
-commit after the frozen head is docs-only.
+**Code after the freeze.** No product code. The last product-code commit before the freeze is
+`c87bdf4`; commits after the frozen head were docs-only until 2026-12-29, when TASK-045
+changed `scripts/check_pr_guards.py` and `tests/test_check_pr_guards.py` (the engineering log
+is no longer an owner-only path for a routine append). That does not change app behaviour or
+this frozen head; gate runners still check out `ad54891`.
 
 **Baseline on `ad54891`** (owner checks, not gate evidence): full suite `1686 passed, 6 skipped`; four
 `accept_*.py --fake` reports `PASS` with `acceptance_claim: false`; Ruff clean; policy probe

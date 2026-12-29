@@ -1,11 +1,44 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-28
-Last verified: 2026-12-28 (standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Status: current, 2026-12-29
+Last verified: 2026-12-29 (major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-29 — Major vs routine: owner attention rule (TASK-045)
+
+- **Owner decision (2026-12-29):** "I'm not giving my ownership, but unless it's pretty
+  major I don't want to bother with it." Ownership is unchanged: `.github/CODEOWNERS`, the
+  `main` protection (code-owner review and the `CI` check), the gate rows, the release
+  decision and `AGENTS.md` stay with the owner.
+- **Major (owner window at 17:00):** any PR with base `main`; product code (`engine/`,
+  `integrations/`, `recorder/`, `storage/`, `controller/`, `ui/`, `ai/`, `app.py`); guards,
+  CI and dependencies (`.github/`, `scripts/verify.ps1`, `scripts/check_pr_guards.py`,
+  `scripts/check_log_append_only.py`, dependency files); rules and gate state (`AGENTS.md`,
+  run sheets, `EVIDENCE.md`, `GATE_FREEZE.md`, the gate table, gate rows); the deadline,
+  daily minimum, owner window and this rule. The cross-review verdict comes first; the
+  owner reads only the major files.
+- **Routine (no owner step):** new task briefs under `tasks/`; `qa/` and `tests/`; routine
+  docs in `docs_recovery/`; sync lines in `docs/STATE.md` and `docs/PLAN.md`; an append to
+  `docs/ai_engineering_log.md`; `.gitignore`. Closed by one cross-review `APPROVE` plus
+  green `CI` and `pr-guards`, merged into `pilot/integration` by the author or the reviewer
+  (normal merge, never `main`); the merge hash goes in the daily line.
+- **Guard change:** `scripts/check_pr_guards.py` no longer lists `docs/ai_engineering_log.md`
+  as owner-only; the append-only check in `scripts/verify.ps1` still refuses any edit to an
+  old entry. `.github/CODEOWNERS` is unchanged. The frozen code head stays `ad54891`;
+  `docs_recovery/GATE_FREEZE.md` records that the guard script and its test changed (no
+  product code).
+- **PR #156 ruling:** major as it stands (base `main`, `.github/workflows/tests.yml`). Ask
+  User 2 to move the routine part to a PR against `pilot/integration` (User 3
+  cross-reviews; closed under the routine rule) and keep the 22-line CI change as a small
+  major PR for the owner window; the release to `main` stays with the owner and comes from
+  `pilot/integration`.
+- **Docs:** new `tasks/TASK-045.md`; `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (major vs
+  routine section, PR #156 ruling, coding-agent notice), `USER2_TASKS.md`,
+  `USER3_TASKS.md`, `RESUME.md`, `docs/STATE.md`, `docs/PLAN.md`, `docs/COLLABORATOR.md`,
+  `docs/WORKING_AGREEMENT.md`. No product code changed; no gate row moved.
 
 ## 2026-12-28 — Delegation and fixed owner window (TASK-044)
 

@@ -18,6 +18,16 @@
 > owner unless your item is on the owner-only list. Guardrails: gates first (no new code push
 > while a gate run is in flight), the fix author never runs or reviews that gate, one fix round
 > per gate. Details: `docs_recovery/REVIEW_QUEUE_2026-12-26.md` and `tasks/TASK-044.md`.
+>
+> **Owner attention rule (2026-12-29, TASK-045):** the owner keeps all ownership and wants
+> only the major items. Routine work — a new task brief, `qa/` and `tests/`, routine docs,
+> sync lines in `STATE.md`/`PLAN.md`, an append to the log — needs no owner step: one
+> cross-review `APPROVE` from User 3 plus green `CI` and `pr-guards` is enough, and the
+> author or the reviewer merges it into `pilot/integration` (never `main`). Major items
+> (any PR to `main`; product code; `.github/`, guard and verification scripts; dependencies;
+> `AGENTS.md`, run sheets, `EVIDENCE.md`, `GATE_FREEZE.md`, the gate table, gate rows;
+> deadline and daily minimum) wait for the owner window. The full lists and the PR #156
+> ruling are in `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.
 
 ## Current assignment — balanced remaining lanes (2026-12-26)
 

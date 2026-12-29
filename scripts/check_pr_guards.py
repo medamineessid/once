@@ -40,7 +40,12 @@ DEPENDENCY_FILES = frozenset(
 #: Accounts whose pull requests skip the task-brief scope rule.
 OWNER_LOGINS = frozenset({"medamineessid"})
 
-#: Paths only the owner may change, whatever a brief says.
+#: Paths only the owner may change, whatever a brief says. These are the major
+#: paths from TASK-045 (owner decision 2026-12-29). Routine paths (task briefs,
+#: `qa/`, `tests/`, routine docs and an append to the engineering log) may be
+#: merged by the two users after a cross-review APPROVE and green CI, inside
+#: the brief; the append-only check in `scripts/verify.ps1` still refuses any
+#: edit to an old log entry.
 OWNER_ONLY = (
     "engine/",
     "storage/",
@@ -49,7 +54,6 @@ OWNER_ONLY = (
     "integrations/",
     ".github/",
     "ui/styles/__init__.py",
-    "docs/ai_engineering_log.md",
     "scripts/verify.ps1",
     "scripts/check_log_append_only.py",
 )
