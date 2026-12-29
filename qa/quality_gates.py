@@ -1,15 +1,12 @@
 """Evidence-based quality gates.
 
-Thresholds were established only after measuring the repository baseline:
-full automated suite at base commit 897310d produced 1414 passed, 4 opt-in
-real-desktop skips, and 89.09% combined coverage over engine/storage/controller
-(engine 90.00%, storage 90.98%, controller 86.63%). After adding the QA layers
-and the Git-attribution, report, JUnit and skip regressions, the extended
-profile measured 1615 passed, 0 skipped, and 89.18% combined coverage (engine
-90.09%, storage 91.12%, controller 86.71%). Publication-prep redaction and
-filename-selection regressions add 16 tests; the passed-test floors below are
-raised by 16 while the coverage and real-desktop floors are unchanged. The
-thresholds below are floors, not targets, and never count skipped tests as passed.
+Thresholds were established only after measuring the repository baseline on
+`main`: the QA profiles measured fast=332, integration=68, safety=423,
+extended=1407 passed tests, and 89.16% combined coverage over
+engine/storage/controller (engine 89.70%, storage 89.43%, controller 88.15%).
+`pilot/integration` carries additional test files not present on `main`, so
+its higher measured baselines cannot be used as floors here. The thresholds
+below are floors, not targets, and never count skipped tests as passed.
 """
 
 from __future__ import annotations
@@ -30,18 +27,20 @@ from qa.profiles import REQUIRED_RELEASE_PROFILES
 
 MIN_TOTAL_COVERAGE_PERCENT = 89.0
 MIN_PACKAGE_COVERAGE_PERCENT: dict[str, float] = {
-    "engine": 89.9,
-    "storage": 90.9,
+    "engine": 89.7,
+    "storage": 89.4,
     "controller": 86.5,
 }
 
-# Updated from measured profile baselines in this QA change. A gate fails if a
-# profile silently loses passed tests compared with the measured baseline.
+# Updated from measured profile baselines on `main`. A gate fails if a profile
+# silently loses passed tests compared with the measured baseline. Baselines
+# reflect what `main` can run (pilot/integration carries additional test files
+# not present on `main`, so its higher floors cannot be used here).
 MIN_PASSED_BY_PROFILE: dict[str, int] = {
-    "fast": 348,
-    "integration": 89,
-    "safety": 479,
-    "extended": 1631,
+    "fast": 332,
+    "integration": 68,
+    "safety": 423,
+    "extended": 1407,
     "real-desktop": 4,
 }
 
