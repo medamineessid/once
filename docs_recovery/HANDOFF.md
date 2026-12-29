@@ -1,11 +1,34 @@
 # Pilot handoff — state and next actions
 
 Status: current, 2026-12-29
-Last verified: 2026-12-29 (major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes; G3 re-run on `ad54891` required before release) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G3 **Passed 2026-12-22** on `421070b` only; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Last verified: 2026-12-29 (G3 **Passed 2026-12-29** on `ad54891` from the 2026-12-26 re-run record; G5 observer answer 2026-12-29; major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-29 — G3 Passed on `ad54891`; G5 observer answer (owner call)
+
+- **G3 re-run record read (owner call 2026-12-29):** User 3 posted the `docs/RUN_SHEET_G3.md`
+  record on PR #112 on 2026-12-26 (comment `8094645958`) on frozen head `ad54891`. Record:
+  baseline run `1da59fec` SUCCEEDED; renamed-target run `544289b1` FAILED (`Could not find the
+  'once-g3-target' listitem in g3-ad54891-run. after 1 attempt(s).`); retry `94387490` SUCCEEDED
+  with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and
+  `override_applied=step-2`; own-window and password refusals quoted; restart restore and
+  stale-target refusal verified; `accept_repair.py --fake` PASS with `acceptance_claim: false`.
+  All template fields complete; User 3 did not author the repair panel or the retry backend.
+  **Owner decision: G3 Passed 2026-12-29 on `ad54891`.** The 2026-12-22 pass on `421070b`
+  stays history. No other gate row moved.
+- **G5 observer answer (owner):** User 3 asked on 2026-12-25 (`8068234493`) whether another
+  eligible observer runs the P3–P4 sessions or which flow outside User 3's authorship User 3
+  may observe. User 3 authored the recorder and recording flow a session uses, the owner
+  authored the review/approval/run part, and User 2 authored engine/approval files; no team
+  member is an eligible independent observer and the owner cannot self-clear. **Owner answer:
+  User 3 cannot observe P3–P4 sessions; no sessions are scheduled; G5 stays Not called — DEFER
+  (0 participants).** A session may run only under an observer who wrote no code in this
+  repository, after the owner reads the record; pack `docs_recovery/G5_DECISION_PACK.md`.
+- **Not changed:** frozen code head `ad54891`; G2 not called (no record; issue #143 open); G4
+  withdrawn; PR #112 open and `DIRTY`; release DEFER.
 
 ## 2026-12-29 — Major vs routine: owner attention rule (TASK-045)
 
@@ -494,9 +517,9 @@ test and the narrow Calculator P0-05 replay are the only real-desktop runs so fa
 | G0 | Prepared, not accepted | Collaborator confirmation |
 | G1 | **Passed 2026-12-06**; first release **merged as `c0561d3`** | User 2 independently reviewed `684b9c0..2411c32` on a clean `4d7dcec` tree and recorded PASS on #50; the #74 fix was independently reviewed by the owner before integration. P0-03 moves to Passed. The first `pilot/integration` -> `main` release PR (#86, head `ec1f214`) merged after owner approval as `c0561d3`; post-merge CI run `47676673792` -> success. Follow-ups merged: #85 (U3 #44 mapping + replay, `a7f6d75`) after a green full-suite CI rerun, and #87 (U3-6 review page, `d63e691`) after owner review; pr-guards release-PR exemption merged as `3572c19` (PR #90) |
 | G2 | Not called | The #96 `Edit` fallback is merged (#102); no G2 record exists. **Ready from re-frozen head `ad54891` (2026-12-26):** `docs/RUN_SHEET_G2.md` + `tasks/TASK-025.md`, default runner User 2. `421070b` cannot finish the sheet. No gate result exists |
-| G3 | **Passed 2026-12-22** | User 3 ran the repair loop on a real desktop from frozen `421070b` and posted the record on PR #112 at 12:45 UTC (corrected 13:31 UTC: local suite `1655 passed, 6 skipped`); the owner read it and called the gate the same day. Retry `96536fbd` SUCCEEDED, prior step `SKIPPED` / `Not repeated: completed in an earlier run.`, `override_applied=step-2`, restart and stale-target refusal verified. Independence basis: User 3 did not author the repair panel/backend, pick mode, override storage or history UI; `d9699ca` is an approved-override safety guard in the shared approval gate. See the 2026-12-22 afternoon section and `EVIDENCE.md` |
+| G3 | **Passed 2026-12-29** on `ad54891` | User 3 ran the repair loop on a real desktop from frozen `ad54891` and posted the record on PR #112 on 2026-12-26 (comment `8094645958`); the owner read it and called **G3 Passed 2026-12-29 on `ad54891`** (earlier pass 2026-12-22 on `421070b`, superseded by the re-freeze). Baseline `1da59fec` SUCCEEDED; renamed-target run `544289b1` FAILED (`Could not find the 'once-g3-target' listitem in g3-ad54891-run. after 1 attempt(s).`); retry `94387490` SUCCEEDED with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and `override_applied=step-2`; own-window and password refusals quoted; restart restore and stale-target refusal verified. Independence: User 3 did not author the repair panel or the retry backend. See the 2026-12-29 section and `EVIDENCE.md` |
 | G4 | Not called — withdrawn | Owner decision 2026-12-21: no eligible independent runner (all three team members authored files on the tested launch/click/inspect/close path; the owner cannot self-clear); the Windows 10 `CalculatorResults` mismatch in `scripts/accept_second_app.py` is recorded as a harness defect. Do not run `docs/RUN_SHEET_G4.md` in this window |
-| G5 | Not called — DEFER | Go/no-go decision. **Pack ready:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). 0 participants; the "G2 record read" precondition is also unmet, so sessions are blocked |
+| G5 | Not called — DEFER | Go/no-go decision. **Pack ready:** `docs_recovery/G5_DECISION_PACK.md` (consent, 35-minute script, per-participant row, thresholds fixed before any session). 0 participants; the "G2 record read" precondition is also unmet, so sessions are blocked. **Owner answer 2026-12-29:** User 3 authored the recorder/recording flow a session uses, so User 3 cannot observe P3–P4; no other eligible team observer exists; G5 stays DEFER; a session needs an observer who wrote no code in this repository |
 
 The author of a fix cannot be its independent reviewer. G1 satisfied that rule both ways: User 2
 reviewed User 1's policy code, and User 1 reviewed User 2's #74 fix.

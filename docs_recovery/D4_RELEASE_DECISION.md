@@ -1,7 +1,7 @@
 # D4 release and go/no-go decision — 2026-12-17
 
-Status: recorded, 2026-12-17; G3 **Passed 2026-12-22**; G4 withdrawn; G5 DEFER; release DEFER (2026-12-22 decision below)
-Last verified: 2026-12-26 · frozen code `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`; supersedes `421070b`, `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; no code after `ad54891`; docs after it are docs-only)
+Status: recorded, 2026-12-17; G3 **Passed 2026-12-22** on `421070b` and **Passed 2026-12-29** on `ad54891`; G4 withdrawn; G5 DEFER; release DEFER (2026-12-22 decision and 2026-12-29 update below)
+Last verified: 2026-12-29 · frozen code `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`; supersedes `421070b`, `6585635`, `e3e6c70`, `fed15d9`, `1ef35e1` before any gate run; no code after `ad54891`; docs after it are docs-only)
 Owner: User 1 (owner)
 
 > **2026-12-26 update:** the freeze moved to `ad54891` for G2 because `421070b` cannot finish the
@@ -174,6 +174,13 @@ independent person in the window. A fake run was not substituted.
   G5 participants; the G5 "G2 record read" precondition is unmet. PR #112 head `1efa211` is green
   on CI, pr-guards and SonarCloud. Decision stays **G5 DEFER, release DEFER**; conditions 2, 4
   and 5 remain open (condition 5 written in the 2026-12-22 decision below).
+- 2026-12-29 — Owner read User 3's G3 re-run record on `ad54891` (PR #112 comment
+  `8094645958`, 2026-12-26) and called **G3 Passed 2026-12-29 on `ad54891`**; the 2026-12-22 pass
+  on `421070b` stays history. Owner answer on G5 observer eligibility (`8068234493`): User 3
+  cannot observe P3–P4 sessions (User 3 wrote the recorder and recording flow the session uses);
+  no other eligible team observer exists; G5 stays **Not called — DEFER** (0 participants). G2
+  still has no record; PR #112 is DIRTY on `README.md`, `docs/README.md` and
+  `docs/ai_engineering_log.md`; release stays **DEFER**.
 
 ## 2026-12-22 decision (close of the 5-day window; hard stop 18:00)
 
@@ -233,3 +240,37 @@ the records support.
 | G3 | **Passed 2026-12-22** | Independent record on `421070b`, read by the owner |
 | G4 | **Not called — withdrawn** | No eligible independent runner |
 | G5 | **Not called — DEFER** | 0 participants; G2-read precondition unmet |
+
+## 2026-12-29 update (owner, AI-assisted)
+
+- **G3 — PASS on `ad54891` (called 2026-12-29).** User 3 posted the `docs/RUN_SHEET_G3.md`
+  record on PR #112 on 2026-12-26 (comment `8094645958`) on frozen head `ad54891` (head line
+  `ad54891 test(docs): accept an explicit no-code-after-freeze statement`). Record: baseline run
+  `1da59fec` SUCCEEDED; renamed-target run `544289b1` FAILED with
+  `Could not find the 'once-g3-target' listitem in g3-ad54891-run. after 1 attempt(s).`; retry
+  `94387490` SUCCEEDED with step 1 `SKIPPED` / `Not repeated: completed in an earlier run.` and
+  `override_applied=step-2`; own-window and password refusals quoted; restart restore and
+  stale-target refusal verified. All template fields are filled. Independence: User 3 did not
+  author the repair panel or the retry backend. The 2026-12-22 pass on `421070b` stays history.
+- **G5 — observer answer.** Owner answer to User 3's 2026-12-25 question (`8068234493`): a G5
+  session uses the recorder and recording flow User 3 authored, and the review/approval/run
+  part the owner authored; no team member is an eligible independent observer and the owner
+  cannot self-clear. User 3 cannot observe P3–P4 sessions; no session is scheduled; G5 stays
+  **Not called — DEFER** (fewer than three participants). A session may run only under an
+  observer who wrote no code in this repository, after the owner reads the record.
+- **G2 — not called.** Still no record; issue #143 stays open; User 2 posted no daily line on
+  2026-12-29.
+- **Release — DEFER.** PR #112 stays open and is DIRTY (conflicts in `README.md`,
+  `docs/README.md`, `docs/ai_engineering_log.md` against `main` `b1bc1a0`). Condition 2 is still
+  open because G2 has no record; condition 4 has no owner approval on #112.
+
+### Gate state at 2026-12-29
+
+| Gate | State | Basis |
+| --- | --- | --- |
+| G0 | Prepared, not accepted | Scope recorded in the daily log |
+| G1 | **Passed 2026-12-06** | Independent review by User 2 on `4d7dcec`; see `EVIDENCE.md` |
+| G2 | **Not called** | No record posted |
+| G3 | **Passed 2026-12-29** on `ad54891` | Re-run record by User 3 (2026-12-26), read by the owner |
+| G4 | **Not called — withdrawn** | No eligible independent runner |
+| G5 | **Not called — DEFER** | 0 participants; observer eligibility answered 2026-12-29 |

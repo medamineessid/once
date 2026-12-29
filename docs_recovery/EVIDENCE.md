@@ -36,9 +36,9 @@ artefact has been linked.
 | G0 | Not called | Prepared; collaborator confirmation pending | `DAILY_LOG.md` 2026-11-30 |
 | G1 | Called 2026-12-06 | **PASS** | #50 review by `@AzerNaouai`; `scripts/g1_review.py` on `4d7dcec`; PR #79, #81, #82; G1 section below | User 2 independent review of the User 1 policy code; User 1 independent review of the User 2 #74 fix | P0-03 moves to Passed; first `pilot/integration` -> `main` release is allowed |
 | G2 | Not called | Blocked attempt 2026-12-07, no result | G2 attempt section below | The desktop had no `Untitled - Notepad` window; focus failed and every later step was SKIPPED. Nothing was driven, so no gate result exists |
-| G3 | Called 2026-12-22 | **PASS** | PR #112 comment by User 3, 2026-12-22 12:45 UTC (correction 13:31 UTC); owner read and decision 2026-12-22; section at the end | Record on frozen `421070b`: retry `96536fbd` SUCCEEDED, prior step `SKIPPED` / `Not repeated: completed in an earlier run.`, `override_applied=step-2`, restart and stale-target refusal verified; independence basis stated by the owner |
+| G3 | Called 2026-12-22; re-run called 2026-12-29 | **PASS** on `421070b` (2026-12-22) and **PASS** on `ad54891` (2026-12-29) | PR #112 comment by User 3, 2026-12-22 12:45 UTC (correction 13:31 UTC); PR #112 comment by User 3, 2026-12-26 (`8094645958`) on `ad54891`; owner read and decision 2026-12-22 and 2026-12-29; section at the end | Record on frozen `421070b`: retry `96536fbd` SUCCEEDED, prior step `SKIPPED` / `Not repeated: completed in an earlier run.`, `override_applied=step-2`, restart and stale-target refusal verified. Re-run on frozen `ad54891`: baseline `1da59fec` SUCCEEDED; failed run `544289b1` FAILED (`Could not find the 'once-g3-target' listitem in g3-ad54891-run. after 1 attempt(s).`); retry `94387490` SUCCEEDED; step 1 `SKIPPED` with the not-repeated message; `override_applied=step-2`; restart and stale-target refusal verified |
 | G4 | Not called — withdrawn | — | Owner decision on PR #112, 2026-12-21 13:43 UTC | No eligible independent runner (all three authored files on the tested path); Calculator harness Windows 10 `CalculatorResults` mismatch recorded as harness defect |
-| G5 | Not called | DEFER: 0 participants observed |  | "G2 record read" precondition also unmet (no G2 record) |
+| G5 | Not called | DEFER: 0 participants observed |  | "G2 record read" precondition also unmet (no G2 record). Owner answer 2026-12-29: User 3 cannot observe P3–P4 (authored the recorder/recording flow); no eligible team observer; a session needs an observer who wrote no code in this repository |
 
 D4 decision (2026-12-17): G5 is **DEFER** (fewer than three participants observed) and the
 release to `main` is **DEFER** (PR #112 unmerged). G2, G3 and G4 were not called because no
@@ -444,3 +444,17 @@ Owner checks only; no gate row moved, no evidence level moved, no real-desktop r
   `REFUSED`; `probe_consent.py` `0 network calls / 1 network call`; `g1_review.py` exit 0. No
   real-desktop run; G2–G5 states unchanged (G2 not called, G3 Passed on `421070b`, G4
   withdrawn, G5 DEFER); PR #112 open and DEFER.
+
+## G3 re-run PASS on `ad54891` (2026-12-29; owner read and call)
+
+- **Record:** PR #112 comment by User 3 (`@Hedi-Choukeni`), 2026-12-26, posted verbatim from `origin/pilot/integration` (`5fd0dbe`), comment `8094645958`.
+- **Head:** `ad54891 test(docs): accept an explicit no-code-after-freeze statement` (matches the frozen head).
+- **Machine:** Windows 10 Pro 10.0.19045, 64-bit, English UI (en-US; system locale en-GB), 125% scaling.
+- **`accept_repair.py --fake`:** PASS, `acceptance_claim: false`, first run FAILED, prior step SKIPPED, one repair recorded, no real pick or click.
+- **Baseline run `1da59fec-1f79-496b-b08e-e1f700203261`:** SUCCEEDED (the click opened `once-g3-target.txt`; the verify step checked `once-g3-verify.txt`).
+- **Failed run `544289b1-5cc6-4e27-8df7-16464358cd39`:** FAILED — `Could not find the 'once-g3-target' listitem in g3-ad54891-run. after 1 attempt(s).`
+- **Repair:** old target shown: no (first repair; the panel said "This step has no saved control to replace."); picked line `Automation id: 0 · Role: ListItem · Name: once-g3-target-renamed · Program: explorer.exe`; own-window refusal `That is Once's own window. Point at the application you are automating.`; password refusal `This is a password field. Once will not record it.`
+- **Retry run `94387490-387e-4aad-b0b1-4b353acd8b4a`:** SUCCEEDED; step 1 `SKIPPED` — `Not repeated: completed in an earlier run.`; `override_applied=step-2`; history line `Step "Open target file" retry today at 14:45: Succeeded.`
+- **Restart:** repair state and authorized folder survived; the stale target after editing the automation was refused with `The saved target is out of date` and the retry stayed disabled.
+- **What the record could not check:** G3 itself (not self-called); one control type only; no G2 tour; smart replay stayed off; full suite on `ad54891` `1686 passed, 6 skipped`; `--fake` is backend proof only.
+- **Owner call 2026-12-29:** all template fields are complete; independence basis: User 3 did not author the repair panel, retry backend or pick mode. **G3 Passed 2026-12-29 on `ad54891`.** The 2026-12-22 pass on `421070b` stays history. No other gate row moved; frozen code head unchanged. Announcement: https://github.com/medamineessid/once/pull/112#issuecomment-8194756342

@@ -1,7 +1,6 @@
 # Gate freeze — authoritative code head
 
-Status: current · Last verified: 2026-12-26 (re-frozen for G2 after the 2026-12-25 head was
-found unable to complete the G2 sheet) · Owner: User 1 (`@medamineessid`)
+Status: current · Last verified: 2026-12-29 (G3 re-run record on `ad54891` read and called Passed; frozen head unchanged) · Owner: User 1 (`@medamineessid`)
 
 Authoritative frozen code head: `ad54891` (`ad548918de213dd283a82813158cd58f937bcb20`)
 
@@ -72,6 +71,11 @@ the repair panel or the retry backend, so the independence basis of the 2026-12-
 holds. G3 stays **Passed 2026-12-22 on `421070b` only**; the re-run record on `ad54891` is read
 by the owner and recorded in `EVIDENCE.md` like any other record. The row moves only after that
 read.
+
+**Update 2026-12-29:** User 3 posted the re-run record on `ad54891` on 2026-12-26 (PR #112
+comment `8094645958`). The owner read it and called **G3 Passed 2026-12-29 on `ad54891`**; the
+earlier `421070b` pass stays history. The frozen code head stays `ad54891`; no code merge was
+made.
 
 ## Head confirmed for G2 — 2026-12-25 (superseded 2026-12-26)
 

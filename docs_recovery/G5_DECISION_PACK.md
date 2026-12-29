@@ -1,7 +1,7 @@
 # G5 decision pack — real-user sessions and the go/no-go decision
 
-Status: prepared, no session run · 2026-12-13 · updated 2026-12-22 (0 participants; "G2 record read" precondition unmet — no G2 record)
-Last verified: 2026-12-22 · no participant has been observed yet
+Status: prepared, no session run · 2026-12-13 · updated 2026-12-22 (0 participants; "G2 record read" precondition unmet — no G2 record) · updated 2026-12-29 (observer eligibility answered: no team member is eligible; G5 stays DEFER)
+Last verified: 2026-12-29 · no participant has been observed yet
 Owner: User 1 (owner) · Sessions may be run by any team member who did not
 write the code the participant uses, with the owner present or reading the record
 
@@ -43,6 +43,19 @@ already been called.
 
 Record only the answers (yes/no), never the participant's name in the evidence
 document — use `P1`, `P2`, …
+
+## Owner answer 2026-12-29 — observer eligibility
+
+User 3 asked on PR #112 (`8068234493`) whether another eligible observer runs the P3–P4
+sessions or which flow outside User 3's authorship User 3 may observe.
+
+**Owner answer (2026-12-29):** a G5 session uses the recorder and the recording flow, which
+User 3 authored, and the review/approval/run part, which the owner authored; User 2 also
+authored engine and approval files on that flow. Therefore User 3 cannot observe P3–P4
+sessions, no other eligible observer exists on the team, and the owner cannot self-clear.
+G5 stays **Not called — DEFER** (0 participants). A session may run only under an observer
+who wrote no code in this repository, with the owner reading the record first; the
+preconditions above still apply.
 
 ## Session script (35 minutes)
 

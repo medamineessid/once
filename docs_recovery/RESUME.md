@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-29 (major vs routine owner attention rule added; standing cross-review policy, increased daily load, delegation and fixed owner window; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-22** on `421070b`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2026-12-29 (major vs routine owner attention rule added; standing cross-review policy, increased daily load, delegation and fixed owner window; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-29** on `ad54891` (2026-12-22 pass on `421070b`); G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 > **Coding agents — load notice (2026-12-28).** The owner raised the daily load to meet the
@@ -57,7 +57,9 @@ git pull --ff-only
   `17 passed`); merge waits for User 2's peer review and the G2 record on `ad54891`. G3
   re-run record on `ad54891` complete, owner call pending. PR #112 is `DIRTY` (conflicts in
   `README.md`, `docs/README.md`, `docs/ai_engineering_log.md` with `main` `b1bc1a0`); release
-  DEFER. G5 observer question still open. Review-queue record table filled for User 3 R1–R7.
+  DEFER. Review-queue record table filled for User 3 R1–R7. Owner call later on 2026-12-29:
+  G3 **Passed on `ad54891`** from the 2026-12-26 re-run record; G5 observer answer: User 3
+  cannot observe P3–P4, no eligible team observer, G5 stays DEFER; G2 not called.
 - **2026-12-29 major vs routine (TASK-045):** the owner keeps all ownership (`CODEOWNERS`,
   `main` protection, gate rows, release decision, `AGENTS.md`) and wants only the major
   items at the 17:00 window: any PR to `main`, product code, `.github/` and guard/verify
