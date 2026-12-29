@@ -11,6 +11,10 @@
 
 Status: current · Last verified: 2026-12-23 · base `pilot/integration` `92f016c` · Owner: owner
 
+> The refreshed README is now on `main`. The verified feature rows and screenshots
+> were checked on `pilot/integration` (`6ba87f4`); `main` itself still carries the
+> earlier G1 release code (`c0561d3`) until release PR #112 is merged.
+
 ## Demo
 
 <p align="center">
@@ -73,9 +77,9 @@ py -3.14 -m venv .venv
 ```
 
 Once opens on **Home** with two entry points: **Record** (perform the task once) and
-**Build** (place the steps yourself). `Once.cmd` starts the app without a terminal window
-when the `.venv` folder already exists. The older diagnostic window is still reachable with
-`--classic`.
+**Build** (place the steps yourself). On `pilot/integration`, `Once.cmd` starts the app
+without a terminal window when the `.venv` folder already exists. The older diagnostic
+window is still reachable with `--classic`.
 
 **Run the checks** (the test suite is offscreen and uses fake providers; tests never touch a
 real desktop):

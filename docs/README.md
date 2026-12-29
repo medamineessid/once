@@ -1,14 +1,14 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-12-24 · `pilot/integration c566329`
+Last verified: 2026-12-29 · `pilot/integration` (PR #112 merge of `main`; docs only)
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
 or historical, and which lane owns it. A document that is not in this table is
 not a living document: it is history under `docs/archive/`, or it is one of the
-conventional root files (`README.md`, `CHANGELOG.md`, `AGENTS.md`, and the
-notices).
+conventional root files (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
+`AGENTS.md`, and the notices).
 
 ## Naming
 

@@ -2776,6 +2776,15 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - Outcome: PASSED (G1 called; first main release pending a collaborator-authored PR)
 - Human review:
 
+
+## 2026-12-23 — README refresh published on main   (commit: pending)
+- Task: make the refreshed README, banner, screenshots and contributor guides visible on the default branch `main` without merging the deferred release PR #112.
+- AI contribution: `README.md` from the verified `pilot/integration` refresh (with a note that the verified rows and screenshots were checked on `pilot/integration` and that `main` still has the earlier G1 code); new `CONTRIBUTING.md`, `docs/RECORD_DEMO.md`, `docs/DEMO.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.yml`, `assets/readme/{banner.svg,demo-placeholder.svg,social-preview.png}` and `docs/screenshots/readme/{home,details,automations,activity}.png`; no app, engine, controller, ui, storage, integration or test code changed.
+- Defect found: the refreshed README was only on `pilot/integration`; the public repository home reads `main`, which still showed the 2026-11-26 README. `main` requires a review and the deferred release PR #112 cannot be merged just for README changes, so the README refresh was cherry-picked as a docs-only change on `main` and the owner explicitly authorized landing it.
+- Verification: `python3 -m pytest -q tests/test_docs_index.py tests/test_docs_truth.py tests/test_governance_docs.py tests/test_team_plan_docs.py` -> `26 passed in 0.12s`; `python3 scripts/check_log_append_only.py origin/main docs/ai_engineering_log.md --mode prefix` -> `PASS: docs/ai_engineering_log.md only grew since origin/main`; issue-template YAML parsed; all local README links resolve; four README screenshots are 61-106 KB (under 300 KB). No real-desktop run; no gate called or moved.
+- Outcome: PASSED
+- Human review:
+
 ## 2026-12-06 — P0-05 independent rerun harness   (commit: pending)
 - Task: make the pending P0-05 independent rerun one command, and refuse to report a pass when the
   real-desktop L2 test was skipped.
@@ -4082,5 +4091,3 @@ Append-only. Format per AGENTS.md. Human fills in the "Human review" line.
 - AI contribution: read User 3's G3 re-run record on `ad54891` (PR #112 comment `8094645958`, 2026-12-26) against `docs/RUN_SHEET_G3.md`; moved the G3 row to **Passed 2026-12-29 on `ad54891`** in `docs_recovery/HANDOFF.md`, `docs_recovery/EVIDENCE.md` (gate table plus new section), `docs_recovery/GATE_FREEZE.md`, `docs/RUN_SHEET_G3.md`, `docs_recovery/D4_RELEASE_DECISION.md` and the sync lines in `docs/STATE.md`, `docs/PLAN.md`, `docs_recovery/RESUME.md`; answered User 3's 2026-12-25 observer question in `docs_recovery/G5_DECISION_PACK.md` (new section) and posted it on PR #112 (`8194756342`) and issue #41 (`8194756928`).
 - Defect found: none in the G3 record; all template fields were present. The G5 observer question had been open since 2026-12-25 and no team member is an eligible observer of the full session flow (User 3 authored the recorder/recording flow; owner authored review/approval/run; User 2 authored engine/approval files). G2 has no record; PR #112 stays DIRTY; PR #154 not merged (User 2 peer review missing, gates-first rule).
 - Verification: `gh pr comment 112` -> https://github.com/medamineessid/once/pull/112#issuecomment-8194756342; `gh issue comment 41` -> https://github.com/medamineessid/once/issues/41#issuecomment-8194756928; guard and doc tests, both append-only checks, Ruff and `wc -l` rerun after this append (results in the final report). No product code changed; only the G3 row moved; frozen head unchanged; no merge.
-- Outcome: PASSED
-- Human review:
