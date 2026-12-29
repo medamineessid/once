@@ -261,11 +261,12 @@ above.
 | Item | Reviewer | Verdict comment | Recorded |
 | --- | --- | --- | --- |
 | User 2 R1–R8 | `@AzerNaouai` | not posted | no |
-| User 3 R1–R7 | `@Hedi-Choukeni` | not posted | no |
-| Peer review PR #154 (User 3's PR) | `@AzerNaouai` | not posted | no |
-| Peer review `c87bdf4` (User 3 R6) | `@Hedi-Choukeni` | not posted | no |
-| Standing cross-review: every new User 3 item | `@AzerNaouai` | ongoing — none posted yet | no |
-| Standing cross-review: every new User 2 item | `@Hedi-Choukeni` | ongoing — none posted yet | no |
+| User 3 R1–R7 | `@Hedi-Choukeni` | 7 verdict comments, all `APPROVE`, 2026-12-26: R4 `8094223148`, R1 `8094224127`, R2 `8094225320`, R3 `8094226348`, R5 `8094227419`, R6 `8094228329`, R7 `8094229425` | yes |
+| Peer review PR #154 (User 3's PR) | `@AzerNaouai` | not posted (owner code-owner review `APPROVE` posted 2026-12-29 on `18a50ee`; merge still waits for this peer review) | no |
+| Peer review `c87bdf4` (User 3 R6) | `@Hedi-Choukeni` | posted — User 3 R6 verdict `8094228329` | yes |
+| Standing cross-review: every new User 3 item | `@AzerNaouai` | PR #154 peer review not posted; PR #155 awaits review | no |
+| Standing cross-review: every new User 2 item | `@Hedi-Choukeni` | PR #156 cross-review `APPROVE` with the condition that PR #156 must not merge to `main`, 2026-12-29 `8193993316` (PR later closed as redundant) | yes |
 
-Status: no review verdict posted yet. This file is updated only by the owner after a reviewer
-posts a verdict.
+Status: the owner filled this table on 2026-12-29 from the posted comments. User 3 R1–R7 are
+recorded; User 2 R1–R8 are still not posted. This file is updated only by the owner after a
+reviewer posts a verdict.

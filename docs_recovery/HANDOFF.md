@@ -45,8 +45,27 @@ handoff; update it in every meaningful PR/session (see "Update protocol").
   https://github.com/medamineessid/once/pull/156#issuecomment-8193895894
 - **Docs:** new `tasks/TASK-045.md`; `docs_recovery/REVIEW_QUEUE_2026-12-26.md` (major vs
   routine section, PR #156 ruling, coding-agent notice), `USER2_TASKS.md`,
-  `USER3_TASKS.md`, `RESUME.md`, `docs/STATE.md`, `docs/PLAN.md`, `docs/COLLABORATOR.md`,
-  `docs/WORKING_AGREEMENT.md`. No product code changed; no gate row moved.
+  `USER3_TASKS.md`, `RESUME.md`, `docs/STATE.md`, `docs/PLAN.md`, `docs/COLLABORATOR.md`, `docs/WORKING_AGREEMENT.md`. No product code changed; no gate row moved.
+- **Owner check (2026-12-29, TASK-045 follow-up):**
+  - **PR #154 (`ui/`, head `18a50ee`)** — owner code-owner review **APPROVE** (review
+    https://github.com/medamineessid/once/pull/154#pullrequestreview-6548951189): scope OK
+    (three code/test files, `tasks/TASK-046.md`, six captures), no test deleted or weakened,
+    `tests/test_activity_page.py` 17 passed, Ruff clean, `CI` pass, `pr-guards` pass, Sonar
+    pass, six captures viewed. Not merged: User 2's peer review is still missing (0 peer
+    reviews) and the gates-first rule holds new code merges until the G2 record on `ad54891`
+    exists.
+  - **G3 re-run record on `ad54891`** (User 3, 2026-12-26, comment `8094645958`) — read
+    against `docs/RUN_SHEET_G3.md`: all template fields present, reviewer did not author the
+    repair panel or the retry backend. Ready for the owner gate decision; no row moved.
+  - **PR #112** release is `DIRTY`: conflicts in `README.md`, `docs/README.md` and
+    `docs/ai_engineering_log.md` against `main` `b1bc1a0` (README refresh). Release stays
+    **DEFER**.
+  - **G5 observer question** (User 3, 2026-12-25, comment `8068234493`) — still open:
+    whether another eligible observer runs the P3–P4 sessions, or which flow outside User 3's
+    authorship User 3 may observe.
+  - **Review-queue record table** filled from the posted comments: User 3 R1–R7 recorded (all
+    `APPROVE`, 2026-12-26); User 2 R1–R8 still not posted; PR #156 cross-review by User 3
+    posted (`8193993316`); PR #154 peer review and PR #155 cross-review still open with User 2.
 
 ## 2026-12-28 — Delegation and fixed owner window (TASK-044)
 

@@ -52,6 +52,12 @@ git pull --ff-only
 
 ## Current state (2026-12-29)
 
+- **2026-12-29 owner check (TASK-045 follow-up):** PR #154 (`ui/`, `18a50ee`) got the owner
+  code-owner review `APPROVE` (CI, pr-guards, Sonar pass; six captures viewed; focused tests
+  `17 passed`); merge waits for User 2's peer review and the G2 record on `ad54891`. G3
+  re-run record on `ad54891` complete, owner call pending. PR #112 is `DIRTY` (conflicts in
+  `README.md`, `docs/README.md`, `docs/ai_engineering_log.md` with `main` `b1bc1a0`); release
+  DEFER. G5 observer question still open. Review-queue record table filled for User 3 R1–R7.
 - **2026-12-29 major vs routine (TASK-045):** the owner keeps all ownership (`CODEOWNERS`,
   `main` protection, gate rows, release decision, `AGENTS.md`) and wants only the major
   items at the 17:00 window: any PR to `main`, product code, `.github/` and guard/verify
