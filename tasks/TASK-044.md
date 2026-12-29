@@ -58,4 +58,6 @@ PR; this minimal brief is proposed by User 3 for owner review/edit so
 `pr-guards` can evaluate the change. It was moved from the proposed
 `tasks/TASK-039.md` path to `tasks/TASK-043.md` on 2026-12-26 (after the
 owner's TASK-039 brief landed), and to `tasks/TASK-044.md` on 2026-12-29
-(after the owner's TASK-043 brief landed on `pilot/integration`).
+(after the owner's TASK-043 brief landed on `pilot/integration`). PR #154's
+body names this brief (`Task: tasks/TASK-044.md`); the owner's `tasks/TASK-043.md`
+on `pilot/integration` is the standing cross-review brief and is not changed here.
