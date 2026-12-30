@@ -250,6 +250,229 @@ def _plain_window(window: object) -> str:
     return "the recorded window"
 
 
+#: Plain words for target clues. The raw enum names never reach visible text.
+_CLUE_WORDS: dict[str, str] = {
+    "NAME": "name",
+    "ROLE": "role",
+    "LABEL_TEXT": "label",
+    "CONTAINER_TEXT": "nearby text",
+    "AUTOMATION_ID": "control id",
+    "DOM_ID": "page id",
+    "DOMAIN": "website",
+    "PROCESS": "program",
+    "ORDINAL": "position among matches",
+    "POSITION": "screen position",
+}
+
+#: Title-case labels for describing one saved target in a sentence.
+_CLUE_LABELS: dict[str, str] = {
+    "NAME": "Name",
+    "ROLE": "Role",
+    "LABEL_TEXT": "Label",
+    "CONTAINER_TEXT": "Nearby text",
+    "AUTOMATION_ID": "Control id",
+    "DOM_ID": "Page id",
+    "DOMAIN": "Website",
+    "PROCESS": "Program",
+    "ORDINAL": "Position among matches",
+    "POSITION": "Screen position",
+}
+
+#: Clues a person reads as the control's own description.
+_HUMAN_CLUE_KINDS: tuple[str, ...] = ("NAME", "LABEL_TEXT", "ROLE", "CONTAINER_TEXT")
+_COMPARED_CLUE_KINDS: tuple[str, ...] = (
+    "NAME",
+    "ROLE",
+    "LABEL_TEXT",
+    "CONTAINER_TEXT",
+    "AUTOMATION_ID",
+)
+
+
+def _parse_differed_clue(text: str) -> tuple[str, str, str | None, str | None] | None:
+    """Split a resolver ``differed`` line without backtracking regexes.
+
+    Returns ``(kind, "changed", before, after)`` or
+    ``(kind, "missing", None, None)``; unrecognised text returns ``None``.
+    """
+    kind, separator, rest = text.partition(":")
+    if not separator or not kind or any(ch != "_" and not "A" <= ch <= "Z" for ch in kind):
+        return None
+    rest = rest.strip()
+    if rest == "not found":
+        return kind, "missing", None, None
+    marker = 'recorded "'
+    if not rest.startswith(marker):
+        return None
+    before_and_after = rest[len(marker) :]
+    if not before_and_after.endswith('"'):
+        return None
+    inner = before_and_after[:-1]
+    search_end = len(inner)
+    while True:
+        index = inner.rfind('",', 0, search_end)
+        if index < 0:
+            return None
+        found_rest = inner[index + 2 :].lstrip()
+        if found_rest.startswith('found "'):
+            return kind, "changed", inner[:index], found_rest[len('found "') :]
+        search_end = index
+
+
+def _clue_items(descriptor: object | None) -> list[tuple[str, str]]:
+    """Return ``(raw kind, clean value)`` pairs, skipping empty clues."""
+    items: list[tuple[str, str]] = []
+    for clue in getattr(descriptor, "clues", ()) or ():
+        kind = getattr(clue, "kind", "")
+        raw_kind = str(getattr(kind, "value", kind) or "").strip().upper()
+        value = " ".join(str(getattr(clue, "value", "") or "").split())
+        if raw_kind and value:
+            items.append((raw_kind, value))
+    return items
+
+
+def _short_value(value: str, limit: int = 100) -> str:
+    return value if len(value) <= limit else value[: limit - 1].rstrip() + "…"
+
+
+def plain_target_description(
+    descriptor: object | None, *, fallback: str = "the recorded target"
+) -> str:
+    """Describe a saved target in words, never as JSON or an enum name."""
+    items = _clue_items(descriptor)
+    if not items:
+        return fallback
+    human = [item for item in items if item[0] in _HUMAN_CLUE_KINDS]
+    identifying = [
+        item for item in items if item[0] in {"AUTOMATION_ID", "DOM_ID", "DOMAIN", "PROCESS"}
+    ]
+    chosen = human or identifying[:1] or items[:1]
+    seen: set[tuple[str, str]] = set()
+    pieces: list[str] = []
+    for raw_kind, value in chosen:
+        if (raw_kind, value) in seen:
+            continue
+        seen.add((raw_kind, value))
+        label = _CLUE_LABELS.get(raw_kind, "Detail")
+        pieces.append(f'{label}: "{_short_value(value)}"')
+        if len(pieces) == 4:
+            break
+    return " · ".join(pieces) if pieces else fallback
+
+
+def _join_words(words: list[str]) -> str:
+    if not words:
+        return ""
+    if len(words) == 1:
+        return words[0]
+    if len(words) == 2:
+        return f"{words[0]} and {words[1]}"
+    return f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def _strategy_words_from_resolution(resolution: object) -> list[str]:
+    words: list[str] = []
+    for kind in getattr(resolution, "strategy", ()) or ():
+        raw_kind = str(getattr(kind, "value", kind) or "").strip().upper()
+        word = _CLUE_WORDS.get(raw_kind)
+        if word and word not in words:
+            words.append(word)
+    return words
+
+
+def _strategy_words_from_descriptor(descriptor: object | None) -> list[str]:
+    words: list[str] = []
+    items = _clue_items(descriptor)
+    for raw_kind, _value in items:
+        if raw_kind not in _CLUE_WORDS or raw_kind in {"ORDINAL", "POSITION"}:
+            continue
+        word = _CLUE_WORDS[raw_kind]
+        if word not in words:
+            words.append(word)
+    if words:
+        return words
+    for raw_kind, _value in items:
+        word = _CLUE_WORDS.get(raw_kind)
+        if word and word not in words:
+            words.append(word)
+    return words
+
+
+def _differed_evidence(resolution: object) -> list[str]:
+    lines: list[str] = []
+    for raw_line in getattr(resolution, "differed", ()) or ():
+        parsed = _parse_differed_clue(str(raw_line).strip())
+        if parsed is None:
+            continue
+        kind, change, before, after = parsed
+        word = _CLUE_WORDS.get(kind)
+        if not word:
+            continue
+        if change == "changed":
+            lines.append(f'The {word} changed from "{before}" to "{after}".')
+        else:
+            lines.append(f"The {word} was not found on the control.")
+    return lines
+
+
+def _descriptor_change_evidence(
+    old_descriptor: object | None, new_descriptor: object | None
+) -> list[str]:
+    if old_descriptor is None or new_descriptor is None:
+        return []
+    old_values: dict[str, list[str]] = {}
+    new_values: dict[str, list[str]] = {}
+    for raw_kind, value in _clue_items(old_descriptor):
+        old_values.setdefault(raw_kind, [])
+        if value not in old_values[raw_kind]:
+            old_values[raw_kind].append(value)
+    for raw_kind, value in _clue_items(new_descriptor):
+        new_values.setdefault(raw_kind, [])
+        if value not in new_values[raw_kind]:
+            new_values[raw_kind].append(value)
+    lines: list[str] = []
+    for raw_kind in _COMPARED_CLUE_KINDS:
+        before = old_values.get(raw_kind, [])
+        after = new_values.get(raw_kind, [])
+        if not before or not after or before == after:
+            continue
+        word = _CLUE_WORDS[raw_kind]
+        old_text = _short_value(", ".join(before))
+        new_text = _short_value(", ".join(after))
+        lines.append(f'The {word} changed from "{old_text}" to "{new_text}".')
+    return lines
+
+
+def plain_target_evidence(
+    new_descriptor: object | None,
+    old_descriptor: object | None = None,
+    *,
+    source: str | None = None,
+    resolution: object | None = None,
+) -> tuple[str, ...]:
+    """Why a repaired target was used, in plain sentences.
+
+    Uses the recorded resolution when a run still carries one, and otherwise
+    derives the same plain facts from the saved target clues and the old/new
+    target comparison. ``source`` is the saved target's origin.
+    """
+    lines: list[str] = []
+    strategy_words = _strategy_words_from_resolution(resolution) if resolution is not None else []
+    if not strategy_words:
+        strategy_words = _strategy_words_from_descriptor(new_descriptor)
+    if strategy_words:
+        lines.append(f"Found by {_join_words(strategy_words)}.")
+    changes: list[str] = []
+    if resolution is not None:
+        changes = _differed_evidence(resolution)
+    if not changes:
+        changes = _descriptor_change_evidence(old_descriptor, new_descriptor)
+    lines.extend(changes[:4])
+    if source in {"pick", "manual"} and new_descriptor is not None:
+        lines.append("You chose this target.")
+    return tuple(dict.fromkeys(line for line in lines if line))
+
+
 def step_effect_sentence(step: object) -> str:
     """One plain sentence saying what a recorded step will do.
 
