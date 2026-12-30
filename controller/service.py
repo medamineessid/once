@@ -42,7 +42,7 @@ from engine.replay import (
     ReplayExecutor,
     ReplayPreview,
 )
-from engine.resolve.models import ClueKind
+from engine.resolve.models import ClueKind, Surface
 from engine.verifier import (
     AcceptanceVerifier,
     AllowlistedCommand,
@@ -117,11 +117,18 @@ _ELEMENT_CLUE_FIELDS: dict[ClueKind, str] = {
 
 
 class _DesktopSmartReplayProvider:
-    """Build the real UI Automation replay layer for one descriptor step."""
+    """Build the real UI Automation or Chrome replay layer for one descriptor step."""
+
+    def __init__(self, browser_actions: BrowserActions | None = None) -> None:
+        self._browser_actions = browser_actions
 
     def handles(self, step: WorkflowStep) -> bool:
         if step.descriptor is None:
             return False
+        if step.descriptor.surface is Surface.WEB:
+            from integrations.chrome_web_adapter import WEB_STEP_KINDS
+
+            return step.kind in WEB_STEP_KINDS
         from integrations.uia_adapter import UIA_STEP_KINDS
 
         return step.kind in UIA_STEP_KINDS
@@ -136,6 +143,18 @@ class _DesktopSmartReplayProvider:
                 StepStatus.FAILED,
                 "This step has no target clues, so Once stopped instead of guessing.",
             )
+        if step.descriptor.surface is Surface.WEB:
+            build_adapter = getattr(self._browser_actions, "web_adapter", None)
+            if not callable(build_adapter):
+                return StepResult(
+                    step.step_id,
+                    StepStatus.FAILED,
+                    "No Chrome DevTools provider was configured, so Once stopped "
+                    "instead of guessing. Nothing was clicked.",
+                )
+            adapter = build_adapter(step.target or "{}")
+            replay = SmartReplay(adapter, SmartReplayOptions(enabled=True, unattended=False))
+            return replay.run_step(step, cancel_check)
         step = desktop_smart_replay_step(step)
         target = step.target or "{}"
         adapter = UiaTargetAdapter(
@@ -235,7 +254,6 @@ class WorkflowService:
         self._smart_replay_enabled = False
         self._smart_replay_explicit = False
         self._smart_replay_settings_present = False
-        self._smart_replay_provider = smart_replay_provider or _DesktopSmartReplayProvider()
         if app_data_dir is not None:
             self.set_app_data_dir(app_data_dir)
         if kill_switch is None:
@@ -278,6 +296,9 @@ class WorkflowService:
             self._browser_actions: BrowserActions | None = ChromeDevtoolsActions()
         else:
             self._browser_actions = browser_actions
+        self._smart_replay_provider = smart_replay_provider or _DesktopSmartReplayProvider(
+            browser_actions=self._browser_actions
+        )
         self._history = history
         self._overrides = repair_stores.overrides if repair_stores is not None else None
         self._repairs = repair_stores.repairs if repair_stores is not None else None
