@@ -1,7 +1,7 @@
 # Smart replay — design (2026-11-22)
 
 Status: current
-Last verified: 2026-12-17 · `pilot/integration` `bb2f645`
+Last verified: 2026-12-30 · `feat/a5-chrome-tabs` over `pilot/integration 9db2ccd` (tests only; no real Chrome run)
 Owner: lane A (replay core)
 
 
@@ -13,10 +13,14 @@ and tested, and the headless scenario lab in `tests/scenarios/` runs both throug
 the resolver and through the integration. The desktop provider is wired into the
 controller behind the default-off **Enable smart replay** switch in Settings
 (`ui/pages/settings.py:107-120`, `:186-198`; `controller/service.py:79-105`,
-`:288-351`, `:620-632`, `:886-894`). The Chrome adapter, self-heal and a wired
-ask-the-user panel are **not** built (§14): a pick-one dialog component exists
-(`ui/components/pick_one_dialog.py`), but the desktop provider does not pass an
-`ask_user` callback, so an `ASK_USER` decision still stops. Nothing here
+`:288-351`, `:620-632`, `:886-894`). A Chrome DevTools web adapter now exists
+for `Surface.WEB` `INTERACT_PAGE_ELEMENT` steps (`integrations/chrome_web_adapter.py`,
+selecting results by `DOMAIN` and other clues and using tabs through the
+DevTools APIs); it is **tests only** and has not run against real Chrome.
+Self-heal and a wired ask-the-user panel are **not** built (§14): a pick-one
+dialog component exists (`ui/components/pick_one_dialog.py`), but the desktop
+and web providers do not pass an `ask_user` callback, so an `ASK_USER` decision
+still stops. Nothing here
 authorises unrestricted replay: every mutating step still passes the existing
 approval gate, allowlist, boundedness and cancellation checks, and the layer is
 off by default unless enabled in Settings or, with no settings file,
@@ -64,6 +68,9 @@ Real, implemented and tested:
 | Desktop provider wired into the controller behind the default-off Settings switch; choice persisted in `smart-replay.json` | `controller/service.py:79-105`, `:288-351`, `:620-632`, `:886-894`; `ui/pages/settings.py:107-120`, `:186-198` |
 | Desktop capture: clues from recorded metadata; password and position-only refused | `integrations/uia_adapter.py:descriptor_from_element` |
 | Desktop replay: re-resolve per attempt, pattern → keyboard → mouse centre | `integrations/uia_adapter.py:UiaTargetAdapter` |
+| Chrome new-tab navigation and active-tab selection via DevTools tab APIs | `integrations/chrome_devtools.py:DevtoolsHttp.new_tab`, `ChromeDevtoolsActions.navigate`, `_single_page` |
+| Chrome web replay adapter: fixed engine expressions enumerate elements into clues including link site `DOMAIN`, re-find by identity, fail closed | `integrations/chrome_web_adapter.py`, `integrations/chrome_devtools.py:EXPR_WEB_ELEMENTS`, `web_page_elements`, `web_perform_action` |
+| Controller routes `Surface.WEB` descriptor steps to the Chrome adapter behind the same default-off smart-replay switch | `controller/service.py:_DesktopSmartReplayProvider` |
 | Foreground check before keys, DPI-converted click point | `integrations/uia_adapter.py:_focus_and_verify`, `PywinautoSurface.physical_point` |
 
 Fake-only or absent (later slices, §14):
@@ -73,9 +80,9 @@ Fake-only or absent (later slices, §14):
   candidate workflow; they do **not** resolve targets at replay time.
 - A recorded point is only observation text in a draft
   (`recorder/drafts.py:_describe`); a coordinate is never a step target today.
-- No Chrome adapter: a `descriptor` on a browser step is still resolved by the
-  engine's scoring layer, but no CDP-backed adapter supplies candidates or
-  performs the action, so the lab's web variants use a fake adapter.
+- The CDP-backed web adapter is covered by fake HTTP/WebSocket tests only
+  (`tests/test_a5_chrome_tabs.py`); the lab's web variants still use their own
+  fake adapter, and no real Chrome run is recorded (`not verified`).
 - No self-heal and no "row by text rule + next page" in a production provider.
   The pick-one dialog component and shell hook exist
   (`ui/components/pick_one_dialog.py`, `ui/shell.py:365-396`), but
@@ -318,7 +325,7 @@ Qt   pass rate: 100% (16/16 variants), prompts: 6, WRONG actions: 0
 
 The lab is headless and fake-adapter based. It is not a claim about a real
 Windows desktop, a real browser, or a real application: those remain **NOT
-VERIFIED** until the Chrome adapter and the opt-in real-desktop test
+VERIFIED** until the Chrome CDP adapter and the opt-in real-desktop test
 (`ONCE_REAL_DESKTOP=1`) are actually run on a machine with a desktop.
 
 The saved-workflow desktop acceptance test is

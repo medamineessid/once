@@ -853,13 +853,15 @@ def _validate_page_url(value: object, step: WorkflowStep) -> str:
 
 def _validate_navigate_target(step: WorkflowStep) -> None:
     target = _load_target(step, step.target)
-    unknown = set(target) - {"browser", "url"}
+    unknown = set(target) - {"browser", "url", "new_tab"}
     if unknown:
         raise WorkflowValidationError(
             f"Step {step.step_id} has unknown navigation fields: {', '.join(sorted(unknown))}."
         )
     _validate_browser_target(target.get("browser"), step)
     target["url"] = _validate_page_url(target.get("url"), step)
+    if "new_tab" in target and not isinstance(target["new_tab"], bool):
+        raise WorkflowValidationError(f"Step {step.step_id} new_tab must be true or false.")
 
 
 def _validate_inspect_page_target(step: WorkflowStep) -> None:

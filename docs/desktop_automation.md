@@ -1,7 +1,7 @@
 # Desktop Automation Engine
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-30 · `feat/a5-chrome-tabs` over `pilot/integration 9db2ccd` (tests only; no real Chrome run)
 Owner: lane A (replay core)
 
 
@@ -90,10 +90,16 @@ Mutating kinds (require a `DesktopApproval`):
   page, and removes the process + profile again if any of that fails.
   Evidence records `cdp_port`, `process_id`, browser version — never pages,
   cookies, or profile contents.
-- `NAVIGATE_BROWSER` — target `{"browser", "url"}`. The URL must be `http` or
-  `https`, ≤ 2048 chars, whitespace-/control-free, with a host and without
-  `user[:password]` userinfo. Navigation uses `Page.navigate`, waits bounded
-  for `readyState == "complete"`, and reports the final URL as evidence.
+- `NAVIGATE_BROWSER` — target `{"browser", "url", "new_tab"?}`. The URL must
+  be `http` or `https`, ≤ 2048 chars, whitespace-/control-free, with a host and
+  without `user[:password]` userinfo. `new_tab` is an optional boolean: when
+  `true`, the step opens a tab through the DevTools `/json/new` API, verifies
+  the created tab's `id` and WebSocket URL (listing tabs if the create response
+  omits them), and makes that tab the session's active tab. Navigation then
+  uses `Page.navigate` on the active page, waits bounded for
+  `readyState == "complete"`, and reports the final URL (plus `new_tab=true`)
+  as evidence. Without `new_tab`, the active tab is navigated; when no active
+  tab is recorded and more than one page is open, the step is refused.
 - `INTERACT_PAGE_ELEMENT` — target `{"browser", "selector", "interaction"}` with
   `interaction` `click` or `type` (+ `text` ≤ 500 chars for `type`). The
   selector must match exactly one element (0 or >1 is a structured refusal).
@@ -101,7 +107,16 @@ Mutating kinds (require a `DesktopApproval`):
   value through the element's native property setter, fires `input`/`change`,
   and confirms by reading the value back (`readback_confirmed`). Password
   fields and non-editable elements are refused; the typed text is never
-  written to evidence, only its character count.
+  written to evidence, only its character count. When the step carries a
+  `Surface.WEB` descriptor and smart replay is enabled, `ChromeWebTargetAdapter`
+  (`integrations/chrome_web_adapter.py`) enumerates bounded interactive
+  elements through a fixed engine expression (`DOM_ID`, `ROLE`, `NAME`,
+  `CONTAINER_TEXT`, and for links their `href` host as `DOMAIN`), lets the
+  existing resolver choose the target (so a wanted result is chosen by its
+  site even when it moves down the list), re-finds that element by identity
+  before acting, and fails closed when DevTools, the page, or a descriptor's
+  required site identity is unavailable. It never uses arbitrary JavaScript or
+  falls back to the CSS selector when replay is enabled.
 
 Read-only kinds (allowed under `BROWSER_READ_KINDS`, no mutation approval, but
 still subject to policy validation):
@@ -132,9 +147,13 @@ Engineering constraints:
   frame-size bound and refusal of server-masked or non-text frames. It
   answers server ping frames with a pong carrying the same payload
   (RFC 6455 section 5.5.2).
-- Exactly one page at a time: more than one open page in the isolated browser
-  refuses ("More than one page is open ... refused instead of choosing a
-  tab"), so tab switching can never happen silently.
+- One active tab at a time: a new tab opened by `NAVIGATE_BROWSER` with
+  `new_tab: true` becomes the session's active tab, identified by its DevTools
+  target id. Other browser steps use that active tab; if it is no longer open
+  the step is refused instead of falling back to another tab. When no active
+  tab was recorded (for example a stub session) and more than one page is open,
+  the step refuses ("More than one page is open ... refused instead of
+  choosing a tab"), so tab switching never happens silently.
 - Postconditions are rejected on all browser kinds (and `VERIFY_FILE_TEXT`).
 - Lifetime: through `WorkflowService.run_desktop_approved`, every
   engine-launched browser is closed and its temporary profile removed when the
@@ -236,6 +255,13 @@ Browser deterministic tests (fake DevTools surface; no Chrome involved):
   confirmation, wait conditions + timeout reasons, unknown port, dead
   browser, ambiguous/missing pages, non-Chrome endpoint refusal, launch
   success/fail-closed, shutdown cleanup.
+- `tests/test_a5_chrome_tabs.py` — A5 new-tab validation and `/json/new` use,
+  active-tab selection with refusal when it disappears and no-active ambiguity
+  refusal, web adapter candidates and site-based result choice under
+  reordering, same-name/no-site refusal, missing DevTools failure, resolver
+  ask/stop decisions, stale/ambiguous/disabled/password/readback refusals, and
+  controller wiring behind the default-off smart-replay flag. Fake HTTP/WS
+  only; no real Chrome or desktop is touched.
 
 Run: `<once-repo>\.venv\Scripts\python.exe -m pytest tests\test_browser_engine.py tests\test_chrome_devtools.py -q`
 
@@ -292,6 +318,10 @@ status element text `button was clicked`).
 - No downloads/uploads, no dialogs/alerts automation, no cookie/storage
   access, no JavaScript execution beyond the fixed engine expressions, no
   cross-origin iframes beyond the top frame.
+- The descriptor web adapter is `tests only`; it has not been run against a
+  real Chrome window. It covers `INTERACT_PAGE_ELEMENT` (`click`/`type`) with a
+  `Surface.WEB` descriptor; other browser kinds still use their deterministic
+  targets.
 - DevTools browser sessions do not survive a finished/failed/cancelled
   approved run through the controller; a workflow cannot drive a browser step
   in one run against a browser launched by an earlier service run unless the

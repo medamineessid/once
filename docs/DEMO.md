@@ -170,7 +170,8 @@ input is sent by the lab.
 ## What not to claim
 
 - Not G2, G3, G4, or G5.
-- Not a real Chrome/DevTools run; A5 is not started.
+- Not a real Chrome/DevTools run; A5's new-tab and site-based result path is
+  tests only.
 - Not the repair loop; G3 is not called.
 - Not a pick-one dialog during replay; B6's dialog and run report are
   sample-fed and not wired into a run.

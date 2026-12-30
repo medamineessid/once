@@ -1,7 +1,7 @@
 # Known limits
 
 Status: current
-Last verified: 2026-12-24 · `pilot/integration` `2978378`
+Last verified: 2026-12-30 · `feat/a5-chrome-tabs` over `pilot/integration 9db2ccd`
 Owner: lane A (replay core)
 
 Once only claims what a step can prove. This page lists what it cannot do today;
@@ -67,11 +67,16 @@ Once only claims what a step can prove. This page lists what it cannot do today;
 
 ## Browser
 
-- Isolated Chrome via DevTools only: Once launches its own profile, drives one
-  page, and refuses when more than one page is open. Your ordinary browser
-  session is never attached to.
-- No downloads, uploads, alerts or dialogs, no free-form JavaScript, and the
-  tab-selection case (A5) is not built.
+- Isolated Chrome via DevTools only: Once launches its own profile and drives
+  its active tab. A new tab opened through the DevTools tab API becomes the
+  active tab; when no active tab is recorded and more than one page is open,
+  steps are refused rather than guessing. Your ordinary browser session is
+  never attached to.
+- No downloads, uploads, alerts or dialogs, and no free-form JavaScript. The
+  A5 new-tab and site-based result-selection path is implemented in the web
+  descriptor adapter (`INTERACT_PAGE_ELEMENT`) as **tests only**; no real
+  Chrome run is recorded, and there is no browser-event recorder that captures
+  `Surface.WEB` descriptors automatically yet.
 
 ## Files and history
 

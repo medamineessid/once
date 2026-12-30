@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 
@@ -92,6 +93,113 @@ EXPR_TYPE = (
     "})"
 )
 
+# Fixed, engine-owned helpers for descriptor-based page replay. Workflow and
+# candidate values enter only as JSON literals inside these expressions.
+WEB_ELEMENT_LIMIT = 200
+WEB_ELEMENT_SELECTOR = 'a[href],button,input,select,textarea,[role="button"],[role="link"]'
+_WEB_FIELDS_JS = (
+    "function(el){"
+    "var tag = el.tagName ? el.tagName.toLowerCase() : '';"
+    "var role = (el.getAttribute('role') || tag).toLowerCase();"
+    "var label = el.getAttribute('aria-label') || el.innerText || el.textContent || '';"
+    "if (!label && tag === 'input') {"
+    " label = el.getAttribute('aria-label') || el.getAttribute('placeholder') ||"
+    " el.getAttribute('name') || '';"
+    "}"
+    "var name = label.replace(/\\s+/g, ' ').trim().slice(0, 200);"
+    "var domId = (el.id || '').trim();"
+    "var container = '';"
+    "var parent = el.parentElement;"
+    "while (parent && !container) {"
+    " var ancestorLabel = parent.getAttribute ? parent.getAttribute('aria-label') : '';"
+    " if (ancestorLabel && ancestorLabel.trim()) {"
+    "  container = ancestorLabel.replace(/\\s+/g, ' ').trim().slice(0, 200);"
+    " }"
+    " parent = parent.parentElement;"
+    "}"
+    "var domain = '';"
+    "if (tag === 'a' && el.href) {"
+    " try {"
+    "  var url = new URL(el.href, location.href);"
+    "  if (url.protocol === 'http:' || url.protocol === 'https:') {"
+    "   domain = (url.hostname || '').toLowerCase();"
+    "  }"
+    " } catch (error) {}"
+    "} else if (location.protocol === 'http:' || location.protocol === 'https:') {"
+    " domain = (location.hostname || '').toLowerCase();"
+    "}"
+    "return {dom_id: domId, role: role, name: name, container: container,"
+    " domain: domain, enabled: (!el.disabled &&"
+    " el.getAttribute('aria-disabled') !== 'true')};"
+    "}"
+)
+EXPR_WEB_ELEMENTS = (
+    "(function(limit){"
+    "var fields = " + _WEB_FIELDS_JS + ";"
+    "var nodes = document.querySelectorAll(" + json.dumps(WEB_ELEMENT_SELECTOR) + ");"
+    "var out = [];"
+    "for (var i = 0; i < nodes.length && out.length < limit; i++) {"
+    " var item = fields(nodes[i]);"
+    " item.ordinal = i;"
+    " out.push(item);"
+    "}"
+    "return out;"
+    "})(" + str(WEB_ELEMENT_LIMIT) + ")"
+)
+
+
+def _web_act_expression(identity: dict, action: str, text: str) -> str:
+    """Build one fixed page expression that re-finds the chosen element."""
+    return (
+        "(function(identity,action,text,limit){"
+        "var fields = " + _WEB_FIELDS_JS + ";"
+        "var nodes = document.querySelectorAll(" + json.dumps(WEB_ELEMENT_SELECTOR) + ");"
+        "var matches = [];"
+        "for (var i = 0; i < nodes.length && matches.length < limit; i++) {"
+        " var node = nodes[i];"
+        " var record = fields(node);"
+        " var ok = false;"
+        " var domainOk = !identity.domain || record.domain === identity.domain;"
+        " if (identity.dom_id) { ok = record.dom_id === identity.dom_id && domainOk; }"
+        " else {"
+        "  ok = !!identity.name && record.name === identity.name &&"
+        "   (!identity.role || record.role === identity.role) &&"
+        "   (!identity.container || record.container === identity.container) &&"
+        "   domainOk;"
+        " }"
+        " if (ok) { matches.push(node); }"
+        "}"
+        "if (matches.length !== 1) { return {count: matches.length}; }"
+        "var target = matches[0];"
+        "var chosen = fields(target);"
+        "if (!chosen.enabled) { return {count: 1, refused: 'disabled'}; }"
+        "if (action === 'click') { target.click(); return {count: 1, clicked: true}; }"
+        "if (target.type === 'password') { return {count: 1, refused: 'password'}; }"
+        "var proto = target instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype :"
+        " (target instanceof HTMLInputElement ? HTMLInputElement.prototype : null);"
+        "if (proto === null && !target.isContentEditable) {"
+        " return {count: 1, refused: 'not editable'};"
+        "}"
+        "if (proto !== null) {"
+        " var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;"
+        " setter.call(target, text);"
+        "}"
+        "if (target.isContentEditable) { target.textContent = text; }"
+        "target.dispatchEvent(new Event('input', {bubbles: true}));"
+        "target.dispatchEvent(new Event('change', {bubbles: true}));"
+        "return {count: 1, typed: true, readback: target.value === undefined ?"
+        " target.textContent : target.value};"
+        "})("
+        + json.dumps(identity)
+        + ", "
+        + json.dumps(action)
+        + ", "
+        + json.dumps(text)
+        + ", "
+        + str(WEB_ELEMENT_LIMIT)
+        + ")"
+    )
+
 
 class BrowserError(Exception):
     """A structured DevTools or browser failure (converted to StepResult)."""
@@ -157,6 +265,7 @@ class BrowserSession:
         self.process = process
         self.port = port
         self.profile_dir = profile_dir
+        self.active_target_id: str | None = None
 
 
 class ChromeDevtoolsActions:
@@ -271,7 +380,11 @@ class ChromeDevtoolsActions:
                 message=("The browser page did not become available in time."),
                 evidence=(f"port={port}",),
             )
-        self._sessions[port] = BrowserSession(process, port, profile_dir)
+        session = BrowserSession(process, port, profile_dir)
+        first_pages = self._page_targets(session, http)
+        if first_pages and isinstance(first_pages[0].get("id"), str):
+            session.active_target_id = first_pages[0]["id"]
+        self._sessions[port] = session
         return StepResult(
             step_id="",
             status=StepStatus.SUCCEEDED,
@@ -347,6 +460,15 @@ class ChromeDevtoolsActions:
         pages = self._page_targets(session, http)
         if not pages:
             raise ExecutionError("No page is open in the isolated browser.")
+        active_id = getattr(session, "active_target_id", None)
+        if active_id is not None:
+            for page in pages:
+                if page.get("id") == active_id:
+                    return page
+            raise ExecutionError(
+                "The selected tab is no longer open in the isolated browser, so "
+                "the step was refused instead of falling back to another tab."
+            )
         if len(pages) > 1:
             raise ExecutionError(
                 "More than one page is open in the isolated browser, so the step "
@@ -398,11 +520,25 @@ class ChromeDevtoolsActions:
     # ------------------------------------------------------------- navigate
 
     def navigate(self, target_json: str) -> StepResult:
-        """Navigate the single page to the validated URL and check load state."""
+        """Navigate the active page (or a new tab) and check load state."""
         target = self._load_target(target_json, "navigation")
         session = self._session(target["browser"])
         http = self._http_factory(session.port)
-        page = self._single_page(session, http)
+        url = target["url"]
+        new_tab = bool(target.get("new_tab"))
+        if new_tab:
+            try:
+                page = self._new_tab(session, http, url)
+            except (BrowserError, OSError, ValueError) as error:
+                return StepResult(
+                    step_id="",
+                    status=StepStatus.FAILED,
+                    message=str(error),
+                    evidence=(f"url={self._redact_url(url)}",),
+                )
+            session.active_target_id = page["id"]
+        else:
+            page = self._single_page(session, http)
         ws_url = page.get("webSocketDebuggerUrl")
         if not ws_url:
             return StepResult(
@@ -410,7 +546,6 @@ class ChromeDevtoolsActions:
                 status=StepStatus.FAILED,
                 message="The page did not expose a DevTools connection.",
             )
-        url = target["url"]
         try:
             reply = self._command(ws_url, "Page.navigate", {"url": url})
         except (WebSocketClosed, BrowserError, OSError, ValueError) as error:
@@ -439,17 +574,59 @@ class ChromeDevtoolsActions:
                 message="The page did not finish loading in time.",
                 evidence=(f"url={self._redact_url(url)}",),
             )
+        evidence = [
+            f"requested_url={self._redact_url(url)}",
+            f"final_url={self._redact_url(str(final.get('href', '')))}",
+            f"title={final.get('title', '')}",
+            f"readyState={final.get('readyState', '')}",
+        ]
+        if new_tab:
+            evidence.append("new_tab=true")
         return StepResult(
             step_id="",
             status=StepStatus.SUCCEEDED,
             message="The page loaded.",
-            evidence=(
-                f"requested_url={self._redact_url(url)}",
-                f"final_url={self._redact_url(str(final.get('href', '')))}",
-                f"title={final.get('title', '')}",
-                f"readyState={final.get('readyState', '')}",
-            ),
+            evidence=tuple(evidence),
         )
+
+    def _new_tab(self, session: BrowserSession, http: DevtoolsHttp, url: str) -> dict:
+        """Open a new tab through the DevTools tab API and identify its page."""
+        try:
+            created = http.new_tab(url)
+        except (OSError, ValueError, HTTPException) as error:
+            raise BrowserError(f"The browser could not open a new tab: {error}") from error
+        if not isinstance(created, dict):
+            raise BrowserError("The browser did not return the new tab, so the step was refused.")
+        page_id = created.get("id")
+        ws_url = created.get("webSocketDebuggerUrl")
+        if not isinstance(page_id, str) or not page_id or not isinstance(ws_url, str) or not ws_url:
+            try:
+                targets = http.list_targets()
+            except (OSError, ValueError, HTTPException) as error:
+                raise BrowserError(f"The browser could not list its tabs: {error}") from error
+            pages = [
+                target
+                for target in (targets if isinstance(targets, list) else [])
+                if isinstance(target, dict) and target.get("type") == "page"
+            ]
+            if isinstance(page_id, str) and page_id:
+                for target in pages:
+                    if target.get("id") == page_id:
+                        ws_url = target.get("webSocketDebuggerUrl")
+                        break
+            elif isinstance(ws_url, str) and ws_url:
+                for target in pages:
+                    if target.get("webSocketDebuggerUrl") == ws_url:
+                        page_id = target.get("id")
+                        break
+        if not isinstance(page_id, str) or not page_id:
+            raise BrowserError("The browser did not identify the new tab, so the step was refused.")
+        if not isinstance(ws_url, str) or not ws_url:
+            raise BrowserError(
+                "The browser did not expose a DevTools connection for the new tab, "
+                "so the step was refused."
+            )
+        return {"id": page_id, "webSocketDebuggerUrl": ws_url, "url": created.get("url", url)}
 
     def _wait_for_load(self, ws_url: str) -> dict | None:
         deadline = self._clock() + PAGE_SETTLE_SECONDS
@@ -723,6 +900,73 @@ class ChromeDevtoolsActions:
         if expected_text is not None and (not isinstance(text, str) or expected_text not in text):
             return "the expected text is not on the page yet"
         return None
+
+    # --------------------------------------------------- descriptor replay
+
+    def _active_page_ws(self, target_json: str, what: str) -> str:
+        target = self._load_target(target_json, what)
+        session = self._session(target["browser"])
+        http = self._http_factory(session.port)
+        page = self._single_page(session, http)
+        ws_url = page.get("webSocketDebuggerUrl")
+        if not isinstance(ws_url, str) or not ws_url:
+            raise BrowserError("The page did not expose a DevTools connection.")
+        return ws_url
+
+    def web_page_elements(self, target_json: str) -> list[dict]:
+        """Return bounded interactive elements observed through DevTools."""
+        ws_url = self._active_page_ws(target_json, "page elements")
+        client = self._ws_factory(ws_url)
+        try:
+            found = self._runtime_expression(client, EXPR_WEB_ELEMENTS)
+        except (BrowserError, OSError, ValueError, WebSocketClosed) as error:
+            raise BrowserError(f"The page elements could not be read: {error}") from error
+        finally:
+            client.close()
+        if not isinstance(found, list):
+            raise BrowserError("The page did not return its elements.")
+        return [item for item in found if isinstance(item, dict)]
+
+    def web_perform_action(self, target_json: str, identity: dict, action: str, text: str) -> dict:
+        """Re-find one chosen element and perform click or type in the page."""
+        if action not in {"click", "type"}:
+            raise BrowserError("The page action is not supported.")
+        if not isinstance(identity, dict) or not isinstance(text, str):
+            raise BrowserError("The page action data is malformed.")
+        ws_url = self._active_page_ws(target_json, "page action")
+        expression = _web_act_expression(identity, action, text)
+        client = self._ws_factory(ws_url)
+        try:
+            outcome = self._runtime_expression(client, expression)
+        except (BrowserError, OSError, ValueError, WebSocketClosed) as error:
+            raise BrowserError(f"The page interaction failed: {error}") from error
+        finally:
+            client.close()
+        if not isinstance(outcome, dict):
+            raise BrowserError("The interaction returned no result.")
+        return outcome
+
+    def web_page_observation(self, target_json: str) -> str:
+        """Return bounded page URL, title and text for expected checks."""
+        ws_url = self._active_page_ws(target_json, "page observation")
+        client = self._ws_factory(ws_url)
+        try:
+            state = self._runtime_expression(client, EXPR_PAGE_STATE)
+            text = self._runtime_expression(client, EXPR_PAGE_TEXT)
+        except (BrowserError, OSError, ValueError, WebSocketClosed) as error:
+            raise BrowserError(f"The page state could not be read: {error}") from error
+        finally:
+            client.close()
+        if not isinstance(state, dict):
+            raise BrowserError("The page state was not readable.")
+        body = text[:2000] if isinstance(text, str) else ""
+        return "\n".join([str(state.get("href", "")), str(state.get("title", "")), body])
+
+    def web_adapter(self, target_json: str):
+        """Build the descriptor-driven adapter for one browser step target."""
+        from integrations.chrome_web_adapter import ChromeWebTargetAdapter
+
+        return ChromeWebTargetAdapter(self, target_json)
 
     # -------------------------------------------------------------- shutdown
 
