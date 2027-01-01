@@ -45,6 +45,20 @@
 `docs_recovery/BALANCE_PLAN_2026-12-26.md`; the task brief is `tasks/TASK-041.md`. Freeze:
 `docs_recovery/GATE_FREEZE.md`.
 
+> **2027-01-01 status addendum (User 3; routine docs, no gate row moved).** The numbered
+> items below are the 2026-12-26 assignment and are kept as history. Completed since then:
+> G3 re-run record on `ad54891` (`8094645958`), read by the owner as **G3 Passed
+> 2026-12-29**; owner-queue R1–R7 verdicts (7 `APPROVE`, 2026-12-26, including the
+> `c87bdf4` peer review); PR #154 (`9aec6d7`) and PR #155 (`bbec926`) merged 2026-12-30;
+> issue #143 clean-PC start-path cross-check on `ad54891` (`8094064776`, `--smoke-test`
+> exit 0, interactive window opened; #143 stays open for User 2's half); PR #157
+> cross-review `REQUEST CHANGES` for process only (`8283075601`); 2027-01-01 daily line
+> on PR #112 (`8283087843`). Current open items in this lane: routine PR #158
+> (daily-log record, awaits User 2 cross-review and CI), standing cross-review of new
+> User 2 work, and daily line on PR #112 by 18:00. G5 P3–P4 remains blocked by the
+> owner's 2026-12-29 observer ruling (`8194756928`); U3-11 post-merge live session with
+> User 1 remains not verified.
+
 1. **G3 re-run on `ad54891` — required before a release from this head (yours).**
    - Sheet: `docs/RUN_SHEET_G3.md`; brief: `tasks/TASK-026.md`. Your 2026-12-22 pass stays on
      `421070b`; this is a new record on `ad54891`.
