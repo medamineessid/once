@@ -66,7 +66,7 @@ G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, 
 
 ## Next steps
 
-1. G2 (User 2) record on `ad54891` (G3 re-run passed 2026-12-29); the owner reads it at the 17:00 window; PR #157 waits on User 2 (task brief, `Task:` line, User 3 cross-review); restore `main` branch protection on 2027-01-03 (`tmp/restore-main-review.sh`: `require_code_owner_reviews: true`, `required_approving_review_count: 1`); issue #143 open; standing cross-review and human review of owner work (`REVIEW_QUEUE_2026-12-26.md`); G4 withdrawn; G5 DEFER; PR #112 open (release DEFER).
+1. G2 (User 2) record on `ad54891` (G3 re-run passed 2026-12-29); the owner reads it at the 17:00 window; PR #157 (User 3 cross-review `REQUEST CHANGES` for process only, `8283075601`) waits on User 2 (task brief, `Task:` line) and the owner's landing decision for 4 owner-only paths; routine PR #158 (User 3 docs record) awaits User 2 cross-review `APPROVE`; restore `main` branch protection on 2027-01-03 (`tmp/restore-main-review.sh`: `require_code_owner_reviews: true`, `required_approving_review_count: 1`); issue #143 open; standing cross-review and human review of owner work (`REVIEW_QUEUE_2026-12-26.md`); G4 withdrawn; G5 DEFER; PR #112 open (release DEFER).
 2. No gate row moves without a read record from an independent runner; the owner cannot self-clear.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per
    `docs/evidence/TEMPLATE.md`.

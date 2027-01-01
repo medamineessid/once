@@ -6,6 +6,14 @@ Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+## 2027-01-01 (User 3) — PR #157 cross-review, daily lines, routine PR #158, U3-11 session pack
+
+- **PR #157 cross-review posted** (`8283075601`, https://github.com/medamineessid/once/pull/157#issuecomment-8283075601): `REQUEST CHANGES` for process/scope only on head `12dd136`, matching owner review `6567066524` — no A5 brief or `Task:` line, 4 owner-only paths, local `pr-guards` 5 failures; no product-code defect found (`19 passed` A5 tests, `30 passed` docs contracts, Ruff clean, 6-file regression identical on PR head and base `9db2ccd`). Short process nudge to `@AzerNaouai` on PR #157 (`8284124820`).
+- **Daily lines on PR #112:** `8283087843` (14:22 UTC, done / next / blocker) and later update `8284253844` (15:22 UTC), per TASK-043 / TASK-047.
+- **Routine PR #158** (`pilot/u3-pr157-review-log` → `pilot/integration`, head `5a3f9af`): appends to `docs_recovery/DAILY_LOG.md` and adds a 2027-01-01 status addendum to `docs_recovery/USER3_TASKS.md`; local `pr-guards` 0 failures under `Task: tasks/TASK-043.md`, doc/guard tests `49 passed`, append-only PASS, Ruff clean. On `e62629c` all checks were green (run `53152800076`); waits on User 2's cross-review `APPROVE` and CI on the latest docs head. Nudge `8284125763`; step evidence `8283156877`, `8283338785`, `8284165275`, `8284271390`.
+- **U3-11 live-session pack prepared locally (outside the repo):** `/tmp/opencode/u3-11-live-session-checklist.md` and `/tmp/opencode/u3-11-evidence-template.md`, audited against `scripts/show_run_evidence.py` (`--runs`/`--data-dir`, no positional run id) and `ui/shell.py` (9 `ShellPages`). Unticked and unrun; **U3-11 remains `not verified`**; no gate row or evidence level moved.
+- **Current blockers:** no new User 2 or owner activity since 2026-12-30T20:59Z / 22:17Z respectively. PR #112 release DEFER (no G2 record on `ad54891`); issue #143 open for User 2's half; G5 P3–P4 DEFER (owner ruling `8194756928`); `main` protection restore due 2027-01-03 (owner). No product code or gate row changed.
+
 
 ## 2026-12-30 — Temporary merge rights on `main`; owner review of PR #157; PR #154 and #155 merged
 
