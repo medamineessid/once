@@ -1,11 +1,26 @@
 # Pilot handoff — state and next actions
 
-Status: current, 2026-12-29
-Last verified: 2026-12-29 (document-every-step rule set for everyone, including issues; PR #112 conflicts resolved; G3 **Passed 2026-12-29** on `ad54891` from the 2026-12-26 re-run record; G5 observer answer 2026-12-29; major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
+Status: current, 2027-01-01
+Last verified: 2027-01-01 (2026-12-30 owner steps recorded: temporary merge rights on `main` to 2027-01-03, owner review of PR #157 `REQUEST CHANGES`, PR #154/#155 merged by User 2; G3 **Passed 2026-12-29** on `ad54891` from the 2026-12-26 re-run record; G5 observer answer 2026-12-29; major vs routine owner attention rule; standing cross-review policy and increased daily load; delegation and fixed owner window; balanced lanes) on `pilot/integration` (docs head `bbec926`; code head `ad54891`, last code commit `c87bdf4`; frozen code head `ad54891`; G4 withdrawn; G2 not called; G5 DEFER; release DEFER); run `git log -1 --oneline` for the head
 Owner: User 1 (`@medamineessid`)
 Use this file when picking the pilot up cold, or when another agent takes over. This is the live
 handoff; update it in every meaningful PR/session (see "Update protocol").
 
+
+## 2026-12-30 — Temporary merge rights on `main`; owner review of PR #157; PR #154 and #155 merged
+
+- **Temporary merge rights (owner decision, posted on PR #112, 2026-12-30 22:17Z, https://github.com/medamineessid/once/pull/112#issuecomment-8236374581):** `main` branch protection now has `required_approving_review_count: 0` and `require_code_owner_reviews: false` for 4 days, end **2027-01-03**. The required `CI` check and required conversation resolution still apply. `bypass_pull_request_allowances` returned HTTP 500 on this user-owned repo, so the review requirement was turned off instead. Restore on 2027-01-03 with `tmp/restore-main-review.sh` (original: `dismiss_stale_reviews: true`, `require_code_owner_reviews: true`, `require_last_push_approval: false`, `required_approving_review_count: 1`). Gate rows, `EVIDENCE.md`, `GATE_FREEZE.md`, the release decision, the cross-review rule and `pr-guards` are not changed.
+- **PR #157 (`feat(browser): add Chrome tab-aware smart replay`, User 2, head `12dd136`):** owner code-owner review `REQUEST CHANGES` (2026-12-30 22:09Z, https://github.com/medamineessid/once/pull/157#pullrequestreview-6567066524), process only: missing `Task: tasks/TASK-0NN.md` line and brief, PR touches owner-only paths (`controller/service.py`, `engine/workflow.py`, `integrations/chrome_devtools.py`, `integrations/chrome_web_adapter.py`), User 3 cross-review still missing. Focused checks on the head: `pytest tests/test_a5_chrome_tabs.py tests/test_chrome_devtools.py -q` -> `42 passed in 3.48s`; Ruff check and format clean. Product code read passed (owner review body). Waits on User 2.
+- **PR #154 and PR #155 merged by User 2 on 2026-12-30** (PR #154 `9aec6d7` at 20:59Z, PR #155 `bbec926` at 21:06Z) into `pilot/integration`.
+- **Not changed:** frozen code head `ad54891`; G2 not called; G3 Passed 2026-12-29 on `ad54891`; G4 withdrawn; G5 DEFER; PR #112 open, release DEFER.
+
+## 2027-01-01 — Owner agent: sync and record the 2026-12-30 steps
+
+- **Instruction:** the owner said "do what u can and document every step" on 2027-01-01.
+- **Sync:** `git pull --ff-only` moved `pilot/integration` from `9db2ccd` to `bbec926` (14 commits; PR #154 and PR #155 merges plus the PR #157 branch commits).
+- **Missing record found:** the 2026-12-30 owner steps (merge-rights change, PR #157 review, PR #112 comment) were on GitHub but not in the repo docs, against the document-every-step rule. `docs/STATE.md`, `docs/PLAN.md` and `docs_recovery/RESUME.md` still said PR #154/#155 waited for review.
+- **Action:** recorded the 2026-12-30 steps in `docs/STATE.md`, `docs/PLAN.md`, `docs_recovery/RESUME.md`, this file, `docs_recovery/DAILY_LOG.md` and `docs/ai_engineering_log.md`; added the 2027-01-03 restore reminder for `main` protection.
+- **State check (2027-01-01):** PR #112 `OPEN`, `MERGEABLE`, `mergeStateStatus=CLEAN`, no reviews, release DEFER (G2 no record on `ad54891`); PR #157 `OPEN`, `CHANGES_REQUESTED`, `MERGEABLE`; issue #143 `OPEN`; no new comments since 2026-12-30T22:17Z; `main` protection still at the temporary values (restore due 2027-01-03). No product code changed; no gate row moved; no freeze moved; no merge; no new GitHub comment.
 
 ## 2026-12-29 — Document-every-step rule (TASK-047); PR #112 conflicts resolved
 

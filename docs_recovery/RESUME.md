@@ -1,7 +1,7 @@
 # Resume here (for any coding agent)
 
 Status: current
-Last verified: 2026-12-29 (major vs routine owner attention rule added; standing cross-review policy, increased daily load, delegation and fixed owner window; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-29** on `ad54891` (2026-12-22 pass on `421070b`); G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
+Last verified: 2027-01-01 (2026-12-30 owner steps recorded: temporary merge rights on `main` to 2027-01-03, PR #157 review `REQUEST CHANGES`, PR #154/#155 merged by User 2; major vs routine owner attention rule added; standing cross-review policy, increased daily load, delegation and fixed owner window; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan triaged; balanced lanes set) on `pilot/integration` (code head `ad54891`, last code commit `c87bdf4`; PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891`; G3 **Passed 2026-12-29** on `ad54891` (2026-12-22 pass on `421070b`); G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
 > **Coding agents — load notice (2026-12-28).** The owner raised the daily load to meet the
@@ -60,6 +60,7 @@ git pull --ff-only
 
 ## Current state (2026-12-29)
 
+- **2026-12-30 / 2027-01-01 owner state:** temporary merge rights on `main` (`required_approving_review_count: 0`, `require_code_owner_reviews: false`, end 2027-01-03; required `CI` and conversation resolution still apply; restore with `tmp/restore-main-review.sh`). Owner code-owner review of PR #157 `REQUEST CHANGES` (process only: task brief, `Task:` line, User 3 cross-review, owner-only paths; focused tests `42 passed`; Ruff clean). PR #154 (`9aec6d7`) and PR #155 (`bbec926`) merged by User 2 on 2026-12-30. On 2027-01-01 the owner agent pulled `pilot/integration` to `bbec926` and recorded the 2026-12-30 steps in the repo docs. PR #112 `OPEN`, `MERGEABLE`, `CLEAN`, no reviews, release DEFER (G2 no record on `ad54891`); PR #157 `OPEN`, `CHANGES_REQUESTED`; issue #143 `OPEN`; `main` protection restore due 2027-01-03. No product code changed; no gate row moved.
 - **2026-12-29 owner check (TASK-045 follow-up):** PR #154 (`ui/`, `18a50ee`) got the owner
   code-owner review `APPROVE` (CI, pr-guards, Sonar pass; six captures viewed; focused tests
   `17 passed`); merge waits for User 2's peer review and the G2 record on `ad54891`. G3
