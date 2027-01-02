@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QListWidget,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
@@ -527,7 +526,8 @@ class ProposalReviewPanel(QWidget):
 
     def _show_error(self, message: str) -> None:
         self._message_label.setText(f"Error: {message}")
-        QMessageBox.warning(self, "Operation failed", message)
+        logger.warning("Proposal review operation failed: %s", message)
 
     def _warn(self, message: str) -> None:
-        QMessageBox.warning(self, "Not possible yet", message)
+        self._message_label.setText(message)
+        logger.info("Proposal review action refused: %s", message)

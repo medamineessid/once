@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from engine.errors import ExecutionError
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepStatus,
@@ -562,7 +563,14 @@ def _browser_steps(port: int) -> tuple[WorkflowStep, ...]:
     inspect = json.dumps({"browser": {"cdp_port": port}, "include_text": True})
     wait = json.dumps({"browser": {"cdp_port": port}, "conditions": {"title": "Demo"}})
     return (
-        WorkflowStep("nav", "Navigate", StepKind.NAVIGATE_BROWSER, "Navigated.", target=navigate),
+        WorkflowStep(
+            "nav",
+            "Navigate",
+            StepKind.NAVIGATE_BROWSER,
+            "Navigated.",
+            target=navigate,
+            safety=SafetyClass.REVERSIBLE,
+        ),
         WorkflowStep("inspect", "Inspect", StepKind.INSPECT_PAGE, "Inspected.", target=inspect),
         WorkflowStep(
             "wait", "Wait", StepKind.WAIT_PAGE, "Waited.", target=wait, timeout_seconds=2.0
@@ -631,6 +639,7 @@ def test_runner_launch_registers_session_through_real_provider() -> None:
                     StepKind.LAUNCH_BROWSER,
                     "Launched.",
                     target=target,
+                    safety=SafetyClass.REVERSIBLE,
                 ),
             ),
         ),

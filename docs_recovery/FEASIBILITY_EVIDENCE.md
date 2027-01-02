@@ -32,7 +32,7 @@ Command, from the repository root:
 
 ```text
 PYTHONDONTWRITEBYTECODE=1 ./.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider \
-  --basetemp="C:/Users/DELL/AppData/Local/Temp/once_pytest_recovery_1795780482"
+  --basetemp="<temp>/once_pytest_recovery_1795780482"
 ```
 
 Exact tail (`docs_recovery/pytest_full.log`):
@@ -55,7 +55,7 @@ was made, so no percentage is claimed.
 Command, from `docs_recovery/`:
 
 ```text
-PYTHONDONTWRITEBYTECODE=1 LOCALAPPDATA='C:\Users\DELL\AppData\Local' \
+PYTHONDONTWRITEBYTECODE=1 LOCALAPPDATA='<local-app-data>' \
   ../.venv/Scripts/python.exe ../scripts/prove_notepad_flow.py
 ```
 
@@ -210,7 +210,7 @@ for inspection (outside the repository).
 Build command (abridged; `BUILD` was a temp directory outside the repository):
 
 ```text
-BUILD=$(mktemp -d /mnt/c/Users/DELL/AppData/Local/Temp/once_recovery_build_XXXXXX)
+BUILD=$(mktemp -d <temp>/once_recovery_build_XXXXXX)
 ./.venv/Scripts/python.exe -m PyInstaller once.spec --noconfirm --clean \
   --workpath "$BUILD/work" --distpath "$BUILD/dist"
 ```
@@ -223,7 +223,7 @@ Exact build tail (build log outside the repository):
 79695 INFO: Building COLLECT because COLLECT-00.toc is non existent
 79696 INFO: Building COLLECT COLLECT-00.toc
 80583 INFO: Building COLLECT COLLECT-00.toc completed successfully.
-80587 INFO: Build complete! The results are available in: C:\mnt\c\Users\DELL\AppData\Local\Temp\once_recovery_build_pH1D0n\dist
+80587 INFO: Build complete! The results are available in: <temp>\once_recovery_build_pH1D0n\dist
 ```
 
 Launch results:
@@ -347,8 +347,8 @@ and an independent review; none exists.
 ## 7. Failures and limitations observed
 
 1. **PyInstaller rewrote the WSL path.** The build output landed at
-   `C:\mnt\c\Users\DELL\AppData\Local\Temp\...` instead of the expected
-   `C:\Users\DELL\AppData\Local\Temp\...`. The build still succeeded and stayed outside the
+   `<temp>\...` instead of the expected
+   `<temp>\...`. The build still succeeded and stayed outside the
    repository, but the path is not what was requested.
 2. **`LOCALAPPDATA` was not forwarded to the Windows executable.** I set a throwaway
    `LOCALAPPDATA` for `Once.exe --smoke-test`; the throwaway folder stayed empty, and the app used
@@ -385,7 +385,7 @@ and an independent review; none exists.
     evidence of cleanup, but it also shows the test must distinguish its own process from a user's
     existing documents.
 14. **The demo leaves a temp workspace.** The approve run reports
-    `Workspace kept at C:\Users\DELL\AppData\Local\Temp\once-demo-3wdirrxc for inspection.` It is
+    `Workspace kept at <temp>\once-demo-3wdirrxc for inspection.` It is
     outside the repository, but it is not cleaned up automatically.
 15. **The `run_workflow` branch is a policy bypass.** See `SAFETY_NOTE.md`. Today it cannot mutate
     the desktop because no adapters are injected, but the safety is structural, not enforced by a

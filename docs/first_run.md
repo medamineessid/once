@@ -1,7 +1,7 @@
 # First run: a walkthrough, with the places that confuse people
 
 Status: current
-Last verified: 2026-11-26 · `main f2e6ca3`
+Last verified: 2026-12-23 · `pilot/integration`
 Owner: lane B (app experience)
 
 
@@ -10,6 +10,12 @@ written by walking it. Each "where people get stuck" note is a real observation
 from driving the running app, not a guess.
 
 ## 1. Start the app
+
+On Windows, double-click **`Once.cmd`** in the Once folder (or the **Once**
+shortcut on the Desktop). The app opens without a terminal window. If the
+`.venv` folder is missing, `Once.cmd` shows a message and waits.
+
+The terminal form still works:
 
 ```
 .venv\Scripts\python.exe app.py
@@ -91,3 +97,36 @@ run only, then asks again next time. Nothing about the value is saved.
 
 If a task needs one of those, Once is the wrong tool and should say so rather
 than improvise.
+
+## 8. Recording snags on a real Windows PC (2026-12-23)
+
+- **Open Notepad without typing into the search box by hand.** Press the
+  Windows key, type `Notepad` (English) or `Bloc-notes` (French), then press
+  Enter or click the result. Windows 11 Notepad may restore the last session's
+  tab (`car stunt.txt`); press **Ctrl+N** for a blank tab. This is Notepad
+  session restore, not Once.
+- **The Windows key is never recorded or replayed.** The search window
+  (`SearchHost.exe`) is transient shell UI and is now dropped from the draft
+  and the cloud prompt. An automation recorded before 2026-12-23 can still
+  contain a first `FOCUS_WINDOW` on `Rechercher` and fail with "The identified
+  window was not found within 5 seconds, so focus was not changed." Delete the
+  old automation (My automations → Delete) and record it again after restarting
+  Once.
+- **Notepad may close without a save prompt.** The recording still captures
+  the close. If a prompt does appear, Once answers **Don't save**; a type-only
+  task never writes a file. Add a Ctrl+S step before closing if you want to
+  save.
+- **"Start recording" only animates?** Check for the red **Stop recording**
+  button and the active banner before doing the task. If they do not appear,
+  click **Back** and try again, or close Once and start it again. A **second**
+  recording used to be refused until restart because the service kept its
+  stopping flag set; that is fixed (2026-12-23, PR #148).
+- **Notepad opens but no text is written.** Fixed 2026-12-23 (later): smart
+  replay looked for the Notepad window before it appeared after launch, and
+  slow typing created several type steps that replaced each other. Smart
+  replay now waits up to 5 seconds for the target, and adjacent typing chunks
+  in one control become one step. Old saved automations still hold the split
+  steps: delete them and record again. (PR branch
+  `fix/notepad-typing-2026-12-23`.)
+- The full click-only test, the 13 checks and the owner's answers are in
+  `docs/recording-walkthrough.md`.

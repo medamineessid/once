@@ -1,7 +1,7 @@
 # Documentation index
 
 Status: current
-Last verified: 2026-12-23 · README refresh landed on `main`
+Last verified: 2026-12-29 · `pilot/integration` (PR #112 merge of `main`; docs only)
 Owner: owner
 
 Every living document is listed here with what it is for, whether it is current
@@ -30,6 +30,9 @@ conventional root files (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
 | `docs/CONTEXT.md` | One page: what Once is, folder map, glossary, legacy modules | current | owner |
 | `docs/STATE.md` | Capabilities with an evidence level, known defects, next steps | current | owner |
 | `docs/PLAN.md` | Lanes, tasks, the status table and evidence levels | current | owner |
+| `docs/integration-publish-plan.md` | Plan and verified record for publishing the 14 integration commits, plus the CI-on-integration trigger and the merge of PR #109 | current | owner |
+| `docs/repair-loop-next-plan.md` | Ordered next steps after the merge: evidence runs, owner scope rulings, release PR | current | owner |
+| `docs/release-pr-pilot-integration.md` | Prepared `pilot/integration` -> `main` release PR: body, migration-2 note, collaborator checks | current | owner |
 | `docs/WORKFLOW.md` | Branch, pull-request and append-only log notes and exceptions | current | owner |
 | `docs/WORKING_AGREEMENT.md` | Hard rules, evidence rules, stop protocol | current | owner |
 | `docs/COLLABORATOR.md` | How your work reaches `main` | current | owner |
@@ -39,15 +42,15 @@ conventional root files (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
 | `docs/desktop_automation.md` | Desktop and browser engine: what exists, target rules, limits | current | lane A (replay core) |
 | `docs/known_limits.md` | What Once cannot do, in plain words | current | lane A (replay core) |
 | `docs/gaps-and-risks.md` | Implementation gaps, mitigations, and removal criteria | current | owner |
+| `docs/defect-analysis.md` | Why the recorded defects happened, what stops each cause, and how to search for the next ones | current | owner |
 | `docs/product_vision.md` | Record, review, approve, replay; smart replay; non-goals | current | owner |
 | `docs/UI_DEFECTS.md` | V1–V10, each with a capture and its fix state | current | lane B (app experience) |
 | `docs/acceptance_checklist.md` | The 20-minute manual pass before a release | current | lane C (proof and delivery) |
 | `docs/MVP_CHECKLIST.md` | The MVP gate, with the proof for each row | current | lane C (proof and delivery) |
 | `docs/demo_checklist.md` | The demo script and its fallback | current | lane C (proof and delivery) |
-| `docs/DEMO.md` | Demo kit: headless scenario lab and app demo tracks | current | lane C (proof and delivery) |
-| `docs/RECORD_DEMO.md` | How to record the README demo GIF honestly | current | owner |
 | `docs/REAL_DESKTOP_CHECKLIST.md` | The checklist a person runs on their own PC | current | lane C (proof and delivery) |
 | `docs/first_run.md` | The first-run walkthrough and the places people get stuck | current | lane B (app experience) |
+| `docs/recording-walkthrough.md` | Click-only recording test, owner answers and real-Windows snags (owner practice, not gate evidence) | current | owner |
 | `docs/PERMISSIONS.md` | What past sessions were allowed to do | current (ledger) | owner |
 | `docs/TEMPLATE.md` | The task-brief template | current | owner |
 | `docs/contracts/run-outcomes.md` | Step and run status contract | current | lane B (app experience) |
@@ -70,8 +73,9 @@ Everything in the table above must keep its header.
 
 ## Historical
 
-`docs/archive/` holds the rest, in full and unedited apart from a note at the top
-saying it is historical: the agent prompts (`AGENT_PROMPT`, `LANE_B_PROMPT`,
+`docs/archive/` holds the rest, in full apart from a note at the top saying it is
+historical and the 2026-12-14 redaction of personal machine paths and one
+mailbox: the agent prompts (`AGENT_PROMPT`, `LANE_B_PROMPT`,
 `SOLO_PROMPT`), the blocked/parked/questions notes, the autonomous decisions, the
 UX and button audits, the older progress files (`PROGRESS`, `PROGRESS-DESKTOP`,
 `PROGRESS-UI`), the lane B notes (`docs/archive/lane_b/`) and

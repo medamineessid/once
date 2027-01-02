@@ -35,7 +35,7 @@ from engine.workflow import (
     WorkflowStep,
 )
 from integrations.uia_targeting import element_matches
-from integrations.windows_desktop import SHORTCUT_CODES
+from integrations.windows_desktop import SHORTCUT_CODES, process_image_name
 
 #: Step kinds this adapter can resolve and perform.
 UIA_STEP_KINDS: frozenset[StepKind] = frozenset(
@@ -147,6 +147,9 @@ class UiaSurface(Protocol):
 
     def window_title(self) -> str:
         """Return the visible title of that window."""
+
+    def process_name(self) -> str | None:
+        """Return the process image name of that window, or None when unknown."""
 
     def descendants(self, window: Any) -> Sequence[Any]:
         """Return the window's descendants in a stable order."""
@@ -433,12 +436,16 @@ class UiaTargetAdapter:
             return False
 
     def _process_name(self) -> str | None:
-        title = None
+        method = getattr(self._surface, "process_name", None)
+        if not callable(method):
+            return None
         try:
-            title = self._surface.window_title()
+            value = method()
         except ExecutionError:
             return None
-        return title or None
+        if not isinstance(value, str):
+            return None
+        return value.strip() or None
 
     def _wait_for_readback(self, element: Any, text: str) -> bool:
         deadline = self._clock() + READBACK_TIMEOUT_SECONDS
@@ -539,6 +546,15 @@ class PywinautoSurface:
     def window_title(self) -> str:
         info = self.window().element_info
         return str(getattr(info, "name", "") or "")
+
+    def process_name(self) -> str | None:
+        try:
+            pid = getattr(self.window().element_info, "process_id", None)
+        except (ExecutionError, AttributeError, OSError, RuntimeError):
+            return None
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+            return None
+        return process_image_name(pid)
 
     def descendants(self, window: Any) -> Sequence[Any]:
         return list(window.descendants())

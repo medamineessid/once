@@ -11,7 +11,7 @@ notice is self-contained.
 
 - Source: microsoft/skill-recorder (MIT)
 - Reference copy used for analysis only:
-  `C:\Users\DELL\AppData\Local\SkillRecorder\versions\505c97ae47be5642c0e1b44ebb8d1c1530c298fa`
+  `<local-app-data>\SkillRecorder\versions\505c97ae47be5642c0e1b44ebb8d1c1530c298fa`
 - Use in this repository: conceptual analysis for the desktop MVP, plus the
   recording-analysis prompt in `ai/analyze_recording.py`. The prompt writer
   was consulted against the licensed reference file

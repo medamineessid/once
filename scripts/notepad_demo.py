@@ -12,7 +12,7 @@ automated suite. Safety rules it follows:
   only then runs through the desktop policy;
 - only the window opened by this run is closed at the end.
 
-Run with:  C:\\Users\\DELL\\once\\.venv\\Scripts\\python.exe scripts\\notepad_demo.py
+Run with:  <once-repo>\\.venv\\Scripts\\python.exe scripts\\notepad_demo.py
 """
 
 from __future__ import annotations

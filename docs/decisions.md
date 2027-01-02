@@ -89,11 +89,11 @@ Decisions D1–D10 below are copied verbatim from `AGENTS.md` (they are pre-made
 | Fact | Evidence (command) | Result |
 |---|---|---|
 | OS | `cmd //c ver` | Microsoft Windows [version 10.0.26300.9550] (Windows 11, build 26300) |
-| Python interpreters | `py -0p` | `-V:3.14 *` `C:\Python314\python.exe` (default); `-V:3.13` `C:\Python313\python.exe`; `-V:3.12` `C:\Users\DELL\AppData\Local\Programs\Python\Python312\python.exe` |
+| Python interpreters | `py -0p` | `-V:3.14 *` `C:\Python314\python.exe` (default); `-V:3.13` `C:\Python313\python.exe`; `-V:3.12` `<local-app-data>\Programs\Python\Python312\python.exe` |
 | Default interpreter | `python --version` | Python 3.14.3 |
 | 3.13 patch level via launcher | `py -3.13 -c "import sys; print(sys.version)"` | 3.13.5 |
 | git | `git --version` | git version 2.55.0.windows.4 |
-| Repo state | `git rev-parse --show-toplevel` (after Step 1 `git init`) | New project repo rooted at `C:\Users\DELL\once` (created as a fresh repo outside the parent home repo). |
+| Repo state | `git rev-parse --show-toplevel` (after Step 1 `git init`) | New project repo rooted at `<once-repo>` (created as a fresh repo outside the parent home repo). |
 | `st_birthtime` on Windows | `py -3.14 -c "import os; print(hasattr(os.stat('.'), 'st_birthtime'))"` and same on 3.13 | True on both (3.14.3 and 3.13.5). Creation time IS available on Windows; `FileEntry.birthtime_ns` needs no fallback on the target OS. Fallback `None` remains for non-Windows dev machines. |
 
 ### B. Current facts looked up (do not rely on memory) — all fetched 2026-10-21
@@ -194,7 +194,7 @@ Availability verified today (B.3); exact pins will be written into `requirements
 
 ## 2026-10-22 — Resume check
 
-The repository was confirmed at `C:\Users\DELL\once` and had no commits. `AGENTS.md`,
+The repository was confirmed at `<once-repo>` and had no commits. `AGENTS.md`,
 the Step 1 skeleton, and the pre-existing Phase 0 decision/log files were present.
 The repo-local Git identity remains unset in this project. The user may configure it later with a repo-local `git config user.name` and `git config user.email` if desired.
 The baseline command showed one fixture failure caused by Windows text newline
@@ -455,3 +455,78 @@ was added to the development requirements and installed successfully.
 - **Verification:** Focused approval, fallback-policy, engine, worker, and
   replay tests passed (`70 passed, 1 deselected`). The UI Automation test was
   deselected because it emits a Windows fatal exception in this environment.
+
+## 2026-12-06 — Leave a recorded step out at approval time
+
+- **Question:** how does a reviewer disable a step without destroying the recording or creating a
+  second approval path?
+- **Choice:** every replayable step gets an "Include this step" checkbox in the review row. The
+  checkbox only changes in-memory presentation state; `_approve` filters unchecked steps into a new
+  `ProviderDraft` and sends that through the existing `approve_proposal` -> `save_approved` gate.
+  Observation-only steps get no checkbox because they cannot run anyway.
+- **Reason:** the reviewer needs an honest undo before approval, but the saved workflow must be the
+  exact thing the one approval gate validated. Filtering before the gate keeps that invariant and
+  means a disabled step never reaches the executor. Replacing the status chip in place avoids
+  squeezing the title and effect text at the 960px shell width.
+- **Boundary:** the checkbox is not a general workflow editor and does not reorder or rewrite steps;
+  a rejected step is still shown, marked "Skipped", so the person can put it back before approving.
+- **Verification:** `test_disabling_a_step_removes_it_from_the_approved_workflow` asserts the
+  approved signal and the persisted workflow contain only the checked step.
+
+## 2026-12-06 — Classify recorded drafts by their recorded event kind
+
+- **Question:** How should the deterministic provider classify mapped steps
+  while #57 (`classify_safety` ignores `RawDraftAction.source_event`) is still
+  open?
+- **Choice:** pass a thin read-only adapter that exposes `source_event.value`
+  as `kind` to the existing `classify_safety`; do not change
+  `engine/safety.py` and do not add a second classifier.
+- **Reason:** the recorded event kind is the evidence the classifier was
+  designed to read, and the adapter keeps one classification path. Steps are
+  classified once when the draft is built; replay never reclassifies.
+- **Boundary:** this does not fix #57 or #60. Until they land, callers outside
+  the provider still cannot pass a `RawDraftAction` directly, and `PRESS_KEYS`
+  remains over-classified for direct callers.
+- **Verification:** `tests/test_u3_step_mapping.py` covers double-click,
+  right-click, middle-click, scroll, named and combined keys, refused
+  combinations, focus de-duplication, descriptors, and safety classes.
+
+## 2026-12-06 — Fix the shared classifier instead of adapting to it
+
+- **Question:** should #57/#60 stay worked around in the U3 provider, or be fixed in the one shared
+  `engine.safety.classify_safety`?
+- **Choice:** fix the classifier. `_kind` falls back to `RawDraftAction.source_event` when a raw
+  draft carries no `kind`, and `PRESS_KEYS` is reversible except delete keystrokes. Remove the
+  provider's `_SafetyAction` adapter and pass the recorded action directly. Implement the five
+  missing desktop provider methods and dispatch each step kind to its exact method, failing closed
+  with `INCONCLUSIVE` when a legacy provider lacks one.
+- **Reason:** the recorded event kind is exactly the evidence the classifier was designed to read;
+  adapting every caller would spread the same workaround and leave #57/#60 open. A single
+  classifier keeps the stored safety class authoritative and replay never reclassifies.
+- **Boundary:** the new methods and dispatch are verified with the fake provider and fake desktop
+  surfaces. `scripts/accept_f1.py --fake` reports `acceptance_claim: false`; no live Windows UI
+  acceptance is claimed. No real desktop run exercises focus, gestures, scroll, or keys yet.
+- **Supersedes:** the 2026-12-06 entry "Classify recorded drafts by their recorded event kind",
+  which chose a temporary adapter while #57/#60 were open.
+- **Verification:** safety/mapping group `46 passed`; new provider tests `21 passed`; dispatch and
+  legacy-provider tests `2 passed`; Windows fake `accept_f1` reports `PASS` with all nine steps
+  `SUCCEEDED`.
+
+## 2026-12-14 — Redact personal data in place, keep the engineering log append-only
+
+- **Question:** should the tracked tree keep the author mailbox and the owner's
+  `C:\Users\<user>\...` paths in historical docs, or redact them even though
+  `docs/README.md` describes the archive as unedited?
+- **Choice:** redact the mailbox and the account name in place across the archive, living docs,
+  captures and dev probes; leave the six older `docs/ai_engineering_log.md` entries untouched
+  because the log is append-only; disclose the residual in `docs/known_limits.md` and
+  `CHANGELOG.md`.
+- **Reason:** the account name and mailbox add no evidentiary value to the paths, while a public
+  repository makes them a standing privacy risk. The append-only rule protects the audit trail,
+  so the residual is disclosed rather than silently rewritten.
+- **Boundary:** no product code changed and no gate was called. The mailbox in commit-author
+  metadata and any old log entry remain; removing them would need a history rewrite, which was
+  not done.
+- **Verification:** `ruff check .` -> `All checks passed!`; `pytest -q` ->
+  `1395 passed, 6 skipped in 182.18s`; the redaction grep is clean except the TASK-006 detection
+  pattern and the append-only log.

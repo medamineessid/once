@@ -13,7 +13,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from ui.components.banner import Banner
 from ui.components.cards import Card, Chip, EmptyState
@@ -191,6 +191,25 @@ def test_empty_state_shows_heading_body_and_optional_action(qtbot, app):
     qtbot.wait(10)
     assert empty.heading_label.text() == "Nothing yet"
     assert empty.action_button.isVisible()
+
+
+def test_empty_state_action_keeps_its_natural_width(qtbot, app):
+    host = QWidget()
+    host.resize(900, 180)
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    empty = EmptyState(
+        "No failed step to repair",
+        "Open Activity and choose Repair on a run that failed at one step.",
+        action_label="Go to Activity",
+        on_action=lambda: None,
+    )
+    layout.addWidget(empty)
+    qtbot.addWidget(host)
+    host.show()
+    qtbot.wait(20)
+    assert empty.action_button is not None
+    assert empty.action_button.width() <= empty.action_button.sizeHint().width() + 4
 
 
 # --- Page header ---------------------------------------------------------------------

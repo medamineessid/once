@@ -1,0 +1,21 @@
+{
+  "automation": "Open invoice 1042",
+  "workflow_id": "wf-internal-9f3c",
+  "outcome": "PARTIALLY_PERFORMED",
+  "started_at": "2026-12-15 10:41",
+  "finished_at": "2026-12-15 10:42",
+  "steps": [
+    {
+      "step_id": "click-42",
+      "name": "Open invoice 1042",
+      "status": "SUCCEEDED",
+      "evidence": "The invoice window opened and the total was visible."
+    },
+    {
+      "step_id": "note-7",
+      "name": "Read the total",
+      "status": "OBSERVED",
+      "evidence": "Reported only; nothing was performed."
+    }
+  ]
+}

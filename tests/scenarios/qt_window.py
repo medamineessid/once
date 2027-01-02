@@ -124,6 +124,67 @@ def build_tabs_window(
     return window
 
 
+def build_chrome_tabs_window(*, titles: tuple[str, ...], plus_twin: bool = False) -> QWidget:
+    """A Chrome-style tab strip: every tab carries a title and a close control.
+
+    Adding tabs pushes the "+" further right, so the recorded position and
+    ordinal no longer describe the replay screen. Each tab is its own group, so
+    its title and close control do not share the strip's container either.
+    """
+    window = QWidget()
+    window.setAccessibleName("Invoices")
+    layout = QVBoxLayout(window)
+
+    strip = QWidget()
+    strip.setAccessibleName("Tabs")
+    strip_layout = QHBoxLayout(strip)
+    strip_layout.setSpacing(4)
+    for index, title in enumerate(titles, start=1):
+        tab = QWidget()
+        tab.setAccessibleName(f"{title} tab")
+        tab_layout = QHBoxLayout(tab)
+        tab_layout.setContentsMargins(6, 2, 2, 2)
+        tab_layout.setSpacing(2)
+
+        label = QToolButton()
+        label.setText(title)
+        label.setAutoRaise(True)
+        _mark(label, f"chrome-tab-{index}", "tab")
+        label.clicked.connect(
+            lambda _checked=False, key=f"chrome-tab-{index}": _record_click(window, key)
+        )
+        tab_layout.addWidget(label)
+
+        close = QToolButton()
+        close.setText("x")
+        close.setObjectName("close-tab")
+        _mark(close, f"close-tab-{index}", "close")
+        close.clicked.connect(
+            lambda _checked=False, key=f"close-tab-{index}": _record_click(window, key)
+        )
+        tab_layout.addWidget(close)
+        strip_layout.addWidget(tab)
+
+    plus = QPushButton("+")
+    plus.setObjectName("new-tab")
+    _mark(plus, "new-tab", "plus")
+    plus.clicked.connect(lambda: _record_click(window, "new-tab"))
+    strip_layout.addWidget(plus)
+    if plus_twin:
+        twin = QPushButton("+")
+        twin.setObjectName("new-tab")
+        _mark(twin, "new-tab-twin", "plus")
+        twin.clicked.connect(lambda: _record_click(window, "new-tab-twin"))
+        strip_layout.addWidget(twin)
+    strip_layout.addStretch(1)
+    layout.addWidget(strip)
+
+    layout.addWidget(QLabel("Invoices"))
+    layout.addStretch(1)
+    window.resize(1100, 420)
+    return window
+
+
 def build_list_window(*, items: tuple[tuple[str, str], ...]) -> QWidget:
     """A list whose rows reorder and whose text can repeat."""
     window = QWidget()

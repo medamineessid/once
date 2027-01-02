@@ -22,6 +22,7 @@ from engine.desktop import (
 )
 from engine.errors import ExecutionError, WorkflowValidationError
 from engine.replay import READ_ONLY_POLICY
+from engine.resolve.models import SafetyClass
 from engine.workflow import (
     StepKind,
     StepResult,
@@ -117,15 +118,24 @@ class RecordedActions:
 
 
 def test_launch_then_close_chrome_runs_through_the_provider() -> None:
+    # Ordinary launch/close dispatch fixture: both steps declare REVERSIBLE
+    # explicitly (they previously relied on the derived DESTRUCTIVE default
+    # being ignored by the deterministic path).
     launch = WorkflowStep(
         "l1",
         "Launch chrome",
         StepKind.LAUNCH_APPLICATION,
         "Launch chrome.",
         target=CHROME_CLOSE,
+        safety=SafetyClass.REVERSIBLE,
     )
     close = WorkflowStep(
-        "c1", "Close chrome", StepKind.CLOSE_APPLICATION, "Close chrome.", target=CHROME_CLOSE
+        "c1",
+        "Close chrome",
+        StepKind.CLOSE_APPLICATION,
+        "Close chrome.",
+        target=CHROME_CLOSE,
+        safety=SafetyClass.REVERSIBLE,
     )
     actions = RecordedActions()
 

@@ -53,6 +53,34 @@ def test_owner_only_path_is_refused_for_a_collaborator() -> None:
     assert guards.check_owner_only(changes, owner=True) == []
 
 
+def test_major_paths_stay_owner_only_for_a_collaborator() -> None:
+    """TASK-045: the guard and CI files and product code stay with the owner."""
+    for path in (
+        ".github/workflows/tests.yml",
+        "scripts/verify.ps1",
+        "scripts/check_log_append_only.py",
+        "engine/desktop.py",
+        "controller/service.py",
+    ):
+        assert guards.check_owner_only((_change(path, "x"),), owner=False), path
+
+
+def test_routine_log_append_passes_when_the_brief_allows_it(tmp_path: Path) -> None:
+    """TASK-045: a routine append to the engineering log needs no owner step."""
+    brief = tmp_path / "tasks" / "TASK-045.md"
+    brief.parent.mkdir(parents=True)
+    brief.write_text(
+        "# TASK-045\n\n## Files allowed\n\n- `docs/ai_engineering_log.md`\n",
+        encoding="utf-8",
+    )
+    changes = (_change("docs/ai_engineering_log.md", "- new entry"),)
+    assert guards.check_owner_only(changes, owner=False) == []
+    assert (
+        guards.check_scope(changes, "Task: tasks/TASK-045.md", owner=False, brief_dir=tmp_path)
+        == []
+    )
+
+
 def test_scope_requires_a_task_line() -> None:
     failures = guards.check_scope(
         (_change("README.md"),), "no task here", owner=False, brief_dir=Path()
@@ -81,6 +109,42 @@ def test_scope_rejects_a_file_outside_the_brief(tmp_path: Path) -> None:
 
 def test_owner_pull_request_skips_the_scope_rule() -> None:
     assert guards.check_scope((_change("ui/pages/home.py")), "", owner=True, brief_dir=Path()) == []
+
+
+def test_release_pull_request_skips_owner_only_and_scope_checks() -> None:
+    """A pilot/integration -> main release PR is not a collaborator scope violation."""
+    changes = (_change("engine/executor.py", "x = 1"),)
+    assert (
+        guards.run_guards(
+            changes,
+            body="",
+            labels=frozenset(),
+            author="Hedi-Choukeni",
+            brief_dir=Path(),
+            release=True,
+        )
+        == []
+    )
+
+
+def test_release_pull_request_keeps_the_dependency_check() -> None:
+    """The release exemption covers scope only; dependency approval is untouched."""
+    changes = (_change("requirements-dev.txt", "ruff==0.17.1"),)
+    failures = guards.run_guards(
+        changes,
+        body="",
+        labels=frozenset(),
+        author="Hedi-Choukeni",
+        brief_dir=Path(),
+        release=True,
+    )
+    assert failures == ["requirements-dev.txt changed without the dependency-approved label"]
+
+
+def test_release_pr_recognition_requires_main_to_pilot_release() -> None:
+    assert guards._is_release_pr("main", "pilot/integration") is True
+    assert guards._is_release_pr("main", "pilot/other") is False
+    assert guards._is_release_pr("pilot/integration", "main") is False
 
 
 @pytest.mark.parametrize(

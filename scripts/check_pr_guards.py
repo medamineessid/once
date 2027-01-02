@@ -40,7 +40,12 @@ DEPENDENCY_FILES = frozenset(
 #: Accounts whose pull requests skip the task-brief scope rule.
 OWNER_LOGINS = frozenset({"medamineessid"})
 
-#: Paths only the owner may change, whatever a brief says.
+#: Paths only the owner may change, whatever a brief says. These are the major
+#: paths from TASK-045 (owner decision 2026-12-29). Routine paths (task briefs,
+#: `qa/`, `tests/`, routine docs and an append to the engineering log) may be
+#: merged by the two users after a cross-review APPROVE and green CI, inside
+#: the brief; the append-only check in `scripts/verify.ps1` still refuses any
+#: edit to an old log entry.
 OWNER_ONLY = (
     "engine/",
     "storage/",
@@ -49,7 +54,6 @@ OWNER_ONLY = (
     "integrations/",
     ".github/",
     "ui/styles/__init__.py",
-    "docs/ai_engineering_log.md",
     "scripts/verify.ps1",
     "scripts/check_log_append_only.py",
 )
@@ -148,9 +152,11 @@ def _matches(path: str, pattern: str) -> bool:
     return path == pattern
 
 
-def check_owner_only(changes: tuple[Change, ...], *, owner: bool) -> list[str]:
-    """Owner-only paths, enforced for collaborators regardless of the brief."""
-    if owner:
+def check_owner_only(
+    changes: tuple[Change, ...], *, owner: bool, release: bool = False
+) -> list[str]:
+    """Owner-only paths, enforced for collaborators unless it is a release PR."""
+    if owner or release:
         return []
     return [
         f"owner-only path changed: {change.path}"
@@ -168,9 +174,10 @@ def check_scope(
     *,
     owner: bool,
     brief_dir: Path,
+    release: bool = False,
 ) -> list[str]:
     """Rule 4: only files the task brief allows may change."""
-    if owner:
+    if owner or release:
         return []
     match = _TASK_LINE.search(body)
     if match is None:
@@ -218,6 +225,7 @@ def run_guards(
     labels: frozenset[str],
     author: str,
     brief_dir: Path,
+    release: bool = False,
 ) -> list[str]:
     """Every rule, in one list of human-readable failures."""
     owner = author in OWNER_LOGINS
@@ -225,8 +233,8 @@ def run_guards(
     failures.extend(check_deleted_tests(changes))
     failures.extend(check_skips(changes))
     failures.extend(check_dependencies(changes, labels))
-    failures.extend(check_owner_only(changes, owner=owner))
-    failures.extend(check_scope(changes, body, owner=owner, brief_dir=brief_dir))
+    failures.extend(check_owner_only(changes, owner=owner, release=release))
+    failures.extend(check_scope(changes, body, owner=owner, release=release, brief_dir=brief_dir))
     return failures
 
 
@@ -243,6 +251,11 @@ def _git(*arguments: str) -> str:
     return completed.stdout
 
 
+def _is_release_pr(base_ref: str, head_ref: str) -> bool:
+    """True when a collaborator PR is the pilot/integration -> main release path."""
+    return base_ref == "main" and head_ref == "pilot/integration"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="origin/main", help="base ref of the pull request")
@@ -252,17 +265,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--labels", nargs="*", default=[], help="label names on the pull request")
     parser.add_argument("--author", default="", help="pull request author login")
     parser.add_argument("--brief-dir", default=".", help="repository root holding tasks/")
+    parser.add_argument(
+        "--release",
+        action="store_true",
+        help="Treat the pull request as the pilot/integration -> main release path.",
+    )
     args = parser.parse_args(argv)
 
     body = ""
     labels = set(args.labels)
     author = args.author
+    release = args.release
     if args.event_path:
         event = json.loads(Path(args.event_path).read_text(encoding="utf-8"))
         pull_request = event.get("pull_request") or {}
         body = pull_request.get("body") or ""
         labels = {label["name"] for label in pull_request.get("labels", [])}
         author = (pull_request.get("user") or {}).get("login", author)
+        release = release or _is_release_pr(
+            (pull_request.get("base") or {}).get("ref") or args.base,
+            (pull_request.get("head") or {}).get("ref") or args.head,
+        )
     if args.body_file:
         body = Path(args.body_file).read_text(encoding="utf-8")
 
@@ -281,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
         labels=frozenset(labels),
         author=author,
         brief_dir=Path(args.brief_dir),
+        release=release,
     )
     print(f"pr-guards: {len(changes)} changed file(s), {len(failures)} failure(s)")
     for failure in failures:

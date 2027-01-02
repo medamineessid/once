@@ -174,6 +174,39 @@ def test_create_page_records_a_task_through_the_real_service(qtbot, tmp_path):
     assert recording_service.list_recordings()
 
 
+def test_record_button_starts_a_second_recording_without_restart(qtbot, tmp_path):
+    """Regression: after one recording, the next Start was refused until relaunch."""
+    recording_service = RecordingService(
+        tmp_path / "recordings",
+        recorder_factory=FakeRecorder,
+    )
+    window = MainWindow(
+        service=WorkflowService(workflow_directory=tmp_path / "workflows"),
+        recording_service=recording_service,
+    )
+    qtbot.addWidget(window)
+    window.show()
+    page = window.create_automation_page
+
+    window._show_recording()
+    qtbot.mouseClick(page._record_button, Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(page._stop_record_button, Qt.MouseButton.LeftButton)
+    assert not recording_service.recording
+    assert len(recording_service.list_recordings()) == 1
+
+    window._show_recording()
+    assert page._record_button.isEnabled()
+    qtbot.mouseClick(page._record_button, Qt.MouseButton.LeftButton)
+
+    assert recording_service.recording
+    assert page._stop_record_button.isVisible()
+    assert "Recording is active" in page._banner.body_text
+
+    qtbot.mouseClick(page._stop_record_button, Qt.MouseButton.LeftButton)
+    assert not recording_service.recording
+    assert len(recording_service.list_recordings()) == 2
+
+
 def test_recording_review_approval_opens_editable_draft(qtbot, tmp_path):
     class ReplayableFakeRecorder:
         def __init__(self, sink: EventSink) -> None:
@@ -322,6 +355,34 @@ def test_settings_displays_a_previously_chosen_folder(qtbot, window, tmp_path):
 def test_shell_injects_the_service_into_the_settings_page(qtbot, window):
     """The settings page cannot record a folder without the real service."""
     assert window.settings_page._service is window._service
+
+
+def test_authorized_folder_survives_a_restart(tmp_path):
+    """The folder chosen in Settings is still selected after Once restarts."""
+    chosen = tmp_path / "authorized"
+    chosen.mkdir()
+    data_dir = tmp_path / "app-data"
+    first = WorkflowService.for_app_data(data_dir)
+    first.set_allowed_root(chosen)
+    first.close()
+
+    second = WorkflowService.for_app_data(data_dir)
+    try:
+        assert second.allowed_root == chosen
+    finally:
+        second.close()
+
+
+def test_an_unreadable_authorized_folder_setting_selects_none(tmp_path):
+    data_dir = tmp_path / "app-data"
+    data_dir.mkdir(parents=True)
+    (data_dir / "authorized-folder.json").write_text("{not json", encoding="utf-8")
+
+    service = WorkflowService.for_app_data(data_dir)
+    try:
+        assert service.allowed_root is None
+    finally:
+        service.close()
 
 
 # --- Button audit (P1.2): every clicked control shows an observable effect -------
@@ -723,3 +784,14 @@ def test_sidebar_buttons_resist_stuck_repeats(qtbot, window):
     assert window.sidebar._automations_button.autoRepeat() is False
     assert window.sidebar._activity_button.autoRepeat() is False
     assert window.sidebar._settings_button.autoRepeat() is False
+
+
+def test_a_run_from_my_automations_refreshes_activity_and_home(qtbot, window) -> None:
+    """D6: Activity kept the pre-run list after a run started on that page."""
+    calls: list[str] = []
+    window.activity_page.refresh = lambda: calls.append("activity")
+    window.home_page.refresh = lambda: calls.append("home")
+
+    window.my_automations_page.run_recorded.emit()
+
+    assert calls == ["activity", "home"]

@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from engine.errors import WorkflowValidationError
-from engine.workflow import StepKind, Workflow, WorkflowRunner, WorkflowStep
+from engine.safety import classify_safety
+from engine.workflow import PostconditionKind, StepKind, Workflow, WorkflowRunner, WorkflowStep
 
 if TYPE_CHECKING:
     from controller.service import WorkflowService
@@ -80,8 +81,14 @@ class WorkflowEditorSession:
             raise WorkflowValidationError(f"Unknown step fields: {names}.")
         if "step_id" in changes:
             raise WorkflowValidationError("Step IDs cannot be changed in the editor.")
+        changes = self._normalise_enum_values(step_id, changes)
         index = self._step_index(step_id)
-        step = replace(self.workflow().steps[index], **changes)
+        previous = self.workflow().steps[index]
+        step = replace(previous, **changes)
+        if "safety" not in changes and step.kind is not previous.kind:
+            # A new kind carries the new kind's safety class; the old class
+            # belonged to the old kind and could make a runnable step fail.
+            step = replace(step, safety=classify_safety(step))
         steps = (
             *self.workflow().steps[:index],
             step,
@@ -231,6 +238,21 @@ class WorkflowEditorSession:
         del self._undo[:-_MAX_HISTORY]
         self._redo.clear()
         self._workflow = workflow
+
+    @staticmethod
+    def _normalise_enum_values(step_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """Convert Qt's plain string enum values back to their declared enums."""
+        normalised = dict(changes)
+        for field, enum_type in (("kind", StepKind), ("postcondition", PostconditionKind)):
+            value = normalised.get(field)
+            if isinstance(value, str):
+                try:
+                    normalised[field] = enum_type(value)
+                except ValueError as error:
+                    raise WorkflowValidationError(
+                        f"Step {step_id} has an unknown {field}."
+                    ) from error
+        return normalised
 
     def _step_index(self, step_id: str) -> int:
         for index, step in enumerate(self.workflow().steps):

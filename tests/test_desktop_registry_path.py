@@ -19,6 +19,7 @@ from controller.approvals import ApplicationIdentity, DatabaseApplicationApprova
 from controller.service import WorkflowService
 from engine.desktop import approve_desktop_workflow
 from engine.replay import DESKTOP_INTERACTION_POLICY, ReplayExecutor
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, StepStatus, Workflow, WorkflowStep
 from integrations.windows_desktop import PywinautoDesktopActions
 from storage.app_registry import SqliteApplicationRegistry
@@ -95,8 +96,22 @@ def test_registry_approved_app_launches_and_closes_by_pid(tmp_path: Path) -> Non
         "open-close-tool",
         "Open and close tool",
         (
-            WorkflowStep("s1", "Open tool", StepKind.LAUNCH_APPLICATION, "Open.", target=target),
-            WorkflowStep("s2", "Close tool", StepKind.CLOSE_APPLICATION, "Close.", target=target),
+            WorkflowStep(
+                "s1",
+                "Open tool",
+                StepKind.LAUNCH_APPLICATION,
+                "Open.",
+                target=target,
+                safety=SafetyClass.REVERSIBLE,
+            ),
+            WorkflowStep(
+                "s2",
+                "Close tool",
+                StepKind.CLOSE_APPLICATION,
+                "Close.",
+                target=target,
+                safety=SafetyClass.REVERSIBLE,
+            ),
         ),
     )
     approval = approve_desktop_workflow(workflow)
@@ -213,9 +228,23 @@ def test_mixed_desktop_and_report_workflow_runs_as_partially_performed(tmp_path:
         "mixed-recorded-flow",
         "Mixed recorded flow",
         (
-            WorkflowStep("s1", "Open tool", StepKind.LAUNCH_APPLICATION, "Open.", target=target),
+            WorkflowStep(
+                "s1",
+                "Open tool",
+                StepKind.LAUNCH_APPLICATION,
+                "Open.",
+                target=target,
+                safety=SafetyClass.REVERSIBLE,
+            ),
             WorkflowStep("s2", "Observed click", StepKind.REPORT, "Click at (50, 60)."),
-            WorkflowStep("s3", "Close tool", StepKind.CLOSE_APPLICATION, "Close.", target=target),
+            WorkflowStep(
+                "s3",
+                "Close tool",
+                StepKind.CLOSE_APPLICATION,
+                "Close.",
+                target=target,
+                safety=SafetyClass.REVERSIBLE,
+            ),
         ),
     )
     approval = approve_desktop_workflow(workflow, allow_observations=True)
@@ -246,7 +275,16 @@ def test_run_desktop_approved_auto_registers_workflow_executables(tmp_path: Path
     workflow = Workflow(
         "editor-built-launch",
         "Editor built launch",
-        (WorkflowStep("s1", "Launch tool", StepKind.LAUNCH_APPLICATION, "Launch.", target=target),),
+        (
+            WorkflowStep(
+                "s1",
+                "Launch tool",
+                StepKind.LAUNCH_APPLICATION,
+                "Launch.",
+                target=target,
+                safety=SafetyClass.REVERSIBLE,
+            ),
+        ),
     )
     approval = approve_desktop_workflow(workflow)
     run = service.run_desktop_approved(approval)

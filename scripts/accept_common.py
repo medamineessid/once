@@ -80,11 +80,26 @@ class FakeDesktopActions:
     def click_element(self, target_json: str) -> StepResult:
         return self._record("CLICK_UI_ELEMENT", target_json, "element clicked")
 
+    def double_click_element(self, target_json: str) -> StepResult:
+        return self._record("DOUBLE_CLICK_UI_ELEMENT", target_json, "element double-clicked")
+
+    def right_click_element(self, target_json: str) -> StepResult:
+        return self._record("RIGHT_CLICK_UI_ELEMENT", target_json, "element right-clicked")
+
+    def scroll_element(self, target_json: str) -> StepResult:
+        return self._record("SCROLL_UI_ELEMENT", target_json, "element scrolled")
+
     def type_text(self, target_json: str) -> StepResult:
         return self._record("TYPE_TEXT", target_json, "text entered")
 
     def press_shortcut(self, target_json: str) -> StepResult:
         return self._record("PRESS_SHORTCUT", target_json, "shortcut sent")
+
+    def press_keys(self, target_json: str) -> StepResult:
+        return self._record("PRESS_KEYS", target_json, "keys sent")
+
+    def focus_window(self, target_json: str) -> StepResult:
+        return self._record("FOCUS_WINDOW", target_json, "window focused")
 
     def close_launched_applications(self) -> list[str]:
         return []
@@ -179,12 +194,19 @@ def run_harness(
     *,
     absent: Callable[[], list[str]] | None = None,
     absent_reason: str = "Required capabilities not implemented yet: ",
+    launch: Callable[[Path, bool], tuple[Workflow, Callable[[], None]]] | None = None,
+    flow: Callable[[Path, bool], dict[str, Any]] | None = None,
 ) -> int:
     """Run one harness end to end and return its process exit code.
 
     ``absent`` names contract features that do not exist yet; when it returns
     anything, the harness reports ``NOT_READY`` instead of building a workflow
-    the validator would reject. Any failure becomes a report, never a traceback.
+    the validator would reject. ``launch`` optionally owns the run's process
+    (only for harnesses that start their own external application); it returns
+    the workflow and a cleanup callable the harness must run before exiting.
+    ``flow`` replaces the single approved run with a harness-owned sequence;
+    it returns the same ``run`` payload and must set its own ``status``.
+    Any failure becomes a report, never a traceback.
     """
     fake = "--fake" in args
     mode = "fake" if fake else "real"
@@ -203,31 +225,40 @@ def run_harness(
             )
         )
 
-    try:
-        service = build_service(data_dir, fake)
-        result = run_approved(service, workflow(data_dir, fake))
-        service.close()
-    except Exception as error:  # a failure must be a report, never a traceback
-        return emit(
-            build_report(
-                script,
-                mode,
-                data_dir,
-                gate,
-                status="FAIL",
-                reason=f"{type(error).__name__}: {error}",
-            )
-        )
+    if launch is None:
+        workflow_object = workflow(data_dir, fake)
+        cleanup: Callable[[], None] | None = None
+    else:
+        workflow_object, cleanup = launch(data_dir, fake)
 
-    passed = result["status"] == "SUCCEEDED"
+    status = "FAIL"
+    reason: str | None = None
+    run: dict[str, Any] | None = None
+    try:
+        if flow is not None:
+            run = flow(data_dir, fake)
+        else:
+            service = build_service(data_dir, fake)
+            run = run_approved(service, workflow_object)
+            service.close()
+        status = "PASS" if run["status"] == "SUCCEEDED" else "FAIL"
+        if status == "FAIL":
+            reason = f"The run ended as {run['status']}."
+    except Exception as error:  # a failure must be a report, never a traceback
+        status = "FAIL"
+        reason = f"{type(error).__name__}: {error}"
+
+    if cleanup is not None:
+        cleanup()
+
     return emit(
         build_report(
             script,
             mode,
             data_dir,
             gate,
-            status="PASS" if passed else "FAIL",
-            reason=None if passed else f"The run ended as {result['status']}.",
-            run=result,
+            status=status,
+            reason=reason,
+            run=run,
         )
     )

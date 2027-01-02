@@ -10,6 +10,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -23,17 +24,18 @@ from PySide6.QtWidgets import (
 
 from controller.editor import WorkflowEditorSession
 from controller.service import WorkflowService
-from engine.desktop import (
-    approve_desktop_workflow,
-    mutating_kind_names,
-    requires_desktop_approval,
-)
+from engine.desktop import approve_desktop_workflow, requires_desktop_approval
 from engine.errors import OnceError, WorkflowValidationError
+from engine.replay import MUTATING_DESKTOP_KINDS
+from engine.resolve.models import SafetyClass
 from engine.workflow import Workflow
+from ui.components.approval_panel import desktop_kind_label
 from ui.components.banner import Banner
+from ui.components.scroll_page import ScrollPage
 from ui.editor.canvas import CanvasView
 from ui.editor.inspector import InspectorPanel
 from ui.strings import (
+    DESTRUCTIVE_STEP_CONFIRM_TEMPLATE,
     EDITOR_CANCEL_RUN,
     EDITOR_DISCARD,
     EDITOR_EDIT_ERROR_TITLE,
@@ -67,9 +69,14 @@ class EditorPage(QWidget):
         self._init_ui()
 
     def _init_ui(self) -> None:
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        body = QWidget(self)
+        layout = QVBoxLayout(body)
         layout.setContentsMargins(SPACING_XL, SPACING_XL, SPACING_XL, SPACING_XL)
         layout.setSpacing(SPACING_LG)
+        outer.addWidget(ScrollPage(body, self))
         self._title = QLabel("Create automation", self)
         self._title.setObjectName("pageTitle")
         layout.addWidget(self._title)
@@ -112,6 +119,12 @@ class EditorPage(QWidget):
         self._approval_details = QLabel(self._approval_panel)
         self._approval_details.setWordWrap(True)
         self._approval_details.setObjectName("approvalDetails")
+        self._destructive_box = QWidget(self._approval_panel)
+        self._destructive_layout = QVBoxLayout(self._destructive_box)
+        self._destructive_layout.setContentsMargins(0, 0, 0, 0)
+        self._destructive_layout.setSpacing(6)
+        self._destructive_box.hide()
+        self._destructive_checks: dict[str, QCheckBox] = {}
         approval_actions = QHBoxLayout()
         self._approve_run_button = QPushButton("Approve and run", self._approval_panel)
         self._approve_run_button.setObjectName("primaryActionButton")
@@ -123,6 +136,7 @@ class EditorPage(QWidget):
         approval_actions.addWidget(self._cancel_approval_button)
         approval_layout.addWidget(self._approval_title)
         approval_layout.addWidget(self._approval_details)
+        approval_layout.addWidget(self._destructive_box)
         approval_layout.addLayout(approval_actions)
         layout.addWidget(self._approval_panel)
         self._approval_panel.hide()
@@ -146,7 +160,7 @@ class EditorPage(QWidget):
         self._steps_list.setAlternatingRowColors(True)
         self._steps_list.itemClicked.connect(self._on_step_item_clicked)
         layout.addWidget(self._steps_list)
-        actions = QHBoxLayout()
+        step_actions = QHBoxLayout()
         self._add_button = QPushButton("Add step", self)
         self._add_button.setObjectName("primaryActionButton")
         self._add_button.clicked.connect(self._add_step)
@@ -159,6 +173,16 @@ class EditorPage(QWidget):
         self._redo_button = QPushButton("Redo", self)
         self._redo_button.setObjectName("secondaryActionButton")
         self._redo_button.clicked.connect(self._redo)
+        for button in (
+            self._add_button,
+            self._delete_button,
+            self._undo_button,
+            self._redo_button,
+        ):
+            step_actions.addWidget(button)
+        step_actions.addStretch(1)
+        layout.addLayout(step_actions)
+        run_actions = QHBoxLayout()
         self._save_button = QPushButton("Save automation", self)
         self._save_button.setObjectName("primaryActionButton")
         self._save_button.clicked.connect(self._save)
@@ -168,17 +192,10 @@ class EditorPage(QWidget):
         self._run_button = QPushButton(EDITOR_RUN, self)
         self._run_button.setObjectName("primaryActionButton")
         self._run_button.clicked.connect(self._run)
-        for button in (
-            self._add_button,
-            self._delete_button,
-            self._undo_button,
-            self._redo_button,
-            self._save_button,
-            self._run_button,
-            self._cancel_button,
-        ):
-            actions.addWidget(button)
-        layout.addLayout(actions)
+        for button in (self._save_button, self._run_button, self._cancel_button):
+            run_actions.addWidget(button)
+        run_actions.addStretch(1)
+        layout.addLayout(run_actions)
 
     def set_service(self, service: WorkflowService | None) -> None:
         self._service = service
@@ -322,24 +339,69 @@ class EditorPage(QWidget):
         self._step_results.clear()
         self._canvas.clear_step_statuses()
         if requires_desktop_approval(workflow):
-            kinds = ", ".join(mutating_kind_names(workflow))
+            kinds = ", ".join(
+                desktop_kind_label(step.kind)
+                for step in workflow.steps
+                if step.kind in MUTATING_DESKTOP_KINDS
+            ).lower()
             self._approval_details.setText(
                 f"This will control your computer: {kinds}. "
                 "Review the steps before allowing them to run."
             )
+            self._build_destructive_checks(workflow)
             self._approval_panel.show()
             return
         self.run_requested.emit(workflow)
 
+    def _build_destructive_checks(self, workflow: Workflow) -> None:
+        """Ask the person to confirm each step that may delete or change data."""
+        self._clear_destructive_checks()
+        for step in workflow.steps:
+            if step.safety is not SafetyClass.DESTRUCTIVE:
+                continue
+            check = QCheckBox(
+                DESTRUCTIVE_STEP_CONFIRM_TEMPLATE.format(step_name=step.name),
+                self._destructive_box,
+            )
+            check.setObjectName("destructiveConfirmCheck")
+            check.toggled.connect(self._update_approve_run_enabled)
+            self._destructive_layout.addWidget(check)
+            self._destructive_checks[step.step_id] = check
+        self._destructive_box.setVisible(bool(self._destructive_checks))
+        self._update_approve_run_enabled()
+
+    def _clear_destructive_checks(self) -> None:
+        self._destructive_checks.clear()
+        while self._destructive_layout.count():
+            item = self._destructive_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._destructive_box.hide()
+
+    def _update_approve_run_enabled(self, _checked: bool = False) -> None:
+        """Approve and run stays off until every destructive step is confirmed."""
+        self._approve_run_button.setEnabled(
+            all(check.isChecked() for check in self._destructive_checks.values())
+        )
+
     def _approve_and_run(self) -> None:
         if self._session is None:
             return
+        if any(not check.isChecked() for check in self._destructive_checks.values()):
+            return
+        confirmed = tuple(self._destructive_checks)
         try:
-            approval = approve_desktop_workflow(self._session.workflow(), allow_observations=True)
+            approval = approve_desktop_workflow(
+                self._session.workflow(),
+                allow_observations=True,
+                confirmed_destructive_steps=confirmed,
+            )
         except OnceError as error:
             self._banner.show_message("error", "Approval could not be completed", str(error))
             return
         self._approval_panel.hide()
+        self._clear_destructive_checks()
         self.run_requested.emit(approval)
 
     def show_run_message(self, severity: str, title: str, body: str) -> None:

@@ -24,13 +24,14 @@ from collections.abc import Callable
 
 from engine.errors import AIProviderError, WorkflowValidationError
 from engine.replay import DESKTOP_INTERACTION_POLICY
+from engine.safety import classify_safety
 from engine.workflow import StepKind
 from recorder.drafts import RawDraft
 from storage.workflows import SCHEMA_VERSION, workflow_from_dict
 
 from .credentials import CredentialSource, configured_anthropic_key, configured_gemini_key
 from .models import AnalysisRequest, ProviderDraft
-from .provider import deterministic_recording_provider
+from .provider import deterministic_recording_provider, recording_analysis_actions
 
 ProviderName = str
 #: Provider selected by ONCE_LLM_PROVIDER; default per product decision.
@@ -92,15 +93,7 @@ def analyze_recording(
         answer_text = _request_analysis(
             selected, _read_api_key(selected, credentials), request, poster
         )
-        draft = _provider_draft_from(answer_text, request.draft.recording_id)
-        local_draft = deterministic_recording_provider().analyze(request)
-        local_replayable = sum(
-            1 for s in local_draft.workflow.steps if s.kind is not StepKind.REPORT
-        )
-        cloud_replayable = sum(1 for s in draft.workflow.steps if s.kind is not StepKind.REPORT)
-        if local_replayable > cloud_replayable:
-            return local_draft
-        return draft
+        return _provider_draft_from(answer_text, request.draft.recording_id)
     except (
         AIProviderError,
         WorkflowValidationError,
@@ -271,10 +264,11 @@ def _is_redundant_close_click(kind: object, target: object) -> bool:
 def _normalize_workflow(recording_id: str, workflow_data: dict) -> dict:
     """Reshape the untrusted draft onto the current schema; validator stays strict.
 
-    The intent fields are left empty: a provider may not claim a safety class or
-    a recorded descriptor, so an AI step falls back to the derived class (which
-    is DESTRUCTIVE for anything that can change state) and to the existing
-    target-identity replay path.
+    The intent fields are left empty except for safety: a provider may not claim
+    a safety class or a recorded descriptor, so Once derives the class from the
+    step kind and its validated target. An ordinary click becomes REVERSIBLE; a
+    destructive label, a delete keystroke, or a close without recorded save
+    proof stays DESTRUCTIVE.
     """
     steps = workflow_data.get("steps")
     if not isinstance(steps, list):
@@ -292,6 +286,14 @@ def _normalize_workflow(recording_id: str, workflow_data: dict) -> dict:
         if has_close_app and _is_redundant_close_click(kind, target_str):
             continue
         index = len(normalized_steps) + 1
+        safety = classify_safety(
+            {
+                "kind": kind,
+                "target": target_str,
+                "name": raw.get("name"),
+                "message": raw.get("message"),
+            }
+        )
         normalized_steps.append(
             {
                 "step_id": raw.get("step_id") or f"step-{index}",
@@ -303,7 +305,7 @@ def _normalize_workflow(recording_id: str, workflow_data: dict) -> dict:
                 "timeout_seconds": raw.get("timeout_seconds", 10.0),
                 "descriptor": None,
                 "expected": None,
-                "safety": None,
+                "safety": safety.value,
                 "wait": None,
             }
         )
@@ -353,11 +355,12 @@ def _action_metadata_tag(action: object) -> str:
 
 
 def _build_prompt(draft: RawDraft) -> str:
-    """Event-first analysis brief over the redacted observation list only."""
+    """Event-first analysis brief over the redacted, replay-relevant actions only."""
+    actions = recording_analysis_actions(draft.actions)
     event_lines = [
         f"{action.sequence}. {action.source_event.value}: {action.description}"
         + _action_metadata_tag(action)
-        for action in list(draft.actions)[:MAX_PROMPT_ACTIONS]
+        for action in list(actions)[:MAX_PROMPT_ACTIONS]
     ]
     while len("\n".join(event_lines)) > MAX_PROMPT_CHARS and len(event_lines) > 1:
         event_lines.pop()

@@ -11,13 +11,16 @@ inspector.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QComboBox
 
 from controller.editor import WorkflowEditorSession
 from engine.replay import MUTATING_DESKTOP_KINDS
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, Workflow, WorkflowStep
 from ui.editor.canvas import CanvasView
 from ui.editor.layout import FINISH_ID, START_ID
@@ -191,6 +194,15 @@ def test_terminals_explain_they_are_not_editable_steps(qtbot, app) -> None:
     assert not page._inspector.field_names
 
 
+def test_inspector_fits_without_a_horizontal_scrollbar(qtbot, app) -> None:
+    page = make_page(qtbot, new_session())
+    click_node(page._canvas, "s2")
+    page.resize(1280, 820)
+    qtbot.wait(50)
+
+    assert page._inspector.horizontalScrollBar().maximum() == 0
+
+
 def test_inspector_reports_mutating_steps_need_approval(qtbot, app) -> None:
     page = make_page(qtbot, new_session())
     assert StepKind.LAUNCH_APPLICATION in MUTATING_DESKTOP_KINDS
@@ -315,3 +327,36 @@ def test_invalid_inspector_edit_keeps_definition_and_shows_inline_error(qtbot, a
 
     assert page._session.workflow().steps[0] == original
     assert "absolute" in page._banner.body_text.lower()
+
+
+def test_the_kind_selector_applies_the_chosen_step_kind(qtbot, app) -> None:
+    """A selected kind must survive Qt handing back its plain string value."""
+    page = make_page(qtbot, new_session())
+    click_node(page._canvas, "s1")
+    combo = page._inspector.findChild(QComboBox, "inspectorKindSelector")
+    assert combo is not None
+
+    combo.setCurrentIndex(combo.findText("CLICK_UI_ELEMENT"))
+    QTest.mouseClick(page._inspector.apply_button, Qt.MouseButton.LeftButton)
+
+    step = page._session.workflow().steps[0]
+    assert step.kind is StepKind.CLICK_UI_ELEMENT
+    assert step.safety is SafetyClass.REVERSIBLE
+    target = json.loads(step.target or "{}")
+    assert target["element"]["name"] == "OK"
+
+
+def test_the_kind_selector_offers_focus_window_with_a_valid_target(qtbot, app) -> None:
+    """The G3 setup needs a focus-window step without a recording detour."""
+    page = make_page(qtbot, new_session())
+    click_node(page._canvas, "s1")
+    combo = page._inspector.findChild(QComboBox, "inspectorKindSelector")
+    assert combo is not None
+    assert combo.findText("FOCUS_WINDOW") >= 0
+
+    combo.setCurrentIndex(combo.findText("FOCUS_WINDOW"))
+    QTest.mouseClick(page._inspector.apply_button, Qt.MouseButton.LeftButton)
+
+    step = page._session.workflow().steps[0]
+    assert step.kind is StepKind.FOCUS_WINDOW
+    assert json.loads(step.target or "{}") == {"title": "Window Title"}

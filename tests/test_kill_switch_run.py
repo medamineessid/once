@@ -6,6 +6,7 @@ import json
 import sys
 
 from engine.desktop import approve_desktop_workflow
+from engine.resolve.models import SafetyClass
 from engine.workflow import StepKind, Workflow, WorkflowRunner, WorkflowStep
 
 
@@ -42,6 +43,7 @@ def test_cancel_during_a_wait_returns_cancelled_not_failed() -> None:
                 StepKind.LAUNCH_APPLICATION,
                 "Launch.",
                 target=json.dumps({"executable": sys.executable}),
+                safety=SafetyClass.REVERSIBLE,
             ),
             WorkflowStep(
                 "wait",

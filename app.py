@@ -40,6 +40,7 @@ _PAGE_WIDGETS = {
     "activity": "activity_page",
     "settings": "settings_page",
     "details": "review_page",
+    "repair": "repair_page",
 }
 _PAGE_INDEX = {
     "home": 0,
@@ -47,6 +48,7 @@ _PAGE_INDEX = {
     "activity": 2,
     "settings": 3,
     "details": 4,
+    "repair": 7,
 }
 _APP_OWN_FLAGS = {
     SMOKE_TEST_FLAG,

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from integrations.uia_targeting import uia_element_is_password
 from recorder.models import (
     MouseButton,
     RecordedEvent,
@@ -252,7 +253,7 @@ def _to_element_info(info: object) -> UIElementInfo:
     ctrl_type = (getattr(info, "control_type", None) or "").strip() or None
     name = (getattr(info, "name", None) or "").strip() or None
     cls_name = (getattr(info, "class_name", None) or "").strip() or None
-    is_pwd = bool(getattr(info, "is_password", False)) or (
+    is_pwd = uia_element_is_password(info) or (
         isinstance(name, str) and "password" in name.casefold()
     )
     return UIElementInfo(

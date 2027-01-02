@@ -241,6 +241,63 @@ def test_scroll_is_capped_at_ten_notches() -> None:
     assert collector.events[0].scroll_notches == 10
 
 
+def test_uia_password_property_is_read_even_when_the_name_is_empty() -> None:
+    from integrations.recorder import _to_element_info
+
+    class Element:
+        def GetCurrentPropertyValue(self, property_id: int) -> bool:
+            assert property_id == 30019
+            return True
+
+    class Info:
+        automation_id = ""
+        control_type = "Edit"
+        name = ""
+        class_name = ""
+        element = Element()
+
+    info = _to_element_info(Info())
+
+    assert info.is_password is True
+
+
+def test_uia_password_property_accepts_variant_boolean_true() -> None:
+    from integrations.recorder import _to_element_info
+
+    class Element:
+        def GetCurrentPropertyValue(self, property_id: int) -> int:
+            assert property_id == 30019
+            return -1
+
+    class Info:
+        automation_id = ""
+        control_type = "Edit"
+        name = ""
+        class_name = ""
+        element = Element()
+
+    assert _to_element_info(Info()).is_password is True
+
+
+def test_unreadable_password_property_keeps_an_ordinary_control_usable() -> None:
+    from integrations.recorder import _to_element_info
+
+    class BrokenElement:
+        def GetCurrentPropertyValue(self, _property_id: int) -> bool:
+            raise RuntimeError("UI Automation refused the property read")
+
+    class Info:
+        automation_id = "notes"
+        control_type = "Edit"
+        name = "Notes"
+        class_name = ""
+        element = BrokenElement()
+
+    info = _to_element_info(Info())
+
+    assert info.is_password is False
+
+
 def test_password_click_is_skipped() -> None:
     collector = EventCollector()
     provider = FakePointProvider(UIElementInfo(control_type="Edit", is_password=True))

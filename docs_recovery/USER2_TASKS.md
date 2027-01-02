@@ -1,5 +1,124 @@
 # User 2 tasks — engine, resolver, replay, policy
 
+> **Coding agents — read this first (2026-12-28).** Owner policy: from 2026-12-28, until the
+> owner says stop, User 2 and User 3 review each other's work for **everything** they do (not
+> only the owner queue), and the daily load is higher to meet the release deadline. Your daily
+> minimum: (1) two verdict comments on your owner-queue items (safety first) until the 8 items
+> are done; (2) one cross-review verdict on any new User 3 work pushed that day; (3) advance the
+> G2 run and the issue #143 data from your PC; (4) the daily line on PR #112 by 18:00. A missed
+> daily minimum is a blocker. Never write a verdict for your own user's work. Details:
+> `docs_recovery/REVIEW_QUEUE_2026-12-26.md` and `tasks/TASK-043.md`.
+>
+> **Owner policy (2026-12-28, TASK-044):** the owner stops writing product code and normal docs
+> and keeps the gate role. You do not need the owner to start your lane work: order of work,
+> branches, your own task briefs, gate runs and verdicts are yours to decide. The owner-only
+> list (gate rows, `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`, merges into
+> `pilot/integration`, the release, `AGENTS.md`) waits for the owner window: one 60-minute
+> window each working day at 17:00 (same clock as the 18:00 daily line). Do not wait for the
+> owner unless your item is on the owner-only list. Guardrails: gates first (no new code push
+> while a gate run is in flight), the fix author never runs or reviews that gate, one fix round
+> per gate. Details: `docs_recovery/REVIEW_QUEUE_2026-12-26.md` and `tasks/TASK-044.md`.
+>
+> **Owner attention rule (2026-12-29, TASK-045):** the owner keeps all ownership and wants
+> only the major items. Routine work — a new task brief, `qa/` and `tests/`, routine docs,
+> sync lines in `STATE.md`/`PLAN.md`, an append to the log — needs no owner step: one
+> cross-review `APPROVE` from User 3 plus green `CI` and `pr-guards` is enough, and the
+> author or the reviewer merges it into `pilot/integration` (never `main`). Major items
+> (any PR to `main`; product code; `.github/`, guard and verification scripts; dependencies;
+> `AGENTS.md`, run sheets, `EVIDENCE.md`, `GATE_FREEZE.md`, the gate table, gate rows;
+> deadline and daily minimum) wait for the owner window. The full lists and the PR #156
+> ruling are in `docs_recovery/REVIEW_QUEUE_2026-12-26.md`.
+>
+> **Document-every-step rule (2026-12-29, TASK-047):** write down every step in
+> the same session: what you did, why, the exact command or action, the real
+> result, and the next step. This includes failed attempts, reviews, gate runs,
+> PRs and merges, and every GitHub issue you open, comment on or close (reason,
+> evidence, link in the issue and in the repo record). An undocumented step is
+> not finished. Append-only logs keep their old lines.
+
+## Current assignment — balanced remaining lanes (2026-12-26)
+
+**Read this first.** The frozen code head is `ad54891`
+(`ad548918de213dd283a82813158cd58f937bcb20`, last code commit `c87bdf4`). It superseded
+`421070b`, `6585635`, `e3e6c70`, `fed15d9` and `1ef35e1` before any gate run. **G2 is not
+called; G3 Passed 2026-12-22 on `421070b` only; G4 withdrawn; G5 DEFER; release DEFER.** The
+balanced plan is `docs_recovery/BALANCE_PLAN_2026-12-26.md`; the task brief is
+`tasks/TASK-041.md`. Freeze: `docs_recovery/GATE_FREEZE.md`. G3's re-run on `ad54891` is
+required before a release and belongs to User 3.
+
+1. **Run G2 on `ad54891` — external application + the `Edit` click (critical path; no record
+   posted).**
+   - Sheet: `docs/RUN_SHEET_G2.md`; brief: `tasks/TASK-025.md`.
+   - On your own **English** Windows 10/11 PC: `git fetch origin`, then
+     `git switch --detach ad54891`; paste `git log -1 --oneline` into the record. Read the
+     sheet and brief from `origin/pilot/integration`, not from the checked-out `ad54891` tree.
+     Discard any worktree at `6585635` or `421070b`; a run there is void.
+   - Pre-checks on `ad54891`: `pytest -q` -> `1686 passed, 6 skipped`; the three
+     `accept_*.py --fake` scripts -> `PASS`, `acceptance_claim: false`.
+   - Follow the sheet end to end: Notepad record/approve/run, the `Edit` menu click (#96),
+     wrong-window/stale/covered refusals, 150% scaling, kill switch, nothing left behind.
+   - Paste the record template **verbatim** on PR #112, tag `@medamineessid`, and post your
+     daily line. App-window captures only, under 300 KB. Do not edit the gate table or the
+     harness. You did not author the code under test, so you may run G2.
+
+2. **Issue #143 on your PC (start-path blocker).** Run the G2 sheet start check
+   (`app.py --smoke-test`, `app.py`). If no window opens, post the exit code and the last 10
+   lines of `%LOCALAPPDATA%\Once\logs\once.log` on issue #143 / PR #112, then use the sheet's
+   recovery order (clear `QT_QPA_PLATFORM`, interactive session, fresh `.venv-g2` from
+   `ad54891`). User 3 does the same start check on a clean PC to tell a machine problem from a
+   head problem. A start check is not G2 evidence.
+
+3. **Peer review of PR #154 (User 3's history grouping).** Read `ui/pages/activity.py`,
+   `ui/components/formatting.py`, `tests/test_activity_page.py`, the six captures under
+   `shots/u3-history/`, and the `tasks/TASK-039.md` path collision with the current
+   `tasks/TASK-039.md`. Use `docs/REVIEW_PROMPT.md` and post one verdict comment on PR #154:
+   APPROVE, REQUEST CHANGES, or ESCALATE. You own the history data shapes and storage, so this
+   review is yours. A peer review is not a gate record.
+
+4. **Human review of the owner's work (8 items; queue `docs_recovery/REVIEW_QUEUE_2026-12-26.md`).**
+   Review the owner-authored changes since 2026-12-17: R1 TASK-030 editor safety class
+   (`e6879b3`); R2 TASK-034 controller wait (`86c5399`); R3 **safety first** TASK-035 approval
+   gate and pacing (`ce86190`/`61ad55f`); R4 TASK-036 CI log base (`e82d986`); R5 TASK-038
+   defect scan (`51a0371`); R6 TASK-039 G2 head docs (`d54c2f7`); R7 TASK-040 re-freeze and
+   triage (`273bc16`); R8 QA-stack owner fixes (`c8678fc`/`2ba6108`). For each item read the
+   diff, run the named tests, and post one verdict comment on PR #112 (APPROVE / REQUEST
+   CHANGES / ESCALATE) per `docs/REVIEW_PROMPT.md`. The log's `Human review:` lines stay blank
+   because the log is append-only; the queue is the record. A verdict is not a gate record.
+
+5. **G5 participants (P1–P2), sessions after the G2 record is read.** Recruit at least two
+   people who wrote no code **now**; once the owner reads G2, run 35-minute sessions on a flow
+   you did not write (if the flow includes your code, User 3 observes); record rows `P1` and
+   `P2` per `docs_recovery/G5_DECISION_PACK.md`; app-window captures only. G5 is blocked until
+   then.
+
+6. **G4 is withdrawn (owner decision 2026-12-21).** Do not run `docs/RUN_SHEET_G4.md`.
+   Issue #96 closes only after an independent real-desktop `Edit` run (your G2 record).
+
+7. **Standing cross-review and increased daily load (owner policy 2026-12-28; brief
+   `tasks/TASK-043.md`).** Until the owner says stop, you review **every** item User 3
+   (`@Hedi-Choukeni`) produces — PR, commit, brief, doc change, gate record, review verdict —
+   not only PR #154. Post one verdict per item on the PR (or PR #112 for a commit or record)
+   per `docs/REVIEW_PROMPT.md` (APPROVE / REQUEST CHANGES / ESCALATE) within one working day.
+   Raise your daily target: two queue verdicts per working day (safety item first) until your
+   8 queue items are done; one cross-review verdict on new User 3 work; one step on G2 and
+   #143; your daily line on PR #112 by 18:00. A missed daily minimum is a blocker. A
+   cross-review verdict is not a gate record.
+
+8. **Freedom, fixed owner window and guardrails (owner policy 2026-12-28; brief
+   `tasks/TASK-044.md`).** The owner stops writing product code and normal docs and keeps the
+   gate role. Decide alone: order of work, branches, your own task briefs, gate runs and
+   verdicts, one fix round if the fix is in your lane. Waits for the owner's one 60-minute
+   window each working day at 17:00: gate rows, `STATE.md`, `EVIDENCE.md`, `GATE_FREEZE.md`,
+   merges into `pilot/integration`, the release, `AGENTS.md`, the freeze, the deadline. Gates
+   first: no new code push to `pilot/integration` while a gate run is in flight. The author of
+   a fix never runs or reviews that gate; if one user fixes a failed gate, the other user runs
+   it; a fix in the other lane goes to the other user, else it waits for the owner window. A
+   second gate failure stops that gate and waits for the owner window.
+
+> **Historical:** this file was the two-week plan (2026-11-29) superseded by the closed gate
+> sprint `docs_recovery/GATE_SPRINT_PLAN.md` and the 5-day handover plan
+> `docs_recovery/NEXT_WINDOW_PLAN.md`; its role and ownership sections still apply.
+
 Status: proposed, 2026-11-29. Owner: **User 2 / `@AzerNaouai`** (mapping agreed 2026-11-30).
 Read `PILOT_PLAN.md` §5 (interface contract) and `GUIDELINES.md` before starting.
 Baseline commit: `adb385c438307a725b7072cbbbf95a32e7b21847`.

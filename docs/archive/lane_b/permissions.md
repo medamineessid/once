@@ -6,7 +6,7 @@ Owner: none (archive)
 
 > Historical, kept for the record. Not current guidance.
 
-Format: one line per distinct command prefix (actions with credentials or outside the repo listed explicitly). All work stays inside C:\Users\DELL\once-lane-b.
+Format: one line per distinct command prefix (actions with credentials or outside the repo listed explicitly). All work stays inside <once-lane-b>.
 
 - (read) git branch --show-current / git status -sb / git fetch / git --no-pager log / git config / git diff / git checkout -b / git remote -v / git push --dry-run
 - (write, local) git checkout -b (branch creation)

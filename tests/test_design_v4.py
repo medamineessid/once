@@ -147,7 +147,14 @@ def test_home_hero_is_uppercase_and_the_second_line_is_cropped(qtbot, tmp_path):
         assert first.text() == "AUTOMATE"
         assert second.text() == "ANYTHING."
         assert first.font().pixelSize() == TYPE_HERO_PX == 128
-        assert first.height() == round(TYPE_HERO_PX * 0.85)
+        # The 0.85 box (109px) is shorter than Anton's 110px cap height, so the
+        # second line's ascenders sat in the first line. Since V6 the box is the
+        # taller of 0.85 and cap + 2, which keeps the tight stack without the
+        # two lines touching at 100% or 150%.
+        from ui.components.hero import hero_box_height
+
+        assert first.height() == hero_box_height()
+        assert first.height() >= round(TYPE_HERO_PX * 0.85)
         assert hero.second_line_cropped() is True
         # The two actions live inside the hero: a 128px lemon circle and an
         # outlined Build control. No card row, no full-width button bar.
@@ -231,6 +238,22 @@ def test_primary_button_is_lemon_with_navy_text():
 
     assert f"background: {LEMON}" in block
     assert f"color: {NAVY}" in block
+
+
+def test_checkbox_indicator_has_a_visible_border_and_check_mark() -> None:
+    from ui.styles import LEMON, SURFACE, TEXT_BODY
+
+    sheet = render_stylesheet()
+    start = sheet.index("QCheckBox::indicator {")
+    block = sheet[start : sheet.index("}", start)]
+    assert f"border: 2px solid {TEXT_BODY}" in block
+    assert f"background: {SURFACE}" in block
+    checked_start = sheet.index("QCheckBox::indicator:checked {")
+    checked = sheet[checked_start : sheet.index("}", checked_start)]
+    assert f"background: {LEMON}" in checked
+    assert f"border-color: {NAVY}" in checked
+    assert "image: url(" in checked and "check.svg" in checked
+    assert (UI_ROOT.parent / "assets" / "icons" / "bold" / "check.svg").is_file()
 
 
 def test_secondary_and_destructive_buttons_are_outlined():

@@ -26,7 +26,12 @@ def test_ci_workflow_exists_and_has_stable_check_name() -> None:
     # Verify events
     assert "push:" in text
     assert "pull_request:" in text
-    assert "branches: [ main ]" in text or "branches: [main]" in text
+    # Pushes to main and to the integration branch run the suite. The integration
+    # branch is where repair work is published before a release, so its own head
+    # is checked instead of relying only on the pull requests stacked on it.
+    assert "branches: [ main, pilot/integration ]" in text or (
+        "branches: [main, pilot/integration]" in text
+    ), "CI must run on pushes to main and pilot/integration"
 
 
 def test_ci_workflow_targets_supported_python_version() -> None:
@@ -46,7 +51,7 @@ def test_ci_workflow_targets_supported_python_version() -> None:
 def test_ci_workflow_uses_full_git_history_and_offscreen_qt() -> None:
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
 
-    # Full depth checkout is needed for git diff append-only check against origin/main
+    # Full depth checkout is needed for the append-only check against the PR base.
     assert "fetch-depth: 0" in text
 
     # Qt must run offscreen for headless CI
@@ -117,3 +122,15 @@ def test_verify_script_runs_the_log_gate_in_prefix_mode() -> None:
     assert invocations, "verify.ps1 no longer invokes the log gate"
     assert any("--mode prefix" in line for line in invocations)
     assert not any("--mode boundary" in line for line in invocations)
+
+
+def test_verify_script_uses_the_pull_request_base_for_the_log_gate() -> None:
+    text = VERIFY_SCRIPT_PATH.read_text(encoding="utf-8")
+
+    # main and pilot/integration both append to the engineering log. A PR must
+    # compare against its own base, not always origin/main, or a main-only entry
+    # makes every integration PR fail the prefix check.
+    assert "$env:GITHUB_BASE_REF" in text
+    assert "origin/$baseBranch" in text
+    assert "origin/pilot/integration" in text
+    assert "$env:GITHUB_EVENT_NAME -eq 'push'" in text

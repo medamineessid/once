@@ -23,6 +23,9 @@ def _laid_out_page(qtbot) -> MyAutomationsPage:
     page.show()
     page._workflow_list.setVisible(True)
     page._empty_state.setVisible(False)
+    # The real page hides the toolbar while nothing is saved; this harness
+    # measures the saved rows layout, so it shows the toolbar too.
+    page._toolbar.setVisible(True)
     body = page._workflow_list.parentWidget()
     assert isinstance(body, QWidget)
     body.layout().activate()

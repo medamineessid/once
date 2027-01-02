@@ -48,7 +48,10 @@ class Banner(QFrame):
         self._badge = QLabel(self)
         self._badge.setObjectName("bannerIcon")
         self._title = QLabel(self)
+        # A long title must wrap too: an unwrapped single-line title pushes the
+        # dismiss button past the page edge at 960px.
         self._title.setObjectName("bannerTitle")
+        self._title.setWordWrap(True)
         self._body = QLabel(self)
         self._body.setObjectName("bannerBody")
         self._body.setWordWrap(True)

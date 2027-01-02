@@ -22,6 +22,7 @@ from engine.resolve import Candidate, Clue, ClueKind
 
 HOST = "127.0.0.1"
 ROW_TARGET = "Invoice 1042"
+SEARCH_TARGET = "Invoice 1042"
 MAX_PAGES = 3
 INTERACTIVE_TAGS = frozenset({"button", "a"})
 
@@ -82,6 +83,36 @@ def _render_rows(variant: str, page: int, edited: str | None) -> str:
     )
 
 
+def _sponsored_row(index: int) -> str:
+    return (
+        f'<li aria-label="Sponsored" data-row="Sponsored">'
+        f'<span class="cell">Sponsored result {index}</span>'
+        f'<button data-key="sponsored-{index}">Visit site</button>'
+        "</li>"
+    )
+
+
+def _render_search(variant: str, page: int, edited: str | None) -> str:
+    """Results where adverts push the wanted invoice lower down the list."""
+    del page
+    rows: list[str] = []
+    if variant in {"B", "C", "D"}:
+        rows.extend(_sponsored_row(index) for index in range(1, 4))
+    if variant in {"A", "B"}:
+        rows.append(_row(SEARCH_TARGET))
+    elif variant == "C":
+        rows.append(_row("Invoice 1040"))
+        rows.append(_row("Invoice 1041"))
+        rows.append(_row(SEARCH_TARGET))
+    # D: the wanted row is gone; only the adverts remain.
+    status = f'<p id="status">Last action: {edited}</p>' if edited else ""
+    return (
+        "<html><body><main><h1>Search results</h1>"
+        f'<ul aria-label="Results">{"".join(rows)}</ul>'
+        f"{status}</main></body></html>"
+    )
+
+
 def _render_form(variant: str, page: int, edited: str | None) -> str:
     del page
     if variant == "A":
@@ -114,6 +145,8 @@ def render_page(kind: str, variant: str, page: int, edited: str | None) -> str:
     """Return the HTML for one variant page (deterministic, no state)."""
     if kind == "rows":
         return _render_rows(variant, page, edited)
+    if kind == "search":
+        return _render_search(variant, page, edited)
     return _render_form(variant, page, edited)
 
 
@@ -275,6 +308,8 @@ class WebAdapter:
         """The element the person meant in this variant (lab-side ground truth)."""
         if self._kind == "rows":
             return "edit-1042"
+        if self._kind == "search":
+            return {"A": "edit-1042", "B": "edit-1042", "C": "edit-1042", "D": None}.get(variant)
         return {"A": "edit-1042", "B": "edit-1042", "C": None, "D": "edit-1099"}.get(variant)
 
     def perform(self, candidate: Candidate) -> None:

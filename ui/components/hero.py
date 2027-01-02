@@ -13,6 +13,7 @@ from PySide6.QtGui import QFont, QFontMetrics, QIcon
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ui.components.buttons import ActionButton
+from ui.components.labels import ElidedLabel
 from ui.components.phosphor_icons import render_icon_pixmap
 from ui.styles import (
     BAND_CROP_PX,
@@ -21,7 +22,7 @@ from ui.styles import (
     DISPLAY_LINE_HEIGHT,
     NAVY,
     SPACING_LG,
-    SPACING_SM,
+    SPACING_MD,
     SPACING_XL,
     SPACING_XS,
     TYPE_HERO_PX,
@@ -57,6 +58,17 @@ def hero_line_height(pixel_size: int = TYPE_HERO_PX) -> int:
     return round(pixel_size * DISPLAY_LINE_HEIGHT)
 
 
+def hero_box_height(pixel_size: int = TYPE_HERO_PX) -> int:
+    """Line box that never clips a glyph into the line above or below it.
+
+    The 0.85 box is the design, but Anton's cap height at 128px is 110px, so at
+    0.85 (109px) the yellow second line's ascenders touched the white line and
+    the pair read as overlapping at 150%. Keep the taller of the two.
+    """
+    cap_height = QFontMetrics(hero_font(pixel_size)).capHeight()
+    return max(hero_line_height(pixel_size), cap_height + 2)
+
+
 def hero_line_width(text: str, pixel_size: int = TYPE_HERO_PX) -> int:
     """Rendered width of one display line (plus the deliberate crop)."""
     metrics = QFontMetrics(hero_font(pixel_size))
@@ -71,7 +83,7 @@ class _ClippedLines(QWidget):
         self.setObjectName("heroLines")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
         self._labels: list[QLabel] = []
-        self._line_height = hero_line_height()
+        self._line_height = hero_box_height()
         self.setFixedHeight(self._line_height * len(lines))
         for index, (text, accent) in enumerate(lines):
             label = QLabel(text.upper(), self)
@@ -122,7 +134,9 @@ class Hero(QFrame):
         self.setObjectName("heroPanel")
         outer = QVBoxLayout(self)
         outer.setContentsMargins(SPACING_XL, SPACING_LG, SPACING_XL, SPACING_LG)
-        outer.setSpacing(SPACING_SM)
+        # 12px, not 8: the 0.85 display line box clips the cap height, so the
+        # micro label read as glued to the top of the first display line.
+        outer.setSpacing(SPACING_MD)
 
         self.micro_label = MicroLabel(micro_text, self, on_hero=True)
         outer.addWidget(self.micro_label)
@@ -131,9 +145,11 @@ class Hero(QFrame):
         outer.addWidget(self._lines)
         self.line_labels = self._lines.labels
 
-        self._subtitle = QLabel(subtitle, self)
+        # Elided, not a plain label: at 960px the one-line subtitle was wider
+        # than the hero and the page clipped it mid-word. It now ends in an
+        # ellipsis with the full sentence in the tooltip.
+        self._subtitle = ElidedLabel(subtitle, self)
         self._subtitle.setObjectName("heroSubtitle")
-        self._subtitle.setWordWrap(False)
         subtitle_font = QFont(UI_FONT)
         subtitle_font.setPixelSize(TYPE_HOME_SUBTITLE_PX)
         self._subtitle.setFont(subtitle_font)
@@ -160,6 +176,12 @@ class Hero(QFrame):
         actions.addStretch(1)
         outer.addSpacing(SPACING_XS)
         outer.addLayout(actions)
+
+        # The 128px display lines have a fixed 0.85 line box; when the page had
+        # less height than that, Qt squeezed the layout and the lines painted
+        # over the subtitle and both actions. Hold the real height so the
+        # page scrolls instead of compressing the hero.
+        self.setMinimumHeight(self.sizeHint().height())
 
     def _circle_icon(self, name: str) -> QIcon:
         pixmap = render_icon_pixmap(

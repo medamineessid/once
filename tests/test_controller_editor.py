@@ -12,7 +12,17 @@ import pytest
 from controller.editor import WorkflowEditorSession
 from controller.service import WorkflowService
 from engine.errors import WorkflowValidationError
-from engine.workflow import StepKind, Workflow, WorkflowStep
+from engine.resolve.models import SafetyClass
+from engine.workflow import (
+    DesktopActions,
+    StepKind,
+    StepResult,
+    StepStatus,
+    Workflow,
+    WorkflowRunner,
+    WorkflowStatus,
+    WorkflowStep,
+)
 
 
 def _workflow() -> Workflow:
@@ -211,6 +221,72 @@ def test_existing_workflow_schema_corpus_opens_and_round_trips(tmp_path, schema_
     session = WorkflowEditorSession.load(service, path)
     saved = session.save(service)
     assert WorkflowEditorSession.load(service, saved).workflow() == session.workflow()
+
+
+def _click_target(name: str = "OK") -> str:
+    return json.dumps(
+        {
+            "element": {"class_name": "Button", "control_type": "Button", "name": name},
+            "interaction": "invoke",
+            "window": {"title": "Window Title"},
+        },
+        sort_keys=True,
+    )
+
+
+class _ClickRecorder(DesktopActions):
+    """Fake deterministic provider that records click calls."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def click_element(self, target_json: str) -> StepResult:
+        self.calls.append(target_json)
+        return StepResult("", StepStatus.SUCCEEDED, "The element was clicked.")
+
+
+def test_changing_a_step_kind_recomputes_its_safety_class() -> None:
+    session = WorkflowEditorSession(_workflow())
+
+    session.update_step("first", kind=StepKind.CLICK_UI_ELEMENT, target=_click_target())
+    click = session.workflow().steps[0]
+    assert click.safety is SafetyClass.REVERSIBLE
+
+    session.update_step(
+        "first", kind=StepKind.WAIT_WINDOW, target='{"title": "Explorer"}', timeout_seconds=4.0
+    )
+    wait = session.workflow().steps[0]
+    assert wait.safety is SafetyClass.READ_ONLY
+
+    session.update_step("first", kind=StepKind.CLICK_UI_ELEMENT, target=_click_target("Delete"))
+    destructive = session.workflow().steps[0]
+    assert destructive.safety is SafetyClass.DESTRUCTIVE
+
+    session.update_step("first", kind=StepKind.FOCUS_WINDOW, target='{"title": "Explorer"}')
+    focus = session.workflow().steps[0]
+    assert focus.safety is SafetyClass.READ_ONLY
+
+
+def test_an_editor_built_click_step_runs_instead_of_being_refused() -> None:
+    session = WorkflowEditorSession(
+        Workflow(
+            "editor-built",
+            "Editor built",
+            (WorkflowStep("report", "Note", StepKind.REPORT, "one"),),
+        )
+    )
+    step = session.add_step_after(None)
+    session.update_step(step.step_id, kind=StepKind.CLICK_UI_ELEMENT, target=_click_target())
+    actions = _ClickRecorder()
+
+    run = WorkflowRunner().run(session.workflow(), desktop_actions=actions)
+
+    assert run.status is WorkflowStatus.PARTIALLY_PERFORMED
+    assert [result.status for result in run.results] == [
+        StepStatus.SUCCEEDED,
+        StepStatus.OBSERVED,
+    ]
+    assert actions.calls == [_click_target()]
 
 
 def test_editor_architecture_has_no_qt_or_ui_imports() -> None:

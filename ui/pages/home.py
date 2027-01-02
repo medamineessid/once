@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from controller.service import WorkflowService
 from engine.errors import OnceError
+from engine.workflow import WorkflowStatus
 from ui.components.cards import Chip, EmptyState, StatBlock
 from ui.components.delete_confirm import DeleteConfirmDialog, run_delete_message
 from ui.components.formatting import (
@@ -28,6 +29,8 @@ from ui.components.formatting import (
     status_display,
 )
 from ui.components.hero import Hero
+from ui.components.labels import ElidedLabel
+from ui.components.scroll_page import ScrollPage
 from ui.motion import reveal_lines
 from ui.strings import (
     DELETE_ACTION,
@@ -64,14 +67,18 @@ class HomePage(QWidget):
 
     def _init_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(SPACING_XL, SPACING_XL, SPACING_XL, SPACING_XL)
-        outer.setSpacing(SPACING_LG)
-        outer.setAlignment(Qt.AlignTop)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
 
+        # A short window (960x600) cannot show the hero plus the counts plus
+        # the recent runs at their real heights, and squeezing the hero made
+        # its display lines paint over the subtitle and both buttons. The page
+        # now scrolls instead, like every other long page.
         content = QWidget(self)
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(SPACING_XL, SPACING_XL, SPACING_XL, SPACING_XL)
         layout.setSpacing(SPACING_LG)
+        layout.setAlignment(Qt.AlignTop)
 
         saved = len(self._service.list_saved()) if self._service is not None else 0
         self._hero = Hero(
@@ -135,8 +142,7 @@ class HomePage(QWidget):
         self._activity_rows: list[QWidget] = []
         layout.addWidget(self._activity_panel)
 
-        outer.addWidget(content)
-        outer.addStretch(1)
+        outer.addWidget(ScrollPage(content, self), stretch=1)
         self._refresh_activity()
 
     def set_loading(self, loading: bool) -> None:
@@ -188,8 +194,18 @@ class HomePage(QWidget):
             results = getattr(run, "results", None)
             label, chip_kind = status_display(status_value, results)
             when = human_timestamp(getattr(run, "finished_at", None))
-            reason = failure_reason(results) if status_value == "FAILED" else ""
-            rows.append((run_id, name, label, chip_kind, when, reason, status_value == "RUNNING"))
+            reason = failure_reason(results) if status_value == WorkflowStatus.FAILED.value else ""
+            rows.append(
+                (
+                    run_id,
+                    name,
+                    label,
+                    chip_kind,
+                    when,
+                    reason,
+                    status_value == WorkflowStatus.RUNNING.value,
+                )
+            )
         return tuple(rows)
 
     def _refresh_activity(self) -> None:
@@ -226,7 +242,7 @@ class HomePage(QWidget):
             top = QHBoxLayout()
             top.setContentsMargins(0, 0, 0, 0)
             top.setSpacing(SPACING_SM)
-            title = QLabel(name, row)
+            title = ElidedLabel(name, row)
             title.setObjectName("rowTitle")
             chip = Chip(label, kind=chip_kind, parent=row)
             when_label = QLabel(when, row)
@@ -239,8 +255,9 @@ class HomePage(QWidget):
             delete_btn.clicked.connect(
                 lambda _=False, rid=run_id, run_name=name: self._delete_run(rid, run_name)
             )
-            top.addWidget(title)
-            top.addStretch(1)
+            # The title takes the leftover width; an Ignored-policy label
+            # next to a stretch would be given zero width and disappear.
+            top.addWidget(title, stretch=1)
             top.addWidget(chip)
             if when:
                 top.addWidget(when_label)

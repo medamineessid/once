@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 PID = 13980  # charmap closed by mvp_close_probe (windows_closed=1)
 
@@ -14,7 +15,7 @@ check = subprocess.run(
 )
 print("process 13980 alive?", "no" if "INFO:" in check.stdout else check.stdout.strip())
 
-sys.path.insert(0, r"C:\Users\DELL\once")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pywinauto import Desktop
 
 windows = [w.element_info.process_id for w in Desktop(backend="uia").windows()]

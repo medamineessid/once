@@ -71,7 +71,9 @@ def render_icon_pixmap(
 ) -> QPixmap:
     """Render one bundled Phosphor icon into a DPI-correct QPixmap.
 
-    The returned pixmap's pixel size is ``logical_size * device_pixel_ratio``.
+    The returned pixmap's pixel size is ``logical_size * device_pixel_ratio``
+    and its device pixel ratio is set, so a fixed-size QLabel or QIcon draws it
+    at ``logical_size`` logical pixels instead of clipping the high-DPI pixels.
     A colour tint recolours the glyph (keeping its alpha) rather than painting
     a solid square over it.
     """
@@ -83,6 +85,7 @@ def render_icon_pixmap(
     pixmap.fill(Qt.GlobalColor.transparent)
     if not path.is_file():
         # Missing asset stays visually empty rather than drawing a fake icon.
+        pixmap.setDevicePixelRatio(ratio)
         return pixmap
 
     painter = QPainter(pixmap)
@@ -95,6 +98,7 @@ def render_icon_pixmap(
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
         painter.fillRect(pixmap.rect(), tint)
     painter.end()
+    pixmap.setDevicePixelRatio(ratio)
     return pixmap
 
 
