@@ -1,7 +1,7 @@
 # State — once
 
 Status: current
-Last verified: 2027-01-01 (2026-12-30 owner steps recorded: temporary merge rights on `main` to 2027-01-03, owner review of PR #157 `REQUEST CHANGES`, PR #154 and #155 merged by User 2; document-every-step rule set for everyone, including issues; PR #112 conflicts resolved; major vs routine owner attention rule set; standing cross-review and increased daily load set; delegation and fixed owner window set; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes set) · `pilot/integration` code head `ad54891` (docs head `bbec926`)
+Last verified: 2027-01-02 (owner extended the temporary merge rights on `main` from 2027-01-03 to 2027-01-10; 2026-12-30 owner steps recorded: temporary merge rights, owner review of PR #157 `REQUEST CHANGES`, PR #154/#155 merged by User 2; document-every-step rule; PR #112 conflicts resolved; major vs routine owner attention rule; standing cross-review and daily load; delegation and fixed owner window; G2 re-frozen at `ad54891`; status comparisons read the engine enums; scan hits 9 -> 2 accepted; balanced lanes) · `pilot/integration` code head `ad54891` (docs head `0f738c2`)
 (PR #153 merge `943812a`; PR #152 merge `2978378`; gate-frozen head `ad54891` `ad548918de213dd283a82813158cd58f937bcb20`; G3 **Passed 2026-12-29** on `ad54891` (2026-12-22 pass on `421070b`); G4 withdrawn; G2 not called; G5 DEFER; release DEFER)
 Owner: owner
 
@@ -10,6 +10,7 @@ session can continue from the repo alone.
 
 ## Last updated
 
+2027-01-02 — Owner decision: the temporary merge rights on `main` are extended from 2027-01-03 to **2027-01-10** (reason: the team still needs the time). `main` protection stays at `required_approving_review_count: 0`, `require_code_owner_reviews: false`, required `CI` and conversation resolution on; restore on 2027-01-10 with `tmp/restore-main-review.sh`. Recorded on PR #112. No product code changed; no gate row moved; no merge to `main`.
 2027-01-01 — Owner agent ("do what u can and document every step"): pulled `pilot/integration` to `bbec926` (14 commits; PR #154 `9aec6d7` and PR #155 `bbec926` merged by User 2 on 2026-12-30); recorded the 2026-12-30 owner steps that were missing from the repo docs: temporary merge rights on `main` (`required_approving_review_count: 0`, `require_code_owner_reviews: false`, end 2027-01-03, restore script `tmp/restore-main-review.sh`), owner code-owner review `REQUEST CHANGES` on PR #157 (process only; head `12dd136`), and the PR #112 status comment (`8236374581`). State check: `main` protection still at the temporary values (restore due 2027-01-03); PR #112 `OPEN`, `MERGEABLE`, `CLEAN`, no reviews, release DEFER (G2 no record on `ad54891`); PR #157 `OPEN`, `CHANGES_REQUESTED`, waits on User 2; issue #143 `OPEN`; no new comments since 2026-12-30T22:17Z. No product code changed; no gate row moved; no freeze moved; no merge to `main`.
 2026-12-29 — Document-every-step rule (TASK-047) set for everyone: every step and every GitHub issue is written down in the same session; PR #112 conflicts with `main` resolved on `pilot/integration` by merging `main` (README, docs/README, log entry order; docs only, no product code); PR #112 mergeable, release still DEFER (G2 no record).
 2026-12-29 (later) — Owner check (TASK-045 follow-up): PR #154 (`ui/`, `18a50ee`) got the owner code-owner review `APPROVE` (CI, pr-guards and Sonar pass; six captures viewed; focused tests `17 passed`); merge waits for User 2's peer review and the G2 record on `ad54891`. G3 re-run record on `ad54891` is complete and waits for the owner call. PR #112 is `DIRTY` (`README.md`, `docs/README.md`, `docs/ai_engineering_log.md` conflict with `main` `b1bc1a0`); release DEFER. G5 still needs the owner answer on observer eligibility. Review-queue record table filled for User 3 R1–R7; no merge. Owner call later on 2026-12-29: G3 **Passed on `ad54891`** from the 2026-12-26 re-run record (row moved in `HANDOFF.md`/`EVIDENCE.md`; no other row moved); G5 observer answer: User 3 cannot observe P3–P4, no eligible team observer, G5 stays DEFER; frozen head `ad54891`; G2 not called; release DEFER.
@@ -22,12 +23,7 @@ session can continue from the repo alone.
 2026-12-23 (later 2) — Notepad opened but typing failed: smart replay looked for the window before it appeared and slow typing split into four chunks; added a bounded 5 s element wait for smart-replay steps and merge adjacent TEXT_INPUT chunks (tests only; real desktop not re-run yet).
 2026-12-23 (later) — second recording works again: `RecordingService.stop()` now clears its stopping flag; `Once.cmd` double-click launcher and Desktop shortcut added; tests only, no real-desktop check yet.
 2026-12-23 — owner recording practice on French Windows 11 failed at the recorded `SearchHost` `Rechercher` first step; fix `dc29469` (owner-authored, AI-assisted) filters shell noise and keeps clean cloud drafts. PR #146 merged as `538f211` and PR #145 merged as `9c1e730` after CI, pr-guards and SonarCloud passed. Tests only, no real-desktop replay yet; no gate called or moved. See `docs/recording-walkthrough.md`.
-2026-12-22 (afternoon, owner decision) — G3 **Passed 2026-12-22**: User 3 posted the G3 record
-on PR #112 on `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`,`override_applied=step-2`;
-suite corrected to `1655 passed, 6 skipped`); owner read and called it. G4 withdrawn (no eligible
-independent runner). G2 has no record; G5 0 participants and its "G2 record read" precondition is
-unmet; release DEFER. Earlier: PR #140 (`421070b`) fixed the G3 editor safety blocker; PR #139
-(`6fa983a`) merged the QA Framework.
+2026-12-22 (afternoon, owner decision) — G3 **Passed 2026-12-22**: User 3 posted the G3 record on PR #112 on `421070b` (retry `96536fbd` SUCCEEDED, prior step `SKIPPED`,`override_applied=step-2`; suite corrected to `1655 passed, 6 skipped`); owner read and called it. G4 withdrawn (no eligible independent runner). G2 has no record; G5 0 participants and its "G2 record read" precondition is unmet; release DEFER. Earlier: PR #140 (`421070b`) fixed the G3 editor safety blocker; PR #139 (`6fa983a`) merged the QA Framework.
 
 Earlier: 2026-12-21 PR #134 (`6585635`) fixed the G3 dry-run blockers and issue #132 was resolved
 (docs-head read rule); 2026-12-18 Users 2/3 take remaining work; 2026-12-17 PR #129 UI polish,
@@ -66,7 +62,7 @@ G1 **passed**; the first release to `main` **merged as `c0561d3`** (2026-12-06, 
 
 ## Next steps
 
-1. G2 (User 2) record on `ad54891` (G3 re-run passed 2026-12-29); the owner reads it at the 17:00 window; PR #157 waits on User 2 (task brief, `Task:` line, User 3 cross-review); restore `main` branch protection on 2027-01-03 (`tmp/restore-main-review.sh`: `require_code_owner_reviews: true`, `required_approving_review_count: 1`); issue #143 open; standing cross-review and human review of owner work (`REVIEW_QUEUE_2026-12-26.md`); G4 withdrawn; G5 DEFER; PR #112 open (release DEFER).
+1. G2 (User 2) record on `ad54891` (G3 re-run passed 2026-12-29); the owner reads it at the 17:00 window; PR #157 waits on User 2 (task brief, `Task:` line, User 3 cross-review); restore `main` branch protection on 2027-01-10 (extended from 2027-01-03) (`tmp/restore-main-review.sh`: `require_code_owner_reviews: true`, `required_approving_review_count: 1`); issue #143 open; standing cross-review and human review of owner work (`REVIEW_QUEUE_2026-12-26.md`); G4 withdrawn; G5 DEFER; PR #112 open (release DEFER).
 2. No gate row moves without a read record from an independent runner; the owner cannot self-clear.
 3. Re-check V10 if the chip overlap reappears; run `REAL_DESKTOP_CHECKLIST.md` and record per
    `docs/evidence/TEMPLATE.md`.
